@@ -207,8 +207,12 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandlePaletteItemTriggerMessage@cAppModeEditorBase_s0059_1fa0@SP@@QAE_NPAXI@Z  00591690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyDown@cAppModeEditorBase@SP@@UAE_NII@Z  0058ac10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetBlock@cSPEditorManipulation56@SP@@QAEXPAVcSPEditorBlock_s005b_94b0@2@UcSPVector3@@_N@Z  005b9840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ContinueSaveInProgress@cAppModeEditorBase_s0058_5d40@SP@@QAEXXZ  00585d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SaveSomething@cAppModeEditorBase_s0057_7130@SP@@QAEXXZ  00577650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ??1cAppModeEditorBaseMembers@@QAE@XZ  00579e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleRects@cAppModeEditorBase_s0057_9e20@SP@@QAEXV?$bitset@$0IA@@eastl@@0@Z  005721b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00589ce0@cAppModeEditorBase_s0058_9ce0@SP@@QAEXPB_W@Z  00589ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetAnimCaptureOn@cAppModeEditorBase_s0058_5d40@SP@@QAEX_N@Z  00583c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?RunSkinPaintOnEditorModel@cAppModeEditorBase_s0058_2fe0@SP@@QAE_NHPAX@Z  00582fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?LoadModelInternal@cAppModeEditorBase_s0058_9ce0@SP@@QAEXPAX@Z  0058a1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Activate@cAppModeEditorBase_s0058_e6d0@SP@@QAE_NXZ  0058e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

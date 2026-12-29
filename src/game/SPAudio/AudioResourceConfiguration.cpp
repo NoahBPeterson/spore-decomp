@@ -33,7 +33,7 @@ namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); }
 namespace eastl { struct rbtree_node_base; }
 namespace EA {
 struct Variant_s0093_d740 {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    bool Construct(unsigned short, unsigned short, void const*, unsigned int, unsigned int);  // 0x0093dd80
+    __declspec(noalias) bool Construct(unsigned short, unsigned short, void const*, unsigned int, unsigned int);  // 0x0093dd80
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
@@ -58,7 +58,6 @@ __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* fi
 // EA::Variant::Construct is protected in the header and carries no address; this stand-in is the retail thiscall.
 struct VariantConstructor {
 };
-void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
 extern "C" bool FUN_00694bd0(EA::IO::IStream* reader, void* dst) throw(...);                                                 // 0x00593840
 extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z) throw(...);                                          // 0x00692720
 extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692740
@@ -71,7 +70,7 @@ extern "C" void* __fastcall Sub_446ff0(const EA::Variant* v) throw(...);        
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
 
 extern const unsigned int kMutexWaitInfinite = 0xffffffff;                                                            // 0x01452340
-extern "C" const uint32_t kGainPropertyId;                                                                   // 0x01452390
+static const uint32_t kGainPropertyId = 0x25df0108;                                                      // 0x01452390
 extern "C" const float kDefaultFloatValue;                                                                    // 0x015d1168
 extern "C" const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0
 extern wchar_t gEmptyString16[];                                                                         // 0x01667bac
@@ -321,9 +320,12 @@ namespace Audio {
 #define AUDIO_PROP_HASH(s) EA::Hash::FNV1_String8(s, 0x811c9dc5, 1)
 
 #pragma pack(push, 8)
-class FactoryConfiguration : public EA::ResourceMan::Factory {
+struct FactoryType {
+    uint32_t mFactoryType;
+    explicit FactoryType(uint32_t type) : mFactoryType(type) {}
+};
+class FactoryConfiguration : public EA::ResourceMan::Factory, public FactoryType {
  public:
-    uint32_t mFactoryType;                                                                               // +0x08
     EA::Thread::Mutex mMutex;                                                                            // +0x10
     PropertyTypeMap mLegacyTypes;                                                                        // +0x40
     FactoryConfigNameStr mName;                                                                          // +0x5c
@@ -1080,106 +1082,166 @@ bool ConfigurationInterface::GetProperty(uint32_t key, const EA::Variant** out)
     return false;
 }
 
+// eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>
+struct KeyVec { __declspec(noalias) void resize(unsigned int n); };   // 0x004548d0, defined in SPBake/_at_004548d0.cpp
+struct PointVector_s00a17b00 {                    // defined in SPTerrain/_at_00a17b00.cpp
+    void DoAssignFromIterator(const struct Point_s00a17b00* first, const struct Point_s00a17b00* last, int);
+};
+void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);                                      // 0x004f6b70
+
+struct KeyScratchVector {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    uint32_t mAllocator[2];
+
+    KeyScratchVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyScratchVector() {
+        if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    void resize(unsigned int n) { reinterpret_cast<KeyVec*>(this)->resize(n); }
+    EA::ResourceMan::Key* begin() { return mpBegin; }
+};
+
+static __forceinline const float* VariantFloat(const EA::Variant& v)
+{
+    if (v.mTypeId == EA::Variant::kTypeFloat || v.mTypeId == EA::Variant::kTypeVoid) {
+        if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            return static_cast<const float*>(v.mPointer.mpData);
+        return v.mTypeId != 0 ? &v.mFloat : 0;
+    }
+    return &kDefaultFloatValue;
+}
+
+static __forceinline void AssignFloat(EA::Variant& v, const float& value)
+{
+    if (v.mFlags & EA::Variant::kfDestruct)
+        v.Destruct(true);
+    if (!(v.mFlags & EA::Variant::kfInvariant) || v.mTypeId == EA::Variant::kTypeFloat) {
+        v.mFloat = value;
+        v.mTypeId = EA::Variant::kTypeFloat;
+        v.mFlags = v.mFlags & EA::Variant::kfInvariant;
+    } else {
+        reinterpret_cast<EA::Variant_s0093_d740*>(&v)->Construct(EA::Variant::kTypeFloat, 0, &value, sizeof(float), 1);
+    }
+}
+
+// A variant that refers to an array without copying it.
+inline EA::Variant::Variant(unsigned short type, unsigned short flags, const void* data, unsigned int elementSize,
+                            unsigned int elementCount, bool) : mFlags(0), mTypeId(0)
+{
+    reinterpret_cast<EA::Variant_s0093_d740*>(this)->Construct(type, flags, data, elementSize, elementCount);
+}
+
+static __forceinline EA::Audio::ResourceConfiguration* ListBegin(eastl::intrusive_list<EA::Audio::ResourceConfiguration>& list)
+{
+    return static_cast<EA::Audio::ResourceConfiguration*>(list.mAnchor.mpNext);
+}
+static __forceinline EA::Audio::ResourceConfiguration* ListEnd(eastl::intrusive_list<EA::Audio::ResourceConfiguration>& list)
+{
+    return static_cast<EA::Audio::ResourceConfiguration*>(&list.mAnchor);
+}
+
+typedef eastl::vector_map<uint32_t, EA::Variant, eastl::less<uint32_t>, eastl::allocator,
+                          eastl::vector<eastl::pair<uint32_t, EA::Variant>, eastl::allocator> > PropertyMap;
+
+// eastl::vector_map::find, with the begin pointer read first
+static __forceinline PropPairRange_local EqualRangeInMap(const PropertyMap& m, const uint32_t& key)
+{
+    PropertyEntry* const begin = m.mpBegin;
+    PropertyEntry* const end = m.mpEnd;
+    PropertyEntry* const it = lower_bound_local<int>(begin, end, key, m.mCompare);
+    if (it != end && !(key < it->first))
+        return PropPairRange_local(it, it + 1);
+    return PropPairRange_local(it, it);
+}
+static __forceinline PropertyEntry* FindInMap(const PropertyMap& m, const uint32_t& key)
+{
+    const PropPairRange_local p = EqualRangeInMap(m, key);
+    if (p.first != p.second)
+        return p.first;
+    return m.mpEnd;
+}
+
 // @ 0x00a18910
 void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
 {
-    EA::Variant temp;
-    temp.mFlags = 0;
-    temp.mTypeId = 0;
+    mAggregatedGainVariant = EA::Variant();
+    mAggregatedGroupsVariant = EA::Variant();
 
-    mAggregatedGainVariant = temp;
-    if (temp.mFlags & EA::Variant::kfDestruct)
-        temp.Destruct(false);
-    temp.mFlags = 0;
-    temp.mTypeId = 0;
-    mAggregatedGroupsVariant = temp;
-    if (temp.mFlags & EA::Variant::kfDestruct)
-        temp.Destruct(false);
-
-    uint8_t found = 0;
-    if (mKey.mType == 0 && AsConfigInterface(this)->GetPropertyAsBool(0x5a32a0ce, &found)) {
-        if (found != 0) {
-            float gain = 1.0f;
-            ResourceConfiguration* node = this;
-            do {
-                PropertyEntry* end = node->mPropertyMap.mpEnd;
-                PropertyEntry* it = LowerBoundPropertyMap(node->mPropertyMap.mpBegin, end, &kGainPropertyId,
-                    *reinterpret_cast<const bool*>(&node->mPropertyMap.mCompare));
-                if (it == end || 0x25df0108u < it->first || it == it + 1)
-                    it = end;
-                if (it != end) {
-                    unsigned short t = it->second.mTypeId;
-                    const float* p;
-                    if (t == EA::Variant::kTypeFloat || t == EA::Variant::kTypeVoid) {
-                        if ((it->second.mFlags & 0x30) == 0)
-                            p = (t != 0) ? &it->second.mFloat : 0;
-                        else
-                            p = static_cast<const float*>(it->second.mPointer.mpData);
-                    } else {
-                        p = &kDefaultFloatValue;
-                    }
-                    gain = *p * gain;
-                }
-                node = node->mParent.mpObject;
-            } while (node != 0);
-
-            if (mAggregatedGroupsVariant.mFlags & EA::Variant::kfDestruct)
-                mAggregatedGroupsVariant.Destruct(true);
-            unsigned short f = mAggregatedGroupsVariant.mFlags & EA::Variant::kfInvariant;
-            if (f == 0 || mAggregatedGroupsVariant.mTypeId == EA::Variant::kTypeFloat) {
-                mAggregatedGroupsVariant.mFloat = gain;
-                mAggregatedGroupsVariant.mTypeId = EA::Variant::kTypeFloat;
-                mAggregatedGroupsVariant.mFlags = f;
-            } else {
-                ((EA::Variant_s0093_d740*)&mAggregatedGroupsVariant)->Construct(EA::Variant::kTypeFloat, 0, &gain, 4, 1);
-            }
-        }
+    bool aggregateGain = false;
+    if (GetPropertyAsBool(0x5a32a0ce, &aggregateGain) && aggregateGain) {
+        // The gain is the product of the gains along the parent chain.
+        float gain = 1.0f;
+        ResourceConfiguration* node = this;
+        do {
+            const PropertyEntry* const it = FindInMap(node->mPropertyMap, kGainPropertyId);
+            if (it != node->mPropertyMap.mpEnd)
+                gain = *VariantFloat(it->second) * gain;
+            node = node->mParent.mpObject;
+        } while (node != 0);
+        AssignFloat(mAggregatedGainVariant, gain);
     }
 
+    // The groups are the inherited ones, minus the removed ones, plus the added ones.
+    enum { kInherited, kAdded, kRemoved, kGroupListCount };
     mbGetLocalPropertiesOnly = true;
-
-    PropertyEntry keys[3];
-    keys[0].first = 0x7cb81a35u;
-    keys[0].second.mFlags = 0xa0be;
-    keys[0].second.mTypeId = 0xf58c;
-    keys[1].first = 0x14043549u;
-    keys[1].second.mFlags = 0;
-    keys[1].second.mTypeId = 0;
-    keys[2].first = 0u;
-    keys[2].second.mFlags = 0;
-    keys[2].second.mTypeId = 0;
-
-    PropertyEntry* listBegin[3];
-    PropertyEntry* listEnd[3];
-    for (int i = 0; i < 3; i++) {
-        listBegin[i] = &keys[i - 1];
-        listEnd[i] = 0;
-    }
-
-    for (int i = 0; i < 3; i++) {
-        bool ok = AsConfigInterface(this)->GetPropertyAsKeyArray(keys[i].first,
-            reinterpret_cast<uint32_t*>(&listBegin[i]), 0);
-        if (ok) {
-            PropertyEntry* b = listBegin[i];
-            PropertyEntry* e = listEnd[i];
-            SortKeyVector(b, e);
+    uint32_t counts[kGroupListCount];
+    EA::ResourceMan::Key* keys[kGroupListCount];
+    const uint32_t ids[kGroupListCount] = { 0x7cb81a35, 0xf58ca0be, 0x14043549 };
+    int i = 0;
+    counts[0] = 0; counts[1] = 0; counts[2] = 0;
+    keys[0] = 0; keys[1] = 0; keys[2] = 0;
+    for (; i < kGroupListCount; ++i) {
+        if (GetPropertyAsKeyArray(ids[i], &counts[i], &keys[i])) {
+            EA::ResourceMan::Key* const last = keys[i] + counts[i];
+            sort(keys[i], last);
         }
     }
-
-    AsConfigInterface(this)->GetPropertyAsKeyArray(0x7cb81a35u,
-        reinterpret_cast<uint32_t*>(&listBegin[1]), 0);
-
     mbGetLocalPropertiesOnly = false;
+    GetPropertyAsKeyArray(0x7cb81a35, &counts[kInherited], &keys[kInherited]);
 
-    if (mChildren.mAnchor.mpNext != 0 && mAggregatedGroups.mpBegin != 0) {
-        // Fold the children's aggregated-group lists into the aggregated-groups vector.
-    }
-    if (mParent.mpObject != 0) {
-        ResourceConfiguration* child = mParent.mpObject;
-        while (child != 0) {
-            child->UpdateAggregatedProperties();
-            child = child->mParent.mpObject;
+    KeyScratchVector afterRemoval;
+    KeyScratchVector afterAddition;
+    uint32_t count = counts[kInherited];
+    EA::ResourceMan::Key* groups = keys[kInherited];
+    if (count > 0 && counts[kRemoved] > 0) {
+        afterRemoval.resize(count);
+        EA::ResourceMan::Key* const result = afterRemoval.begin();
+        EA::ResourceMan::Key* const last = SetDifferenceKeys(groups, groups + count, keys[kRemoved],
+                                                             keys[kRemoved] + counts[kRemoved], result);
+        const uint32_t newCount = last - result;
+        if (newCount != count) {
+            count = newCount;
+            groups = result;
         }
+    }
+    const uint32_t added = counts[kAdded];
+    if (added > 0) {
+        afterAddition.resize(count + added);
+        EA::ResourceMan::Key* const result = afterAddition.begin();
+        EA::ResourceMan::Key* const last = SetUnionKeys(groups, groups + count, keys[kAdded],
+                                                        keys[kAdded] + counts[kAdded], result);
+        const uint32_t newCount = last - result;
+        if (newCount != count) {
+            count = newCount;
+            groups = result;
+        }
+    }
+    if (groups != keys[kInherited]) {
+        int tag;
+        reinterpret_cast<PointVector_s00a17b00*>(&mAggregatedGroups)->DoAssignFromIterator(
+            reinterpret_cast<const Point_s00a17b00*>(groups), reinterpret_cast<const Point_s00a17b00*>(groups + count), tag);
+        mAggregatedGroupsVariant = EA::Variant(0x20, EA::Variant::kfRawPointer, mAggregatedGroups.begin(),
+                                               sizeof(EA::ResourceMan::Key), mAggregatedGroups.size(), false);
+    }
+
+    ResourceConfiguration* child = ListBegin(mChildren);
+    ResourceConfiguration* const end = ListEnd(mChildren);
+    while (child != end) {
+        child->UpdateAggregatedProperties();
+        child = static_cast<ResourceConfiguration*>(child->mpNext);
     }
 }
 
@@ -1441,7 +1503,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
 
 // @ 0x00a19d60
 EA::Audio::FactoryConfiguration::FactoryConfiguration()
-    : mFactoryType(0x00ad77c2u)
+    : FactoryType(0x00ad77c2u)
     , mMutex(0, true)
 {
     AddLegacyPropertyTypes();

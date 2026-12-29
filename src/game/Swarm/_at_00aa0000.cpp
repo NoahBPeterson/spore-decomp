@@ -18,6 +18,9 @@ extern "C" char g_1565550[];
 extern float const kOne;
 #include "cSPTransform.h"
 #include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cVisualEffect.h"
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new; the one in <new> brings a placement delete, which adds unwinding code to 0x00aa1d70
+#include "EA/Swarm/cDistributeEffect.h"
 #include "eastl/memory.h"
 extern EA::Random::RandomLinearCongruential sRandom;                     // 0x016778dc
 float* cConfigManagerUnnamedBE0(float*, void*);                          // 0x007cdbe0
@@ -120,9 +123,21 @@ struct XformMsg {                                         // ctor 0x434040, 0x40
     ushort flags;        // 0x00
     ushort seq;          // 0x02
     float  pos[3];       // 0x04
-    int    pad0[3];      // 0x10
-    float  mtx[9];       // 0x1c
+    float  scale;        // 0x10
+    struct Rotation { float m[9]; } mtx;   // 0x14
     XformMsg();
+    void SetPosition(const Vector3& position)
+    {
+        flags |= 4;
+        ++seq;
+        *(Vector3*)pos = position;
+    }
+    void SetRotation(const Rotation& rotation)
+    {
+        mtx = rotation;
+        flags |= 2;
+        ++seq;
+    }
 };
 extern "C" uchar g_alloc_pool[0x40];      // 0x1678fc8
 extern "C" void* g_free_list;             // 0x1678fd8
@@ -269,113 +284,153 @@ struct cModelDescription {
     char mOverrideSet;                // 0x48
 };
 
+struct cEffectRef_00aa06b0 {                                              // EA::AutoRefCount<cVisualEffect>
+    EA::Swarm::cVisualEffect* mpObject;
+    cEffectRef_00aa06b0() : mpObject(0) {}
+    cEffectRef_00aa06b0(EA::Swarm::cVisualEffect* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~cEffectRef_00aa06b0() { if (mpObject) mpObject->Release(); }
+    EA::Swarm::cVisualEffect* operator->() const { return mpObject; }
+};
+struct cParticle_00aa06b0 {
+    cParticle_00aa06b0* mpNext;                                           // +0x00
+    int mPad04;
+    float mAge;                                                           // +0x08
+    float mLife;                                                          // +0x0c
+    Vector3 mPosition;                                                    // +0x10
+    char mPad1c[0x7c - 0x1c];
+    EA::Swarm::cIComponent* mpEffect;                                   // +0x7c
+    float mOrientation[4];                                                // +0x80
+    uint mIndex;                                                          // +0x90
+};
+struct cEffectDescription_00aa06b0 {
+    char mPad000[0xc];
+    uint mFlags;                                                          // +0x00c
+    bool Flag(int index) const { return ((mFlags >> index) & 1) != 0; }
+    char mPad010[0x12c - 0x10];
+    int mKeepRunning;                                                     // +0x12c
+    int mDeathEffect;                                                     // +0x130
+};
+struct ChainSystem_00aa06b0 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual void Stop(int transition);                                    // +0x0c
+    char mPad04[0xc - 4];
+    int mActive;                                                          // +0x0c
+};
+struct cIndexVector_00aa06b0 {
+    uint* mpBegin; uint* mpEnd; uint* mpCapacity;
+    void push_back(const uint& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            ((::SpUIntVector*)this)->DoInsertValue(mpEnd, value);
+        }
+    }
+};
+struct cEmitter_00aa06b0 {                                                // GObj, by the members used here
+    char mPad000[0xc];
+    cEffectDescription_00aa06b0* mpDescription;                           // +0x00c
+    int mPage;                                                            // +0x010
+    cDistributeWorldExt_00a92d90* mpWorld;                                // +0x014
+    int mPad018;
+    const EA::Swarm::cEffectParams* mpParams;                             // +0x01c
+    char mPad020;
+    bool mbNotify;                                                        // +0x021
+    bool mbVisible;                                                       // +0x022
+    char mPad023[0x2c - 0x23];
+    int mParticleCount;                                                   // +0x02c
+    char mPad030[0x68 - 0x30];
+    char mSourceTransform[0x128 - 0x68];                                  // +0x068
+    int mHardStop;                                                        // +0x128
+    char mPad12c[0x1bc - 0x12c];
+    EA::Swarm::cSurfaceRec* mpSurfaceRecs;                                    // +0x1bc
+    EA::Swarm::cSurfaceRec* mpSurfaceRecsEnd;                                 // +0x1c0
+    char mPad1c4[0x1e8 - 0x1c4];
+    int mFirstIndex;                                                      // +0x1e8
+    char mPad1ec[0x1fc - 0x1ec];
+    int mIndexStride;                                                     // +0x1fc
+    cIndexVector_00aa06b0 mFreeIndices;                                   // +0x200
+    char mPad20c[0x22c - 0x20c];
+    bool mbHasMessageData;                                                // +0x22c
+    char mPad22d[3];
+    int mMessageData;                                                     // +0x230
+    char mPad234[0x248 - 0x234];
+    ChainSystem_00aa06b0* mpChainSystem;                                  // +0x248
+    int mPad24c;
+    char mDyingEffects[0x10];                                             // +0x250
+};
+
+// A particle's life is over: its effect is stopped or left to finish, the description's death effect starts in its place,
+// and the particle goes back to the free list. A chained system may take the particle over instead.
 // @ 0x00aa06b0
 void GObj::on_msg(void* msg)
 {
-    int* m = (int*)msg;
-    int* comp = (int*)at<int>(this, 0x248);
-
-    bool notified = false;
-    if (comp != 0 && at<int>(comp, 0xc) != 0) {
-        uint fl = *(uint*)(at<int>(this, 0xc) + 0xc);
-        if ((fl >> 6 & 1) != 0 ||
-            (uint)(fl >> 7 & 1) != (uint)(at<float>(m, 8) >= at<float>(m, 0xc))) {
-            ((Emitter*)this)->FUN_00a9ef80((Particle_s00a9_ef80*)m);
-            notified = true;
-        }
-    }
-    if (!notified) {
-        if (at<int>(m, 0x7c) != 0) {
-            void* sp = (void*)at<int>(m, 0x7c);
-            ((VFnI)((void**)*(void**)sp)[0xc / 4])(sp, at<int>(this, 0x128));
-            if (*(int*)(at<int>(this, 0xc) + 0x12c) == 0) {
-                if (at<int>(this, 0x128) == 0 &&
-                    ((uchar (__thiscall*)(void*))((void**)*(void**)sp)[0x10 / 4])(sp)) {
-                    void* tmp = (void*)((int*)sp - 1);
-                    if (tmp != 0)
-                        ((VFn)((void**)*(void**)tmp)[0 / 4])(tmp);
-                    ((::RefVecObj*)op(this, 0x250))->push_back((*(P const*)(&tmp)));
-                    if (tmp != 0)
-                        ((VFn)((void**)*(void**)tmp)[4 / 4])(tmp);
+    cEmitter_00aa06b0* const self = (cEmitter_00aa06b0*)this;
+    cParticle_00aa06b0* const particle = (cParticle_00aa06b0*)msg;
+    if (self->mpChainSystem && self->mpChainSystem->mActive &&
+        (self->mpDescription->Flag(6) || (self->mpDescription->Flag(7) ^ (particle->mAge >= particle->mLife)))) {
+        ((Emitter*)this)->FUN_00a9ef80((Particle_s00a9_ef80*)particle);
+    } else {
+        if (particle->mpEffect) {
+            particle->mpEffect->Stop(self->mHardStop);
+            if (self->mpDescription->mKeepRunning == 0) {
+                if (self->mHardStop == 0 && particle->mpEffect->IsRunning()) {
+                    cEffectRef_00aa06b0 effect(static_cast<EA::Swarm::cVisualEffect*>(particle->mpEffect));
+                    ((::RefVecObj*)self->mDyingEffects)->push_back((const P&)effect);
                 }
             } else {
-                ((VFn)((void**)*(void**)sp)[4 / 4])(sp);
+                particle->mpEffect->Shutdown();
             }
-            sp = (void*)at<int>(m, 0x7c);
-            if (sp != 0) {
-                at<int>(m, 0x7c) = 0;
-                ((VFn)((void**)*(void**)sp)[0x38 / 4])(sp);
-            }
-        }
-
-        int local = 0;
-        int idx = *(int*)(at<int>(this, 0xc) + 0x130);
-        if (idx >= 0 && at<int>(this, 0x128) == 0 && at<uchar>(this, 0x22) != 0) {
-            void* txt = ((cDistributeWorldExt_00a92d90*)at<void*>(this, 0x14))->Make(idx, at<int>(this, 0x10),
-                                                               (EA::Swarm::cEffectParams const*)(at<int>(this, 0x1c)));
-            int* arc = ((TextRef*)&local)->assign(txt);
-            if (arc[0] != 0) {
-                XformMsg xf;
-                xf.flags |= 4;
-                xf.seq++;
-                xf.pos[0] = at<float>(m, 0x10);
-                xf.pos[1] = at<float>(m, 0x14);
-                xf.pos[2] = at<float>(m, 0x18);
-                if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 2 & 1) != 0) {
-                    float mt[9];
-                    QuaternionToMatrix(mt, (char*)m + 0x80);
-                    for (int k = 0; k < 9; k++)
-                        xf.mtx[k] = mt[k];
-                    xf.flags |= 2;
-                    xf.seq++;
-                }
-                void* txtobj = (void*)arc[0];
-                ((VFnVP)((void**)*(void**)txtobj)[0x14 / 4])(txtobj, op(this, 0x68));
-                if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 5 & 1) == 0 || at<int>(m, 0x7c) == 0) {
-                    ((VFnVP)((void**)*(void**)txtobj)[0x18 / 4])(txtobj, &xf);
-                } else {
-                    XformMsg xf2;
-                    void* blk = (void*)((int*)at<int>(m, 0x7c) - 1);
-                    ((VFnVP)((void**)*(void**)blk)[0x20 / 4])(blk, &xf2);
-                    ((VFnVP)((void**)*(void**)txtobj)[0x18 / 4])(txtobj, &xf2);
-                }
-                if (at<uchar>(this, 0x22c) != 0)
-                    ((void (__thiscall*)(void*, int, int))
-                     ((void**)*(void**)txtobj)[0x4c / 4])(txtobj, 0, at<int>(this, 0x230));
-                ((VFnI)((void**)*(void**)txtobj)[0x30 / 4])(txtobj, at<uchar>(this, 0x22) == 0);
-                ((VFnI)((void**)*(void**)txtobj)[8 / 4])(txtobj, 0);
-                ((::RefVecObj*)op(this, 0x250))->push_back((*(P const*)(&local)));
+            if (particle->mpEffect) {
+                EA::Swarm::cIComponent* const effect = particle->mpEffect;
+                particle->mpEffect = 0;
+                effect->Release();
             }
         }
 
-        if (at<int>(this, 0x1fc) != 0) {
-            int i = at<int>(m, 0x24);
-            int* p = (int*)at<int>(this, 0x1bc);
-            int base = at<int>(this, 0x1e8);
-            while (p != (int*)at<int>(this, 0x1c0)) {
-                if (p[4] != 0)
-                    ((VFnI)((void**)*(void**)p[0])[0x30 / 4])((void*)p[0],
-                                                               p[5] + i * at<int>(this, 0x1fc) + base);
-                p += 6;
+        cEffectRef_00aa06b0 death;
+        const int deathEffect = self->mpDescription->mDeathEffect;
+        if (deathEffect >= 0 && self->mHardStop == 0 && self->mbVisible &&
+            *((TextRef*)&death)->assign(self->mpWorld->Make(deathEffect, self->mPage, self->mpParams))) {
+            XformMsg transform;
+            transform.SetPosition(particle->mPosition);
+            if (self->mpDescription->Flag(2)) {
+                XformMsg::Rotation rotation;
+                QuaternionToMatrix(&rotation, particle->mOrientation);
+                transform.SetRotation(rotation);
             }
-            int* dst = (int*)at<int>(this, 0x204);
-            if (dst < (int*)at<int>(this, 0x208)) {
-                at<int>(this, 0x204) = (int)(dst + 1);
-                if (dst != 0)
-                    *dst = at<int>(m, 0x24);
+            death->SetRigidTransform((const EA::Swarm::cTransform&)self->mSourceTransform);
+            if (self->mpDescription->Flag(5) && particle->mpEffect) {
+                XformMsg current;
+                static_cast<EA::Swarm::cVisualEffect*>(particle->mpEffect)->GetSourceTransform((EA::Swarm::cTransform*)&current);
+                death->SetSourceTransform((const EA::Swarm::cTransform&)current);
             } else {
-                ((::SpUIntVector*)op(this, 0x200))->DoInsertValue((unsigned int*)(dst), (*(unsigned int const*)((char*)m + 0x90)));
+                death->SetSourceTransform((const EA::Swarm::cTransform&)transform);
             }
+            if (self->mbHasMessageData)
+                death->SetUnknownParam(EA::Swarm::cIVisualEffect::kParamMessageData, (EA::COM::IUnknown32*)self->mMessageData);
+            death->SetIsHidden(!self->mbVisible);
+            death->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+            ((::RefVecObj*)self->mDyingEffects)->push_back((const P&)death);
         }
-        m[0] = *(int*)&g_free_list;
-        g_free_list = m;
-        if (local != 0)
-            ((VFn)((void**)*(void**)local)[4 / 4])((void*)local);
+
+        if (self->mIndexStride != 0) {
+            const int first = particle->mIndex * self->mIndexStride + self->mFirstIndex;
+            for (EA::Swarm::cSurfaceRec* it = self->mpSurfaceRecs; it != self->mpSurfaceRecsEnd; ++it) {
+                if (it->mNumParticleBytes)
+                    ((void (__thiscall*)(void*, int))(*(void***)it->mpSurface)[12])(it->mpSurface, it->mParticleDataOffset + first);
+            }
+            self->mFreeIndices.push_back(particle->mIndex);
+        }
+        particle->mpNext = (cParticle_00aa06b0*)g_free_list;
+        g_free_list = particle;
     }
 
-    if (at<int>(this, 0x248) != 0 && at<int>(this, 0x2c) == 0 &&
-        at<uchar>(this, 0x21) != 0)
-        ((VFnI)((void**)*(void**)at<int>(this, 0x248))[0xc / 4])((void*)at<int>(this, 0x248), 0);
+    ChainSystem_00aa06b0* const chainSystem = self->mpChainSystem;
+    if (chainSystem && self->mParticleCount == 0 && self->mbNotify)
+        chainSystem->Stop(0);
 }
 
 // 0x00aa0a90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aa0a90/s00aa0a90.cpp
@@ -1282,7 +1337,6 @@ void EA::Swarm::cGroupParticlesCommand_s00aa2f00::Execute(EA::ArgScript::cArgume
 extern "C" { uchar g_alloc_pool[64]; }  // 0x01678fc8
 extern "C" void* g_free_list = 0;  // 0x01678fd8
 
-inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 #include "eastl/memory.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cIEffectsManager.h"

@@ -135,11 +135,11 @@ u32 VertexBufferRaw::FUN_011f3620(u32 lockFlags, u32 offset, u32 size)
 // ===================================================================================
 VertexBuffer* VertexBuffer::Unlock()
 {
-  void* vb = *(void**)((char*)this + 4);
+  void* vb = m_d3dVB;
   int hr = (*(int(__stdcall**)(void*))(*(u32*)vb + 0x30))(vb);
   if (hr < 0)
     return 0;
-  *(u8*)((char*)this + 0x15) = 0;
+  m_lockFlags = 0;
   return this;
 }
 

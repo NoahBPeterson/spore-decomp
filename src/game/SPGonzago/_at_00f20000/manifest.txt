@@ -4,6 +4,7 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20260@@YAXHHM@Z  00f20260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f202b0@@YAXPAUIVObj@@PAX@Z  00f202b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20350@@YA_NPAUIVObj@@MP6AXPAUUIEntry@@@Z@Z  00f20350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20940@@YAXPAUUIEntry@@@Z  00f20940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f203c0@@YA_NPAUIVObj@@MP6AXPAUUIEntry@@@Z@Z  00f203c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20440@@YAXXZ  00f20440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f204c0@@YAXM@Z  00f204c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -200,3 +201,6 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f243c0@@YAXPAHM@Z  00f243c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2c470@@YIXPAUCtx2c60_s2c470@@@Z  00f2c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ??0ScenarioResource@@QAE@XZ  00f2e7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?Build_00f2a6a0@TutCmds_s2a490@@QAEXXZ  00f2a6a0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f213f0@@YAPAUNoun@@PAUtProperties_00f213f0@@PAUtScenarioObject_00f213f0@@H@Z  00f213f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  _fn24b30  00f24b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

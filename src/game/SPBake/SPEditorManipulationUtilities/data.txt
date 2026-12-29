@@ -1,2 +1,3 @@
 013ef470 kSignEpsilon
 015d6324 kZAxis
+015d64d8 kZeroVector

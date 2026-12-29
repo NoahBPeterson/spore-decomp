@@ -1,7 +1,7 @@
 // real functions defined elsewhere in src/game
 int GetRecorderState();
 void RecordEvent2(unsigned int, unsigned int);
-namespace SP { class cPlanetModel; }
+namespace SP { class cPlanetModel; struct tPhysicsData; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }
 namespace SP { void* PlantSpeciesManager(); }
 namespace SP { void* GetActivePlanet(); }
@@ -40,6 +40,10 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "SP/SlotMessage.h"
 #include "SP/cTelemetryItem.h"
 #include "SP/Accessor.h"
+#include "SP/MathHelpers.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
+#include "cSPQuaternion.h"
+#include "sse_helpers.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 void ScanBuildingSpecies(void *, int);
@@ -488,10 +492,11 @@ class cAbductionBeamLocomotion : public cBeamLocomotionBase,
 public:
     cAbductionBeamLocomotion(IRefCounted* target, bool flag);    // 0x01030e80
     IRefCounted* mpTarget;                                  // +0x10
-    float mScale;                                           // +0x14
-    bool  mFlag;                                            // +0x18
-    float mRate;                                            // +0x1c
-    bool  mEnabled;                                         // +0x20
+    void Update(SP::tPhysicsData& data);                    // 0x010317d0
+    float mDistance;                                        // +0x14 along the beam, negative until the first update
+    bool  mbTractor;                                        // +0x18 pulled up rather than let down
+    float mOriginalScale;                                   // +0x1c
+    bool  mbFirstUpdate;                                    // +0x20
 };
 }
 struct City {
@@ -551,7 +556,9 @@ struct LocomotivePart {
     virtual void slotb4(); virtual void slotb8(); virtual void slotbc(); virtual void slotc0(); virtual void slotc4(); virtual void slotc8();
     virtual void slotcc(); virtual void slotd0(); virtual void slotd4(); virtual void slotd8();
     virtual void Request(const struct AgentLocomotionRequest& request);   // 0xdc
-    unsigned char mPad04[0x1f0 - 4];          // +0x04
+    unsigned char mPad04[0x77 - 4];           // +0x04
+    bool mb77;                                // +0x77
+    unsigned char mPad78[0x1f0 - 0x78];       // +0x78
     int  mSurfaceCode;                        // +0x1f0  6 above ground, else 0
 
     void ClearLocomotion() { ((LocoPart_s00c4_21b0*)this)->SetLocomotion(0); }
@@ -687,10 +694,10 @@ cAbductionBeamLocomotion::cAbductionBeamLocomotion(IRefCounted* target, bool fla
     mpTarget = target;
     if (target)
         target->AddRef();
-    mScale = _HK_REAL_NEG_ONE;
-    mRate = _HK_REAL_ONE;
-    mFlag = flag;
-    mEnabled = true;
+    mDistance = _HK_REAL_NEG_ONE;
+    mOriginalScale = _HK_REAL_ONE;
+    mbTractor = flag;
+    mbFirstUpdate = true;
 }
 }  // namespace Simulator
 
@@ -1252,8 +1259,13 @@ struct tPhysicsData {
     cSpatialObject* mpObject;                           // +0x14
 };
 }
-struct cDropToGroundLocomotion {
+struct cDropToGroundLocomotion : Simulator::cBeamLocomotionBase, Simulator::cContentValidationSummarizer {
+    cDropToGroundLocomotion() : mField10(0) {}
+    static __forceinline void* operator new(uint size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    virtual void b00();
+    virtual void c00();
     void Execute(SP::tPhysicsData& data);
+    int mField10;                                       // +0x10
 };
 extern const float g_13ec4b8;                           // 0x013ec4b8  1e-8f
 
@@ -1273,6 +1285,180 @@ template <class T> inline T* InterfaceOf(SP::cSpatialObject* object, unsigned in
 {
     return object ? (T*)object->AsInterface((EA::COM::InterfaceId)id) : 0;
 }
+}
+
+// What a locomotion in the abduction beam asks of the beam and of the UFO behind it.
+struct BeamTuning {
+    char  mPad000[0x198];
+    float mTractorSpeedLow, mTractorSpeedHigh;          // +0x198
+    float mDropSpeedLow, mDropSpeedHigh;                // +0x1a0
+};
+extern "C" BeamTuning* GetUFOKinestheticsTuning() throw(...);                                // 0x00c37360
+struct BeamUFO {
+    char mPad000[0x714];
+    int  mUFOType;                                      // +0x714
+};
+extern "C" BeamUFO* FUN_00c9f040(P const& owner) throw(...);                                 // 0x00c9f040
+struct BeamMatrix {
+    ::cSPVector3 mRight, mFacing, mUp;
+    BeamMatrix() {}
+};
+extern "C" void FUN_00afa0c0(BeamMatrix* out, const ::cSPVector3& facing, const ::cSPVector3& up, const ::cSPVector3& right) throw(...);   // 0x00afa0c0
+float* __cdecl FUN_00c64ad0(float* out, float* in);     // 0x00c64ad0  normalized
+extern "C" PlantIface* FUN_01030e20(SP::cSpatialObject* object) throw(...);                  // 0x01030e20
+extern float g_015b7668;                                // 0x015b7668
+extern const ::cSPVector3 g_16ded38;                    // 0x016ded38
+
+namespace {
+inline ::cSPVector3 operator-(const Vector3& v) { return ::cSPVector3(-v.x, -v.y, -v.z); }
+inline ::cSPVector3 operator-(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline void operator+=(Vector3& a, const Vector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+inline ::cSPVector3 operator*(float s, ::cSPVector3 v) { v.x *= s; v.y *= s; v.z *= s; return v; }
+inline ::cSPVector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+    return ::cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+inline ::cSPVector3 Minus(const Vector3& a, const Vector3& b) { ::cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline ::cSPVector3 operator/(const Vector3& v, float s) { float k = 1.0f / s; Vector3 r; r.x = v.x * k; r.y = v.y * k; r.z = v.z * k; return r; }
+inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float Magnitude(const Vector3& v) { return sqrtf(Dot(v, v)); }
+inline bool operator==(const Vector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+inline bool operator!=(const Vector3& a, const Vector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+// The length of v, summed in the order the original adds the squares.
+inline float Height(const Vector3& v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return sqrtf(square);
+}
+inline float SmoothStep(float t) { return (3.0f - t * 2.0f) * t * t; }
+// How far apart a and b are.
+inline float BeamDistance(const Vector3& a, const Vector3& b)
+{
+    float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    float square = dx * dx;
+    square += dz * dz;
+    square += dy * dy;
+    return sqrtf(square);
+}
+template <class T> inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+
+// Turns the object upright: up against the beam's direction, facing as it does now.  False when the beam has no
+// direction, and orient is not written.
+__forceinline bool Upright(BeamMatrix* orient, SP::tPhysicsData& data, const ::cSPVector3& direction)
+{
+    ::cSPVector3 look = -direction;
+    ::cSPVector3 up = look;
+    if (up == g_16ded38)
+        return false;
+    ::cSPVector3 oldFacing = data.mpObject->GetFacing();
+    ::cSPVector3 right = CrossProduct(oldFacing, look);
+    FUN_00afa0c0(orient, CrossProduct(look, right), up, right);
+    return true;
+}
+}
+
+// @ 0x010317d0
+void Simulator::cAbductionBeamLocomotion::Update(SP::tPhysicsData& data)
+{
+    if (mbFirstUpdate) {
+        mOriginalScale = data.mpObject->GetScale();
+        if (!mbTractor) {
+            PlantIface* plant = InterfaceOf<PlantIface>(data.mpObject, 0xaeb336b4);
+            if (plant)
+                mOriginalScale = GetAbductionScale(((S*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(plant->GetSpeciesKey()))->FUN_00b8f860());
+        }
+        mbFirstUpdate = false;
+    }
+
+    Beam* beam = (Beam*)mpTarget;
+    if (beam == 0 || beam->IsFinished()) {
+        ((LocoPart_s00c4_21b0*)data.mpObject)->SetLocomotion((RefObj3*)new ("Simulator/cDropToGroundLocomotion") cDropToGroundLocomotion);
+        return;
+    }
+
+    ((LocomotivePart*)data.mpObject)->mSurfaceCode = 4;
+    ((LocomotivePart*)data.mpObject)->mb77 = false;
+    ::cSPVector3 start, end;
+    ((Beam*)mpTarget)->GetEndPoints((Vec3*)&start, (Vec3*)&end);
+    const ::cSPVector3& position = data.mpObject->GetPosition();
+
+    if (mDistance < 0.0f) {
+        if (mbTractor) {
+            mDistance = BeamDistance(start, position);
+        } else {
+            mDistance = 0.0f;
+        }
+    }
+
+    const Vector3& down = position;
+    float radius = sqrtf(Dot(position, down));
+    float lower = 0.0f, upper = 500.0f;
+    float t = SseClamp(radius - SP::PlanetModel()->GetRadiusAt(position), lower, upper) * 0.002f;
+    float smooth = SmoothStep(t);
+
+    BeamTuning* tuning = GetUFOKinestheticsTuning();
+    if (mbTractor) {
+        float speed = (tuning->mTractorSpeedHigh - tuning->mTractorSpeedLow) * smooth + tuning->mTractorSpeedLow;
+        if (SP::GetCurrentGameMode() != 0x1654c05)
+            speed *= 0.5f;
+        BeamOwner* owner = ((Beam*)mpTarget)->mpOwner;
+        if (owner && owner->mpRef) {
+            BeamOwner* tool = ((Beam*)mpTarget)->mpOwner;
+            BeamUFO* ufo = FUN_00c9f040(tool->mpRef);
+            if (ufo && ufo->mUFOType == 5)
+                speed *= g_015b7668;
+        }
+        mDistance -= speed * data.mDeltaTime;
+        if (mDistance < 0.0f)
+            mDistance = 0.0f;
+    } else {
+        mDistance = ((tuning->mDropSpeedHigh - tuning->mDropSpeedLow) * smooth + tuning->mDropSpeedLow) * data.mDeltaTime + mDistance;
+    }
+
+    if (mDistance < 1.5258789e-05f)
+        return;
+
+    ::cSPVector3 direction;
+    SP::normalized_safe(&direction, &(end - start));
+    ::cSPVector3 target = mDistance * direction;
+    target += start;
+    SP::cPlanetModel* planet = SP::PlanetModel();
+    if (planet) {
+        ::cSPVector3 surface = planet->DirectionToSurfaceOrWaterPosition(target);
+        if (Height(surface) > Magnitude(target)) {
+            target = planet->WorldRayToSurfaceOrWaterPosition(start, direction);
+            float dx = start.x - target.x, dy = start.y - target.y, dz = start.z - target.z;
+            mDistance = sqrtf(dz * dz + dy * dy + dx * dx);
+        }
+    }
+
+    Assign(data.mVelocity, Minus(target, position) / data.mDeltaTime);
+
+    rw::math::fpu::QuaternionTemplate<float, 0> unit;
+    BeamMatrix orient;
+    if (Upright(&orient, data, direction)) {
+        SP::cSpatialObject* object = data.mpObject;
+        rw::math::fpu::QuaternionTemplate<float, 0> rotation;
+        object->SetOrientation((const cSPQuaternion&)*FUN_00c64ad0(&unit.x, Matrix33ToQuaternion(&rotation.x, &orient.mRight.x)));
+    }
+
+    float ratio = 0.0f;
+    {
+        float dx = start.x - end.x, dy = start.y - end.y, dz = start.z - end.z;
+        float length = sqrtf(dz * dz + dy * dy + dx * dx);
+        if (length > 1.5258789e-05f)
+            ratio = mDistance / length;
+    }
+
+    if (InterfaceOf<PlantIface>(data.mpObject, 0xaeb336b4)) {
+        data.mpObject->SetScale(Max(0.2f, mOriginalScale * ratio));
+        return;
+    }
+    PlantIface* artifact = FUN_01030e20(data.mpObject);
+    if (artifact)
+        artifact->mScale = ratio;
 }
 
 // @ 0x01031ef0

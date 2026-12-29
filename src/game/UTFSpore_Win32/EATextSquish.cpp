@@ -8,7 +8,6 @@ extern "C" char g_1432218[];
 #include "game/types.h"
 #include <float.h>
 #include <math.h>
-#include <intrin.h>
 #include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -87,6 +86,69 @@ private:
 };
 // ---- items of slice s008a5700 end
 struct Pixel_s008a_5700 { unsigned char b, g, r, a; };
+
+// squish FloatTo565
+// @ 0x008a4900
+unsigned __fastcall FUN_008a4900(const float* rgb)
+{
+    int r = (int)(rgb[0] * kScale31 + kRoundHalf);
+    if (r < 0)
+        r = 0;
+    else if (r > 0x1f)
+        r = 0x1f;
+
+    int g = (int)(rgb[1] * kScale63 + kRoundHalf);
+    if (g < 0)
+        g = 0;
+    else if (g > 0x3f)
+        g = 0x3f;
+
+    int b = (int)(rgb[2] * kScale31 + kRoundHalf);
+    if (b < 0)
+        b = 0;
+    else if (b > 0x1f)
+        b = 0x1f;
+
+    return ((unsigned)(r << 6 | g) << 5) | (unsigned)b;
+}
+
+// squish's colourblock.cpp: the two end points and four rows of indices, packed.
+// @ 0x008a4990
+static void WriteColourBlock(int a, int b, unsigned char* indices, void* block)
+{
+    unsigned char* bytes = (unsigned char*)block;
+    bytes[0] = (unsigned char)(a & 0xff);
+    bytes[1] = (unsigned char)(a >> 8);
+    bytes[2] = (unsigned char)(b & 0xff);
+    bytes[3] = (unsigned char)(b >> 8);
+    for (int i = 0; i < 4; ++i) {
+        unsigned char const* ind = indices + 4 * i;
+        bytes[4 + i] = (unsigned char)(ind[0] | (ind[1] << 2) | (ind[2] << 4) | (ind[3] << 6));
+    }
+}
+
+// squish::WriteColourBlock4: the end points are swapped, with their indices, so that the block reads as four colours.
+// @ 0x008a5880
+void FUN_008a5880(Vec3_s008a_5700 const* start, Vec3_s008a_5700 const* end, unsigned char const* indices, void* block)
+{
+    int a = FUN_008a4900(reinterpret_cast<const float*>(start));
+    int b = FUN_008a4900(reinterpret_cast<const float*>(end));
+    unsigned char remapped[16];
+    if (a < b) {
+        int swapped = a;
+        a = b;
+        b = swapped;
+        for (int i = 0; i < 16; ++i)
+            remapped[i] = (indices[i] ^ 0x1) & 0x3;
+    } else if (a == b) {
+        for (int i = 0; i < 16; ++i)
+            remapped[i] = 0;
+    } else {
+        for (int i = 0; i < 16; ++i)
+            remapped[i] = indices[i];
+    }
+    WriteColourBlock(a, b, remapped, block);
+}
 
 // @ 0x008a5a40
 ColourSet::ColourSet(unsigned char const* source, int pitch, int count)
@@ -169,5 +231,97 @@ ClusterFit::ClusterFit(ColourSet const* colours)
         m_weights[i] = weights[j];
         m_weighted[i] = weights[j] * points[j];
         m_xxsum += m_weighted[i] * m_weighted[i];
+    }
+}
+
+// ---- items of slice s008a7400 (stand-ins) begin
+class Vec3_s008a_6430;
+struct ColorFit {                    // UTFSpore_Win32/_at_008a0000.cpp
+    float __thiscall Fit(Vec3_s008a_6430* start, Vec3_s008a_6430* end);   // 0x008a6430
+};
+struct colorFitGlyph_t {
+    int  numPix;        // +0x000 pixel count
+    char pad004[0x100];
+    int  pixClass[16];  // +0x104 per-output-pixel entry into the class table, -1 = none
+};
+struct ColorFit_s008a7400 {          // size 0x2b4 used
+    char pad000[4];
+    colorFitGlyph_t* glyph;          // +0x004
+    char pad008[0x190];
+    float fitWidth[16];              // +0x198 reference width of every search class
+    char pad1d8[0xc];
+    float weightA[16];               // +0x1e4 first  colour weight of the class
+    float weightB[16];               // +0x224 second colour weight of the class
+    char pad264[0xc];
+    float bestWidth;                 // +0x270 smallest distance found so far
+    int   order[16];                 // +0x274 class-table scratch (sorted order)
+    void  FitGlyph(void* target);
+};
+struct PixelClasses { unsigned char mClass[16]; };   // the class of each of a block's pixels
+// ---- items of slice s008a7400 (stand-ins) end
+
+// @ 0x008a7400
+void ColorFit_s008a7400::FitGlyph(void* target)
+{
+    const int n = glyph->numPix;
+    Vec3_s008a_5700 bestA(0.0f, 0.0f, 0.0f);
+    Vec3_s008a_5700 bestB(0.0f, 0.0f, 0.0f);
+    float best = bestWidth;
+    Vec3_s008a_5700 curA;
+    Vec3_s008a_5700 curB;
+    PixelClasses classes;
+    PixelClasses bestClasses;
+
+    for (int k = 0; k < n; k++) {
+        classes.mClass[k] = 0;
+        weightA[k] = fitWidth[k];
+        weightB[k] = 0.0f;
+    }
+    // every split i <= j <= k: class 2 from i, class 3 from j, class 1 from k
+    for (int i = n; i >= 0; i--) {
+        if (i < n) {
+            for (int k = i; k < n; k++) {
+                classes.mClass[k] = 2;
+                weightA[k] = fitWidth[k] * (2.0f / 3.0f);
+                weightB[k] = fitWidth[k] * (1.0f / 3.0f);
+            }
+        }
+        for (int j = n; j >= i; j--) {
+            if (j < n) {
+                for (int k = j; k < n; k++) {
+                    classes.mClass[k] = 3;
+                    weightA[k] = fitWidth[k] * (1.0f / 3.0f);
+                    weightB[k] = fitWidth[k] * (2.0f / 3.0f);
+                }
+            }
+            for (int k = n; k >= j; k--) {
+                if (k < n) {
+                    classes.mClass[k] = 1;
+                    weightA[k] = 0.0f;
+                    weightB[k] = fitWidth[k];
+                }
+                const float dist = ((ColorFit*)this)->Fit((Vec3_s008a_6430*)&curA, (Vec3_s008a_6430*)&curB);
+                if (dist < best) {
+                    bestA = curA;
+                    bestB = curB;
+                    bestClasses = classes;
+                    best = dist;
+                }
+            }
+        }
+    }
+    if (best < bestWidth) {
+        for (int i = 0; i < n; i++)
+            classes.mClass[order[i]] = bestClasses.mClass[i];
+        for (int i = 0; i < 16; i++) {
+            const int index = glyph->pixClass[i];
+            if (index == -1)
+                bestClasses.mClass[i] = 3;
+            else
+                bestClasses.mClass[i] = classes.mClass[index];
+        }
+        FUN_008a5880(&bestA,
+                     &bestB, bestClasses.mClass, target);
+        bestWidth = best;
     }
 }

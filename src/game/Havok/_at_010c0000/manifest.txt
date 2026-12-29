@@ -30,7 +30,7 @@
 ../src/game/Havok/_at_010c0000.cpp  ?getNextKey@hkMeshShape_s010c8130@@UBEII@Z  010c8630  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?hkMeshShape_includeVertex@@YAXABVhkTransform_s010c8130@@PBMPAVhkAabb_s010c8130@@PBVhkVector4_s010c8130@@@Z  010c8860  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??0hkMeshShape_s010c8130@@QAE@VhkFinishLoadedObjectFlag_s010c8130@@@Z  010c8bc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_010c0000.cpp  ?sortHits@HkAllRayHitCollector@@QAEXXZ  010cc160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?sortHits@hkAllRayHitCollector@@QAEXXZ  010cc160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??1hkTypedBroadPhaseDispatcher_d0b0@@QAE@XZ  010cc3f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?addPairs@hkTypedBroadPhaseDispatcher_d0b0@@QBEXPAUhkBroadPhaseHandlePair_d0b0@@HPBVhkCollidableCollidableFilter_d0b0@@@Z  010cc410  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?resetCreationFunctions@hkCollisionDispatcher_s010cca60@@QAEXXZ  010cca60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -141,7 +141,7 @@
 ../src/game/Havok/_at_010c0000.cpp  ?buildCode@hkMoppUtility_s00b63eb0@@SAPAVhkMoppCode_s00b63eb0@@PBVhkShapeCollection_s00b63eb0@@ABVhkMoppFitToleranceRequirements_s00b63eb0@@@Z  010cbd40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getAbsoluteFitToleranceOfAxisAlignedTriangles@hkMoppFitToleranceRequirements_s00b63eb0@@QBE?AUhkVector4_s010cbaa0@@XZ  010cbed0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?addRayHit@hkClosestRayHitCollector_s010cbaa0@@UAEXABVhkCdBody_s010cbaa0@@ABUhkShapeRayCastOutput_s010cbaa0@@@Z  010cbf50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_010c0000.cpp  ?addRayHit@HkAllRayHitCollector@@UAEXABVhkCdBody_s010cbaa0@@ABUhkShapeRayCastOutput_s010cbaa0@@@Z  010cbfb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?addRayHit@hkAllRayHitCollector@@UAEXABVhkCdBody_s010cbaa0@@ABUhkShapeRayCastOutput_s010cbaa0@@@Z  010cbfb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?quickSortHits_s010cc160@@YAXPAUhkWorldRayCastOutput_s010cc160@@HHUhkWorldRayCastOutputLess_s010cc160@@@Z  010cc020  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?removePairs@hkTypedBroadPhaseDispatcher_d0b0@@QBEXPAUhkBroadPhaseHandlePair_d0b0@@H@Z  010cc480  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??0hkTypedBroadPhaseDispatcher_d0b0@@QAE@XZ  010cc4c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -204,4 +204,6 @@
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkPlaneShape_s010c6490@@UBE?AVhkBool_s010c6490@@ABUhkShapeRayCastInput_s010c6490@@AAUhkShapeRayCastOutput_s010c6490@@@Z  010c6d90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkConvexVerticesShape_s010c19a0@@UBE?AVhkBool_s010c0060@@ABUhkShapeRayCastInput_s010c19a0@@AAUhkShapeRayCastOut_s010c19a0@@@Z  010c1c90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getChildShape@hkTriSampledHeightFieldCollection@@UBEPBVhkShape_s010c_44d0@@IAAY0CAA@D@Z  010c4a40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?hkFpuRoundingProbe@@YAMXZ  010c9050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?addSubpart@hkStorageMeshShape_s010c54b0@@QAEXABUhkMeshShapeSubpart_s010c54b0@@@Z  010c5f50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?processCollision@hkBvTreeStreamAgent_s010cdd30@@UAEXABVhkCdBody_s010cbaa0@@0ABUhkProcessCollisionInput_s010cdd30@@AAUhkProcessCollisionOutput_s010cdd30@@@Z  010cdd30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

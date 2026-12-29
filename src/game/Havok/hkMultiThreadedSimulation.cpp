@@ -17,11 +17,13 @@ extern "C" char g_14a1c08[];
 extern "C" void* const kRefCountBaseVtbl[];
 extern unsigned long g_hkThreadMemoryTlsIndex;
 extern int vtbl_014a1fe0;             // vtable
-struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
+struct hkContinuousSimulation_s010f_19b0 {  // defined in Havok/_at_010f0000.cpp
+    hkContinuousSimulation_s010f_19b0(int owner);   // 0x010f19b0
     void* m_vtable;            // +0x00
     int m_members[10];         // +0x04
-    __forceinline ContinuousSim(int owner) { init(owner); m_vtable = &vtbl_014a1fe0; }
-    ContinuousSim* init(int);  // 0x010f19b0
+};
+struct ContinuousSim : hkContinuousSimulation_s010f_19b0 {  // defined in Havok/_at_010f0000.cpp
+    __forceinline ContinuousSim(int owner) : hkContinuousSimulation_s010f_19b0(owner) { m_vtable = &vtbl_014a1fe0; }
     void destroy();            // 0x010f1a10
 };
 

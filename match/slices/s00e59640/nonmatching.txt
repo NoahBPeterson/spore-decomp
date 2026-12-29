@@ -1,3 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e59c10  107  conditional callback dispatch: complete; callee FUN_00e50620 takes args in EAX/ESI/EDI (no stack pushes), not expressible without LTCG
-00e59ee0  695  SP::sUpdateFluidParticles: complete; loop body SSE schedule, prologue stack-frame shape and xmm4(0.0) placement differ (size mismatch)

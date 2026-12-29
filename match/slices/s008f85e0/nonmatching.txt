@@ -4,6 +4,5 @@
 #
 # diff-bytes are from `chk.py` with the exact mangled symbol bound to each VA.
 
-008f8cb0    4  CSSParser::ParsePropertyByID -- all 152 bytes match except the two tail argument loads before `call 0x8f85e0`: the original hoists pList -> edx / propID -> eax, cl picks pList -> ecx / propID -> edx (everything up to `call Advance` is byte-identical; only the final two `mov reg,[esp+..]` + two `push` register choices differ).  Whole-function virtual-register rotation, not reachable from source: hoisting the two args into named locals, pre-declaring `bool result`, and swapping init order did not flip the pool.  difftest PASS (272 valid inputs, 100% coverage).
 
 

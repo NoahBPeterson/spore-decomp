@@ -995,7 +995,7 @@ extern const uint32_t kChoiceIcons[12] = { 0, 0xdd134ab3, 0xbfc52512, 0xfdf16af3
 struct Point {
     float x, y;
     Point() {}
-    Point(float _x, float _y) : x(_x), y(_y) {}
+    Point(const float& _x, const float& _y) : x(_x), y(_y) {}
     Point(const Point& o) : x(o.x), y(o.y) {}
 };
 struct RectT {
@@ -1069,7 +1069,7 @@ struct AutoRefCount {
 class cHideOnMoveScreenPosition;
 struct HideOnMoveRef {
     cHideOnMoveScreenPosition* mpObject;
-    HideOnMoveRef(cHideOnMoveScreenPosition* p);                          // 0x00572660
+    __declspec(noalias) HideOnMoveRef(cHideOnMoveScreenPosition* p);                          // 0x00572660
 };
 class cSPUILayout_s00ee_4390 {
 public:
@@ -1108,7 +1108,7 @@ public:
     void SetCallback(void (__cdecl* callback)(void*, int), void* context); // 0x008182c0
 bool SetCallback(void (__cdecl* callback)(int, void*), void* context); // 0x00817eb0
     void Show(float x, float y, cHideOnMoveScreenPosition* anchor, int flags); // 0x00819ad0
-    int AddItem(unsigned int, wchar_t const*, int, int); // 0x0081a940
+    bool AddItem(unsigned int id, const wchar_t* text, int textColor, bool enabled); // 0x0081a940
 public:
     cSPUIPieMenu();
 };
@@ -1226,14 +1226,14 @@ public:
     uint32_t     pad10[2];
     cPanelPart*  mpPart;                // +0x18
     uint32_t     pad1c;
-    IWindow_s00ee_4390*     mpWindow;              // +0x20
+    AutoRefCount<IWindow_s00ee_4390> mpWindow;     // +0x20
     uint32_t     pad24;
-    IWindow_s00ee_4390*     mpPieWindow;           // +0x28
+    AutoRefCount<IWindow_s00ee_4390> mpPieWindow;  // +0x28
     uint32_t     pad2c[5];
-    cSPUILayout_s00ee_4390* mpRenameLayout;        // +0x40
-    cSPUILayout_s00ee_4390* mpDeleteLayout;        // +0x44
+    AutoRefCount<cSPUILayout> mpRenameLayout;      // +0x40
+    AutoRefCount<cSPUILayout> mpDeleteLayout;      // +0x44
     uint32_t     pad48[0x1d];
-    cSPUIPieMenu* mpPieMenu;            // +0xbc
+    AutoRefCount<cSPUIPieMenu> mpPieMenu;          // +0xbc
     uint8_t      padc0[5];
     bool         mbNameFocused;         // +0xc5
     bool         mbPieMenuShown;        // +0xc6
@@ -1257,7 +1257,7 @@ public:
     void ToggleGridButton();                                              // 0x00eddbe0
     cSPUIPieMenu* GetPieMenu() { return mpPieMenu; }
 
-    virtual bool HandleUIMessage(IWindow_s00ee_4390* window, const Message& msg);
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);
 };
 }
 // ---- items of slice s00ee4390 end
@@ -5920,379 +5920,6 @@ extern "C" __declspec(noinline) bool __cdecl FUN_00ee41e0(int a4, int a8, int a1
     return t1097;
 }
 
-// @ 0x00ee4390
-bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window, const Message& msg)
-{
-    ScenarioData* data = g_16c7aa4_s00ee_4390->mpData;
-    if (data) {
-    int act = FUN_00efc520();
-    ActData* actData = data->GetAct(act);
-    if (actData) {
-    switch (msg.mType) {
-    case 1: {
-        IWindow_s00ee_4390* main = ((IWindowManager*)(SP::WindowManager()))->GetMainWindowIndex(0);
-        if (main->GetControlID() == 0x7df4c98) {
-            int key = msg.keys.key;
-            if (key == 0xd || key == 0xe) {
-                ((cSPRecording*)this)->F3540(main, actData);
-                ((IWindowManager*)(SP::WindowManager()))->SetFocusWindow(0, main->GetParent());
-                return false;
-            }
-        }
-        break;
-    }
-
-    case 8: {
-        if (mpDragWindow != msg.mWindow)
-            break;
-        const RectT& area = msg.mWindow->GetRealArea();
-        Point pos;
-        pos.x = msg.mouse.x + area.x1;
-        pos.y = area.y1 + msg.mouse.y;
-        MoveWindowTo(msg.mWindow, pos);
-        uint32_t color = 0xffffffff;
-        int selected;
-        if (f00edd2d0(&selected)) {
-            bool ok;
-            if (msg.mWindow->GetControlID() == 0x715cdc0) {
-                ok = f00ee3800(selected, mSlotA, mSlotB,
-                                      GetScenarioData()->GetActIndex(FUN_00efc520()));
-            } else {
-                int index = GetSlotIndex(mpDragParent);
-                ScenarioItem* item = data->GetItem(act, index);
-                ok = CanPlace(item, selected, msg.mWindow->GetControlID(), index, false);
-            }
-            color = ok ? 0xff00ff00 : 0xffff0000;
-        }
-        msg.mWindow->SetShadeColor(color);
-        Point global = msg.mWindow->ToGlobalCoordinates(Point(msg.mouse.x, msg.mouse.y));
-        Message copy = msg;
-        copy.mouse.x = global.x;
-        copy.mouse.y = global.y;
-        ((IWindowManager*)(SP::WindowManager()))->SendMsg(0, ((IWindowManager*)(SP::WindowManager()))->GetMainWindow(), copy, false);
-        return false;
-    }
-
-    case 7: {
-        if (mpDragWindow != msg.mWindow)
-            break;
-        OnDragEnd();
-        int* selected = FUN_00efc8f0();
-        if (!selected)
-            break;
-        switch (msg.mWindow->GetControlID()) {
-        case 0x715cdc0: {
-            if (!GetScenarioData()->IsValidSelection(FUN_00efe5b0()))
-                break;
-            if (!f00ee3800(*selected, mSlotA, mSlotB,
-                                  GetScenarioData()->GetActIndex(FUN_00efc520())))
-                break;
-            mpPieMenu->RemoveAllItems();
-            SP::cString name;
-            ChoiceVector choices;
-            int set = FUN_00efe5b0();
-            mPieSet = set;
-            data->Find(*selected);
-            int index = GetSlotIndex(FindSlotWindow(msg.mWindow));
-            for (uint32_t i = 0; i < 11; i++) {
-                uint32_t id = kChoiceIDs[i];
-                f00edd310((int *)&choices, id, *selected);
-                bool enabled = f00edd370((int *)&choices, set, index);
-                f00edd020((int *)&choices, *selected, (cString_s00edcfc0 *)&name);
-                if (mSlotB)
-                    enabled = mSlotB == id;
-                uint32_t color;
-                if (enabled)
-                    color = ColorRGBToU32(ColorRGB(1.0f, 1.0f, 1.0f));
-                else
-                    color = ColorRGBToU32(ColorRGB(1.0f, 0.0f, 0.0f));
-                mpPieMenu->AddItem(kChoiceIcons[id], name.c_str(), color, enabled);
-            }
-            mpPieMenu->SetCallback(OnPieMenuChoice, this);
-            void* object = FUN_00b18e00((VObj*)(data->GetItemObjectID(selected)));
-            HideOnMoveRef anchor(
-                new ("Simulator/cHideOnMoveScreenPosition", 0, 0, 0, 0)
-                    cHideOnMoveScreenPosition(object, f00ee3400, this));
-            cHideOnMoveScreenPosition* pAnchor = anchor.mpObject;
-            float x, y;
-            pAnchor->GetScreenPosition(&x, &y);
-            mpPieMenu->Show(x, y, pAnchor, 0xb);
-            mPieSelection = *selected;
-            mPieIndex = index;
-            mbPieMenuShown = true;
-            RecordEvent2(0xb8a2c0b6, GetRecorderState());
-            ((IWindowManager*)(SP::WindowManager()))->SetFocusWindow(0, mpPieWindow);
-            Refresh();
-            g_16c7aa4_s00ee_4390->mpChecklist->ToggleHint(0x68, 0x69);
-            g_16c7aa4_s00ee_4390->mpChecklist->ToggleHint(0x79, 0x7a);
-            pAnchor->Release();
-            return false;
-        }
-        case 0x7394420:
-        case 0x75e1200: {
-            if (!GetScenarioData()->IsValidSelection(FUN_00efe5b0()))
-                break;
-            int index = GetSlotIndex(FindSlotWindow(msg.mWindow));
-            ScenarioItem* item = data->GetItem(act, index);
-            if (!CanPlace(item, *selected, msg.mWindow->GetControlID(), index, true))
-                break;
-            if (!f00edfda0(msg.mWindow->GetControlID() == 0x7394420 ? &item->mBehaviorA : &item->mBehaviorB,
-                           selected))
-                break;
-            GetScenarioData()->Commit();
-            Refresh();
-            if (cAvatar* avatar = ((cGameNounManager_s00ee_4390*)(SP::NounManager()))->GetAvatar())
-                gScenarioTutorials.SetSelectedWindow(avatar->mSelection.GetSelectedWindow());
-            if (item->mKind == 6)
-                g_16c7aa4_s00ee_4390->mpChecklist->ToggleHint(0x7e, 0x7f);
-            return false;
-        }
-        }
-        break;
-    }
-
-    case 0x17:
-        if (msg.mSrc->GetControlID() == 0x743b978) {
-            GetManager_00957f30()->SetFocusWindow(0, GetManager_00957f30()->GetMainWindow());
-            return false;
-        }
-        break;
-
-    case 0x1c: {
-        switch (msg.focus.window->GetControlID()) {
-        case 0x5ca82b7:
-        case 0x7ccbd48:
-            OnNameBlur();
-            break;
-        case 0x7df4c98:
-            if (msg.focus.a0 != 0)
-                return false;
-            ((cSPRecording*)this)->F3540(msg.focus.window, actData);
-            break;
-        }
-        if (msg.focus.a0 != 0)
-            break;
-        if (mbNameFocused && !IsSomething() && !FUN_00ec7490(mpWindow, 0, 1)) {
-            RecordEvent2(0x1db24d95, GetRecorderState());
-            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
-            mbNameFocused = false;
-        }
-        if (mbPieMenuShown && !FUN_00ec7490(mpPieWindow, 0, 1)) {
-            mpPieMenu->Hide();
-            mbPieMenuShown = false;
-            mPieSelection = -1;
-            ((cSPRecording*)this)->F31D0();
-        }
-        IWindow_s00ee_4390* field = msg.focus.window;
-        switch (field->GetControlID()) {
-        case 0x710a140: {
-            const wchar_t* text = field->GetCaption();
-            AssignString(actData->mDescription, &text);
-            return false;
-        }
-        case 0x743b978: {
-            const wchar_t* text = field->GetCaption();
-            AssignString(actData->mName, &text);
-            return false;
-        }
-        }
-        break;
-    }
-
-    case 0x1b: {
-        switch (msg.focus.window->GetControlID()) {
-        case 0x5ca82b7:
-        case 0x7ccbd48:
-            OnNameFocus();
-            break;
-        }
-        if (msg.focus.a0 != 0)
-            break;
-        if (msg.focus.window->GetControlID() != 0x743b978)
-            break;
-        FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), true);
-        FUN_00ed1350((void*)mpWindow->FindWindowByID(0x453ef531, true), 1);
-        RecordEvent2(0x72d342a9, GetRecorderState());
-        mbNameFocused = true;
-        ((cSPRecording*)mpPart)->F30D0();
-        return false;
-    }
-
-    case 0x287259f6:
-        switch (msg.button.controlID) {
-        case 0x447c040:
-            RecordEvent2(0x956eae88, GetRecorderState());
-            ToggleGridButton();
-            return false;
-
-        case -15:
-        case -14:
-            SPUIHelpers::EndModal((EA::UTFWin::IWindow *)(((IWindowManager*)(SP::WindowManager()))->GetModalWindow()), msg.button.controlID == -15, true);
-            RecordEvent2(0x1db24d95, GetRecorderState());
-            return false;
-
-        case 0x59434c0:
-            RecordEvent2(0x13bed0aa, GetRecorderState());
-            ((cPage*)this)->F40F0();
-            return false;
-
-        case 0x7461828: {
-            ScenarioItem* item = data->GetItem(act, GetSlotIndex(msg.mSrc));
-            bool checked = IsButtonChecked(msg.mSrc);
-            AssignBool(&item->mbEnabled, &checked);
-            RecordEvent2(0x7b802df5, GetRecorderState());
-            return false;
-        }
-
-        case 0x743bc38:
-            RecordEvent2(0xc433d97a, GetRecorderState());
-            gToggleGrid = (float)(gToggleGrid == 0.0f);
-            SetGlobalProperty(0x2f77e2a9, gToggleGrid);
-            ToggleGridButton();
-            data->BeginEdit();
-            if (act == data->GetCount() - 1)
-                FUN_00efc8c0(act - 1);
-            data->RemoveAct(act);
-            data->EndEdit();
-            Refresh();
-            return false;
-
-        case 0x73bbc38: {
-            int index = GetSlotIndex(msg.mSrc);
-            data->BeginEdit();
-            data->MoveItem(act, index);
-            data->EndEdit();
-            RecordEvent2(0x29a5412f, GetRecorderState());
-            ((cSPRecording*)this)->F31D0();
-            data->Commit();
-            return false;
-        }
-
-        case 0x7462210: {
-            int limit = IsButtonChecked(msg.mSrc) ? 0x3c : -1;
-            f00edfda0(&actData->mTimeLimit, &limit);
-            RecordEvent2(0xe76c9b4f, GetRecorderState());
-            Refresh();
-            return false;
-        }
-
-        case 0x7bd2d40:
-            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)(((IWindow_s00ee_4390*)((cSPUILayout*)mpRenameLayout)->FindWindowByID(0x71725b0, true))), (EA::UTFWin::IModalWindowCallback *)(static_cast<IPanelHandler*>(this)), true);
-            RecordEvent2(0x72d342a9, GetRecorderState());
-            return false;
-
-        case 0x74656a0: {
-            ScenarioItem* item = data->GetItem(act, GetSlotIndex(msg.mSrc));
-            ClearBehaviorSelection();
-            ShowItemPanel(item);
-            RecordEvent2(0x72d342a9, GetRecorderState());
-            return false;
-        }
-
-        case 0x7bd2db8:
-            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)(((IWindow_s00ee_4390*)((cSPUILayout*)mpDeleteLayout)->FindWindowByID(0x7172600, true))), (EA::UTFWin::IModalWindowCallback *)(static_cast<IPanelHandler*>(this)), true);
-            RecordEvent2(0x72d342a9, GetRecorderState());
-            return false;
-
-        case 0x7bd2dd0: {
-            data->BeginEdit();
-            int newAct = data->InsertAct(FUN_00efc520() + 1);
-            if (newAct > 0)
-                FUN_00efc8c0(newAct);
-            data->EndEdit();
-            ((cSPRecording*)this)->F31D0();
-            RecordEvent2(0x7858f486, GetRecorderState());
-            gToggleSnap = (float)(gToggleSnap == 0.0f);
-            SetGlobalProperty(0xbd6db48, gToggleSnap);
-            ToggleGridButton();
-            return false;
-        }
-
-        case 0x5ca82b7:
-        case 0x4a1cb6d:
-        case 0x7ccbd48:
-            OnButtonDefault();
-            return false;
-
-        default:
-            if (msg.button.controlID >= 0x743b8e1 && msg.button.controlID < 0x743b8e9) {
-                FUN_00efc8c0(msg.button.controlID - 0x743b8e1);
-                RecordEvent2(0xe10deda0, GetRecorderState());
-                Refresh();
-                return false;
-            }
-            break;
-
-        case 0x453ef531:
-            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
-            RecordEvent2(0x1db24d95, GetRecorderState());
-            mbNameFocused = false;
-            return false;
-
-        case 0x7e1fe70: {
-            bool checked = IsButtonChecked(msg.mSrc);
-            AssignBool(&actData->mbFlag7c, &checked);
-            RecordEvent2(0xe76c9b4f, GetRecorderState());
-            Refresh();
-            return false;
-        }
-
-        case 0x7e1f2f8: {
-            int index = GetSlotIndex(msg.mSrc);
-            if (actData->mpGoals[index].mCount == 0) {
-                IWindow_s00ee_4390* field = msg.mSrc->GetParent()->FindWindowByID(0x7df4c98, false);
-                int count = _wtol(field->GetCaption());
-                f00edfda0(&actData->mpGoals[index].mCount, &count);
-            } else {
-                int count = 0;
-                f00edfda0(&actData->mpGoals[index].mCount, &count);
-            }
-            ((cSPRecording*)this)->F31D0();
-            GetScenarioData()->Commit();
-            RecordEvent2(0xe76c9b4f, GetRecorderState());
-            return false;
-        }
-        }
-        break;
-
-    case 0x4f5527e8:
-        if (msg.button.controlID == 0x721a150) {
-            f00edfd70(&actData->mTimeLimit, msg.button.value, kTimeLimits, &kTimeLimitCount);
-            RecordEvent2(0xe76c9b4f, GetRecorderState());
-        }
-        // fall through
-    case 6:
-        if (IsSlotID(msg.mWindow->GetControlID()) && !mpDragWindow) {
-            mpDragWindow = msg.mWindow;
-            mDragArea = msg.mWindow->GetRealArea();
-            mpDragParent = msg.mWindow->GetParent();
-            Point global = msg.mWindow->ToGlobalCoordinates(Point(mDragArea.x1, mDragArea.y1));
-            mpDragParent->RemoveWindow(msg.mWindow);
-            mDragShade = mpDragWindow->GetShadeColor();
-            ((cLayoutRoot*)SPUILayoutManager())->FindWindow(0x5b598fa)->AddWindow(msg.mWindow);
-            msg.mWindow->SetLayoutLocation(global.x, global.y);
-            ((IWindowManager*)(SP::WindowManager()))->SetCaptureWindow(1, msg.mWindow);
-            mpDragWindow->SetCursorID(0x747d67c);
-            RecordEvent2(0xc29e2486, GetRecorderState());
-            gScenarioTutorials.SetSelectedWindow(0);
-            g_16c7aa4_s00ee_4390->mpUI->GetMenu(0)->Refresh();
-            return false;
-        }
-        if (msg.mouse.button == 0x3ea &&
-            (msg.mWindow->GetControlID() == 0x715cdd0 || msg.mWindow->GetControlID() == 0x75e1208)) {
-            ScenarioItem* item = data->GetItem(act, GetSlotIndex(FindSlotWindow(msg.mWindow)));
-            int behavior = item->mBehaviorA;
-            if (msg.mWindow->GetControlID() == 0x75e1208)
-                behavior = item->mBehaviorB;
-            gScenarioTutorials.SurfaceQuery(behavior);
-        }
-        break;
-    }
-    }
-    }
-    return false;
-}
-
 // @ 0x00ee6880
 u32 __fastcall FUN_00ee6880(u32 this_, int, u32 id)
 {
@@ -6946,133 +6573,7 @@ bool __fastcall FUN_00ee70e0(Pane* this_, int, void* ev, void* arg)
     return (bool)(t1093);
 }
 
-// @ 0x00ee7240
-u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
-{
-    void* ctx = *(void**)((char*)gpGlobalUI + 0x18);
-    u32* pp = (u32*)param;
-
-    if (code <= 0x7e1ea71) {
-        if (code == 0x7e1ea71) {
-            void* w = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, 0xd68f3fd2, 0, 1);
-            if (w != 0)
-                (*(void(__thiscall**)(void*, int, int))(*((void**)((char*)w + 0x7c))))(w, 1, 0);
-            return 0;
-        }
-        if (code == 0x7e19b84) {
-            void* p = (void*)pp[2];
-            if (p == 0)
-                return 0;
-            if (!((View*)this_->mp1c)->HasWin(p))
-                return 0;
-            if (this_->mpLayout == 0)
-                return 0;
-            FUN_00b5f950((char*)this_ + 0x24, 0, p);
-
-            static const u32 kCtl[4] = { 0x7e07cc0, 0x7e07cc1, 0x7e07cc2, 0x7e07cc3 };
-            for (int i = 0; i < 4; i++) {
-                void* w = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, kCtl[i], 0, 1);
-                FUN_00ed1350(w, 0);
-            }
-            if (this_->mp20 != 0) {
-                void* dlg = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, 0xd68f3fd2, 0, 1);
-                FUN_00e12f80(dlg, 1);
-                float col[3];
-                ((View*)this_->mp1c)->GetEntryColor((float*)p, col);
-                FUN_005a4e20(this_->mp20, 0, col);
-            }
-            return 0;
-        }
-        return 0;
-    }
-
-    if (code == 0x90e08f60) {
-        u32 raw = pp[4];
-        if (raw == 0 || ctx == 0)
-            return 0;
-        if ((void*)(raw - 8) != this_->mp20)
-            return 0;
-        u32 c = pp[2];
-        cSPVector3 rgb;
-        ColorToVector3(&rgb, c);
-        if (this_->mp24 != 0) {
-            void* mo = this_->mp24;
-            u32 id = (*(u32(__thiscall**)(void*, int))(*((void**)((char*)mo + 0x1c))))(mo, 1);
-            void* w = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, id - 0x410, 0, 1);
-            if (w != 0) {
-                void* w2 = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, id - 0x410, 0, 1);
-                (*(void(__thiscall**)(void*, u32))(*((void**)((char*)w2 + 0x5c))))(w2, c);
-            }
-        }
-        u32 cls = (*(u32(__thiscall**)(void*, int))(*((void**)((char*)this_->mp24 + 0x1c))))(this_->mp24, 1);
-        if (cls <= 0x7e099a3) {
-            switch (cls - 0x7e07cc0) {
-            case 0:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f32150(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x7b1794db, rgb.z + rgb.y + rgb.x);
-                return 0;
-            case 1:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f321a0(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x7b1794db, rgb.z + rgb.y + rgb.x);
-                return 0;
-            case 2:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f321f0(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
-                return 0;
-            case 3:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f32100(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
-                return 0;
-            default:
-                break;
-            }
-        }
-        else if (cls == 0x7e099a3) {
-            if (((View*)this_->mp1c)->HasWin(this_->mp24))
-                FUN_00eea910(this_->mp1c, this_->mp24, rgb.x, rgb.y, rgb.z);
-        }
-        return 0;
-    }
-
-    if (code == 0xd69290d7) {
-        FUN_00f33bf0(ctx);
-        FloatVec a = { 0, 0, 0 };
-        Vec3Vec b = { 0, 0, 0 };
-        f_00eeb920((CCList*)this_->mp1c, 0, &a, &b);
-        FUN_00f344e0(ctx, &a, &b);
-        FUN_00f34560(ctx);
-        FUN_00f31ea0(ctx);
-        return 0;
-    }
-    if (code == 0xd69290d8) {
-        FloatVec a = { 0, 0, 0 };
-        Vec3Vec b = { 0, 0, 0 };
-        f_00eeb920((CCList*)this_->mp1c, 0, &a, &b);
-        FUN_00f344e0(ctx, &a, &b);
-        return 0;
-    }
-    return 0;
-}
+// 0x00ee7240 is in _at_00ee7240.cpp.
 
 // @ 0x00ee7790
 const char* __stdcall FUN_00ee7790(int) { return "cSPScenarioBrushItemUI"; }
@@ -10288,7 +9789,7 @@ struct IntrusivePtr_s00eec5c0 {
 };
 bool __cdecl GetPropertyAsKey_s00eec5c0(SP::cPropertyList* list, uint32_t hash, ResourceKey* out);
 bool __cdecl GetBoolProperty_s00eec5c0(SP::cPropertyList* list, uint32_t hash, void* out);
-extern uint32_t g_16c78bc, g_16c78c0;
+extern uint32_t sPowerupTypeId, sPowerupTypeIdGuard;
 struct cGameData_s00b1_81d0 { int* GetDefinition(); };
 struct B20_s00eec5c0      { char pad[0x56c]; float mF56c; };
 struct ObjB20_s00eec5c0   { char pad[0xb20]; B20_s00eec5c0* mB20;  };
@@ -10511,15 +10012,15 @@ __declspec(noinline) void* __cdecl FUN_00eeca60(void* outv, void* inv)
         IntrusivePtr_s00eec5c0<SP::cPropertyList> ptr;
         PropMgr_s00eec5c0* pm = (PropMgr_s00eec5c0*)(PropMgr*)(SP::PropertyManager());
         if (pm->GetPropertyList(k.instanceID, k.groupID, &ptr)) {
-            uint32_t* once = &g_16c78c0;
+            uint32_t* once = &sPowerupTypeIdGuard;
             if ((*once & 1) == 0) {
                 *once |= 1;
-                g_16c78bc = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1);
+                sPowerupTypeId = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1);
             }
-            void* prop;
-            uint32_t key = g_16c78bc;
-            if (ptr && ((SP::cPropertyList*)ptr)->GetProperty(key, (const EA::Variant **)&prop) &&
-                *(uint16_t*)((char*)prop + 0x12) == 10) {
+            const EA::Variant* prop;
+            uint32_t key = sPowerupTypeId;
+            // Gameplay objects have a powerupType (a number: type 10), and use an empty key of their own.
+            if (ptr && ((SP::cPropertyList*)ptr)->GetProperty(key, &prop) && prop->mTypeId == 10) {
                 out->instanceID = 0;
                 out->typeID = 0xf0000001;
                 out->groupID = 0;
@@ -12414,8 +11915,8 @@ const double kInitTime_s00ee_a7c0 = 1000.0;   // 0x0148ad68
 float g_15ac964_s00ee_ebd0;   // 0x015ac964
 float g_15ac968_s00ee_ebd0;   // 0x015ac968
 float g_15ac96c_s00ee_ebd0 = 1.0f;   // 0x015ac96c
-uint32_t g_16c78bc;   // 0x016c78bc
-uint32_t g_16c78c0;   // 0x016c78c0
+uint32_t sPowerupTypeId;   // 0x016c78bc
+uint32_t sPowerupTypeIdGuard;   // 0x016c78c0
 float g_16c78d0_s00ee_ebd0;   // 0x016c78d0
 float g_16c78d4_s00ee_ebd0;   // 0x016c78d4
 float gDefaultPatrolDistance;   // 0x016c79f4
@@ -13040,4 +12541,378 @@ void __cdecl f00ee2960(IWindow_s00ee_2860* win, PaletteItem* item, bool isNext, 
         if (IWindow_s00ee_2860* w = win->FindWindowByID(0x7df41c0, true))
             w->SetFlag(1, false);
     }
+}
+
+// @ 0x00ee4390
+bool SP::cScenarioEditModeBehaviorUI::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
+{
+    const ::Message& msg = (const ::Message&)message;
+    ScenarioData* data = g_16c7aa4_s00ee_4390->mpData;
+    if (data) {
+    int act = FUN_00efc520();
+    ActData* actData = (ActData*)((::cSphere*)data)->F3be60(act);
+    if (actData) {
+    switch (msg.mType) {
+    case 1: {
+        IWindow_s00ee_4390* main = ((IWindowManager*)(SP::WindowManager()))->GetMainWindowIndex(0);
+        if (main->GetControlID() == 0x7df4c98) {
+            int key = msg.keys.key;
+            if (key == 0xd || key == 0xe) {
+                ((cSPRecording*)this)->F3540(main, actData);
+                ((IWindowManager*)(SP::WindowManager()))->SetFocusWindow(0, main->GetParent());
+                return false;
+            }
+        }
+        break;
+    }
+
+    case 8: {
+        if (mpDragWindow != msg.mWindow)
+            break;
+        const RectT& area = msg.mWindow->GetRealArea();
+        Point pos;
+        pos.x = msg.mouse.x + area.x1;
+        pos.y = area.y1 + msg.mouse.y;
+        ((void (__cdecl*)(IWindow_s00ee_4390*, Point))CenterWindowAtPoint)(msg.mWindow, pos);
+        uint32_t color = 0xffffffff;
+        int selected;
+        if (f00edd2d0(&selected)) {
+            bool ok;
+            if (msg.mWindow->GetControlID() == 0x715cdc0) {
+                ok = f00ee3800(selected, mSlotA, mSlotB,
+                                      ((::s00f3b0c0::CardLayout*)GetScenarioData())->GetActIndex(FUN_00efc520()));
+            } else {
+                int index = GetSlotIndex(mpDragParent);
+                ScenarioItem* item = ((ScenarioItem*)((::s00f3b0c0::CardLayout*)data)->GetItem(act, index));
+                ok = ::FUN_00ee41e0((int)item, selected, (int)msg.mWindow->GetControlID(), index, false);
+            }
+            color = ok ? 0xff00ff00 : 0xffff0000;
+        }
+        msg.mWindow->SetShadeColor(color);
+        Point global = msg.mWindow->ToGlobalCoordinates(Point(msg.mouse.x, msg.mouse.y));
+        Message copy = msg;
+        copy.mouse.x = global.x;
+        copy.mouse.y = global.y;
+        ((IWindowManager*)(SP::WindowManager()))->SendMsg(0, ((IWindowManager*)(SP::WindowManager()))->GetMainWindow(), copy, false);
+        return false;
+    }
+
+    case 7: {
+        if (mpDragWindow != msg.mWindow)
+            break;
+        ((void (__thiscall*)(void*))::FUN_00edd810)(this);
+        int* selected = FUN_00efc8f0();
+        if (!selected)
+            break;
+        switch (msg.mWindow->GetControlID()) {
+        case 0x715cdc0: {
+            if (!((::s00f3cf10::cSec3*)GetScenarioData())->FUN_00f3dc70(FUN_00efe5b0()))
+                break;
+            if (!f00ee3800(*selected, mSlotA, mSlotB,
+                                  ((::s00f3b0c0::CardLayout*)GetScenarioData())->GetActIndex(FUN_00efc520())))
+                break;
+            mpPieMenu->RemoveAllItems();
+            SP::cString name;
+            ChoiceVector choices;
+            int set = FUN_00efe5b0();
+            mPieSet = set;
+            ((::s00f3de30::cX*)data)->FUN_00f3e8a0(*selected);
+            int index = GetSlotIndex(FindSlotWindow(msg.mWindow));
+            for (uint32_t i = 0; i < 11; i++) {
+                uint32_t id = kChoiceIDs[i];
+                f00edd310((int *)&choices, id, *selected);
+                bool enabled = f00edd370((int *)&choices, set, index);
+                f00edd020((int *)&choices, *selected, (cString_s00edcfc0 *)&name);
+                if (mSlotB)
+                    enabled = mSlotB == id;
+                uint32_t color;
+                if (enabled)
+                    color = ::ColorRGBToU32((const float*)&ColorRGB(1.0f, 1.0f, 1.0f));
+                else
+                    color = ::ColorRGBToU32((const float*)&ColorRGB(1.0f, 0.0f, 0.0f));
+                mpPieMenu->AddItem(kChoiceIcons[id], name.c_str(), color, enabled);
+            }
+            mpPieMenu->SetCallback(OnPieMenuChoice, this);
+            void* object = FUN_00b18e00((VObj*)(((::s00f3cf10::cSec3*)data)->FUN_00f3d780((int)selected)));
+            HideOnMoveRef anchor(
+                new ("Simulator/cHideOnMoveScreenPosition", 0, 0, 0, 0)
+                    cHideOnMoveScreenPosition(object, f00ee3400, this));
+            cHideOnMoveScreenPosition* pAnchor = anchor.mpObject;
+            float x, y;
+            pAnchor->GetScreenPosition(&x, &y);
+            mpPieMenu->Show(x, y, pAnchor, 0xb);
+            mPieSelection = *selected;
+            mPieIndex = index;
+            mbPieMenuShown = true;
+            RecordEvent2(0xb8a2c0b6, GetRecorderState());
+            ((IWindowManager*)(SP::WindowManager()))->SetFocusWindow(0, mpPieWindow);
+            Refresh();
+            ((::cChecklist*)g_16c7aa4_s00ee_4390->mpChecklist)->f_efbbe0(0x68, 0x69);
+            ((::cChecklist*)g_16c7aa4_s00ee_4390->mpChecklist)->f_efbbe0(0x79, 0x7a);
+            pAnchor->Release();
+            return false;
+        }
+        case 0x7394420:
+        case 0x75e1200: {
+            if (!((::s00f3cf10::cSec3*)GetScenarioData())->FUN_00f3dc70(FUN_00efe5b0()))
+                break;
+            int index = GetSlotIndex(FindSlotWindow(msg.mWindow));
+            ScenarioItem* item = ((ScenarioItem*)((::s00f3b0c0::CardLayout*)data)->GetItem(act, index));
+            if (!::FUN_00ee41e0((int)item, *selected, (int)msg.mWindow->GetControlID(), index, true))
+                break;
+            if (!f00edfda0(msg.mWindow->GetControlID() == 0x7394420 ? &item->mBehaviorA : &item->mBehaviorB,
+                           selected))
+                break;
+            ((::ns_f41dc0::ScenarioObj*)GetScenarioData())->Eval427c0();
+            Refresh();
+            if (cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar())
+                ((::Scene*)&gScenarioTutorials)->SetSelectedWindow((void*)avatar->mSelection.GetSelectedWindow());
+            if (item->mKind == 6)
+                ((::cChecklist*)g_16c7aa4_s00ee_4390->mpChecklist)->f_efbbe0(0x7e, 0x7f);
+            return false;
+        }
+        }
+        break;
+    }
+
+    case 0x17:
+        if (msg.mSrc->GetControlID() == 0x743b978) {
+            GetManager_00957f30()->SetFocusWindow(0, GetManager_00957f30()->GetMainWindow());
+            return false;
+        }
+        break;
+
+    case 0x1c: {
+        switch (msg.focus.window->GetControlID()) {
+        case 0x5ca82b7:
+        case 0x7ccbd48:
+            OnNameBlur();
+            break;
+        case 0x7df4c98:
+            if (msg.focus.a0 != 0)
+                return false;
+            ((cSPRecording*)this)->F3540(msg.focus.window, actData);
+            break;
+        }
+        if (msg.focus.a0 != 0)
+            break;
+        if (mbNameFocused && !IsSomething() && !FUN_00ec7490(mpWindow, 0, 1)) {
+            RecordEvent2(0x1db24d95, GetRecorderState());
+            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
+            mbNameFocused = false;
+        }
+        if (mbPieMenuShown && !FUN_00ec7490(mpPieWindow, 0, 1)) {
+            mpPieMenu->Hide();
+            mbPieMenuShown = false;
+            mPieSelection = -1;
+            ((cSPRecording*)this)->F31D0();
+        }
+        IWindow_s00ee_4390* field = msg.focus.window;
+        switch (field->GetControlID()) {
+        case 0x710a140: {
+            const wchar_t* text = field->GetCaption();
+            FUN_00edfce0(actData->mDescription, &text);
+            return false;
+        }
+        case 0x743b978: {
+            const wchar_t* text = field->GetCaption();
+            FUN_00edfce0(actData->mName, &text);
+            return false;
+        }
+        }
+        break;
+    }
+
+    case 0x1b: {
+        switch (msg.focus.window->GetControlID()) {
+        case 0x5ca82b7:
+        case 0x7ccbd48:
+            ((void (__thiscall*)(void*))::FUN_00eddb00)(this);
+            break;
+        }
+        if (msg.focus.a0 != 0)
+            break;
+        if (msg.focus.window->GetControlID() != 0x743b978)
+            break;
+        FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), true);
+        FUN_00ed1350((void*)mpWindow->FindWindowByID(0x453ef531, true), 1);
+        RecordEvent2(0x72d342a9, GetRecorderState());
+        mbNameFocused = true;
+        ((cSPRecording*)mpPart)->F30D0();
+        return false;
+    }
+
+    case 0x287259f6:
+        switch (msg.button.controlID) {
+        case 0x447c040:
+            RecordEvent2(0x956eae88, GetRecorderState());
+            ((::C*)this)->f00eddbe0();
+            return false;
+
+        case -15:
+        case -14:
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow *)(((IWindowManager*)(SP::WindowManager()))->GetModalWindow()), msg.button.controlID == -15, true);
+            RecordEvent2(0x1db24d95, GetRecorderState());
+            return false;
+
+        case 0x59434c0:
+            RecordEvent2(0x13bed0aa, GetRecorderState());
+            ((cPage*)this)->F40F0();
+            return false;
+
+        case 0x7461828: {
+            ScenarioItem* item = ((ScenarioItem*)((::s00f3b0c0::CardLayout*)data)->GetItem(act, GetSlotIndex(msg.mSrc)));
+            bool checked = ::IsButtonChecked((int*)msg.mSrc);
+            AssignBool(&item->mbEnabled, &checked);
+            RecordEvent2(0x7b802df5, GetRecorderState());
+            return false;
+        }
+
+        case 0x743bc38:
+            RecordEvent2(0xc433d97a, GetRecorderState());
+            gToggleGrid = (float)(gToggleGrid == 0.0f);
+            SetGlobalProperty(0x2f77e2a9, gToggleGrid);
+            ((::C*)this)->f00eddbe0();
+            ((::cSphere*)data)->f45970();
+            if (act == ((::s00f3b0c0::CardLayout*)data)->FUN_00f3be30() - 1)
+                FUN_00efc8c0(act - 1);
+            ((::ns_f43a10::W*)data)->RemoveAction(act);
+            ((::cSphere*)data)->f45a80();
+            Refresh();
+            return false;
+
+        case 0x73bbc38: {
+            int index = GetSlotIndex(msg.mSrc);
+            ((::cSphere*)data)->f45970();
+            data->MoveItem(act, index);
+            ((::cSphere*)data)->f45a80();
+            RecordEvent2(0x29a5412f, GetRecorderState());
+            ((cSPRecording*)this)->F31D0();
+            ((::ns_f41dc0::ScenarioObj*)data)->Eval427c0();
+            return false;
+        }
+
+        case 0x7462210: {
+            int limit = ::IsButtonChecked((int*)msg.mSrc) ? 0x3c : -1;
+            f00edfda0(&actData->mTimeLimit, &limit);
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
+            Refresh();
+            return false;
+        }
+
+        case 0x7bd2d40:
+            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)(mpRenameLayout->FindWindowByID(0x71725b0, true)), (EA::UTFWin::IModalWindowCallback *)(static_cast<IPanelHandler*>(this)), true);
+            RecordEvent2(0x72d342a9, GetRecorderState());
+            return false;
+
+        case 0x74656a0: {
+            ScenarioItem* item = ((ScenarioItem*)((::s00f3b0c0::CardLayout*)data)->GetItem(act, GetSlotIndex(msg.mSrc)));
+            ClearBehaviorSelection();
+            ::ShowItemPanel((int*)item);
+            RecordEvent2(0x72d342a9, GetRecorderState());
+            return false;
+        }
+
+        case 0x7bd2db8:
+            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)(mpDeleteLayout->FindWindowByID(0x7172600, true)), (EA::UTFWin::IModalWindowCallback *)(static_cast<IPanelHandler*>(this)), true);
+            RecordEvent2(0x72d342a9, GetRecorderState());
+            return false;
+
+        case 0x7bd2dd0: {
+            ((::cSphere*)data)->f45970();
+            int newAct = ((::ns_f447f0::ScenarioObj8*)data)->f44a40(FUN_00efc520() + 1);
+            if (newAct > 0)
+                FUN_00efc8c0(newAct);
+            ((::cSphere*)data)->f45a80();
+            ((cSPRecording*)this)->F31D0();
+            RecordEvent2(0x7858f486, GetRecorderState());
+            gToggleSnap = (float)(gToggleSnap == 0.0f);
+            SetGlobalProperty(0xbd6db48, gToggleSnap);
+            ((::C*)this)->f00eddbe0();
+            return false;
+        }
+
+        case 0x5ca82b7:
+        case 0x4a1cb6d:
+        case 0x7ccbd48:
+            ((::ObjCB40_s00edcb40*)this)->OnButtonDefault();
+            return false;
+
+        default:
+            if (msg.button.controlID >= 0x743b8e1 && msg.button.controlID < 0x743b8e9) {
+                FUN_00efc8c0(msg.button.controlID - 0x743b8e1);
+                RecordEvent2(0xe10deda0, GetRecorderState());
+                Refresh();
+                return false;
+            }
+            break;
+
+        case 0x453ef531:
+            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
+            RecordEvent2(0x1db24d95, GetRecorderState());
+            mbNameFocused = false;
+            return false;
+
+        case 0x7e1fe70: {
+            bool checked = ::IsButtonChecked((int*)msg.mSrc);
+            AssignBool(&actData->mbFlag7c, &checked);
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
+            Refresh();
+            return false;
+        }
+
+        case 0x7e1f2f8: {
+            int index = GetSlotIndex(msg.mSrc);
+            if (actData->mpGoals[index].mCount == 0) {
+                IWindow_s00ee_4390* field = msg.mSrc->GetParent()->FindWindowByID(0x7df4c98, false);
+                int count = _wtol(field->GetCaption());
+                f00edfda0(&actData->mpGoals[index].mCount, &count);
+            } else {
+                int count = 0;
+                f00edfda0(&actData->mpGoals[index].mCount, &count);
+            }
+            ((cSPRecording*)this)->F31D0();
+            ((::ns_f41dc0::ScenarioObj*)GetScenarioData())->Eval427c0();
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
+            return false;
+        }
+        }
+        break;
+
+    case 0x4f5527e8:
+        if (msg.button.controlID == 0x721a150) {
+            f00edfd70(&actData->mTimeLimit, msg.button.value, kTimeLimits, &kTimeLimitCount);
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
+        }
+        // fall through
+    case 6:
+        if (IsSlotID(msg.mWindow->GetControlID()) && !mpDragWindow) {
+            mpDragWindow = msg.mWindow;
+            mDragArea = msg.mWindow->GetRealArea();
+            mpDragParent = msg.mWindow->GetParent();
+            Point global = msg.mWindow->ToGlobalCoordinates(Point(mDragArea.x1, mDragArea.y1));
+            mpDragParent->RemoveWindow(msg.mWindow);
+            mDragShade = mpDragWindow->GetShadeColor();
+            ((IWindow_s00ee_4390*)((::cSPUILayoutManager*)SPUILayoutManager())->GetWorldMainWindow(0x5b598fa))->AddWindow(msg.mWindow);
+            msg.mWindow->SetLayoutLocation(global.x, global.y);
+            ((IWindowManager*)(SP::WindowManager()))->SetCaptureWindow(1, msg.mWindow);
+            mpDragWindow->SetCursorID(0x747d67c);
+            RecordEvent2(0xc29e2486, GetRecorderState());
+            ((::Scene*)&gScenarioTutorials)->SetSelectedWindow((void*)0);
+            ((cScenarioMenu*)((::S_00ed4b50*)g_16c7aa4_s00ee_4390->mpUI)->get(0))->Refresh();
+            return false;
+        }
+        if (msg.mouse.button == 0x3ea &&
+            (msg.mWindow->GetControlID() == 0x715cdd0 || msg.mWindow->GetControlID() == 0x75e1208)) {
+            ScenarioItem* item = ((ScenarioItem*)((::s00f3b0c0::CardLayout*)data)->GetItem(act, GetSlotIndex(FindSlotWindow(msg.mWindow))));
+            int behavior = item->mBehaviorA;
+            if (msg.mWindow->GetControlID() == 0x75e1208)
+                behavior = item->mBehaviorB;
+            gScenarioTutorials.SurfaceQuery(behavior);
+        }
+        break;
+    }
+    }
+    }
+    return false;
 }

@@ -426,8 +426,20 @@ static __forceinline void AppendSeparator(wchar_t* path)
 
 // The path without a base folder: a server path keeps its own root, "x:" takes that drive's current folder, and the
 // rest the current drive's or the current folder.
-// @ 0x00930480
+// @ 0x00930480  ?FullPath@IO@EA@@YAPA_WPA_WPB_WIH@Z
 namespace EA { namespace IO {
+// how many of a path's first two characters come before its end
+static inline int LeadingCharacters(wchar_t first, wchar_t second)
+{
+    int count = 0;
+    if (first) {
+        ++count;
+        if (second)
+            ++count;
+    }
+    return count;
+}
+
 __declspec(noinline) wchar_t* FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
 {
     wchar_t base[522];
@@ -443,7 +455,7 @@ __declspec(noinline) wchar_t* FullPath(wchar_t* dest, const wchar_t* src, uint32
             path += 2;
         } else {
             int drive;
-            if (c0 && c1 > 0 && c1 == ':' && (uint32)(towlower(c0) - 'a') <= 25) {
+            if (LeadingCharacters(c0, c1) >= 2 && c1 == ':' && (uint32)(towlower(c0) - 'a') <= 25) {
                 drive = towlower(path[0]) - 'a';
                 path += 2;
             } else {

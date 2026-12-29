@@ -21,6 +21,7 @@
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
+#include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Variant.h"
 #include "EA/IO/FileUtil.h"
@@ -182,6 +183,7 @@ public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual void RemoveCheat(const char* name);
+    virtual void ExecuteCheat(const char* name);
 }; }
 struct MsgHolder_s00618150;
 namespace SP { namespace Pollen { void SetMessageString8(MsgHolder_s00618150*, int, const char*); } }   // 0x00618bd0
@@ -1523,68 +1525,44 @@ cActionsCopy_s007e2ae0::cActionsCopy_s007e2ae0(const cActionsCopy_s007e2ae0& o)
 {
 }
 
+// Sends a message to the message server the way the manager is set up to: queued or at once.
+static __forceinline void PostOrSendMessage(cAppStateManager* mgr, uint32_t id, void* message, EA::Messaging::IHandlerRC* handler)
+{
+    EA::Messaging::Server* const server = SP::MessageServer();
+    switch (mgr->mDispatchMethod) {
+    case 0:
+        server->MessagePost(id, (EA::Messaging::IMessageRC*)message, 0, handler);
+        break;
+    case 1:
+        server->MessageSend(id, message, handler);
+        break;
+    }
+}
+
 // @ 0x007e2ce0
 void cAppStateManagerOps::PerformActionsView(int idx)
 {
-    cActions* actions = &mActionsList[idx];
+    const cActions& actions = mActionsList[idx];
     SP::MessageServer();
-    for (unsigned i = 0; i < actions->mEntryMessages.size(); ++i) {
-        cActionMessage* entry = &actions->mEntryMessages[i];
-        int* msg = *(int**)&entry->mMessage;
-        if (entry->mFlags & 1) {
-            volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = SP::MessageServer();
-            switch (mDispatchMethod) {
-            case 0: {
-                void (__thiscall* fn)(void*, int, int*, int, int) = (void (__thiscall*)(void*, int, int*, int, int))(*(void***)msgServer)[6];
-                fn(msgServer, msgId, msg, 0, 0);
-                break;
-            }
-            case 1: {
-                void (__thiscall* fn)(void*, int, int*, int) = (void (__thiscall*)(void*, int, int*, int))(*(void***)msgServer)[5];
-                fn(msgServer, msgId, msg, 0);
-                break;
-            }
-            }
-        } else {
-            volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = SP::MessageServer();
-            switch (mDispatchMethod) {
-            case 0: {
-                void (__thiscall* fn)(void*, int, int*, int, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, int, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[6];
-                fn(msgServer, msgId, msg, 0, (EA::Messaging::IHandlerRC*)this);
-                break;
-            }
-            case 1: {
-                void (__thiscall* fn)(void*, int, int*, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[5];
-                fn(msgServer, msgId, msg, (EA::Messaging::IHandlerRC*)this);
-                break;
-            }
-            }
-        }
+    for (unsigned i = 0; i < actions.mEntryMessages.size(); ++i) {
+        const cActionMessage& entry = actions.mEntryMessages[i];
+        if (entry.mFlags & 1)
+            PostOrSendMessage(this, entry.mMessage->mId, entry.mMessage, 0);
+        else
+            PostOrSendMessage(this, entry.mMessage->mId, entry.mMessage, (EA::Messaging::IHandlerRC*)this);
     }
-    void* em = SP::EffectsManager();
-    if (em) {
-        for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
-            cAppFlagSetting* flag = &actions->mEffectAppFlags[k];
-            ((void(__thiscall*)(void*, int, bool))(*(void***)em)[0x98 / 4])(em, flag->mFlag, flag->mSetting);
-        }
+    EA::Swarm::cIEffectsManager* const effects = SP::EffectsManager();
+    if (effects) {
+        for (unsigned i = 0; i < actions.mEffectAppFlags.size(); ++i)
+            effects->SetAppFlag(actions.mEffectAppFlags[i].mFlag, actions.mEffectAppFlags[i].mSetting);
     }
-    if (actions->mNextState != 0xffffffff)
-        mNextState = actions->mNextState;
-    if (mSendTransitionMessages && actions->mDescription.mpBegin != actions->mDescription.mpEnd) {
-        BehaviorMessage* msg = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
-        SetMessageString8(msg, 0, actions->mDescription.mpBegin);
-        msg->field10 = (int)this;
-        void* ms = SP::MessageServer();
-        switch (mDispatchMethod) {
-        case 0:
-            ((void(__thiscall*)(void*, int, void*, int, int))(*(void***)ms)[6])(ms, 0xe11331, msg, 0, 0);
-            break;
-        case 1:
-            ((void(__thiscall*)(void*, int, void*, int))(*(void***)ms)[5])(ms, 0xe11331, msg, 0);
-            break;
-        }
+    if (actions.mNextState != 0xffffffff)
+        mNextState = actions.mNextState;
+    if (mSendTransitionMessages && !actions.mDescription.empty()) {
+        BehaviorMessage* const message = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
+        SetMessageString8(message, 0, actions.mDescription.c_str());
+        message->field10 = (int)this;
+        PostOrSendMessage(this, 0xe11331, message, 0);
     }
 }
 
@@ -1787,13 +1765,169 @@ void cTransitionCommand::Execute(cArguments* args)
     mParser->Notify(this);
 }
 
+#include "SP/cDirectPropertyList.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cILightingWorld.h"
+#include "SP/cICameraManager.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/ResourceMan/Key.h"
+
+namespace SP { extern cDirectPropertyList* sAppProperties; }
+unsigned int SPIDFromName(const char*);
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };
+struct PtrVec {
+    EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect**, EA::Swarm::cIVisualEffect**);
+};
+
+struct StateMessageString {
+    void* mpInterface;
+    void* mpRefInterface;
+    int mRefCount;
+    eastl::string8 mString;
+};
+
+static inline SP::cICameraManager* StateCameraManager()
+{
+    SP::cIApp* app = SP::App();
+    typedef SP::cICameraManager* (__thiscall *GetCameraManager)(SP::cIApp*);
+    return (*(GetCameraManager**)app)[20](app);
+}
+
+struct StateEffectInfoList : eastl::vector<EA::Swarm::cIEffectsManager::cEffectInfo, eastl::sp_vector_allocator> {
+    __forceinline StateEffectInfoList()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        _ReadWriteBarrier();
+    }
+};
+
 // @ 0x007e3610
 bool SP::cAppStateManager::HandleMessage(unsigned int id, void * msg)
 {
-    (void)msg;
-    if (id == 0xe11331 || id == 0xcef220dd)
+    typedef EA::Swarm::cIVisualEffect Effect;
+    typedef EA::Swarm::cIEffectsManager Effects;
+    SP::MessageBasicRC<5>* message = static_cast<SP::MessageBasicRC<5>*>(msg);
+    switch (id) {
+    case 0xe1132d:
+        if (mNextState != ~0u)
+            SwitchToState(mNextState);
         return true;
-    return false;
+    case 0xe1132e:
+        if (!mPreviousStates.empty()) {
+            const unsigned previous = mPreviousStates.mpEnd[-1];
+            _ReadWriteBarrier();
+            --mPreviousStates.mpEnd;
+            _ReadWriteBarrier();
+            SwitchToState(previous);
+            --mPreviousStates.mpEnd;
+        }
+        return true;
+    case 0xe1132f:
+        SwitchToState(message->mData[0].mUint32);
+        return true;
+    case 0xe11330: {
+        const char* name = static_cast<StateMessageString*>(message->mData[0].mpVoid)->mString.mpBegin;
+        if (name) {
+            const unsigned state = StateIDFromName(name);
+            if (state != ~0u)
+                SwitchToState(state);
+        }
+        return true;
+    }
+    case 0xe11331:
+        return true;
+    case 0xcef220dd:
+        return true;
+    case 0xcef220de:
+        return true;
+    case 0x280151c:
+        sAppProperties->SetBoolProperty(message->mData[0].mUint32, message->mData[1].mUint32 != 0);
+        return true;
+    case 0x280151d:
+        sAppProperties->SetIntProperty(message->mData[0].mUint32, message->mData[1].mUint32);
+        return true;
+    case 0x280151e:
+        sAppProperties->SetFloatProperty(message->mData[0].mUint32, message->mData[1].mFloat);
+        return true;
+    case 0x6f188ef2: {
+        const char* name = static_cast<StateMessageString*>(message->mData[0].mpVoid)->mString.mpBegin;
+        cIModelWorld* world = ModelManager()->GetDefaultWorld();
+        if (world) {
+            cILightingWorld* lighting = world->GetLightingWorld(cIModelWorld::kDrawSet1);
+            if (lighting)
+                lighting->SetLightingState(SPIDFromName(name));
+        }
+        return true;
+    }
+    case 0x6f188ef8: {
+        const char* name = static_cast<StateMessageString*>(message->mData[0].mpVoid)->mString.mpBegin;
+        if (name) {
+            cICameraManager* camera = StateCameraManager();
+            const unsigned cameraID = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+            camera->SetActiveController(cameraID);
+        }
+        return true;
+    }
+    case 0xc7f22312:
+        EffectsManager()->DoUpdate(0.01f, 0.01f);
+        return true;
+    case 0xcef220df: {
+        eastl::vector<EA::AutoRefCount<Effect>, eastl::sp_vector_allocator>& active = mStateEffects;
+        for (unsigned i = 0; i < active.size(); ++i) {
+            _ReadWriteBarrier();
+            Effect* effect = active.mpBegin[i].mpObject;
+            if (effect) {
+                effect->Stop(Effect::kSoftTransition);
+                EA::AutoRefCount<Effect>& ref = active.mpBegin[i];
+                if (Effect* held = ref.mpObject) {
+                    ref.mpObject = 0;
+                    held->Release();
+                }
+            }
+        }
+        reinterpret_cast<PtrVec*>(&active)->erase(
+            reinterpret_cast<Effect**>(active.mpBegin),
+            reinterpret_cast<Effect**>(active.mpEnd));
+        return true;
+    }
+    case 0xcef220e0: {
+        const char* name = static_cast<StateMessageString*>(message->mData[0].mpVoid)->mString.mpBegin;
+        const unsigned soft = message->mData[1].mUint32;
+        Effect::tTransitionType transition = Effect::kHardTransition;
+        if (soft)
+            transition = Effect::kSoftTransition;
+        Effects* effects = EffectsManager();
+        StateEffectInfoList info;
+        effects->GetActiveEffectInfo(&info, name, Effects::kInfoTopLevel);
+        for (unsigned i = 0; i < info.size(); ++i)
+            info[i].mEffect->Stop(transition);
+        return true;
+    }
+    case 0xcef220e1: {
+        const char* name = static_cast<StateMessageString*>(message->mData[0].mpVoid)->mString.mpBegin;
+        if (name)
+            CheatManager()->ExecuteCheat(name);
+        return true;
+    }
+    case 0x8f1496c0: {
+        EA::ResourceMan::Key key;
+        key.mType = message->mData[0].mUint32;
+        key.mGroup = message->mData[1].mUint32;
+        key.mInstance = message->mData[2].mUint32;
+        EA::AutoRefCount<EA::ResourceMan::Resource> resource;
+        ResourceManager()->GetResource(key, reinterpret_cast<EA::ResourceMan::Resource**>(
+            reinterpret_cast<::AutoRefCount*>(&resource)->AsPPTypeParam()), 0, 0, 0, 0);
+        return true;
+    }
+    default:
+        return false;
+    }
 }
 
 struct StateActionsNode {

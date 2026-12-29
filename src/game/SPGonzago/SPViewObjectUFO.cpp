@@ -1622,37 +1622,31 @@ struct Vector3_s00e9_bb40 {
     static const Vector3_s00e9_bb40 ZERO;     // 0x016c6934
 };
 struct Matrix3_s00e9_bb40 {
-    float m[9];
+    Vector3_s00e9_bb40 row[3];
     Matrix3_s00e9_bb40() {}
-    Matrix3_s00e9_bb40(const Matrix3_s00e9_bb40& o)
-    {
-        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
-        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
-        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
-    }
     static const Matrix3_s00e9_bb40 IDENTITY; // 0x016c6910
 };
-inline Vector3_s00e9_bb40 RotateByQuaternion(const Quaternion& q, const Vector3_s00e9_bb40& v)
+inline Vector3_s00e9_bb40 RotateByQuaternion(const Vector3_s00e9_bb40& v, const Quaternion& q)
 {
-    float xx = q.x * q.x;
-    float yy = q.y * q.y;
-    float xy = q.y * q.x;
-    float yz = q.z * q.y;
-    float yw = q.y * q.w;
-    float zz = q.z * q.z;
-    float zw = q.z * q.w;
-    float zx = q.z * q.x;
-    float xw = q.x * q.w;
-    return Vector3_s00e9_bb40(
-        ((xy - zw) * v.y + (yw + zx) * v.z) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x,
-        ((yz - xw) * v.z + (zw + xy) * v.x) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y,
-        ((xw + yz) * v.y + (zx - yw) * v.x) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z);
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float w = q.w;
+    const float wx = q.x * w;
+    const float wy = q.y * w;
+    const float wz = q.z * w;
+    return Vector3_s00e9_bb40(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                   2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                   2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
 }
 inline Vector3_s00e9_bb40 MulMatrix(const Matrix3_s00e9_bb40& r, const Vector3_s00e9_bb40& v)
 {
-    return Vector3_s00e9_bb40(r.m[2] * v.z + r.m[1] * v.y + r.m[0] * v.x,
-                   r.m[5] * v.z + r.m[4] * v.y + r.m[3] * v.x,
-                   r.m[8] * v.z + r.m[7] * v.y + r.m[6] * v.x);
+    return Vector3_s00e9_bb40(r.row[0].z * v.z + r.row[0].y * v.y + r.row[0].x * v.x,
+                   r.row[1].z * v.z + r.row[1].y * v.y + r.row[1].x * v.x,
+                   r.row[2].z * v.z + r.row[2].y * v.y + r.row[2].x * v.x);
 }
 __forceinline const Matrix3_s00e9_bb40* Matrix3FromQuaternion(Matrix3_s00e9_bb40* out, const Quaternion* q)
 {
@@ -1663,12 +1657,10 @@ __forceinline const Matrix3_s00e9_bb40* Matrix3FromFacingAndUp(Matrix3_s00e9_bb4
     return (const Matrix3_s00e9_bb40*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::Vector3Template<float, 0>*)facing, *(const rw::math::fpu::Vector3Template<float, 0>*)up);
 }
 
-__forceinline Vector3_s00e9_bb40 OrthogonalVector(const Vector3_s00e9_bb40& v)
+__forceinline const Vector3_s00e9_bb40* FindOrthoVector(Vector3_s00e9_bb40* out, const Vector3_s00e9_bb40& v)
 {
-    Vector3_s00e9_bb40 r;
-    SP::FindOrthoVector((rw::math::fpu::Vector3Template<float, 0>*)&r, *(const rw::math::fpu::Vector3Template<float, 0>*)&v);
-    return r;
-}                                                  // 0x006985b0
+    return (const Vector3_s00e9_bb40*)SP::FindOrthoVector((rw::math::fpu::Vector3Template<float, 0>*)out, *(const rw::math::fpu::Vector3Template<float, 0>*)&v);
+}
 struct Transform_s00e9_bb40 {
     int16_t mnFlags;
     int16_t mnTransformCount;
@@ -1677,7 +1669,12 @@ struct Transform_s00e9_bb40 {
     Matrix3_s00e9_bb40 mRotation;
     __forceinline Transform_s00e9_bb40() : mnFlags(0), mnTransformCount(0), mOffset(Vector3_s00e9_bb40::ZERO), mfScale(1.0f)
     {
-        mRotation = Matrix3_s00e9_bb40(Matrix3_s00e9_bb40::IDENTITY);
+        Vector3_s00e9_bb40 a(Matrix3_s00e9_bb40::IDENTITY.row[0]);
+        mRotation.row[0] = a;
+        Vector3_s00e9_bb40 b(Matrix3_s00e9_bb40::IDENTITY.row[1]);
+        mRotation.row[1] = b;
+        Vector3_s00e9_bb40 c(Matrix3_s00e9_bb40::IDENTITY.row[2]);
+        mRotation.row[2] = c;
     }
     Transform_s00e9_bb40& SetOffset(const Vector3_s00e9_bb40& v) { mOffset = v; mnFlags |= 4; mnTransformCount++; return *this; }
     Transform_s00e9_bb40& SetRotation(const Matrix3_s00e9_bb40& r) { mRotation = r; mnFlags |= 2; mnTransformCount++; return *this; }
@@ -1831,7 +1828,11 @@ struct HitEffectVector {
 };
 }
 namespace SP {
-struct EffectID { uint32_t instanceID; uint32_t groupID; };
+struct EffectID {
+    uint32_t instanceID;
+    uint32_t groupID;
+    bool IsValid() const { return (instanceID | groupID) != 0; }
+};
 }
 namespace SP {
 class cSpatialObjectView_s00e9_bb40 {
@@ -1910,6 +1911,7 @@ public:
 };
 }
 namespace SP {
+// @ 0x00e9bb40
 void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
 {
     cGameObject* object = mpObject;
@@ -1917,7 +1919,8 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
     while (((::cSPGameDataUFO*)ufo)->HasPendingCollisions()) {
         Vector3_s00e9_bb40 hitPos;
         int type = ufo->GetNextCollision(&hitPos);
-        Vector3_s00e9_bb40 up = RotateByQuaternion(*ufo->mLoco.GetOrientation(), *(const Vector3_s00e9_bb40*)kUFOUpAxis);
+        const Vector3_s00e9_bb40& turned = RotateByQuaternion(*(const Vector3_s00e9_bb40*)kUFOUpAxis, *ufo->mLoco.GetOrientation());
+        Vector3_s00e9_bb40 up(turned.x, turned.y, turned.z);
 
         EffectID hullEffects[11] = {
             { 0, 0 }, { 0x3d6f33c, 0 }, { 0x5131c8c, 0 }, { 0x5131c8f, 0 },
@@ -1940,8 +1943,10 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
             AutoRefCount_s00e9_bb40<IVisualEffect> effect;
             if (((::IEffectsManager_s00e9_bb40*)SP::EffectsManager())->CreateVisualEffect(0x3d6f334, 0, effect.AsPPTypeParam())) {
                 Vector3_s00e9_bb40 facingUp = hitPos;
-                if ((float)fabs(hitPos.x * normal.x + normal.z * hitPos.z + normal.y * hitPos.y) < 1.5258789e-05f)
-                    facingUp = OrthogonalVector(normal);
+                if ((float)fabs(hitPos.y * normal.y + hitPos.z * normal.z + normal.x * hitPos.x) < 1.5258789e-05f) {
+                    Vector3_s00e9_bb40 ortho;
+                    facingUp = *::FindOrthoVector(&ortho, normal);
+                }
                 Transform_s00e9_bb40 t;
                 t.SetOffset(hitPos);
                 Matrix3_s00e9_bb40 rot;
@@ -1951,17 +1956,22 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
             }
         }
 
-        if (id.instanceID != 0 || id.groupID != 0) {
+        if (id.IsValid()) {
             HitEffect hit;
             if (((::IEffectsManager_s00e9_bb40*)SP::EffectsManager())->CreateVisualEffect(id.instanceID, id.groupID, hit.mpEffect.AsPPTypeParam())) {
                 const Vector3_s00e9_bb40& pos = *ufo->mLoco.GetPosition();
                 Matrix3_s00e9_bb40 tmp;
-                Matrix3_s00e9_bb40 orient;
-                orient = *Matrix3FromQuaternion(&tmp, ufo->mLoco.GetOrientation());
-                hit.mOffset = MulMatrix(orient, hitPos - pos);
+                Transform_s00e9_bb40 ufoTransform;
+                ufoTransform.SetRotation(*Matrix3FromQuaternion(&tmp, ufo->mLoco.GetOrientation()));
+                Vector3_s00e9_bb40 offset;
+                offset.x = hitPos.x - pos.x;
+                offset.y = hitPos.y - pos.y;
+                offset.z = hitPos.z - pos.z;
+                hit.mOffset = MulMatrix(ufoTransform.mRotation, offset);
                 Transform_s00e9_bb40 t;
                 t.SetOffset(pos);
-                Vector3_s00e9_bb40 facing = hitPos - pos;
+                const Vector3_s00e9_bb40& difference = hitPos - pos;
+                Vector3_s00e9_bb40 facing(difference.x, difference.y, difference.z);
                 Quaternion q;
                 QuaternionFromFacingAndUp_0069b600(&q, &facing, &up);
                 t.SetRotation(*Matrix3FromQuaternion(&tmp, &q));
@@ -3318,42 +3328,40 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
 // @ 0x00e9a7c0
 bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
 {
-    if (interfaceId != 0x604c6f4) {
-        if (interfaceId != 0x6834927)
-            return false;
-    } else {
-        // "the UFO moved": copy the live transform's scale onto the view and bump its counter
-        cSpatialObject_s00e9_a7c0* pTarget = Parent()->v2c();
-        cSPGameDataUFO* ufo = Parent()->mpObject
-                            ? (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403) : 0;
-        pTarget->mTransformScale = ufo->mTransform.GetScale();
-        pTarget->mChangeCount++;
-        return true;
+    switch (interfaceId) {
+    case 0x604c6f4: {
+        // the UFO moved: the view takes over the scale of its transform
+        cSpatialObject_s00e9_a7c0* target = Parent()->v2c();
+        cSPGameDataUFO* ufo = Parent()->mpObject ? (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403) : 0;
+        target->mTransformScale = ufo->mTransform.GetScale();
+        target->mChangeCount++;
+        break;
     }
-
-    // "send the UFO transform to the glow effect"
-    if (Parent()->mpObject == 0)
-        return true;
-    cSPGameDataUFO* ufo = (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403);
-    if (ufo == 0 || ufo->mMode != 0)
-        return true;
-
-    AutoRef<IEffect_s00e9_a7c0> effect;
-    ((IEffectsManager*)SP::EffectsManager())->CreateEffect(0xbb1ceb80, 0, effect.AsPointer());
-    if (effect.mpObject == 0)
-        return true;
-
-    XformMsg_s00e9_a7c0 msg;
-    msg.SetTarget(ufo->mTransform.GetPosition());
-    Matrix33T matrix;
-    SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)matrix, *ufo->mTransform.GetOrientation());
-    msg.mScale = ufo->mTransform.GetScale();
-    msg.mVersion++;
-    msg.mMatrix = matrix;
-    msg.mFlags |= 2;
-    msg.mVersion++;
-    effect.mpObject->SendMessage(&msg);
-    effect.mpObject->v08(0);
+    case 0x6834927: {
+        // start the glow effect at the UFO
+        cSPGameDataUFO* ufo = Parent()->mpObject ? (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403) : 0;
+        if (ufo != 0 && ufo->mMode == 0) {
+            AutoRef<IEffect_s00e9_a7c0> effect;
+            ((IEffectsManager*)SP::EffectsManager())->CreateEffect(0xbb1ceb80, 0, effect.AsPointer());
+            if (effect.mpObject != 0) {
+                XformMsg_s00e9_a7c0 msg;
+                msg.SetTarget(ufo->mTransform.GetPosition());
+                Matrix33T matrix;
+                SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)matrix, *ufo->mTransform.GetOrientation());
+                msg.mScale = ufo->mTransform.GetScale();
+                msg.mVersion++;
+                msg.mMatrix = matrix;
+                msg.mFlags |= 2;
+                msg.mVersion++;
+                effect.mpObject->SendMessage(&msg);
+                effect.mpObject->v08(0);
+            }
+        }
+        break;
+    }
+    default:
+        return false;
+    }
     return true;
 }
 

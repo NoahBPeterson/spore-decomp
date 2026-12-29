@@ -2130,7 +2130,6 @@ struct CardLayout {                                     // retail cards, 0xf8 by
     void UpdateButtonStateA(IWindow_s00e1_3b50* src);
     void UpdateButtonStateB(ISelectable* src);
     CardLayout* InitB();
-    CardLayout* InitC();
     void ShowCard();
     void UpdateScrollButtons();
     void HideButtons();
@@ -3330,7 +3329,14 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
       bg = a->GetArea();
     }
   }
-  y = (bg.bottom - bg.top) + bg.top;
+  // MSVC counts these stores before merging the arms. This keeps the
+  // running position in the first stack slot (docs/codegen.md, section 20.8).
+  if ((unsigned)card & 0x100)
+    y = (bg.bottom - bg.top) + bg.top;
+  else if ((unsigned)card & 0x200)
+    y = (bg.bottom - bg.top) + bg.top;
+  else
+    y = (bg.bottom - bg.top) + bg.top;
   if (p2c && p2c->GetCaption()) {
     IWindow_s00e1_2f80* dw = p2c;
     dw->SetLayoutLocation(dw->GetArea().left, y);
@@ -3575,28 +3581,33 @@ void CardLayout::RefreshChildWindows()
     ((cUICard_s00e1_2f80*)this)->Teardown();
 }
 
+static __forceinline IMissionBase* AsMission(IUIMission* const& mission) { return mission ? mission->Cast(0x2aa5ada) : 0; }
+// Grey-green for a finished mission, a red tint for a failed one.
+static __forceinline uint32_t MissionStateColor(IMissionBase* mission)
+{
+    if (mission->IsComplete())
+        return 0xff93bfa6;
+    return mission->IsFailed() ? 0xffbf90a6 : 0xffbbadbf;
+}
+
 // @ 0x00e142c0
 uint32_t CardLayout::GetCardColor()
 {
-    if (mpMission == 0)
-        return 0;
-    IUIMission* mi = mpMission;
-    if (mi == 0)
-        return 0;
-    IMissionBase* c = mi->Cast(0x2aa5ada);
-    if (!c)
-        return 0;
-    if (c->IsHighlighted()) {
-        IMissionBase* m = c->Cast(0x422227c);
-        if (!m)
-            return 0;
-        c = ((IMissionBase*)((cMissionMultiStep*)m)->GetCurrSubMission());
-        if (!c)
-            return 0;
+    if (mpMission) {
+        IMissionBase* const mission = AsMission(mpMission);
+        if (mission) {
+            if (mission->IsHighlighted()) {
+                IMissionBase* const steps = mission->Cast(0x422227c);
+                if (steps) {
+                    IMissionBase* const current = (IMissionBase*)((cMissionMultiStep*)steps)->GetCurrSubMission();
+                    if (current)
+                        return MissionStateColor(current);
+                }
+            } else
+                return MissionStateColor(mission);
+        }
     }
-    if (c->IsComplete())
-        return 0xff93bfa6;
-    return (c->IsFailed() ? 0x3e2e7 : 0) + 0xffbbadbf;
+    return 0;
 }
 
 struct il2c_so3_s00e14360 { int m0; int m1; int m2; };
@@ -3814,37 +3825,72 @@ __declspec(noinline) CardLayout* CardLayout::InitB()
     return this;
 }
 
+// The mission card with its real bases and members, as its constructor needs them (CardLayout above is the same object, flat).
+struct __declspec(novtable) IMissionCardWinProc {          // the slots of EA::UTFWin::IWinProc
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~IMissionCardWinProc() {}
+    virtual void* AsInterface(uint32_t id) = 0;
+    virtual int GetPriority() const = 0;
+    virtual uint32_t GetEventMask() const = 0;
+    virtual bool DoMessage(int unused, EventMsg* message) = 0;
+};
+struct __declspec(novtable) cMissionCardWindows : IMissionCardWinProc, EA::RefCountVTemplate<int> {
+    EA::AutoRefCount<cSPUILayout> mpContentLayout;      // +0x0c
+    bool     mVisible, mExpanded;                       // +0x10
+    float    mTargetX, mTargetY;                        // +0x14
+    EA::AutoRefCount<cSPUILayout> mpLayout;             // +0x1c
+    EA::AutoRefCount<cSPUILayout> mpLayout20;           // +0x20
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpMainWin;     // +0x24
+    cSPUIAnimator* mpAnimator;                          // +0x28
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpDescWin;     // +0x2c
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpTextWin;     // +0x30
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow34;    // +0x34
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow38;    // +0x38
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow3c;    // +0x3c
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow40;    // +0x40
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow44;    // +0x44
+
+    cMissionCardWindows()
+        : EA::RefCountVTemplate<int>(0), mVisible(false), mExpanded(false), mTargetX(0.0f), mTargetY(0.0f), mpAnimator(0) {}
+};
+struct cMissionTrackerCard : cMissionCardWindows {
+    uint32_t mPad48[0x50 / 4];                          // +0x48
+    float    m98;                                       // +0x98 (zero at the start)
+    IUIMission* mpMission;                              // +0x9c (not set here)
+    uint32_t mPadA0[0x10 / 4];                          // +0xa0
+    EA::LimitStopwatch mWatch0;                         // +0xb0
+    EA::LimitStopwatch mWatch1;                         // +0xd0
+    EA::AutoRefCount<cSPUILayout> mF0;                  // +0xf0
+    EA::AutoRefCount<cSPUILayout> mF4;                  // +0xf4
+
+    cMissionTrackerCard();                                      // 0x00e14810
+    // vtable 0x0147feac
+    virtual int AddRef() { return ++mRefCount; }
+    virtual int Release()
+    {
+        if (--mRefCount != 0)
+            return mRefCount;
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
+    virtual void* AsInterface(uint32_t id)                      // 0x00e13120
+    {
+        return id == 0xee3f516e || id == 0x7218a15 || id == 0x2f009dd0 ? this : 0;
+    }
+    virtual int GetPriority() const { return 0; }
+    virtual uint32_t GetEventMask() const { return 0xd3; }      // 0x00e13040
+    virtual bool DoMessage(int unused, EventMsg* message)       // retail's slot is OnEvent itself, 0x00e14a30
+    {
+        return ((SP::cUIMissionCardPanel*)this)->OnEvent(unused, message);
+    }
+};
+
 // @ 0x00e14810
-CardLayout* CardLayout::InitC()
+cMissionTrackerCard::cMissionTrackerCard()
+    : m98(0.0f), mWatch0(EA::Stopwatch::kUnitsSeconds, 0, false), mWatch1(EA::Stopwatch::kUnitsMilliseconds, 0, false)
 {
-    mpVtbl1 = (void*)&g_13ec458;
-    m08 = 0;
-    m0C = 0;
-    m10 = 0;
-    m11 = 0;
-    m14 = 0.0f;
-    m18 = 0.0f;
-    m1C = 0;
-    m20 = 0;
-    mpMainWin = 0;
-    mpAnimator = 0;
-    mpDescWin = 0;
-    mpTextWin = 0;
-    mp34 = 0;
-    mpWinA = 0;
-    mpWinB = 0;
-    mp40 = 0;
-    mpWinC = 0;
-    mpVtbl0 = (void*)0x0147feac;
-    mpVtbl1 = (void*)0x0147fe9c;
-    m98.f = 0.0f;
-    mWatch0.Init(5, false);
-    ((EA::LimitStopwatch*)&mWatch0)->SetTimeLimit(0, false);
-    mWatch1.Init(4, false);
-    ((EA::LimitStopwatch*)&mWatch1)->SetTimeLimit(0, false);
-    mF0 = 0;
-    mF4 = 0;
-    return this;
 }
 
 // @ 0x00e148d0

@@ -2,4 +2,3 @@
 007d67e0  231  eastl uninitialized_copy of cSplitInstanceList (out-pointer form); complete, EH prologue and inlined deep-copy allocation differ
 007d68f0  225  eastl uninitialized_fill_n of cSplitInstanceList; complete, EH prologue/codegen differ; equiv: PASS (201 valid, 82.6% coverage; saved failing input replays clean). Fixed the inlined deep-copy call: `UninitCopyElements` is `(cElement** outCursor, first, last, dest)` (it stores `dest` through `outCursor` and advances it per element), so the copy ctor keeps a local cursor and stores the final `mpEnd` from it
 007d69f0  237  eastl uninitialized_copy of cSplitInstanceList; complete, EH prologue/codegen differ
-007d6c10  910  Swarm effect random-sample setup (10+ virtual calls + x87 clamp math); complete, offsets/register allocation/codegen differ

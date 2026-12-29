@@ -744,11 +744,13 @@ virtual void  c24(); virtual void  c25(); virtual void  c26(); virtual void  c27
 virtual void  c28(); virtual void  c29(); virtual void  c30();
 virtual void  c31(int, int); // slot 31 (+0x7c)
 };
+struct MouseMsgData {
+    uint32_t words[8];
+};
 struct MsgEnv {
-    uint32_t  id;        // +0x0
-    Canvas*   canvas;    // +0x4
-    uint32_t* payload;   // +0x8
-    uint32_t  data[8];   // +0xc
+    uint32_t      id;        // +0x0
+    Canvas*       canvas;    // +0x4
+    MouseMsgData* payload;   // +0x8
 };
 struct Q12 {
 virtual void q0(); virtual void q1(); virtual void q2(); virtual void q3();
@@ -763,12 +765,12 @@ void __cdecl PostMouseEdgeMsg(void* data)
     Canvas* c = (Canvas*)((IAppCanvas*)::SP::Canvas());
     if (c == 0) return;
     if (data == 0) return;
+    MouseMsgData msg = *(const MouseMsgData*)data;
     MsgEnv env;
     env.canvas = c;
     memset(&env.payload, 0, sizeof(env.payload));
-    memcpy(env.data, data, 32);
     env.id = 0x1ee1001;
-    env.payload = env.data;
+    env.payload = &msg;
     if (SP::MessageServer() != 0) {
         void* s = SP::MessageServer();
         typedef void (__thiscall *MsgPostFn)(void*, uint32_t, void*, int);

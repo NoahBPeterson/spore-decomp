@@ -2664,7 +2664,7 @@ struct Layer3DecObj_s01135a30 {
     Layer3DecObj_s01135a30* FUN_011368b0(int arg);             // 0x011368b0
     Layer3DecObj_s01135a30* FUN_01136910(unsigned int flags);   // 0x01136910
     int FUN_01136980(int arg, int arg2);                        // 0x01136980
-    int FUN_01136460(int arg1);                                 // 0x01136460
+    int FUN_01136460(float* out);                               // 0x01136460
 };
 extern "C" char g_14a7e54[]; extern "C" char g_14a7f18[]; extern "C" char g_14a7f14[];
 
@@ -2797,115 +2797,132 @@ void MpegScalefacDecoder::FUN_01135a30(int ch, int gr)
     }
 }
 
-struct EALayer3Obj_s01135a30 {
-    char pad00[0x44]; int m44; char pad48[0x4c - 0x48]; uint8_t m4c;
-    char pad4d[0x6f - 0x4d]; uint8_t m6f; char pad70[0x71 - 0x70];
-    uint8_t m71; uint8_t m72; uint8_t m73; char pad74[0x77 - 0x74]; uint8_t m77;
-    char pad78[0x7c - 0x78]; int m7c; int m80; char pad84[0x184 - 0x84]; int* m184;
-    char pad188[0x2e0 - 0x188]; int m2e0; int m2e4; char pad2e8[0x2f4 - 0x2e8];
-    int m2f4; int m2f8; char* m2fc; char* m300; char* m304; int m308;
-    char pad30c[0x2710 - 0x30c]; int m2710; int m2714; int m2718;
-    unsigned int m271c; uint8_t m2720[0x800];
+// The bit reservoir: main data bytes of earlier frames, read back through the ring buffer.
+struct MainDataRing_s01135a30 {
+    int mWritePos; int mReadPos; int mBitsLeft; unsigned int mCache; uint8_t mBuf[0x800];
+    int BitPos() const { return mReadPos * 8 - mBitsLeft; }
+    unsigned int GetBits(int n) { return ((BitReservoir*)this)->GetBits(n); }  // 0x01134af0
+    void PutByte(uint8_t value) { mBuf[mWritePos] = value; mWritePos = (mWritePos + 1) & 0x7ff; }
+    void Rewind(int bytes) {
+        mReadPos -= bytes;
+        if (mBitsLeft != 0) mCache = (unsigned int)mBuf[(mReadPos - 1) & 0x7ff] << (32 - mBitsLeft);
+    }
 };
-
-// @ 0x01136460
-int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
+// The decoder's state as the frame decoder uses it.
+struct EALayer3Obj_s01135a30 {
+    char pad00[0x34]; MpegLayer3Base_s01135a30 mBase; char pad38[0x44 - 0x38];
+    int mFrameBytes; char pad48[0x4c - 0x48]; uint8_t mChannelCount;
+    char pad4d[0x6f - 0x4d]; uint8_t mLsf; char pad70[0x71 - 0x70];
+    uint8_t mNumGranules; uint8_t mVersion; uint8_t mNoCrc; char pad74[0x77 - 0x74]; uint8_t mChannelMode;
+    char pad78[0x7c - 0x78]; int m7c; int m80; char pad84[0x184 - 0x84]; int* mpSideInfo;
+    GrInfo_s01134af0 mGrInfo[2][2]; char pad1e8[0x2e0 - 0x1e8]; int m2e0; int m2e4; char pad2e8[0x2f4 - 0x2e8];
+    int m2f4; int m2f8; float* m2fc; float* m300; float* m304; int mMainDataEnd;
+    char pad30c[0x2710 - 0x30c]; MainDataRing_s01135a30 mReservoir;
+};
+static __forceinline void SetCount1Table(Count1Table_s01135a30& table, int bits, const uint8_t* data, int length)
 {
-    EALayer3Obj_s01135a30* o = (EALayer3Obj_s01135a30*)this;
-    MpegLayer3Base_s01135a30* base = (MpegLayer3Base_s01135a30*)((char*)this + 0x34);
-    BitReader_s01135a30* reservoir = (BitReader_s01135a30*)((char*)this + 0x2710);
-    char local_3f1c[12]; uint8_t local_3f10[2304]; uint8_t local_3610[4608];
-    uint8_t local_2410[2304]; char local_1b10[2304]; uint8_t local_1210[2304]; char local_910[2300];
-    unsigned int local_3f44; char* local_3f40; int local_3f3c;
-    char* local_3f38[4]; char* local_3f28; int local_3f24[2];
-    int iVar4, iVar7; unsigned int uVar5; uint8_t bVar1;
-    o->m184 = (int*)local_3f1c; local_3f24[0] = arg1; local_3f24[1] = arg1 + 0x1200;
-    iVar4 = base->DecodeOpen();
-    if (iVar4 == 0) {
-        if (o->m73 == 0) base->GetBitsB(0x10);
-        ((MpegLayer3Owner_s01134af0*)this)->ReadSideInfo();
-        if (o->m6f == 0)
-            iVar4 = (o->m44 - ((((o->m77 != 3) - 1) & 0xfffffff1) + 0x20)) - (((o->m73 != 0) - 1) & 2);
-        else
-            iVar4 = (o->m44 - ((unsigned int)(o->m77 != 3) * 8 + 9)) - (((o->m73 != 0) - 1) & 2);
-        iVar7 = iVar4;
-        if (iVar4 > 0) {
-            do {
-                uint8_t uVar3 = (uint8_t)base->GetBitsB(8);
-                o->m2720[o->m2710 & 0x7ff] = uVar3; iVar7--; o->m2710 = (o->m2710 + 1) & 0x7ff;
-            } while (iVar7 != 0);
+    table.mBits = (uint16_t)bits;
+    table.mTable = data;
+    table.mLen = (uint16_t)length;
+}
+
+// Decodes one frame into out: 0x480 samples for each channel. Returns 0, or -1 without a usable frame.
+// @ 0x01136460
+int Layer3DecObj_s01135a30::FUN_01136460(float* out)
+{
+    EALayer3Obj_s01135a30* const o = (EALayer3Obj_s01135a30*)this;
+    int sideInfo[3];
+    __declspec(align(16)) float work300[0x240];
+    __declspec(align(16)) float work304[0x480];
+    __declspec(align(16)) float work2fc[0x240];
+    __declspec(align(16)) float spectra[3][0x240];
+    float* outputs[2];
+
+    o->mpSideInfo = sideInfo;
+    outputs[0] = out;
+    outputs[1] = out + 0x480;
+    if (o->mBase.DecodeOpen() != 0)
+        return -1;
+    if (o->mNoCrc == 0)
+        o->mBase.GetBitsB(16);
+    ((MpegLayer3Owner_s01134af0*)o)->ReadSideInfo();
+
+    // Move this frame's main data into the reservoir.
+    int size;
+    if (o->mLsf == 0)
+        size = o->mFrameBytes - (o->mChannelMode == 3 ? 0x11 : 0x20) - (o->mNoCrc != 0 ? 0 : 2);
+    else
+        size = o->mFrameBytes - (o->mChannelMode != 3 ? 0x11 : 9) - (o->mNoCrc != 0 ? 0 : 2);
+    for (int i = 0; i < size; i++)
+        o->mReservoir.PutByte((uint8_t)o->mBase.GetBitsB(8));
+
+    // Skip to where the side information says the frame's main data starts.
+    int used = (unsigned int)o->mReservoir.BitPos() >> 3;
+    const int oddBits = o->mReservoir.BitPos() & 7;
+    if (oddBits != 0) {
+        o->mReservoir.GetBits(8 - oddBits);
+        used++;
+    }
+    int skip = o->mMainDataEnd - *o->mpSideInfo - used;
+    o->mMainDataEnd += size;
+    if (skip < 0)
+        return -1;
+    if (used > 0x800) {
+        o->mMainDataEnd -= 0x800;
+        o->mReservoir.Rewind(0x800);
+    }
+    for (; skip > 0; skip--)
+        o->mReservoir.GetBits(8);
+
+    for (unsigned int granule = 0; granule < o->mNumGranules; granule++) {
+        float* buffers[3] = { spectra[0], spectra[1], spectra[2] };  // one for each channel and a spare
+        o->m2e4 = o->m2e0;
+        for (unsigned int ch = 0; ch < o->mChannelCount; ch++) {
+            const int start = o->mReservoir.BitPos();
+            if (o->mVersion == 1)
+                ((rw::audio::core::MpegScalefacDecoder*)o)->ReadScalefactors(ch, granule);
+            else
+                ((MpegScalefacDecoder*)o)->FUN_01135a30(ch, granule);
+            float* const samples = buffers[ch];
+            SetCount1Table(g_15c0004[0], 6, g_14cbc30, 0x1a);
+            SetCount1Table(g_15c0004[1], 4, g_14cbcb0, 0x1c);
+            ((Layer3Decoder_s01135a30*)o)->HuffmanDecode(ch, granule, samples, start);
+            o->mBase.FUN_01144020(ch, granule, (char*)samples);
         }
-        local_3f40 = (char*)((unsigned int)(o->m2714 * 8 - o->m2718) >> 3);
-        uVar5 = -(unsigned int)o->m2718 & 7;
-        if (uVar5 != 0) { reservoir->GetBits(8 - (int)uVar5); local_3f40 = (char*)((int)local_3f40 + 1); }
-        iVar7 = (o->m308 - *o->m184) - (int)local_3f40;
-        iVar4 = o->m308 + iVar4; o->m308 = iVar4;
-        if (iVar7 >= 0) {
-            if ((int)local_3f40 > 0x800) {
-                o->m308 = iVar4 - 0x800; o->m2714 = o->m2714 - 0x800;
-                if (o->m2718 != 0)
-                    o->m271c = (unsigned int)o->m2720[(o->m2714 - 1) & 0x7ff] << (0x20 - (char)o->m2718 & 0x1f);
+        if (o->mChannelCount == 2) {
+            o->m2fc = work2fc;
+            o->m300 = work300;
+            o->m304 = work304;
+            o->mBase.FUN_011443b0(granule, (char*)spectra[0]);
+        }
+        for (unsigned int ch = 0; ch < o->mChannelCount; ch++) {
+            const GrInfo_s01134af0& info = o->mGrInfo[ch][granule];
+            float*& current = buffers[ch];
+            if (info.window_switching_flag != 0 && info.block_type == 2) {
+                ((CMpegLayer3Base_s01145d10*)&o->mBase)->Reorder(ch, granule, current, buffers[2]);
+            } else {
+                float* const previous = current;
+                current = buffers[2];
+                buffers[2] = previous;
             }
-            for (; iVar7 > 0; iVar7--) reservoir->GetBits(8);
-            local_3f44 = 0;
-            if (o->m71 != 0) {
-                local_3f40 = (char*)((char*)o + 400);
-                do {
-                    local_3f38[0] = local_1b10; uVar5 = 0;
-                    local_3f38[1] = (char*)local_1210; local_3f38[2] = (char*)local_910;
-                    o->m2e4 = o->m2e0;
-                    if (o->m4c != 0) {
-                        do {
-                            iVar4 = o->m2714; iVar7 = o->m2718;
-                            if (o->m72 == 1) ((rw::audio::core::MpegScalefacDecoder*)this)->ReadScalefactors((int)uVar5, local_3f44);
-                            else ((MpegScalefacDecoder*)this)->FUN_01135a30((int)uVar5, (int)local_3f44);
-                            char* pcVar2 = local_3f38[uVar5];
-                            g_15c0004[0].mLen = 0x1a; g_15c0004[1].mBits = 4;
-                            g_15c0004[0].mBits = 6; g_15c0004[0].mTable = g_14cbc30;
-                            g_15c0004[1].mTable = g_14cbcb0; g_15c0004[1].mLen = 0x1c;
-                            ((Layer3Decoder_s01135a30*)this)->HuffmanDecode((int)uVar5, (int)local_3f44, (float*)pcVar2, iVar4 * 8 - iVar7);
-                            base->FUN_01144020((int)uVar5, local_3f44, pcVar2);
-                            uVar5++;
-                        } while (uVar5 < o->m4c);
-                    }
-                    if (o->m4c == 2) {
-                        o->m2fc = (char*)local_2410; o->m300 = (char*)local_3f10; o->m304 = (char*)local_3610;
-                        base->FUN_011443b0(local_3f44, local_1b10);
-                    }
-                    uVar5 = 0;
-                    if (o->m4c != 0) {
-                        local_3f38[3] = local_3f40;
-                        do {
-                            char** ppcVar6;
-                            if (local_3f38[3][-1] == 0 || local_3f38[3][0] != 2) {
-                                char* pcVar2 = local_3f38[uVar5];
-                                ppcVar6 = local_3f38 + uVar5; *ppcVar6 = local_3f38[2]; local_3f38[2] = pcVar2;
-                            } else {
-                                ppcVar6 = local_3f38 + uVar5;
-                                ((CMpegLayer3Base_s01145d10*)base)->Reorder((int)uVar5, local_3f44, (float*)local_3f38[uVar5], (float*)local_3f38[2]);
-                            }
-                            ((CMpegLayer3Base_s01145d10*)base)->Antialias((int)uVar5, local_3f44, (float*)local_3f38[2]);
-                            char* pcVar2 = *ppcVar6;
-                            FUN_01165fa0(local_3f38[2], pcVar2);
-                            o->m2f8 = o->m2f4;
-                            ((rw::audio::core::CMpegLayer3Base*)base)->Imdct36X4((int)uVar5, local_3f44, (float*)pcVar2);
-                            o->m80 = o->m7c;
-                            NegateRows((Row *)pcVar2); FUN_0116ff30(pcVar2, local_3f38[2]);
-                            iVar4 = local_3f24[uVar5]; local_3f28 = local_3f38[2]; local_3f3c = 0x12;
-                            do {
-                                ((CMpegBase_s01148050*)base)->PolySynth((int)uVar5, (float*)iVar4, (float*)local_3f28);
-                                local_3f28 += 0x80; iVar4 += 0x80;
-                            } while (--local_3f3c != 0);
-                            bVar1 = o->m4c; local_3f38[3] += 0x30; local_3f24[uVar5] = iVar4; uVar5++;
-                        } while (uVar5 < bVar1);
-                    }
-                    local_3f40 += 0x18; local_3f44++;
-                } while (local_3f44 < o->m71);
+            ((CMpegLayer3Base_s01145d10*)&o->mBase)->Antialias(ch, granule, buffers[2]);
+            float* const bands = current;
+            FUN_01165fa0((char*)buffers[2], (char*)bands);
+            o->m2f8 = o->m2f4;
+            ((rw::audio::core::CMpegLayer3Base*)&o->mBase)->Imdct36X4(ch, granule, bands);
+            o->m80 = o->m7c;
+            NegateRows((Row*)bands);
+            FUN_0116ff30((char*)bands, (char*)buffers[2]);
+            float* row = buffers[2];
+            float*& output = outputs[ch];
+            for (int i = 0; i < 18; i++) {
+                ((CMpegBase_s01148050*)&o->mBase)->PolySynth(ch, output, row);
+                row += 32;
+                output += 32;
             }
-            return 0;
         }
     }
-    return -1;
+    return 0;
 }
 
 // ===========================================================================

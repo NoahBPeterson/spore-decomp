@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 011e3e10  14  arena iterator lookup: 8-byte local frame fixed the callee overrun (the callee reads the dword past the result) and f is reloaded for the end pointer; only the base/elem register choice differs [equiv: WEAK 102 valid, 100% coverage, no mismatch]
-011e3c70  357  complete; FixupStart rebases the dictionary and the manifest section; frame/register schedule differs [equiv: UNSUPPORTED 0/400 valid, reads fault on the random context]
 011e43c0  365  complete; rwArenaClose releases the current arena, erases every live arena from the id map and clears it; frame/register schedule differs [equiv: UNSUPPORTED 0/400 valid, every input discarded by _decode_pointer]

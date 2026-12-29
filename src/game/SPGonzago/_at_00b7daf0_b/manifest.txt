@@ -7,4 +7,3 @@
 ../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?GetScale@cPlanetModel@@QAEMXZ  00b7e490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?SetNodeFlag@ColorPanel_841a0@@QAEXH_N@Z  00b7ea30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e150@UF_s00b7e6f0@@QAEXGG@Z  00b7e150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e220@@YAXIPAUTileKey@@PAH1@Z  00b7e220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

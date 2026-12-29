@@ -779,87 +779,6 @@ bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
     return bRemoved;
 }
 
-// ---- local stand-ins for slice s01038410's GetOrInsertDefault (0x010392f0) ----
-struct cTradeRouteData_s010392f0 {
-    virtual ~cTradeRouteData_s010392f0() {}
-    virtual bool Write(void* pStream);                          // 0x01037ae0
-    virtual bool Read(void* pStream);                           // 0x01037b50
-
-    struct LateFieldsTag {};
-    cTradeRouteData_s010392f0(LateFieldsTag)
-        : mTradeRouteProgress(0.0f), mRouteLength(0.0f), mLastMerchantVoyage(9) {}
-    cTradeRouteData_s010392f0()
-        : mPoliticalID1(0xffffffffu), mPoliticalID2(0xffffffffu),
-          mStarID1(0xffffffffu), mStarID2(0xffffffffu),
-          mTradeRouteProgress(0.0f), mInDetectableRange(false),
-          mTimeSinceLastUFOMS(0), mTimeSinceLastSimMS(0),
-          mRouteLength(0.0f), mLastMerchantVoyage(9) {}
-
-    uint32_t mPoliticalID1;          // +0x04
-    uint32_t mPoliticalID2;          // +0x08
-    uint32_t mStarID1;               // +0x0c
-    uint32_t mStarID2;               // +0x10
-    float mTradeRouteProgress;       // +0x14
-    bool mInDetectableRange;         // +0x18
-    uint32_t mTimeSinceLastUFOMS;    // +0x1c
-    uint32_t mTimeSinceLastSimMS;    // +0x20
-    float mRouteLength;              // +0x24
-    int mLastMerchantVoyage;         // +0x28
-};
-struct TradeRoutePairStage_s010392f0 {
-    TradeKey mKey;                            // +0x00
-    void* mVtbl;                              // +0x08
-    uint32_t mPoliticalID1;                   // +0x0c
-    uint32_t mPoliticalID2;                   // +0x10
-    uint32_t mStarID1;                        // +0x14
-    uint32_t mStarID2;                        // +0x18
-    float mTradeRouteProgress;                // +0x1c
-    bool mInDetectableRange;                  // +0x20
-    uint32_t mTimeSinceLastUFOMS;             // +0x24
-    uint32_t mTimeSinceLastSimMS;             // +0x28
-    float mRouteLength;                       // +0x2c
-    int mLastMerchantVoyage;                  // +0x30
-};
-struct TradeRoutePair_s010392f0 {
-    TradeKey mKey;                            // +0x00
-    cTradeRouteData_s010392f0 mValue;         // +0x08
-    TradeRoutePair_s010392f0() {}
-    explicit TradeRoutePair_s010392f0(const TradeKey& k) : mKey(k) {}
-    TradeRoutePair_s010392f0(const TradeKey& k, const cTradeRouteData_s010392f0& v) : mKey(k), mValue(v) {}
-};
-struct TradeRouteNode_s010392f0 : cRBNodeBase {
-    TradeKey mKey;                            // +0x10
-    cTradeRouteData_s010392f0 mValue;         // +0x18
-};
-struct TrueType_s010392f0 {
-    bool v;
-    TrueType_s010392f0(bool b = false) : v(b) {}
-};
-struct TradeRouteIter_s010392f0 {
-    TradeRouteNode_s010392f0* mpNode;
-    TradeRouteIter_s010392f0() {}
-    TradeRouteIter_s010392f0(TradeRouteNode_s010392f0* p) : mpNode(p) {}
-    TradeRouteIter_s010392f0(const TradeRouteIter_s010392f0& x) : mpNode(x.mpNode) {}
-    TradeRouteIter_s010392f0(TradeRouteNode_s010392f0* p, TradeRoutePairStage_s010392f0& st) : mpNode(p)
-    {
-        new (&st.mVtbl) cTradeRouteData_s010392f0(cTradeRouteData_s010392f0::LateFieldsTag());
-    }
-};
-struct TradeRouteMap_s010392f0 {
-    uint32_t mCompare;                        // +0x00
-    cRBNodeBase mAnchor;                      // +0x04
-    uint32_t mnSize;                          // +0x14
-    uint32_t mAllocator;                      // +0x18
-
-    TradeRouteNode_s010392f0* end() { return (TradeRouteNode_s010392f0*)&mAnchor; }
-    TradeRouteIter_s010392f0 Find(const TradeKey& key);                 // 0x009a3760
-    cTradeRouteData_s010392f0* GetOrInsertDefault(const TradeKey& key); // 0x010392f0
-};
-static __forceinline bool RouteKeyLess_s010392f0(const TradeKey& a, const TradeKey& b)
-{
-    return (a.first < b.first) || (!(b.first < a.first) && (a.second < b.second));
-}
-
 // ---- items of slice s01038410 begin (local stand-ins where the canonical header lacks the member) ----
 struct Vector3_s01038410 {
     float x, y, z;
@@ -1154,6 +1073,10 @@ struct TradeRouteMap_s01038410 {
     TradeRouteIter_s01038410 ReadSTLMapT(TradeRouteIter_s01038410 position,
                                const TradeRoutePair_s01038410& value, TrueType_s01038410);       // 0x1038f50
     TradeRouteIter_s01038410 Find(const TradeKey_s01038410& key);                                // 0x9a3760
+    __forceinline TradeRouteIter_s01038410 insert(TradeRouteIter_s01038410 position, const TradeRoutePair_s01038410& value)
+    {
+        return ReadSTLMapT(position, value, TrueType_s01038410(false));
+    }
     cTradeRouteData_s01038410* GetOrInsertDefault(const TradeKey_s01038410& key);                // 0x10392f0
 
     TradeRouteNode_s01038410* begin() { return (TradeRouteNode_s01038410*)mAnchor.mpNodeLeft; }
@@ -1535,33 +1458,23 @@ bool __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap_s01038410* 
 }
 // ---- items of slice s01038410 end
 
-// @ 0x010392f0
-__declspec(noinline) cTradeRouteData_s010392f0* TradeRouteMap_s010392f0::GetOrInsertDefault(const TradeKey& key)
+static __forceinline bool IsLess(const TradeKey_s01038410& a, const TradeKey_s01038410& b)
 {
-    TradeRouteNode_s010392f0* p;
+    return (a.first < b.first) || (!(b.first < a.first) && (a.second < b.second));
+}
+
+// @ 0x010392f0
+// eastl::map::operator[]: the value of a key, a default route when the key is new.
+__declspec(noinline) cTradeRouteData_s01038410* TradeRouteMap_s01038410::GetOrInsertDefault(const TradeKey_s01038410& key)
+{
+    TradeRouteIter_s01038410 it;
     {
-        TradeRouteIter_s010392f0 found(Find(key));
-        p = found.mpNode;
+        TradeRouteIter_s01038410 found(Find(key));
+        it.mpNode = found.mpNode;
     }
-    if (p == (TradeRouteNode_s010392f0*)&mAnchor || RouteKeyLess_s010392f0(key, p->mKey)) {
-        TradeRoutePairStage_s010392f0 st;
-        st.mKey.second = key.second;
-        st.mKey.first = key.first;
-        st.mPoliticalID1 = 0xffffffffu;
-        st.mPoliticalID2 = 0xffffffffu;
-        st.mStarID1 = 0xffffffffu;
-        st.mStarID2 = 0xffffffffu;
-        st.mInDetectableRange = false;
-        st.mTimeSinceLastUFOMS = 0;
-        st.mTimeSinceLastSimMS = 0;
-        TradeRouteIter_s010392f0 position(p, st);
-        TradeRouteIter_s01038410 inserted(((TradeRouteMap_s01038410*)this)->ReadSTLMapT(
-            TradeRouteIter_s01038410((TradeRouteNode_s01038410*)position.mpNode),
-            *reinterpret_cast<const TradeRoutePair_s01038410*>(&st),
-            TrueType_s01038410(false)));
-        p = (TradeRouteNode_s010392f0*)inserted.mpNode;
-    }
-    return &p->mValue;
+    if (it.mpNode == TradeRouteIter_s01038410(end()).mpNode || IsLess(key, it.mpNode->mKey))
+        it = insert(it, TradeRoutePair_s01038410(key, cTradeRouteData_s01038410()));
+    return &it.mpNode->mValue;
 }
 
 // The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
@@ -1624,8 +1537,8 @@ struct RouteMap_010393a0 {
     RouteIterator_010393a0 find(const TradeKey_010393a0& key);        // 0x00d00f80
     cTradeRouteData_s0103_93a0& GetOrInsertRoute(const TradeKey_010393a0& key)    // 0x010392f0
     {
-        return *(cTradeRouteData_s0103_93a0*)((TradeRouteMap_s010392f0*)this)->GetOrInsertDefault(
-            *(const TradeKey*)&key);
+        return *(cTradeRouteData_s0103_93a0*)((TradeRouteMap_s01038410*)this)->GetOrInsertDefault(
+            *(const TradeKey_s01038410*)&key);
     }
 };
 // Retail calls 0x01037c30 as a member (ecx = this) with the position by value: declared only here, and
@@ -1813,16 +1726,6 @@ void FUN_013a5c20(void)
     rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
-}
-
-bool cTradeRouteData_s010392f0::Write(void* pStream)
-{
-    return ((cTradeRouteData*)this)->Write((cStreamHandle*)pStream);
-}
-
-bool cTradeRouteData_s010392f0::Read(void* pStream)
-{
-    return ((cTradeRouteData*)this)->Read((cStreamHandle*)pStream);
 }
 
 bool cTradeRouteData_s01038410::Write(void* pStream)

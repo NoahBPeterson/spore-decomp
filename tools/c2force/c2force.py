@@ -52,9 +52,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TC = os.path.join(ROOT, "work", "toolchain")
 STOCK_BIN = os.path.join(TC, "vc9sp1", "VC", "bin")
 DLL_SRC = os.path.join(HERE, "c2trace.c")
-VERSION = "3"            # bump when the patch or the config below changes: setup then rebuilds (3: c2scope
+VERSION = "4"            # bump when the patch or the config below changes: setup then rebuilds (3: c2scope
                          # 844324e's DLL: #k counted whatever the line order, a line's own #k over a plain
-                         # line; FUNC up to 1023 characters, VAR up to 255; k<value> constants)
+                         # line; FUNC up to 1023 characters, VAR up to 255; k<value> constants; 4: c2scope
+                         # 905a06d's swap of an integer chain of three or more operands)
 
 # cl 15.00.30729.01's c2.dll (tools/ci/toolchain.sha256) and where the loader cave goes (c2scope
 # tools/c2builds/15.00.30729.1.json, key "patch"): .text has 0x40 zero bytes at RVA 0x2164c0, file offset - 0xc00.

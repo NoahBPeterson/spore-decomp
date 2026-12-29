@@ -26,3 +26,4 @@
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?GetOrnamentModelKey@@YA_NPAUcSpatialObject_s00e8_f0b0@@PAUModelKey@@@Z  00e8f760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?HandleSimulationUpdate@cHitSphereView@@QAEXHH@Z  00e8ec30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?HandleSimulationUpdate@cTotemPoleView_s00e8_ffa0@@UAEXII@Z  00e90820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnamentView.cpp  ?HandleSimulationUpdate@cMineralView_s00e8_ffa0@SP@@QAEXHH@Z  00e8ffa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

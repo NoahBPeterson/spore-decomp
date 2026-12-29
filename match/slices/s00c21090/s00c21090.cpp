@@ -8,6 +8,7 @@
 
 #include "game/types.h"
 #include <new>
+#include "fixed_hash_map.h"
 
 // ---- extern constants referenced by the originals ---------------------------
 extern float g_13ef74c;         // 0x013ef74c  0.15f
@@ -33,7 +34,6 @@ void  __cdecl FUN_00b77780(void* pOut, void* pArgA, void* pArgB);   // 0x00b7778
 void  __cdecl FUN_00a04af0(void* pAnim, void* pArg);                // 0x00a04af0 (SetAttachments)
 void  __cdecl FUN_00a05270(void* pAnim);                            // 0x00a05270 (Release)
 void* __cdecl FUN_0059acb0(void* pThis, void* pArg);                // 0x0059acb0 (AutoRefCount::operator=)
-void  __cdecl eastl_DoFreeNodes(void* pBucket, uint32_t n);          // 0x00a1b6c0
 void  __cdecl CCurvePoint_Read(void* pStream, void* pPoint);         // 0x00c141b0
 
 // ---- helper types ------------------------------------------------------------
@@ -169,40 +169,164 @@ struct cHashNode {
     cHashNode*  mpNext;          // +0x08
 };
 
-// ---- hashtable iterator (node, bucket slot); the user constructor makes it a hidden-return type
-struct cEffectIter {
+// ---- eastl::hashtable as both tables here use it: the effect table of cCreatureInstanceData (uint32_t -> effect) and the body map
+// of 0x00c214a0. The layering follows EASTL.
+struct HashtableIteratorBase {
     cHashNode*  mpNode;
     cHashNode** mpBucket;
-    cEffectIter() {}
-    cEffectIter(cHashNode* n, cHashNode** b) : mpNode(n), mpBucket(b) {}
+
+    HashtableIteratorBase(cHashNode* pNode, cHashNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+inline bool operator==(const HashtableIteratorBase& a, const HashtableIteratorBase& b) { return a.mpNode == b.mpNode; }
+inline bool operator!=(const HashtableIteratorBase& a, const HashtableIteratorBase& b) { return a.mpNode != b.mpNode; }
+
+struct cEffectIter : HashtableIteratorBase {
+    cEffectIter(cHashNode* pNode, cHashNode** pBucket) : HashtableIteratorBase(pNode, pBucket) {}
+    cEffectIter(cHashNode** pBucket) : HashtableIteratorBase(*pBucket, pBucket) {}
+    cEffectIter(const cEffectIter& it) : HashtableIteratorBase(it.mpNode, it.mpBucket) {}
+    cHashNode& operator*() const { return *mpNode; }
+    cHashNode* operator->() const { return mpNode; }
+    cEffectIter& operator++() { increment(); return *this; }
 };
 
-// ---- a simple eastl-style hashtable with fixed inline buckets ---------------
-// Layout matches what 00c214a0 sets up on the stack: a bucket-count, a bucket
-// pointer array, and an inline-storage region for small maps.
-class cIntMap {
-public:
-    uint32_t     mnBucketCount;  // +0x00
-    uint8_t      pad04[4];
-    cHashNode**  mppBuckets;     // +0x08
-    uint8_t      pad0c[0x40];
+struct HashKey { uint32_t operator()(uint32_t key) const { return key; } };
+struct ModRange { uint32_t operator()(uint32_t hash, uint32_t count) const { return hash % count; } };
+struct EqualKey { bool operator()(uint32_t a, uint32_t b) const { return a == b; } };
+struct NodeKey { const uint32_t& operator()(const cHashNode& node) const { return node.mnKey; } };
 
-    cEffectIter Find(const uint32_t& nKey) const; // 0x00645ed0 thiscall ret 8 (hidden iterator return + key reference)
-    void       Insert(uint32_t nKey, uint32_t nValue); // 0x00c15fd0
-    cHashNode* Sentinel() { return mppBuckets[mnBucketCount]; }
+// One body of a creature instance, 0x2bc bytes; only the pointer to its record is read here.
+struct BodySlot { cAnimRecord* record; uint32_t data[174]; };
+
+// The value of an entry in the effect table.
+struct cAttachedEffect {
+    uint8_t  pad00[8];
+    uint32_t mnBody;             // +0x08  index of the body it is attached to, or ~0
+    uint8_t  pad0c[0x30 - 0x0c];
+    bool     mbStays;            // +0x30  not carried over to another creature
 };
+
+struct CitizenCall;
+void FUN_00c24280(CitizenCall* self);                            // 0x00c24280
+
+// The map from the other creature's body index to this one's: eastl::fixed_hash_map<uint32_t, uint32_t, 64>.
+struct BodyTable {
+    typedef FixedHash::Allocator<64, sizeof(cHashNode)> Nodes;
+    struct Tag { bool flag; };
+    struct Pair { uint32_t key, value; Pair(uint32_t k) : key(k), value(0) {} };
+    struct Result { cEffectIter iter; bool inserted; };
+
+    FixedHash::KeyHash mFunctors;
+    cHashNode** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    FixedHash::PrimeRehashPolicy mRehashPolicy;
+    Nodes mAllocator;
+
+    // Visible, though retail calls it: the compiler then knows the empty arguments are not kept.
+    BodyTable(unsigned bucketCount, const FixedHash::KeyHash&, const FixedHash::ModRangeHash&, const FixedHash::RangedHash&,
+              const FixedHash::KeyEqual&, const FixedHash::ExtractKey&, const Nodes& allocator)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(allocator)
+    {
+        if (bucketCount < 2) {
+            mnBucketCount = 1;
+            mpBucketArray = (cHashNode**)FixedHash::gpEmptyBucketArray;
+            mnElementCount = 0;
+            mRehashPolicy.mnNextResize = 0;
+        } else {
+            mnBucketCount = mRehashPolicy.GetNextBucketCount(bucketCount);
+            mpBucketArray = DoAllocateBuckets(mnBucketCount);
+        }
+    }
+    cHashNode** DoAllocateBuckets(uint32_t bucketCount);
+    ~BodyTable()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    void Rehash(unsigned bucketCount);
+    void SetRehashPolicy(const FixedHash::PrimeRehashPolicy& policy)
+    {
+        mRehashPolicy = policy;
+        unsigned bucketCount = policy.GetBucketCount(mnElementCount);
+        if (bucketCount > mnBucketCount)
+            Rehash(bucketCount);
+    }
+    void DoFreeNodes(cHashNode** pBuckets, uint32_t nCount);        // 0x00a1b6c0
+    void DoFreeBuckets(cHashNode** pBuckets, uint32_t nCount)
+    {
+        if (nCount > 1 && (void*)pBuckets != mAllocator.mpBucketBuffer) {
+            if ((void*)pBuckets >= mAllocator.mPool.mpBegin && (void*)pBuckets < mAllocator.mPool.mpEnd) {
+                *(void**)pBuckets = mAllocator.mPool.mpHead;
+                mAllocator.mPool.mpHead = pBuckets;
+            } else
+                operator delete(pBuckets);
+        }
+    }
+    Result Insert(const Pair& pair, Tag tag);                       // 0x00c15fd0
+    uint32_t get_hash_code(const uint32_t& key) const { return HashKey()(key); }
+    uint32_t bucket_index(const uint32_t&, uint32_t c, uint32_t nCount) const { return ModRange()(c, nCount); }
+    bool compare(const uint32_t& key, uint32_t, cHashNode* pNode) const { return EqualKey()(key, NodeKey()(*pNode)); }
+
+    cEffectIter begin() const
+    {
+        cEffectIter it(mpBucketArray);
+        if (!it.mpNode)
+            it.increment_bucket();
+        return it;
+    }
+    cEffectIter end() const { return cEffectIter(mpBucketArray + mnBucketCount); }
+    cHashNode* DoFindNode(cHashNode* pNode, const uint32_t& key, uint32_t c) const
+    {
+        for (; pNode; pNode = pNode->mpNext)
+            if (compare(key, c, pNode))
+                return pNode;
+        return 0;
+    }
+    __forceinline cEffectIter find(const uint32_t& key) const
+    {
+        const uint32_t c = get_hash_code(key);
+        const uint32_t n = bucket_index(key, c, mnBucketCount);
+        cHashNode* const pNode = DoFindNode(mpBucketArray[n], key, c);
+        return pNode ? cEffectIter(pNode, mpBucketArray + n) : cEffectIter(mpBucketArray + mnBucketCount);
+    }
+    __declspec(noinline) cEffectIter Find(const uint32_t& key) const { return find(key); }   // 0x00645ed0
+    __forceinline uint32_t& operator[](const uint32_t& key)
+    {
+        const cEffectIter it = find(key);
+        if (it != end())
+            return (*it).mnValue;
+        const Result r = Insert(Pair(key), Tag());
+        return (*r.iter).mnValue;
+    }
+};
+typedef FixedHash::FixedHashMap<64, sizeof(cHashNode), 65, BodyTable> BodyMap;
 
 // ---- cCreatureInstanceData (animating creature +0x17c) ----------------------
 class cCreatureInstanceData {
 public:
     void*    mpFirst;            // +0x000  (payload pointer; first field)
     uint8_t  pad04[0x2e4 - 0x04];
-    cAnimRecord** mpAnimData;    // +0x2e4  (array of pointers to 0x2bc-byte records)
-    cAnimRecord** mpAnimDataEnd; // +0x2e8
+    BodySlot* mpAnimData;        // +0x2e4  the bodies
+    BodySlot* mpAnimDataEnd;     // +0x2e8
     uint8_t  pad2ec[0x17a4 - 0x2ec];
     cHashNode** mppBuckets;      // +0x17a4
     int      mnBucketCount;      // +0x17a8
 
+    __forceinline cAnimRecord* At(unsigned i) const { return mpAnimData[i].record; }
     int NumRecords() const { return (int)(mpAnimDataEnd - mpAnimData); }
 
     cEffectIter AttachEffect(cCreatureInstanceData* pOther, cEffectIter pos,
@@ -211,17 +335,12 @@ public:
     void FUN_009b7b10(int a, int b);                    // 0x009b7b10 thiscall ret 8
     cEffectIter EffectBegin() const
     {
-        cHashNode** b = mppBuckets;
-        cHashNode* n = *b;
-        if (n == 0) {
-            ++b;
-            while (*b == 0)
-                ++b;
-            n = *b;
-        }
-        return cEffectIter(n, b);
+        cEffectIter it(mppBuckets);
+        if (!it.mpNode)
+            it.increment_bucket();
+        return it;
     }
-    cHashNode* EffectEnd() const { return mppBuckets[mnBucketCount]; }
+    cEffectIter EffectEnd() const { return cEffectIter(mppBuckets + mnBucketCount); }
 };
 
 // ---- cAnimatingCreature (creature+0xb54) ------------------------------------
@@ -229,6 +348,7 @@ class cAnimatingCreature {
 public:
     uint8_t  pad0[0x17c];
     cCreatureInstanceData* mpInstanceData; // +0x17c
+    cCreatureInstanceData* Data() const { return mpInstanceData; }
 
     void SetAttachments(void* pArg);   // 0x00a04af0
     void FUN_00a04c80(void* pArg);     // 0x00a04c80 thiscall ret 4
@@ -309,7 +429,6 @@ public:
     void   FUN_00c201a0(uint8_t a, uint32_t b, uint32_t c); // 0x00c201a0 (ret 0xc)
     void   FUN_00c12310(uint32_t a, uint32_t b, uint32_t c); // 0x00c12310 (ret 0xc)
     void   FUN_00c12080(void* pEffect, bool bFlag); // 0x00c12080 (ret 8)
-    void   FUN_00c24280();                          // 0x00c24280
     void   FUN_00c0c200(float f);                   // 0x00c0c200 (ret 4)
 
     void FUN_00c21090();
@@ -447,111 +566,91 @@ void cSPCreatureBase::FUN_00c213d0(int nElapsed)
 }
 
 // @ 0x00c214a0
-// Full eastl-hashtable pass over both creatures' animation records: recompute,
-// for every record of the *other* creature, the index of the nearest matching
-// record on *this one; sync the effect table; flush stale effects.
+// Carries the effects of another creature over to this one: maps every body of the other creature to the nearest body of
+// the same kind here, attaches the other's effects to the mapped bodies, and drops what is left.
 void cSPCreatureBase::FUN_00c214a0(cAnimatingCreature* pOther, int param_3)
 {
     cAnimatingCreature* pSelf = mpAnimatingCreature;
     if (pOther == 0 || pSelf == 0)
         return;
 
-    cCreatureInstanceData* pSelfData = pSelf->mpInstanceData;
-    cCreatureInstanceData* pOtherData = pOther->mpInstanceData;
+    BodyMap map;
+    const uint32_t nSelfCount = pSelf->Data()->NumRecords();
+    const uint32_t nOtherCount = pOther->Data()->NumRecords();
 
-    cIntMap map;             // stack hashtable (int -> int)
-    int nSelfCount = pSelfData->NumRecords();
-    int nOtherCount = pOtherData->NumRecords();
-
-    for (int i = 0; i < nOtherCount; ++i) {
-        cAnimRecord* pOtherRec = pOtherData->mpAnimData[i];
-        float fBest = g_146a32c;   // FLT_MAX
-        uint32_t nBest = 0;
+    for (uint32_t i = 0; i < nOtherCount; ++i) {
+        const cAnimRecord* pOtherRec = pOther->Data()->At(i);
         bool bFound = false;
+        float fBest = g_146a32c;   // FLT_MAX
+        uint32_t nBest = ~0u;
 
-        for (int j = 0; j < nSelfCount; ++j) {
-            cAnimRecord* pSelfRec = pSelfData->mpAnimData[j];
-            if (pSelfRec->mn104 != pOtherRec->mn104)
-                continue;
-            if (pSelfRec->mn108 != pOtherRec->mn108)
-                continue;
-            float dx = pSelfRec->mf110 - pOtherRec->mf110;
-            float dy = pSelfRec->mf10c - pOtherRec->mf10c;
-            float dz = pSelfRec->mf114 - pOtherRec->mf114;
-            float d = dz * dz + dx * dx + dy * dy;
-            if (d < fBest) {
-                bFound = true;
-                fBest = d;
-                nBest = (uint32_t)j;
+        for (uint32_t j = 0; j < nSelfCount; ++j) {
+            const cAnimRecord* pSelfRec = pSelf->Data()->At(j);
+            if (pSelfRec->mn104 == pOtherRec->mn104 && pSelfRec->mn108 == pOtherRec->mn108) {
+                float dx = pSelfRec->mf10c - pOtherRec->mf10c;
+                float dy = pSelfRec->mf110 - pOtherRec->mf110;
+                float dz = pSelfRec->mf114 - pOtherRec->mf114;
+                float d = dx * dx + dy * dy + dz * dz;
+                if (d < fBest) {
+                    nBest = j;
+                    fBest = d;
+                    bFound = true;
+                }
             }
         }
 
         if (bFound)
-            map.Insert((uint32_t)i, nBest);
+            map[i] = nBest;
     }
 
-    // If asked, walk the other creature's live effect table and attach the
-    // matching effect on this creature.
-    if ((uint8_t)param_3 != 0) {
+    // Attach the other's effects to the mapped bodies here.
+    if ((uint8_t)param_3) {
+        cCreatureInstanceData* pOtherData = pOther->mpInstanceData;
         cEffectIter it = pOtherData->EffectBegin();
-        while (it.mpNode != pOtherData->EffectEnd()) {
-            char* pEffect = (char*)it.mpNode->mnValue;
-            uint32_t nEffKey = *(uint32_t*)(pEffect + 8);
-            uint32_t nVal = 0xffffffff;
-            if (nEffKey != 0xffffffff) {
-                cEffectIter f = map.Find(nEffKey);
-                if (f.mpNode != map.Sentinel())
-                    nVal = f.mpNode->mnValue;
+        while (it != pOtherData->EffectEnd()) {
+            const cAttachedEffect* pEffect = (const cAttachedEffect*)it.mpNode->mnValue;
+            uint32_t nBody = 0xffffffff;
+            bool bAttach = true;
+            const uint32_t nOtherBody = pEffect->mnBody;
+            if (nOtherBody != 0xffffffff) {
+                cEffectIter f = map.find(nOtherBody);
+                if (f != map.end())
+                    nBody = f.mpNode->mnValue;
+                else
+                    bAttach = false;
             }
-            if (*(uint8_t*)(pEffect + 0x30) == 0)
-                it = pSelfData->AttachEffect(pOtherData, it, nVal, 0);
-
-            // advance to the next node
-            cHashNode* pNext = it.mpNode->mpNext;
-            if (pNext == 0) {
-                cHashNode** pp = it.mpBucket + 1;
-                while (*pp == 0)
-                    ++pp;
-                it.mpBucket = pp;
-                pNext = *pp;
-            }
-            it.mpNode = pNext;
+            if (bAttach && !pEffect->mbStays)
+                it = pSelf->Data()->AttachEffect(pOther->Data(), it, nBody, 0);
+            else
+                ++it;
         }
     }
 
-    // Walk the other creature's effect table, detaching body effects and erasing each entry.
-    if (pOther->mpInstanceData != 0) {
-        while (true) {
-            cCreatureInstanceData* pData = pOther->mpInstanceData;
-            if (pData->EffectBegin().mpNode == pData->EffectEnd())
-                break;
-            void* pEff = (void*)pData->EffectBegin().mpNode->mnValue;
-            if (pEff != 0)
+    // Drop every effect the other one still has.
+    if (pOther->mpInstanceData) {
+        while (pOther->mpInstanceData->EffectBegin() != pOther->mpInstanceData->EffectEnd()) {
+            void* pEff = (void*)pOther->mpInstanceData->EffectBegin().mpNode->mnValue;
+            if (pEff)
                 FUN_00c12080(pEff, 1);
             pOther->mpInstanceData->EraseEffect(pOther->mpInstanceData->EffectBegin());
         }
     }
 
-    // Re-sync this creature's inventory ids from its own effect table, and if
-    // anything was dropped, re-derive the inventory.
-    cCurvePoint* p = mItemInventory.mpBegin;
-    cCurvePoint* e = mItemInventory.mpEnd;
+    // The inventory refers to bodies by index: renumber it, or rebuild it when a body has no counterpart.
     bool bDropped = false;
-    while (p != e) {
+    for (cCurvePoint* p = mItemInventory.mpBegin, *e = mItemInventory.mpEnd; p != e; ++p) {
         if (p->mn00 != 0xffffffff) {
             cEffectIter f = map.Find(p->mn00);
-            if (f.mpNode == map.Sentinel())
-                bDropped = true;
-            else
+            if (f != map.end())
                 p->mn00 = f.mpNode->mnValue;
+            else
+                bDropped = true;
         }
-        p += 1;
     }
     if (bDropped)
         FUN_00c21090();
 
-    FUN_00c24280();
-    eastl_DoFreeNodes(map.mppBuckets, map.mnBucketCount);
+    ::FUN_00c24280((CitizenCall*)this);
 }
 
 // ---- the functions CheckCreatureModel calls, as the files that define them name them

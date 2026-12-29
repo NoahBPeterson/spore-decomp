@@ -2033,6 +2033,21 @@ struct cKey_s00dd_78b0 {
     uint32_t mType;
     uint32_t mGroup;
 };
+struct cAreaCorner_s00dd_78b0 {
+    float x, y;
+    cAreaCorner_s00dd_78b0& operator=(const cAreaCorner_s00dd_78b0& o) { x = o.x; y = o.y; return *this; }
+};
+// A window area, copied corner by corner.
+struct cArea_s00dd_78b0 {
+    float x1, y1, x2, y2;
+    cArea_s00dd_78b0(float left, float top, float right, float bottom) : x1(left), y1(top), x2(right), y2(bottom) {}
+    cArea_s00dd_78b0& operator=(const cArea_s00dd_78b0& o)
+    {
+        (cAreaCorner_s00dd_78b0&)x1 = (const cAreaCorner_s00dd_78b0&)o.x1;
+        (cAreaCorner_s00dd_78b0&)x2 = (const cAreaCorner_s00dd_78b0&)o.x2;
+        return *this;
+    }
+};
 struct cFeedbackEvent_s00dd_7770 {
     void* mpVtable;
     void* mpVtable2;
@@ -2050,7 +2065,7 @@ struct cFeedbackEvent_s00dd_7770 {
     cSPUILayout* mpLayout;
 
     void FUN_00dd7770();
-    void FUN_00dd78b0();
+    void InitLayouts();                                          // 0x00dd78b0
 };
 
 // @ 0x00dd7770
@@ -2101,17 +2116,13 @@ void PrewarmEventLogItemLayouts()
 }
 
 // @ 0x00dd78b0
-void cFeedbackEvent_s00dd_7770::FUN_00dd78b0()
+// Starts the log at the bottom of the main window and loads the layout of the award icons.
+void cFeedbackEvent_s00dd_7770::InitLayouts()
 {
     PrewarmEventLogItemLayouts();
     Vec4_s00dd_7770 area;
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    float zero = 0.0f;
-    float height = area.w - area.y;
-    mRect0 = zero;
-    mRect1 = height;
-    mRect2 = zero;
-    mRect3 = zero;
+    *(cArea_s00dd_78b0*)&mRect0 = cArea_s00dd_78b0(0.0f, area.w - area.y, 0.0f, 0.0f);
     if (gpAwardIconLayout)
         return;
     void* pMem = operator new(0x18, g_147cee0, 0, 0, 0, 0);

@@ -88,9 +88,9 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?All@Blend9@@QAEXPBU1@M0@Z  009dc410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?TotalItems@GaitStaticTable@@QAEHXZ  009dc6a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?WriteStepLengthBinary@GaitStaticTable@@QAEXPAD@Z  009dc760  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve3c44@@QAEPAXPAXM@Z  009dcc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve1c58@@QAEPAXPAXM@Z  009dd0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve1c1c@@QAEPAXPAXM@Z  009dd440  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve3c44@@QAE?AUGaitPosKey@@M@Z  009dcc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve1c58@@QAE?AUGaitRotKeyEval@@M@Z  009dd0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve1c1c@@QAE?AUGaitBndKey@@M@Z  009dd440  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?ItemCount@GaitStaticTable@@QAEHXZ  009dd6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Cmd3@Self@?A0x2bd49c66@@QAEXPAUcArguments@2@@Z  009ddca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Cmd4@Self@?A0x2bd49c66@@QAEXPAUcArguments@2@@Z  009ddcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -120,3 +120,5 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?GaitRecordLookupOrBuild@?A0xc98f3717@@YIPAXPAUGaitOwner_s9e5070@1@HPBDPAUGaitSource_s9e5070@1@H@Z  009e5b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??0GaitEntryVec@@QAE@IABUGaitKeyEntry@@@Z  009e4630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?CreateDefaultGait@@YGPAUGaitStaticTable@@PAVdynamics_phasegroup@nSPCreatureAnim@@H@Z  009e56d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Eval@Curve1c58@@QBE?AUGaitRotKeyEval@@MPBH@Z  009dcd60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Eval@Curve1c1c@@QBE?AUGaitBndKey@@MPBH@Z  009dd1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

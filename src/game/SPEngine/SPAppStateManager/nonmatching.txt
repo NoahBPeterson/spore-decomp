@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-007e2ce0 355 cTransitionCommand instance dispatch; vtable/loop codegen differs; equiv: WEAK (40% coverage, member fix)
-007e3610  -  complete draft carried over from s007e32c0 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 28, retail 1320
 007e32c0  0  other: restored from match/slices/s007e32c0/s007e32c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 007e5890  0  other: restored from match/slices/s007e5220/s007e5220.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

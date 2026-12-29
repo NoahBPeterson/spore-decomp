@@ -20,8 +20,3 @@
 # the flags above.
 #
 # MATCHes (2/10): FUN_00c1d400(00c1d400), FUN_00c1d430(00c1d430).
-
-
-
-
-00c1cf20 3 regalloc: size exact but for one byte of alignment, c2force-equivalent (two register directives): retail keeps each hash iterator bucket in ebx and the map in edi, ours the reverse

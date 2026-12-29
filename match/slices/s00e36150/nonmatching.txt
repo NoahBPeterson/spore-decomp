@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e36150  209  (/O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) tooltip-panel ctor; the two base vptrs, the layout AddRef, the rect seed, the GetWindow handoff, the UTFWin window creation through the factory with its 0x20c size/4 alignment and the SetParentWin attach are reconstructed, but the panel derives from a second base (vptr at +4) and the window factory returns a window that still needs its own construction step, so the emitted 166 bytes replace 262; equiv FAIL (5/5 valid inputs mismatched; first: execution)

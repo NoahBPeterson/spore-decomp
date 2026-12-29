@@ -25,11 +25,16 @@ struct Rectangle {
     float x1, y1, x2, y2;
     Rectangle() {}
     Rectangle(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}
+    Rectangle(const Rectangle& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    float GetWidth() const { return x2 - x1; }
+    float GetHeight() const { return y2 - y1; }
     void Union(const Rectangle& a, const Rectangle& b);              // 0x00805530
 };
 struct Point {
     float x, y;
     Point() {}
+    ~Point() {}
+    Point(const Point& p) : x(p.x), y(p.y) {}
     Point(float ax, float ay) : x(ax), y(ay) {}
 };
 struct ColorRGB { float r, g, b; };
@@ -48,13 +53,17 @@ public:
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
     T** AsPPTypeParam();                                             // 0x00A16F40 (shared instance)
-    // operator=(T*) with a null argument, inlined at each site
-    __forceinline void Clear()
+    __forceinline void Clear() { Assign(0); }
+    // operator=(T*)
+    __forceinline void Assign(T* pObject)
     {
-        if (mpObject != 0) {
+        if (pObject != mpObject) {
             T* const pTemp = mpObject;
-            mpObject = 0;
-            pTemp->Release();
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
         }
     }
 };
@@ -119,13 +128,13 @@ public:
     virtual void* GetModalWindow();                                  // +0x84
 };
 
-struct Transform {
+struct XformMsg {
     uint16_t mFlags;                            // +0x0
     uint16_t mnChangeCount;                     // +0x2
     uint32_t pad04[3];
     float mfScale;                              // +0x10
     uint32_t pad14[(0x38 - 0x14) / 4];
-    Transform();                                                     // 0x00434040
+    XformMsg();                                                     // 0x00434040
     void SetOffset(const Vector3& offset);                           // 0x00571D40
 };
 
@@ -137,7 +146,7 @@ public:
     virtual bool Start(int flags);                                   // +0x8
     virtual bool Stop(int flags);                                    // +0xc
     virtual void _v10();
-    virtual void SetTransform(const ::Transform& xform);             // +0x14
+    virtual void SetTransform(const ::XformMsg& xform);             // +0x14
 };
 class IEffectsManager {
 public:
@@ -169,6 +178,7 @@ public:
     bool FUN_00c308b0();                                             // 0x00C308B0
     int FUN_00c30cb0();                                              // 0x00C30CB0
     cStarRecord* FUN_00c30c60();                                     // 0x00C30C60
+    uint32_t GetEmpireID() const { return mEmpireID; }
     bool IsFlag6() const { return ((mFlags >> 6) & 1) != 0; }
 };
 
@@ -187,7 +197,7 @@ public:
     EA::AutoRefCount<cPlanetRecord>* mpBegin;
     EA::AutoRefCount<cPlanetRecord>* mpEnd;
     EA::AutoRefCount<cPlanetRecord>* mpCapacity;
-    uint32_t mAllocator;
+    uint32_t mAllocator[2];
     cPlanetRecordVector(const void* src);                            // 0x00BA95A0
     ~cPlanetRecordVector();                                          // 0x00AE6970
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -323,7 +333,7 @@ namespace SPUIHelpers {
 class cSPUISpace {
 public:
     uint32_t pad000[0x230 / 4];
-    void* m230;                                 // +0x230 (star-planet row container)
+    void* mpPlanetRow;                          // +0x230 (container of the star's planet icons)
     uint32_t pad234[(0x2fc - 0x234) / 4];
     EA::AutoRefCount<EA::Swarm::cIVisualEffect> mTravelLineEffect;   // +0x2fc
     uint32_t pad300[(0x414 - 0x300) / 4];
@@ -364,7 +374,16 @@ template <class P> static __forceinline void DetachFromParent(const P& pWindow)
         pWindow->GetParent()->RemoveWindow(pWindow);
 }
 
-// 0x0106cc70
+// the point `offset` away from `corner`
+static __forceinline Math::Point OffsetFrom(const Math::Point& corner, const Math::Point& offset)
+{
+    Math::Point position(corner);
+    position.x = offset.x + corner.x;
+    position.y += offset.y;
+    return position;
+}
+
+// @ 0x0106cc70
 void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
 {
     int modeState;
@@ -451,8 +470,10 @@ void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
                 pTravelText->Invalidate();
             }
 
-            for (int i = 0; i < 5; i++)
-                HideStarPlanet(m230, i);
+            for (unsigned int i = 0; i < 5; i++) {
+                void* const planetRow = mpPlanetRow;
+                HideStarPlanet(planetRow, i);
+            }
 
             if (pRecord->FUN_00bb9af0(2) &&
                 pRecord != cSPLivingUniverse::GetPlayerEmpire()->FUN_00c30c60()) {
@@ -471,7 +492,8 @@ void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
                     int n = planets.size();
                     for (int i = 0; i < n; i++) {
                         cPlanetRecord* pPlanet = planets[i];
-                        if (DisplayStarPlanet(m230, row, pPlanet))
+                        void* const planetRow = mpPlanetRow;
+                        if (DisplayStarPlanet(planetRow, row, pPlanet))
                             row++;
                         if (pPlanet->FUN_00b8dab0() == 5) {
                             int empireID = pPlanet->FUN_00b8de30()->FUN_00b1fdb0();
@@ -480,7 +502,7 @@ void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
                                 if (pEmpire) {
                                     pOwner = pEmpire;
                                     if (pPlayer && pEmpire != pPlayer &&
-                                        RelationshipManager()->FUN_00d01b50(pEmpire->mEmpireID, pPlayer->mEmpireID))
+                                        RelationshipManager()->FUN_00d01b50(pEmpire->GetEmpireID(), pPlayer->GetEmpireID()))
                                         pAllied = pPlanet;
                                 }
                             }
@@ -491,14 +513,15 @@ void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
                         pOwnerColor->SetShadeColor(ColorRGBAToU32(Math::ColorRGBA(pOwner->GetColor(&tmp), 1.0f)));
                         if (pWeaponMeter && !pOwner->IsFlag6() && !pOwner->FUN_00c308b0()) {
                             pWeaponMeter->SetFlag(1, true);
-                            cMeterHolder::cMeter* pMeter = &FUN_00deced0(pWeaponMeter)->mMeter;
-                            int maxLevel = pMeter->GetMaxValue() - 1;
+                            cMeterHolder* pMeter = FUN_00deced0(pWeaponMeter);
+                            int maxLevel = pMeter->mMeter.GetMaxValue() - 1;
                             int level = pOwner->GetWeaponryLevel() + 1;
-                            pMeter->SetValue(Min(level, maxLevel));
+                            const int value = Min(level, maxLevel);
+                            pMeter->mMeter.SetValue(value);
                         }
                     }
                     if (pAllied)
-                        SetEmpireIcon(pOwner->mEmpireID, pEmpireIcon);
+                        SetEmpireIcon(pOwner->GetEmpireID(), pEmpireIcon);
                 }
             }
         }
@@ -517,31 +540,25 @@ void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
             screenY -= 10.0f;
             float radius = pStar ? pStar->mRadius : GetUFOSimulator()->FUN_00ffd220(pRecord);
             float screenRadius = GetScreenRadius(pos, radius);
-            if (mRolloverTarget == pTarget) {
-                SPUIHelpers::UpdateRolloverFrame(mStarRolloverFrame, screenX, screenY, true, screenRadius);
-            } else {
+            if (mRolloverTarget != pTarget) {
                 float height = (float)(numCaptureBars + row) * 25.0f + 26.0f;
-                const Math::Rectangle& area = mStarRolloverRoot->GetArea();
-                Math::Rectangle rect(area.x1, area.y1, area.x2, area.y1 + height);
+                Math::Rectangle rect = mStarRolloverRoot->GetArea();
+                rect.y2 = rect.y1 + height;
                 if (!bIsActiveStar)
                     rect.y2 += 25.0f;
                 mStarRolloverRoot->SetArea(rect);
                 mStarRolloverRoot->SetLocation(0.0f, 0.0f);
                 if (!bIsActiveStar) {
-                    const Math::Rectangle& textArea = pTravelText->GetRealArea();
-                    float textX = textArea.x1;
-                    float textY1 = textArea.y1;
-                    float textY2 = textArea.y2;
-                    const Math::Rectangle& rootArea = mStarRolloverRoot->GetRealArea();
-                    pTravelText->SetLayoutLocation(textX, rootArea.y2 - (textY2 - textY1));
+                    Math::Rectangle textArea = pTravelText->GetRealArea();
+                    const float bottom = mStarRolloverRoot->GetRealArea().y2;
+                    pTravelText->SetLayoutLocation(textArea.x1, bottom - textArea.GetHeight());
                 }
                 IWindow* pMission = 0;
                 if (cSPLivingUniverse::GetUniverseContext() == 2) {
                     pMission = UpdateMissionRollover(pRecord, 0, rect.x1, rect.y1);
                     if (pMission) {
                         rect.Union(rect, pMission->GetArea());
-                        const Math::Rectangle& missionArea = pMission->GetArea();
-                        mStarRolloverRoot->SetLocation(0.0f, missionArea.y2 - missionArea.y1);
+                        mStarRolloverRoot->SetLocation(0.0f, pMission->GetArea().GetHeight());
                         pMission->SetLocation(0.0f, 0.0f);
                     }
                 }
@@ -552,9 +569,11 @@ void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
                     SPUIHelpers::DestroyRolloverFrame(mStarRolloverFrame);
                     mStarRolloverFrame.Clear();
                 }
+                float frameHeight = rect.GetHeight();
+                float frameWidth = rect.GetWidth();
                 EA::AutoRefCount<IWindow> pContainer;
                 mStarRolloverFrame = SPUIHelpers::CreateRolloverFrame(
-                    L"RolloverFrameGeneric", screenX, screenY, rect.x2 - rect.x1, rect.y2 - rect.y1,
+                    L"RolloverFrameGeneric", screenX, screenY, frameWidth, frameHeight,
                     pContainer.AsPPTypeParam(), 1, 1, screenRadius, 0xe9f70df9);
                 DetachFromParent(mStarRolloverRoot);
                 pContainer->AddWindow(mStarRolloverRoot);
@@ -566,39 +585,37 @@ void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
                 mStarRolloverFrame->GetArea();
                 IWindow* pName = mStarRolloverRoot->FindWindowByID(0x1c22501, true);
                 pName->SetCaption(pRecord ? pRecord->GetName()->c_str() : pStar->mName.c_str());
+            } else {
+                SPUIHelpers::UpdateRolloverFrame(mStarRolloverFrame, screenX, screenY, true, screenRadius);
             }
         }
 
         FUN_010697b0(pRecord);
         if (cSPLivingUniverse::GetUniverseContext() == 2) {
             Math::Rectangle bounds = SPUIHelpers::GetWindowBounds(mStarRolloverRoot);
-            FUN_010677b0(pLineStar, Math::Point(bounds.x1 + 90.0f, bounds.y1 + ((float)row * 25.0f + 26.0f - 4.0f)), true);
+            FUN_010677b0(pLineStar,
+                         OffsetFrom(Math::Point(bounds.x1, bounds.y1), Math::Point(90.0f, (float)row * 25.0f + 26.0f - 4.0f)),
+                         true);
         }
     }
 
-    if (pRecord && !bTransitioning && pRecord != cSPLivingUniverse::GetActiveStarRecord()) {
-        float distance = FUN_010434e0(cSPLivingUniverse::GetActiveStarRecord()->GetPosition(), pRecord->GetPosition());
-        if (distance <= GetUFOSimulator()->GetMaxTravelDistance()) {
-            if (!mTravelLineEffect) {
-                EA::Swarm::IEffectsManager* pEffects = EffectsManager();
-                if (pEffects->CreateVisualEffect(0x30af20a9, 0, mTravelLineEffect.AsPPTypeParam()))
-                    mTravelLineEffect->Start(0);
-                if (!mTravelLineEffect)
-                    goto done;
-            }
-            Transform xform;
+    if (pRecord && !bTransitioning && pRecord != cSPLivingUniverse::GetActiveStarRecord() &&
+        FUN_010434e0(cSPLivingUniverse::GetActiveStarRecord()->GetPosition(), pRecord->GetPosition()) <= GetUFOSimulator()->GetMaxTravelDistance()) {
+        if (!mTravelLineEffect) {
+            EA::Swarm::IEffectsManager* pEffects = EffectsManager();
+            if (pEffects->CreateVisualEffect(0x30af20a9, 0, mTravelLineEffect.AsPPTypeParam()))
+                mTravelLineEffect->Start(0);
+        }
+        if (mTravelLineEffect) {
+            XformMsg xform;
             xform.SetOffset(*pRecord->GetPosition());
             mTravelLineEffect->SetTransform(xform);
-            mRolloverTarget = pTarget;
-            return;
         }
-    }
-
-    if (mTravelLineEffect) {
-        mTravelLineEffect->Stop((GameTimeManager()->mFlags >> 1) & 1);
+    } else if (mTravelLineEffect) {
+        cGameTimeManager* const pTime = GameTimeManager();
+        mTravelLineEffect->Stop((pTime->mFlags >> 1) & 1);
         mTravelLineEffect.Clear();
     }
 
-done:
     mRolloverTarget = pTarget;
 }

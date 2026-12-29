@@ -4483,11 +4483,12 @@ struct LayerObject_s00b37210 {
     virtual void* Match(uint id);         // +0x0c
     virtual void v10(); virtual void v14();
     virtual void Notify(bool on);         // +0x18
+    Link_s00b37210 mLink;                 // +0x04
 };
 struct LayerArg_s00b37210 {
     virtual void v00(); virtual void v04(); virtual void v08();
-    virtual bool Match(uint id);          // +0x0c
-    virtual void v10();
+    virtual void* Match(uint id);         // +0x0c
+    virtual void v10(); virtual void v14();
     virtual void Notify(int flag);        // +0x18
     virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
     virtual void v2c(); virtual void v30(); virtual void v34();
@@ -4522,7 +4523,8 @@ cViewPrototypeMap gViewPrototypes;   // 0x0167ea3c
 #define g_167ea3c Simulator::gViewPrototypes.mpBegin
 #define g_167ea40 Simulator::gViewPrototypes.mpEnd
 #define g_167ea50 Simulator::gViewPrototypes.mCompare
-void* __cdecl mapLowerBound(void* map, void* end, unsigned int* key, unsigned char flag); // 0x00d01260
+// This vector_map passes its comparator as the fourth cdecl argument.
+extern "C" void* __cdecl Fd01260(void* first, void* last, unsigned int* key, unsigned char compare);
 struct RBNode* __cdecl RBTreeIncrement(struct RBNode* node);    // 0x00921580
 
 struct LayerTree_s00b37210 {
@@ -4589,19 +4591,24 @@ struct MapItem_s00b37210 {
     virtual LayerObject_s00b37210* Create(LayerArg_s00b37210* arg);  // +0x08
 };
 
+struct LayerPrototypeEntry {
+    uint mKey;
+    MapItem_s00b37210* mpPrototype;
+};
+
 // @ 0x00b37b70
 void cEditorLayer::AddObject(void* argp)
 {
     LayerArg_s00b37210* arg = (LayerArg_s00b37210*)argp;
     char* base = (char*)this;
-    int ok = *(char*)(base + 0xc1);
+    bool ok = *(bool*)(base + 0xc1);
 
     if (ok) {
         void* sentinel = base + 0xcc;
         void* node = *(void**)(base + 0xd0);
         while (node != sentinel) {
             if (arg->Match(*(uint*)((char*)node + 0x10))) {
-                ok = 0;
+                ok = false;
                 break;
             }
             node = RBTreeIncrement((RBNode*)node);
@@ -4609,23 +4616,30 @@ void cEditorLayer::AddObject(void* argp)
     }
 
     arg->Key();
-    uint key = arg->Key();
-    void* it = mapLowerBound(g_167ea3c, g_167ea40, &key, g_167ea50);
-    if (it == g_167ea40)
-        return;
-    if (key < *(uint*)it)
-        return;
+    LayerPrototypeEntry* it;
+    {
+        const uint key = arg->Key();
+        uint searchKey = key;
+        void* end = g_167ea40;
+        it = static_cast<LayerPrototypeEntry*>(
+            Fd01260(g_167ea3c, end, &searchKey, g_167ea50));
+        LayerPrototypeEntry* last = it;
+        if (it != end && key >= it->mKey)
+            ++last;
+        if (it == last)
+            return;
+    }
 
-    MapItem_s00b37210* item = *(MapItem_s00b37210**)((char*)it + 4);
-    LayerObject_s00b37210* obj = item->Create(arg);
+    LayerObject_s00b37210* obj = it->mpPrototype->Create(arg);
     if (!obj)
         return;
 
-    Link_s00b37210* link = (Link_s00b37210*)((char*)obj + 4);
-    link->mpPrev = *(Link_s00b37210**)(base + 0x28);
-    link->mpNext = (Link_s00b37210*)(base + 0x24);
-    ((Link_s00b37210*)(base + 0x24))->mpPrev = link;
-    link->mpPrev->mpNext = link;
+    Link_s00b37210* head = &((LayerList_s00b37210*)this)->mLayers;
+    obj->mLink.mpPrev = head->mpPrev;
+    Link_s00b37210* link = &obj->mLink;
+    link->mpNext = head;
+    head->mpPrev = link;
+    obj->mLink.mpPrev->mpNext = link;
     arg->mpResult = obj;
     obj->Notify(ok);
 }
@@ -6362,67 +6376,86 @@ void B::Setup()
     f_b9 = 1;
     area.Init(0x80);
     cViewManagerCommand* vmc = new ("App/cViewManagerCommand", 0, 0, 0, 0) cViewManagerCommand();
-    if (vmc)
-        *(void**)vmc = g_1460594;
     SP::CheatManager();
     cSuperHighLODCheat* cheat = new ("App/cSuperHighLODCheat", 0, 0, 0, 0) cSuperHighLODCheat();
-    if (cheat)
-        *(void**)cheat = g_14607dc;
     ((CheatManager*)SP::CheatManager())->AddCheat("highresTextureLevel", cheat, 0);
     MessageServer* ms = ((MessageServer*)SP::MessageServer());
-    Outer* o = (Outer*)((char*)this - 8);
-    ms->AddListener((C0*)o, 0x30c11c7);
-    ms->AddListener((C0*)o, 0x3047cb34);
-    ms->AddListener((C0*)o, 0x1a0219e);
-    ms->AddListener((C0*)o, 0x4b719d4);
-    ms->AddListener((C0*)o, 0x712924f2);
-    ms->AddListener((C0*)o, 0x712924f3);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x30c11c7);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x3047cb34);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x1a0219e);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x4b719d4);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x712924f2);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x712924f3);
     f_b8 = 1;
-    AssignRef(g_Lighting, ((LightingMgr*)SP::LightingManager())->Get(0x4a4dea0, 0, 0));
+    {
+        RefObj* n = ((LightingMgr*)SP::LightingManager())->Get(0x4a4dea0, 0, 0);
+        if (n != g_Lighting) {
+            RefObj* old = g_Lighting;
+            if (n) n->AddRef();
+            g_Lighting = n;
+            if (old) old->Release();
+        }
+    }
     ((Lighting*)g_Lighting)->Apply(0x5f848353);
 
     phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld_s00b3_ac20();
     ((SP::cViewer*)phys)->Init(0);
     Renderer_0067dd50()->Run();
     RasterInfo* ri = ((RasterInfo*)((::S_007c3cd0*)phys)->get());
-    raster = (int)SP_CreateRaster((u16_s00b3_ac20)ri->w, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
+    struct {
+        static __forceinline void* Make(u16_s00b3_ac20 w, u16_s00b3_ac20 h, int d, int fmt, u32_s00b3_ac20 handle) {
+            return SP_CreateRaster(w, h, d, fmt, handle);
+        }
+    } rast;
+    raster = (int)rast.Make(ri->w, ri->w, 1, 2, ri->handle);
 
     ResManager* mm = ((ResManager*)SP::ModelManager());
     World_s00b3_ac20* w = (World_s00b3_ac20*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
     } else {
-        w = mm->Get(0xeb9968, 0, 0);
-        if (w) w->AddRef();
+        World_s00b3_ac20* nw = mm->Get(0xeb9968, 0, 0);
+        if (nw) {
+            nw->AddRef();
+            w = nw;
+        }
         u32_s00b3_ac20 mask   = mm->GetIndex(0x31e5f0f, "Mask");
         u32_s00b3_ac20 post   = mm->GetIndex(0x420b420, "PostEffects");
         u32_s00b3_ac20 back   = mm->GetIndex(0x64ac354, "BackgroundEffects");
         u32_s00b3_ac20 noshad = mm->GetIndex(0x6669387, "NoShadowCast");
         u32_s00b3_ac20 over   = mm->GetIndex(0x7aa969b, "overdraw");
-        Bits64 a, b;
+        Bits64 b, a;
         a.set(mask); a.set(post); a.set(back);
         w->SetMasks(&b, &a, 0);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(mask);
         w->SetMasks(&b, &a, 1);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(post);
         w->SetMasks(&b, &a, 2);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(over);
         w->SetMasks(&b, &a, 7);
         w->ClearMasks(&b, &a, 0);
         a.reset(post);
         a.set(noshad);
         w->SetMasks(&b, &a, 3);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(back);
         w->SetMasks(&b, &a, 4);
     }
-    RefObj* r;
-    r = mm->Find(0x317ccba) ? mm->Find(0x317ccba) : mm->Get(0x317ccba, 0, 0);
-    AssignRef(p_dc, r);
-    r = mm->Find(0x5de6030) ? mm->Find(0x5de6030) : mm->Get(0x5de6030, 0, 0);
+    if (mm->Find(0x317ccba)) {
+        RefObj* n = mm->Find(0x317ccba);
+        if (n != p_dc) {
+            RefObj* old = p_dc;
+            if (n) n->AddRef();
+            p_dc = n;
+            if (old) old->Release();
+        }
+    } else {
+        AssignRef(p_dc, mm->Get(0x317ccba, 0, 0));
+    }
+    RefObj* r = mm->Find(0x5de6030) ? mm->Find(0x5de6030) : mm->Get(0x5de6030, 0, 0);
     AssignRef(p_e0, r);
 
     Effect* e1 = ((EffectsManager*)SP::EffectsManager())->Get(0xeb9968, 0);
@@ -6442,110 +6475,110 @@ void B::Setup()
         ((World_s00b3_ac20*)mv)->SetRenderer(g_Lighting, 1, 1);
     }
     ((Outer*)((char*)this - 8))->Prepare();
-    { V& v = m[0x0147e293u]; v.a = 0x3596af86u; v.b = 0; }
-    { V& v = m[0x014fc194u]; v.a = 0x98ff936au; v.b = 0; }
-    { V& v = m[0x01511148u]; v.a = 0xc07ea120u; v.b = 0; }
-    { V& v = m[0x015b6c56u]; v.a = 0x5faed94cu; v.b = 0; }
-    { V& v = m[0x1b559d6u]; v.a = 0xeab8865cu; v.b = 0; }
-    { V& v = m[0x1b559d7u]; v.a = 0x927be8cau; v.b = 0; }
-    { V& v = m[0x4c9bc66u]; v.a = 0x6a934f8eu; v.b = 0; }
-    { V& v = m[0x1b55d9au]; v.a = 0xef8f883fu; v.b = 0; }
-    { V& v = m[0x1b55d9bu]; v.a = 0x882f73b0u; v.b = 0; }
-    { V& v = m[0x33ce1f4u]; v.a = 0xa58cc82du; v.b = 0; }
-    { V& v = m[0x33ce359u]; v.a = 0xf0556401u; v.b = 0; }
-    { V& v = m[0x4fd21bbcu]; v.a = 0x4fd21bbcu; v.b = 0; }
-    { V& v = m[0xd3520187u]; v.a = 0xd3520187u; v.b = 0; }
-    { V& v = m[0x534a52c0u]; v.a = 0x534a52c0u; v.b = 0; }
-    { V& v = m[0xe4141994u]; v.a = 0xe4141994u; v.b = 0; }
-    { V& v = m[0xed8c1210u]; v.a = 0xed8c1210u; v.b = 0; }
-    { V& v = m[0xf7129557u]; v.a = 0xf7129557u; v.b = 0; }
-    { V& v = m[0x1c0ffcfu]; v.a = 0xc07ea120u; v.b = 0; }
-    { V& v = m[0x1d1109fu]; v.a = 0x384e54a4u; v.b = 0; }
-    { V& v = m[0x1d110a0u]; v.a = 0x384e54a4u; v.b = 0; }
-    { V& v = m[0x70f4ed3fu]; v.a = 0x4c216c78u; v.b = 0; }
-    { V& v = m[0x70f4ed48u]; v.a = 0xdd480fccu; v.b = 0; }
-    { V& v = m[0x22941e7u]; v.a = 0x696fc076u; v.b = 0; }
-    { V& v = m[0x110f08c3u]; v.a = 0x3a616feeu; v.b = 0; }
-    { V& v = m[0x2818ee0u]; v.a = 0x2090a5c4u; v.b = 0; }
-    { V& v = m[0x2c4a8c2u]; v.a = 0x13505630u; v.b = 0; }
-    { V& v = m[0x2c4a8cfu]; v.a = 0x2af2f191u; v.b = 0; }
-    { V& v = m[0x2df3696u]; v.a = 0x6f1a1f1cu; v.b = 0; }
-    { V& v = m[0x2e5d3a1u]; v.a = 0xb6f9b664u; v.b = 0; }
-    { V& v = m[0x2df3697u]; v.a = 0xb6f9b679u; v.b = 0; }
-    { V& v = m[0x2e5d3a6u]; v.a = 0x841a4016u; v.b = 0; }
-    { V& v = m[0x30e8e52u]; v.a = 0x557b9e43u; v.b = 0; }
-    { V& v = m[0x3f970d5u]; v.a = 0x6857b824u; v.b = 0; }
-    { V& v = m[0x3704925u]; v.a = 0xf42bc0cau; v.b = 0; }
-    { V& v = m[0x498da10u]; v.a = 0xf3043512u; v.b = 0; }
-    { V& v = m[0x498ef27u]; v.a = 0x13714350u; v.b = 0; }
-    { V& v = m[0x498ef28u]; v.a = 0x13714350u; v.b = 0; }
-    { V& v = m[0x498ef29u]; v.a = 0x13714350u; v.b = 0; }
-    { V& v = m[0x498ef2au]; v.a = 0xaa8e5065u; v.b = 0; }
-    { V& v = m[0x498ef2bu]; v.a = 0x35d90ae0u; v.b = 0; }
-    { V& v = m[0x3967564u]; v.a = 0x94f98b88u; v.b = 0; }
-    { V& v = m[0x4288912u]; v.a = 0xd409170au; v.b = 0; }
-    { V& v = m[0x4288913u]; v.a = 0x2e779a5bu; v.b = 0; }
-    { V& v = m[0x4288915u]; v.a = 0x8c556f0fu; v.b = 0; }
-    { V& v = m[0x4288916u]; v.a = 0x75f3c47au; v.b = 0; }
-    { V& v = m[0x42a3491u]; v.a = 0x26a290fbu; v.b = 0; }
-    { V& v = m[0x4aef54cu]; v.a = 0x61247e8au; v.b = 0; }
-    { V& v = m[0x5f2281eu]; v.a = 0x8742f960u; v.b = 0; }
-    { V& v = m[0x5f22835u]; v.a = 0x3600a13cu; v.b = 0; }
-    { V& v = m[0x9d10712au]; v.a = 0x9d10712au; v.b = 0; }
-    { V& v = m[0x631456d0u]; v.a = 0x631456d0u; v.b = 0; }
-    { V& v = m[0x5dfc872u]; v.a = 0x147e73aau; v.b = 0; }
-    { V& v = m[0x5dfc876u]; v.a = 0x8e205c26u; v.b = 0; }
-    { V& v = m[0x5dfc877u]; v.a = 0x9eea0c4du; v.b = 0; }
-    { V& v = m[0x674a629u]; v.a = 0x94e81dau; v.b = 0; }
-    { V& v = m[0x5f4d3ceu]; v.a = 0x6cc01c53u; v.b = 0; }
-    { V& v = m[0x5f4e0a8u]; v.a = 0xea04f48cu; v.b = 0; }
-    { V& v = m[0x5f4e0b2u]; v.a = 0xb8888214u; v.b = 0; }
-    { V& v = m[0x6257fd5u]; v.a = 0x18d072fbu; v.b = 0; }
-    { V& v = m[0x6257fd6u]; v.a = 0x284f0d6du; v.b = 0; }
-    { V& v = m[0x64bf470u]; v.a = 0x8b47348u; v.b = 0; }
-    { V& v = m[0x64d02d1u]; v.a = 0x5b83cc01u; v.b = 0; }
-    { V& v = m[0x64d03a2u]; v.a = 0x3a2ebdf1u; v.b = 0; }
-    { V& v = m[0x65baa81u]; v.a = 0x653a14b2u; v.b = 0; }
-    { V& v = m[0x71d8ae1u]; v.a = 0x86eac279u; v.b = 0; }
-    { V& v = m[0x71d8ae2u]; v.a = 0xc3e33771u; v.b = 0; }
-    { V& v = m[0x7b11813u]; v.a = 0x8b00b61bu; v.b = 0; }
-    { V& v = m[0x303426c3u]; v.a = 0x64b8ee25u; v.b = 0; }
-    { V& v = m[0x903426cdu]; v.a = 0xa4f9b7e1u; v.b = 0; }
-    { V& v = m[0xf03426e2u]; v.a = 0xd2f96c5du; v.b = 0; }
-    { V& v = m[0xf03426ebu]; v.a = 0x59627979u; v.b = 0; }
-    { V& v = m[0x90342700u]; v.a = 0x236675a1u; v.b = 0; }
-    { V& v = m[0x3034270eu]; v.a = 0xda408635u; v.b = 0; }
-    { V& v = m[0x90342759u]; v.a = 0x84bf60c5u; v.b = 0; }
-    { V& v = m[0xf0342787u]; v.a = 0x41fbaff5u; v.b = 0; }
-    { V& v = m[0x70342790u]; v.a = 0x8a3f628fu; v.b = 0; }
-    { V& v = m[0xb034279cu]; v.a = 0x5c53082fu; v.b = 0; }
-    { V& v = m[0xb03427a8u]; v.a = 0x5bbb080eu; v.b = 0; }
-    { V& v = m[0x903427bfu]; v.a = 0x3830077fu; v.b = 0; }
-    { V& v = m[0x703427c9u]; v.a = 0x4717946au; v.b = 0; }
-    { V& v = m[0xd03427ceu]; v.a = 0x7a23d986u; v.b = 0; }
-    { V& v = m[0x903427dau]; v.a = 0xffd97cdau; v.b = 0; }
-    { V& v = m[0x303d8d78u]; v.a = 0xc3a516aau; v.b = 0; }
-    { V& v = m[0xd03d8d89u]; v.a = 0xff9d0821u; v.b = 0; }
-    { V& v = m[0x703d8d99u]; v.a = 0x8618c23au; v.b = 0; }
-    { V& v = m[0x1046f5efu]; v.a = 0x70071e35u; v.b = 0; }
-    { V& v = m[0x37ac469u]; v.a = 0xdd64cccau; v.b = 0; }
-    { V& v = m[0x37ac46au]; v.a = 0x1f7d424bu; v.b = 0; }
-    { V& v = m[0xf046f5fdu]; v.a = 0xfafe30f5u; v.b = 0; }
-    { V& v = m[0xf046f60au]; v.a = 0x81e1fb19u; v.b = 0; }
-    { V& v = m[0x1046f612u]; v.a = 0x118baa1u; v.b = 0; }
-    { V& v = m[0x7046f646u]; v.a = 0x17d5bd7bu; v.b = 0; }
-    { V& v = m[0x7046f656u]; v.a = 0x20f1d4edu; v.b = 0; }
-    { V& v = m[0xb062b167u]; v.a = 0x245cb231u; v.b = 0; }
-    { V& v = m[0xf062b161u]; v.a = 0x68e34bdu; v.b = 0; }
-    { V& v = m[0xd062b171u]; v.a = 0x1939bc61u; v.b = 0; }
-    { V& v = m[0x3062b66bu]; v.a = 0xc273c016u; v.b = 0; }
-    { V& v = m[0x5062b673u]; v.a = 0xa2d7c12du; v.b = 0; }
-    { V& v = m[0x2e63e90u]; v.a = 0x60bad155u; v.b = 0; }
-    { V& v = m[0x2e63e91u]; v.a = 0x63e4b4f4u; v.b = 0; }
-    { V& v = m[0x2e63e92u]; v.a = 0x3d2f6e8eu; v.b = 0; }
-    { V& v = m[0x2e63e93u]; v.a = 0x275cdfceu; v.b = 0; }
-    { V& v = m[0x2e65455u]; v.a = 0x62065c42u; v.b = 0; }
-    { V& v = m[0x11c8ccdfu]; v.a = 0x57ad4e74u; v.b = 0; }
+    { V& v = m[0x0147e293u]; v.a = 0x3596af86u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x014fc194u]; v.a = 0x98ff936au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x01511148u]; v.a = 0xc07ea120u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x015b6c56u]; v.a = 0x5faed94cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b559d6u]; v.a = 0xeab8865cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b559d7u]; v.a = 0x927be8cau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4c9bc66u]; v.a = 0x6a934f8eu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b55d9au]; v.a = 0xef8f883fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b55d9bu]; v.a = 0x882f73b0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x33ce1f4u]; v.a = 0xa58cc82du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x33ce359u]; v.a = 0xf0556401u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4fd21bbcu]; v.a = 0x4fd21bbcu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd3520187u]; v.a = 0xd3520187u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x534a52c0u]; v.a = 0x534a52c0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xe4141994u]; v.a = 0xe4141994u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xed8c1210u]; v.a = 0xed8c1210u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf7129557u]; v.a = 0xf7129557u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1c0ffcfu]; v.a = 0xc07ea120u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1d1109fu]; v.a = 0x384e54a4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1d110a0u]; v.a = 0x384e54a4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x70f4ed3fu]; v.a = 0x4c216c78u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x70f4ed48u]; v.a = 0xdd480fccu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x22941e7u]; v.a = 0x696fc076u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x110f08c3u]; v.a = 0x3a616feeu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2818ee0u]; v.a = 0x2090a5c4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2c4a8c2u]; v.a = 0x13505630u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2c4a8cfu]; v.a = 0x2af2f191u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2df3696u]; v.a = 0x6f1a1f1cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e5d3a1u]; v.a = 0xb6f9b664u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2df3697u]; v.a = 0xb6f9b679u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e5d3a6u]; v.a = 0x841a4016u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x30e8e52u]; v.a = 0x557b9e43u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3f970d5u]; v.a = 0x6857b824u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3704925u]; v.a = 0xf42bc0cau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498da10u]; v.a = 0xf3043512u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef27u]; v.a = 0x13714350u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef28u]; v.a = 0x13714350u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef29u]; v.a = 0x13714350u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef2au]; v.a = 0xaa8e5065u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef2bu]; v.a = 0x35d90ae0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3967564u]; v.a = 0x94f98b88u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288912u]; v.a = 0xd409170au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288913u]; v.a = 0x2e779a5bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288915u]; v.a = 0x8c556f0fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288916u]; v.a = 0x75f3c47au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x42a3491u]; v.a = 0x26a290fbu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4aef54cu]; v.a = 0x61247e8au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f2281eu]; v.a = 0x8742f960u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f22835u]; v.a = 0x3600a13cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x9d10712au]; v.a = 0x9d10712au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x631456d0u]; v.a = 0x631456d0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5dfc872u]; v.a = 0x147e73aau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5dfc876u]; v.a = 0x8e205c26u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5dfc877u]; v.a = 0x9eea0c4du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x674a629u]; v.a = 0x94e81dau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f4d3ceu]; v.a = 0x6cc01c53u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f4e0a8u]; v.a = 0xea04f48cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f4e0b2u]; v.a = 0xb8888214u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x6257fd5u]; v.a = 0x18d072fbu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x6257fd6u]; v.a = 0x284f0d6du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x64bf470u]; v.a = 0x8b47348u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x64d02d1u]; v.a = 0x5b83cc01u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x64d03a2u]; v.a = 0x3a2ebdf1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x65baa81u]; v.a = 0x653a14b2u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x71d8ae1u]; v.a = 0x86eac279u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x71d8ae2u]; v.a = 0xc3e33771u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x7b11813u]; v.a = 0x8b00b61bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x303426c3u]; v.a = 0x64b8ee25u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x903426cdu]; v.a = 0xa4f9b7e1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf03426e2u]; v.a = 0xd2f96c5du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf03426ebu]; v.a = 0x59627979u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x90342700u]; v.a = 0x236675a1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3034270eu]; v.a = 0xda408635u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x90342759u]; v.a = 0x84bf60c5u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf0342787u]; v.a = 0x41fbaff5u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x70342790u]; v.a = 0x8a3f628fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xb034279cu]; v.a = 0x5c53082fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xb03427a8u]; v.a = 0x5bbb080eu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x903427bfu]; v.a = 0x3830077fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x703427c9u]; v.a = 0x4717946au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd03427ceu]; v.a = 0x7a23d986u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x903427dau]; v.a = 0xffd97cdau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x303d8d78u]; v.a = 0xc3a516aau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd03d8d89u]; v.a = 0xff9d0821u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x703d8d99u]; v.a = 0x8618c23au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1046f5efu]; v.a = 0x70071e35u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x37ac469u]; v.a = 0xdd64cccau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x37ac46au]; v.a = 0x1f7d424bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf046f5fdu]; v.a = 0xfafe30f5u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf046f60au]; v.a = 0x81e1fb19u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1046f612u]; v.a = 0x118baa1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x7046f646u]; v.a = 0x17d5bd7bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x7046f656u]; v.a = 0x20f1d4edu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xb062b167u]; v.a = 0x245cb231u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf062b161u]; v.a = 0x68e34bdu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd062b171u]; v.a = 0x1939bc61u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3062b66bu]; v.a = 0xc273c016u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5062b673u]; v.a = 0xa2d7c12du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e90u]; v.a = 0x60bad155u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e91u]; v.a = 0x63e4b4f4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e92u]; v.a = 0x3d2f6e8eu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e93u]; v.a = 0x275cdfceu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e65455u]; v.a = 0x62065c42u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x11c8ccdfu]; v.a = 0x57ad4e74u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
     if (mv) mv->Release();
     e2->Release();
     e1->Release();
@@ -6789,131 +6822,164 @@ PlanetModelObj_s00b3c990* __cdecl SP_PlanetModel_s00b3c990();        // 0x00b3d3
 void __cdecl Fn_b36820();                                            // 0x00b36820
 void __cdecl Fn_b34380(Effect_s00b3c990* e, float t);                // 0x00b34380
 int __cdecl Fn_b33e80(GD2_s00b3c990* gd);                            // 0x00b33e80
-void __cdecl Fn_b370f0(void** first, void** stop, void** last, uint32_t count); // 0x00b370f0
 __forceinline void FreeMem_s00b3c990(void* p) { operator delete[](p); }   // 0x00f47380
+
+struct FrameHook_b3c990 { FrameHook_b3c990* mpNext; FrameHook_b3c990* mpPrev; };
+struct FrameItemBase_b3c990 {
+    virtual void v00();
+    virtual void Update(uint32_t nTime, uint32_t nElapsed);           // +0x04
+};
+struct FrameItem_b3c990 : FrameItemBase_b3c990, FrameHook_b3c990 {};
+struct FrameIp_b3c990 {
+    FrameItem_b3c990* mp;
+    FrameIp_b3c990(FrameItem_b3c990* p) : mp(p) {}
+    FrameIp_b3c990(FrameHook_b3c990* p) : mp(static_cast<FrameItem_b3c990*>(p)) {}
+    FrameItem_b3c990* operator->() const { return mp; }
+    FrameIp_b3c990& operator++() { mp = static_cast<FrameItem_b3c990*>(mp->mpNext); return *this; }
+    bool operator!=(const FrameIp_b3c990& r) const { return mp != r.mp; }
+};
+struct FrameItemList_b3c990 {
+    uint32_t mPad[9];
+    FrameHook_b3c990 mAnchor;
+    void begin(FrameIp_b3c990& r) { r = FrameIp_b3c990(mAnchor.mpNext); }
+    FrameIp_b3c990 begin() { FrameIp_b3c990 r((FrameItem_b3c990*)0); begin(r); return r; }
+    FrameIp_b3c990 end() { return FrameIp_b3c990(&mAnchor); }
+};
+static __forceinline void FrameSquare(float& r, float f) { r = f; r *= r; }
+static __forceinline float FrameSquared(const float& f) { return f * f; }
+static __forceinline Holder_s00b3bef0* FrameHolder(Holder_s00b3bef0* const& p) { return p; }
+struct FrameApp_b3c990 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual struct FrameRenderer_b3c990* GetRenderer();               // +0x50
+};
+struct FrameRenderer_b3c990 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual SP::cViewer* GetViewer();                                 // +0x1c
+};
+struct FrameFilter_b3c990 {
+    uint32_t mnData[5];
+    bool     mbFirst, mbSecond;
+    FrameFilter_b3c990() { mnData[0] = 0; mnData[1] = 0; mnData[2] = 0; mnData[3] = 0; mnData[4] = 0; mbFirst = false; mbSecond = false; }
+};
+struct FrameWorld_b3c990 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual bool Query(const Vec3* pCenter, float fRadius, void* pResult, const FrameFilter_b3c990* pFilter);   // +0x38
+};
+// up to 128 objects without an allocation
+struct FrameObjects_b3c990 {
+    void**   mpBegin;
+    void**   mpEnd;
+    void**   mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mnOwner;
+    void*    mBuffer[128];
+
+    __forceinline FrameObjects_b3c990() { mnOwner = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 128; }
+    __forceinline ~FrameObjects_b3c990() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+template <class T> static __forceinline const T& FrameMin_b3c990(const T& a, const T& b) { return a < b ? a : b; }
+static __forceinline void FrameProperty_b3c990(uint32_t nID, uint32_t& nValue)
+{
+    Property_s00b3c990* pProperty;
+    if (g_Props && ((DirectPropList_s00b3c990*)g_Props)->GetProperty(nID, &pProperty) && pProperty->type == 10)
+        nValue = *pProperty->GetUInt();
+}
+static __forceinline void FrameProperty_b3c990(uint32_t nID, float& fValue)
+{
+    Property_s00b3c990* pProperty;
+    if (g_Props && ((DirectPropList_s00b3c990*)g_Props)->GetProperty(nID, &pProperty) && pProperty->type == 13)
+        fValue = *pProperty->GetFloat();
+}
 
 // @ 0x00b3c990
 void FrameVis_s00b3c990::Update(uint32_t param2, uint32_t param3)
 {
-    AppSub_s00b3c990* app = (AppSub_s00b3c990*)SP::App();
-    ViewerHolder_s00b3c990* holder = app->GetHolder();
-    Viewer_s00b3c990* viewer = holder->GetViewer();
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&g_0167ea30, 0, 0, 0);
-
+    SP::cViewer* const pViewer = ((FrameApp_b3c990*)SP::App())->GetRenderer()->GetViewer();
+    pViewer->GetCameraLocationInfo((cSPVector3*)&g_0167ea30, 0, 0, 0);
     if (!enabled)
         return;
 
-    PlanetModelObj_s00b3c990* pm = (PlanetModelObj_s00b3c990*)SP::PlanetModel();
-    if (g_0167ea58 && pm && pm->mgr) {
-        ModeState_s00b3c990* mode = (ModeState_s00b3c990*)SP::GonzagoPhysics();
-        void* callback;
-        if (mode->field20 == 0)
-            callback = (void*)Fn_b36820;
+    PlanetModelObj_s00b3c990* const pPlanet = (PlanetModelObj_s00b3c990*)SP::PlanetModel();
+    if (g_0167ea58 && pPlanet && pPlanet->mgr) {
+        const ModeState_s00b3c990* const pPhysics = (const ModeState_s00b3c990*)SP::GonzagoPhysics();
+        if (pPhysics->field20 == 0)
+            g_0167ea58->SetCallback(1, (void*)Fn_b36820, 0);
         else
-            callback = (void*)FUN_00b34280;
-        g_0167ea58->SetCallback(1, callback, 0);
+            g_0167ea58->SetCallback(1, (void*)FUN_00b34280, 0);
     }
-    if (effect && pm && pm->mgr)
-        effect->SetCallback(1, (void*)FUN_00b34280, 0);
+    if (Effect_s00b3c990* const pEffect = effect)
+        if (pPlanet && pPlanet->mgr)
+            pEffect->SetCallback(1, (void*)FUN_00b34280, 0);
 
-    VisNode_s00b3c990* node = sentinel.next ? (VisNode_s00b3c990*)((uint8_t*)sentinel.next - 4) : 0;
-    VisNode_s00b3c990* stop = &sentinel;
-    while (node != stop) {
-        ((void (__thiscall*)(VisNode_s00b3c990*, uint32_t, uint32_t))node->vtbl[1])(node, param2, param3);
-        node = node->next ? (VisNode_s00b3c990*)((uint8_t*)node->next - 4) : 0;
-    }
+    FrameItemList_b3c990& list = *(FrameItemList_b3c990*)this;
+    for (FrameIp_b3c990 it = list.begin(), itEnd = list.end(); it != itEnd; ++it)
+        it->Update(param2, param3);
 
     if (g_0167ea58) {
-        float t = (float)(param3 * 0.001);
-        float f = 0.2f;
-        if (t <= 0.2f)
-            f = t;
-        g_0167ea58->SetTime(f, 0);
-        Fn_b34380(g_0167ea58, f);
+        const float fMost = 0.2f;
+        const float fSeconds = FrameMin_b3c990(fMost, (float)(param3 * 0.001));
+        g_0167ea58->SetTime(fSeconds, 0);
+        Fn_b34380(g_0167ea58, fSeconds);
     }
-    if (effect) {
-        float t = (float)(param3 * 0.001);
-        float f = 0.2f;
-        if (t <= 0.2f)
-            f = t;
-        effect->SetTime(f, 0);
-        Fn_b34380(effect, f);
+    if (Effect_s00b3c990* const pEffect = effect) {
+        const float fMost = 0.2f;
+        const float fSeconds = FrameMin_b3c990(fMost, (float)(param3 * 0.001));
+        pEffect->SetTime(fSeconds, 0);
+        Fn_b34380(effect, fSeconds);
     }
 
-    if (pm && pm->Active()) {
-        uint32_t u1 = 0;
-        uint32_t u2 = 0;
-        float radius = 25.0f;
-        float scale = 1.0f;
-        DirectPropList_s00b3c990* props = (DirectPropList_s00b3c990*)g_Props;
-        if (props) {
-            Property_s00b3c990* prop;
-            if (props->GetProperty(0x5b5575e, &prop) && prop->type == 10) {
-                u1 = *prop->GetUInt();
-                u2 = u1;
-            }
-            if (props) {
-                if (props->GetProperty(0x5b56cc8, &prop) && prop->type == 0xd)
-                    radius = *prop->GetFloat();
-                if (props && props->GetProperty(0x5b58961, &prop) && prop->type == 0xd)
-                    scale = *prop->GetFloat();
-            }
-        }
-        ModelMgr_s00b3c990* mgr = pm->mgr;
-        uint32_t cap = mgr->Capacity();
-        uint32_t take = (u1 < cap) ? u1 : cap;
-        if (take != 0 && radius > 0.0f) {
-            InlineBuf_s00b3c990 buf;
-            buf.owner = 0;
-            PtrVec2_s00b3c990 vec;
-            vec.begin = (void**)buf.items;
-            vec.end = (void**)buf.items;
-            vec.cap = (void**)(buf.items + 128);
+    if (pPlanet && pPlanet->Active()) {
+        uint32_t nObjects = 0;
+        float fRadius = 25.0f;
+        float fExtra = 1.0f;
+        FrameProperty_b3c990(0x5b5575e, nObjects);
+        FrameProperty_b3c990(0x5b56cc8, fRadius);
+        FrameProperty_b3c990(0x5b58961, fExtra);
 
-            World_s00b3c990* world = (World_s00b3c990*)SP::GonzagoModelWorld();
-            if (world) {
-                world->AddRef();
-                Vec3 camCopy;
-                pm->Fn_b81630(&camCopy, &g_0167ea30);
-                Filter filter;
-                memset(&filter, 0, sizeof(filter));
-                bool ok = world->Query(&camCopy, radius, (void*)&nearby, &filter);
-                if (ok) {
-                    Model_s00b3bef0** end = nearby.mpEnd;
-                    for (Model_s00b3bef0** it = nearby.mpBegin; it != end; ++it) {
-                        Model_s00b3bef0* m = *it;
-                        Holder_s00b3bef0* h = m->holder;
-                        if (!h)
+        ModelMgr_s00b3c990* const pManager = pPlanet->mgr;
+        nObjects = FrameMin_b3c990(nObjects, pManager->Capacity());
+        if (nObjects > 0 && fRadius > 0.0f) {
+            FrameObjects_b3c990 objects;
+            FrameFilter_b3c990 filter;
+            if (FrameWorld_b3c990* const pWorld = (FrameWorld_b3c990*)SP::GonzagoModelWorld()) {
+                pWorld->AddRef();
+                Vec3 center;
+                pPlanet->Fn_b81630(&center, &g_0167ea30);
+                if (pWorld->Query(&center, fRadius, &nearby, &filter)) {
+                    for (Model_s00b3bef0 **ppModel = nearby.mpBegin, **ppEnd = nearby.mpEnd; ppModel != ppEnd; ++ppModel) {
+                        Model_s00b3bef0* const pModel = *ppModel;
+                        if (!pModel->holder)
                             continue;
-                        GD2_s00b3c990* gd = (GD2_s00b3c990*)h->Cast(0x1186577);
-                        if (!gd)
+                        Holder_s00b3bef0* const& rHolder = pModel->holder;
+                        if (!rHolder)
                             continue;
-                        if (gd->Ready() && gd->flag75 && !gd->flag71 &&
-                            (gd->flags50 & 0x110) == 0 && Fn_b33e80(gd) == 0) {
-                            vec.push_back((void**)&gd);
-                        }
+                        GD2_s00b3c990* const pObject = (GD2_s00b3c990*)rHolder->Cast(0x1186577);
+                        GD2_s00b3c990* pEntry = pObject;
+                        if (pObject && pObject->Ready() && pObject->flag75 && !pObject->flag71 && (pObject->flags50 & 0x110) == 0 && Fn_b33e80(pObject) == 0)
+                            ((PtrVec2_s00b3c990*)&objects)->push_back((void**)&pEntry);
                     }
                 }
-                world->Release();
+                pWorld->Release();
             }
 
-            uint32_t used = (uint32_t)(vec.end - vec.begin);
-            uint32_t n = (take < used) ? take : used;
-            take = n;
-            Fn_b370f0(vec.begin, vec.begin + n, vec.end, used);
-            mgr->Flush();
-            ModelRec_s00b3c990* recs = (ModelRec_s00b3c990*)mgr->Models();
-            for (uint32_t i = 0; i < n; i++) {
-                Model2_s00b3c990* m = (Model2_s00b3c990*)vec.begin[i];
-                Vec3* pos = m->GetPos();
-                recs[i].x = pos->x;
-                recs[i].y = pos->y;
-                recs[i].z = pos->z;
-                float v = m->GetScale() + scale;
-                recs[i].w = v * v;
+            const uint32_t nFound = (uint32_t)(objects.mpEnd - objects.mpBegin);
+            const uint32_t nUsed = FrameMin_b3c990(nObjects, nFound);
+            SortKeyArg_s00b370f0 nearer;             // empty comparison object
+            RefPair_Sort((int)objects.mpBegin, (int)(objects.mpBegin + nUsed), (int)objects.mpEnd, nearer);
+            pManager->Flush();
+            ModelRec_s00b3c990* const pRecords = (ModelRec_s00b3c990*)pManager->Models();
+            for (uint32_t i = 0; i < nUsed; ++i) {
+                Model2_s00b3c990* const pObject = (Model2_s00b3c990*)objects.mpBegin[i];
+                (Vec3&)pRecords[i] = *pObject->GetPos();
+                float* const pw = &pRecords[i].w;
+                *pw = pObject->GetScale() + fExtra;
+                pRecords[i].w *= *pw;
             }
-            if (vec.begin && ((uint32_t*)vec.begin)[-1] != 0)
-                FreeMem_s00b3c990(vec.begin);
         }
     }
     ((VisMgr_s00b3c990*)this)->UpdateVisible();
@@ -7647,24 +7713,27 @@ void cSpatialProxy::GetPosition(float* out)
     case 0:
         p = mpBody->GetScaledBoundingBox(box1);
         v = p[0] + p[3];
+        _ReadWriteBarrier();
         break;
     case 1:
         p = mpBody->GetScaledBoundingBox(box0);
         v = p[3] + p[0];
         break;
     case 2: {
-        cSpatialObject* o = mpSpatialObject;
-        out[0] = o->mPosition.x;
-        out[1] = o->mPosition.y;
-        out[2] = o->mPosition.z;
+        Vector3* pos = &mpSpatialObject->mPosition;
+        *(Vector3*)out = *pos;
         return;
     }
     default:
         return;
     }
-    out[0] = v * 0.5f;
-    out[1] = (p[4] + p[1]) * 0.5f;
-    out[2] = (p[5] + p[2]) * 0.5f;
+    float vx = v * 0.5f;
+    float vy = (p[4] + p[1]) * 0.5f;
+    float vz = (p[5] + p[2]) * 0.5f;
+    box0[0] = vx;
+    box0[1] = vy;
+    box0[2] = vz;
+    memcpy(out, box0, sizeof(Vector3));
 }
 
 // @ 0x00b3da90

@@ -3,6 +3,7 @@
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SPGonzago/PhantomSyncCallees.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/vector_map_search.h"
@@ -2203,12 +2204,12 @@ struct RigidBody_s00b4d880 {
 struct Vector3_s00b43d50 { float x, y, z; Vector3_s00b43d50() {} Vector3_s00b43d50(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct BoundingBox_s00b43d50 { Vector3_s00b43d50 lower, upper; BoundingBox_s00b43d50(); }; // 0x00576b40
 struct ContactManifold_s00b43d50 {
-    Vector3_s00b43d50 mPoints[16];   // +0x000
-    Vector3_s00b43d50 mPointsB[16];  // +0x0c0
+    cSPVector3 mPoints[16];   // +0x000
+    cSPVector3 mPointsB[16];  // +0x0c0
     int mCount;                      // +0x180
-    Vector3_s00b43d50 mNormal;       // +0x184
+    cSPVector3 mNormal;       // +0x184
     float mf190;                     // +0x190
-    Vector3_s00b43d50 mPenetration;  // +0x194
+    cSPVector3 mPenetration;  // +0x194
 };
 struct cSPTransform_s00b43d50 {
     unsigned short mFlags;
@@ -2221,7 +2222,14 @@ struct cSPTransform_s00b43d50 {
     void TransformVector(Vector3_s00b43d50* v);                // 0x0049d640
 };
 __forceinline void cSPTransform_s00b4_0a20::TransformVector(Vec3* v) { As<cSPTransform_s00b43d50*>(this)->TransformVector(As<Vector3_s00b43d50*>(v)); }   // 0x0049d640
-struct Polyline_s00b43d50 { unsigned char pad[0x4c]; Vector3_s00b43d50* mpBegin; Vector3_s00b43d50* mpEnd; };
+// The hull's corners: an eastl::vector<cSPVector3> as far as this file reads it.
+struct HullCorners {
+    RwVector3* mpBegin;
+    RwVector3* mpEnd;
+    const RwVector3* begin() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Polyline_s00b43d50 { unsigned char pad[0x4c]; HullCorners mCorners; };
 struct ColliderImpl_s00b43d50 { unsigned char pad[0x71]; unsigned char mbHasHull; };
 struct Collider_s00b43d50 {
     unsigned int pad0;
@@ -2375,20 +2383,6 @@ struct HkObj_s00b4_e1d0 {
 };
 typedef float* (__thiscall *FnGetVec)(void* self, int a);
 typedef char*  (__thiscall *FnGetByName)(void* self, char* name);
-struct hkBool_s00b4_e1d0 {
-    u8 b;
-    hkBool_s00b4_e1d0();
-    hkBool_s00b4_e1d0(const hkBool_s00b4_e1d0&);
-    hkBool_s00b4_e1d0& operator=(const hkBool_s00b4_e1d0&);
-};
-struct hkMatrix3_s00b4_e1d0 {
-    hkBool_s00b4_e1d0 isApproximatelyEqual(const hkMatrix3_s00b4_e1d0& other, float eps) const;   // 0x010815a0
-};
-struct hkShapePhantom {
-    void setTransform(const void* xf);                // 0x0108db50
-    void setPosition(const float* v, float w);        // 0x0108dbb0
-};
-struct hkTransform_s00b4_e1d0 { float rot[12]; float tr[4]; };   // column-major hkRotation + hkVector4
 struct C101 { void* M_d8c0(); };                                       // 0x00b3d8c0
 struct cCollisionInfo {
     u32   collisionType;      // +0x00
@@ -3404,6 +3398,11 @@ __declspec(noinline) KeyPair* LowerBoundPair(KeyPair* begin, KeyPair* end, const
     return begin;
 }
 
+// A creature's name sits in its second base class: the cast is what keeps retail's pointer to the creature alive.
+struct NamedBody_b41ee0 { char mPad000[0x130]; };
+struct NameHolder_b41ee0 { uint32_t mName; };                     // +0x130
+struct NamedCreature_b41ee0 : NamedBody_b41ee0, NameHolder_b41ee0 {};
+
 // @ 0x00b41ee0
 uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
 {
@@ -3457,7 +3456,7 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
         cCreatureBase* p = (self->GetMessageId() == 0x3a2511e) ? self : 0;
         if (p->mPtr134) {
             pContext = (cMessageContext*)((cPropertyRegistry*)SP::GonzagoPhysics())->GetMessageSource(0x18c88e4);
-            key = HashName(&p->mName130);
+            key = HashName(static_cast<NameHolder_b41ee0*>((NamedCreature_b41ee0*)p));
         } else {
             key = p->GetValue114();
             if (key == 0) {
@@ -3933,144 +3932,161 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
                            !capsule->mFaceFlag || !other->mFaceFlag, As<ContactManifold*>(pContact));
 }
 
+#include "sse_helpers.h"
+namespace swept_contact {
+__declspec(noinline) inline cSPVector3 Normalized_00449c20(const RwVector3& v)
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+__forceinline cSPVector3 Minus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 Plus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline cSPVector3 Times(const RwVector3& a, const float& s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+__forceinline float LengthSquared(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline cSPVector3 UnitVector(const RwVector3& v) { return Times(v, 1.0f / sqrtf(LengthSquared(v) + 1e-8f)); }
+__forceinline void Subtract(RwVector3& a, const RwVector3& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; }
+__forceinline void Scale(RwVector3& a, float s) { a.x *= s; a.y *= s; a.z *= s; }
+__forceinline void Assign(RwVector3& a, const RwVector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+__forceinline const float& Min(const float& a, const float& b) { return b < a ? b : a; }
+}  // namespace swept_contact
+
+// The definition lives with cSPTransform; repeating it here tells the compiler that the vector's address is not kept.
+__declspec(noinline) inline void cSPTransform::TransformVector(cSPVector3& v) const
+{
+    if (mFlags & kHasRotation) {
+        const cSPVector3 r(v);
+        v.x = r.x * mRotation.xAxis.x + r.y * mRotation.yAxis.x + r.z * mRotation.zAxis.x;
+        v.y = r.x * mRotation.xAxis.y + r.y * mRotation.yAxis.y + r.z * mRotation.zAxis.y;
+        v.z = r.x * mRotation.xAxis.z + r.y * mRotation.yAxis.z + r.z * mRotation.zAxis.z;
+    }
+    v.x *= mScale;
+    v.y *= mScale;
+    v.z *= mScale;
+}
+
+// Moving sphere (the segment of `a`) against collider `b`: at most one contact point.
 // @ 0x00b43d50
 void SweptSphereContact_s00b43d50(Collider_s00b43d50* a, Collider_s00b43d50* b, ContactManifold_s00b43d50* out)
 {
-    Vector3_s00b43d50 segA, segB;
-    a->GetSegment(&segA, &segB);
-    float radiusA = a->mRadius * a->mScale;
-    Vector3_s00b43d50 center;
-    b->GetCenter(&center);
-    float sumR = b->GetRadius() + radiusA;
-    float dist = SegmentDistance_00698b30((const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
-    if (!(sumR >= dist))
+    using namespace swept_contact;
+    cSPVector3 start, end;
+    a->GetSegment((Vector3_s00b43d50*)&start, (Vector3_s00b43d50*)&end);
+    const float radius = a->mRadius * a->mScale;
+    cSPVector3 center;
+    b->GetCenter((Vector3_s00b43d50*)&center);
+    const float reach = b->GetRadius() + radius;
+    const float separation = SP::DistanceToLine(center, start, end);
+    if (!(reach >= separation))
         return;
 
-    bool tryHull = true;
-    if (b->mType == 0 || b->mType == 1) {
-        if (!b->mpImpl->mbHasHull)
-            tryHull = false;
+    unsigned char hasHull;
+    switch (b->mType) {
+    case 0: hasHull = b->mpImpl->mbHasHull; break;
+    case 1: hasHull = b->mpImpl->mbHasHull; break;
+    default: hasHull = true; break;
     }
-    if (tryHull) {
+    if (hasHull) {
         Polyline_s00b43d50* hull = b->GetHull();
-        if (hull && (unsigned)(hull->mpEnd - hull->mpBegin) >= 3) {
-            cSPTransform_s00b43d50 xform;
-            b->GetTransform(&xform);
-            xform.mScale = 1.0f;
-            Vector3_s00b43d50 pa = segA;
-            Vector3_s00b43d50 pb = segB;
-            xform.mModificationCount++;
-            xform.BackTransformPoint(&pa);
-            xform.BackTransformPoint(&pb);
-            const float* pz = &pb.z;
-            if (pa.z <= pb.z)
-                pz = &pa.z;
+        if (hull && (unsigned)hull->mCorners.size() >= 3) {
+            // The segment in the hull's space, flattened onto its plane.
+            cSPTransform transform;
+            b->GetTransform((cSPTransform_s00b43d50*)&transform);
+            transform.SetScale(1.0f);
+            cSPVector3 localStart(start);
+            cSPVector3 localEnd(end);
+            transform.BackTransformPoint(localStart);
+            transform.BackTransformPoint(localEnd);
             {
-                float lowBound = *pz - radiusA;
-                if (lowBound < 0.0f) lowBound = 0.0f;   // MaxZero
+                const float height = SseMaxZero(Min(localStart.z, localEnd.z) - radius);
                 BoundingBox_s00b43d50 box;
                 b->AddToBoundingBox(&box);
-                if (lowBound > box.upper.z - box.lower.z)
+                if (height > box.upper.z - box.lower.z)
                     return;
             }
+            localStart.z = 0.0f;
+            localEnd.z = 0.0f;
 
-            pa.z = 0.0f;
-            pb.z = 0.0f;
-            Vector3_s00b43d50 prev = hull->mpBegin[0];
-            int count = hull->mpEnd - hull->mpBegin;
-            int bestIndex = 0;
-            int bestEnd = 0;
-            float bestDist = FLT_MAX;
-            for (int i = 1; i < count; i++) {
-                const Vector3_s00b43d50* cur = &hull->mpBegin[i];
-                float da = SegmentDistance_00698b30((const Vec3*)&pa, (const Vec3*)&prev, (const Vec3*)cur);
-                float db = SegmentDistance_00698b30((const Vec3*)&pb, (const Vec3*)&prev, (const Vec3*)cur);
-                if (bestDist > da) {
-                    bestEnd = 0;
-                    bestDist = da;
-                    bestIndex = i;
-                } else if (db < bestDist) {
-                    bestEnd = 1;
-                    bestDist = db;
-                    bestIndex = i;
+            // The hull edge nearest to either end.
+            cSPVector3 previous(hull->mCorners.mpBegin[0]);
+            int nearest = 0;
+            int nearestEnd = 0;
+            const int count = hull->mCorners.size();
+            float distance = FLT_MAX;
+            for (int i = 1; i < count; ++i) {
+                const RwVector3& corner = hull->mCorners.mpBegin[i];
+                const float startDistance = SP::DistanceToLine(localStart, previous, corner);
+                const float endDistance = SP::DistanceToLine(localEnd, previous, corner);
+                if (startDistance < distance) {
+                    nearestEnd = 0;
+                    distance = startDistance;
+                    nearest = i;
+                } else if (endDistance < distance) {
+                    nearestEnd = 1;
+                    distance = endDistance;
+                    nearest = i;
                 }
-                prev = *cur;
+                (RwVector3&)previous = corner;
             }
-            if (bestIndex == 0)
-                return;
-
-            const Vector3_s00b43d50* seg = &hull->mpBegin[bestIndex];
-            Vector3_s00b43d50 tmp;
-            Vector3_s00b43d50 dir;
-            const Vector3_s00b43d50* ep;
-            if (bestEnd == 0) {
-                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pa, (const Vec3*)(seg-1), (const Vec3*)seg);
-                dir.x = tmp.x - pa.x;
-                dir.y = tmp.y - pa.y;
-                dir.z = tmp.z - pa.z;
-                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
-                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
-                ep = &pa;
-            } else {
-                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pb, (const Vec3*)(seg-1), (const Vec3*)seg);
-                dir.x = tmp.x - pb.x;
-                dir.y = tmp.y - pb.y;
-                dir.z = tmp.z - pb.z;
-                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
-                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
-                ep = &pb;
+            if (nearest != 0) {
+                const RwVector3& edgeEnd = hull->mCorners.mpBegin[nearest];
+                const RwVector3& edgeStart = hull->mCorners.mpBegin[nearest - 1];
+                cSPVector3 direction;
+                float depth;
+                if (nearestEnd == 0) {
+                direction = SP::ClosestPointOnLine(localStart, edgeStart, edgeEnd);
+                Assign(direction, Minus(direction, localStart));
+                direction = Normalized_00449c20(direction);
+                if (SP::PointInPolygon(hull->mCorners.begin(), hull->mCorners.size(), localStart)) {
+                    Scale(direction, -1.0f);
+                    depth = distance;
+                } else {
+                    depth = radius - distance;
+                }
+                } else {
+                direction = SP::ClosestPointOnLine(localEnd, edgeStart, edgeEnd);
+                Assign(direction, Minus(direction, localEnd));
+                direction = Normalized_00449c20(direction);
+                if (SP::PointInPolygon(hull->mCorners.begin(), hull->mCorners.size(), localEnd)) {
+                    Scale(direction, -1.0f);
+                    depth = distance;
+                } else {
+                    depth = radius - distance;
+                }
+                }
+                if (0.0f > depth)
+                    return;
+                transform.TransformVector(direction);
+                const float push = radius - depth;
+                const RwVector3* nearestPoint = &start;
+                if (nearestEnd != 0)
+                    nearestPoint = &end;
+                Assign(out->mPoints[0], Plus(*nearestPoint, Times(direction, push)));
+                out->mPointsB[0] = out->mPoints[0];
+                out->mCount = 1;
+                out->mNormal = direction;
+                Assign(out->mPenetration, Times(out->mNormal, depth));
+                out->mf190 = 0.0f;
             }
-            bool inside = PointInPolygon_0069a050((const Vec3*)hull->mpBegin, (int)(hull->mpEnd - hull->mpBegin), (const Vec3*)ep) != 0;
-            float depth;
-            if (inside) {
-                dir.x = dir.x * -1.0f;
-                dir.y = dir.y * -1.0f;
-                dir.z = dir.z * -1.0f;
-                depth = bestDist;
-            } else {
-                depth = radiusA - bestDist;
-            }
-            if (0.0f > depth)
-                return;
-            xform.TransformVector(&dir);
-            float push = radiusA - depth;
-            const Vector3_s00b43d50* base = bestEnd ? &segB : &segA;
-            out->mPoints[0].x = base->x + dir.x * push;
-            out->mPoints[0].y = base->y + dir.y * push;
-            out->mPoints[0].z = base->z + dir.z * push;
-            out->mPointsB[0] = out->mPoints[0];
-            out->mNormal = dir;
-            out->mCount = 1;
-            out->mPenetration.x = out->mNormal.x * depth;
-            out->mPenetration.y = out->mNormal.y * depth;
-            out->mPenetration.z = out->mNormal.z * depth;
-            out->mf190 = 0.0f;
             return;
         }
     }
 
-    Vector3_s00b43d50 q;
-    ClosestPointOnSegment_00698e00((Vec3*)&q, (const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
-    float vx = center.x - q.x;
-    float vy = center.y - q.y;
-    float vz = center.z - q.z;
-    out->mCount = 1;
-    float inv = (float)(1.0 / sqrt((double)(vx * vx + (vy * vy + vz * vz)) + 1e-8f));
-    float pen = sumR - dist;
-    float t = radiusA - pen;
-    float nx = vx * inv;
-    float ny = vy * inv;
-    float nz = vz * inv;
-    out->mPoints[0].z = nz * t + center.z;
-    out->mPoints[0].x = nx * t + center.x;
-    out->mPoints[0].y = ny * t + center.y;
+    // No hull: treat the collider as a sphere.
+    const cSPVector3 closest = SP::ClosestPointOnLine(center, start, end);
+    cSPVector3 away(center);
+    Subtract(away, closest);
+    const cSPVector3 normal = UnitVector(away);
+    const float depth = reach - separation;
+    const float push = radius - depth;
+    cSPVector3 contact(center);
+    contact.z += normal.z * push;
+    contact.y += normal.y * push;
+    contact.x += normal.x * push;
+    Assign(out->mPoints[0], contact);
     out->mPointsB[0] = out->mPoints[0];
-    out->mNormal.x = nx;
-    out->mNormal.y = ny;
-    out->mNormal.z = nz;
-    out->mPenetration.x = out->mNormal.x * pen;
-    out->mPenetration.y = out->mNormal.y * pen;
-    out->mPenetration.z = out->mNormal.z * pen;
+    out->mCount = 1;
+    out->mNormal = normal;
+    Assign(out->mPenetration, Times(out->mNormal, depth));
     out->mf190 = 0.0f;
 }
 
@@ -6004,12 +6020,9 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
                     m = &r;
                 r = *m;
             }
-            float lim = r + 1.52587890625e-05f;
-            if (lim * lim < (pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z ||
-                0.0f < VelDot(self->GetVelocity(), acc, pos))
-                grounded = false;
-            else
-                grounded = true;
+            const float limit = r + 1.52587890625e-05f;
+            const float radiusSquared = (pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z;
+            grounded = limit * limit >= radiusSquared && 0.0f >= VelDot(self->GetVelocity(), acc, pos);
             if (!g_167eb74) {
                 float w = pm->GetWaterHeight();
                 Bounds* b = self->GetBounds();
@@ -6091,16 +6104,19 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
             n.x = ni * n0->x; n.y = ni * n0->y; n.z = ni * n0->z;
             const cSPVector3* q = self->GetPosition();
             float qi = 1.0f / sqrtf(q->z * q->z + q->y * q->y + q->x * q->x);
-            float h = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
+            const float speedReduction = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
                        -n.x * ((qi * q->x) * F)) * dt;
-            float vv = (newVel.z * newVel.z + newVel.y * newVel.y) + newVel.x * newVel.x;
-            if (vv < h * h) {
-                newVel = kZero_s00b4_a720;
+            const float speedSquared = (newVel.z * newVel.z + newVel.y * newVel.y) + newVel.x * newVel.x;
+            if (speedSquared >= speedReduction * speedReduction) {
+                const float invSpeed = 1.0f / sqrtf(speedSquared);
+                const cSPVector3 opposite(-(invSpeed * newVel.x),
+                                          -(newVel.y * invSpeed),
+                                          -(newVel.z * invSpeed));
+                newVel.x = opposite.x * speedReduction + newVel.x;
+                newVel.y = opposite.y * speedReduction + newVel.y;
+                newVel.z = opposite.z * speedReduction + newVel.z;
             } else {
-                float k = 1.0f / sqrtf(vv);
-                newVel.x = -(k * newVel.x) * h + newVel.x;
-                newVel.y = -(newVel.y * k) * h + newVel.y;
-                newVel.z = -(newVel.z * k) * h + newVel.z;
+                newVel = kZero_s00b4_a720;
             }
         } else if (flag && !self->mGrounded) {
             const cSPVector3* p = self->GetPosition();
@@ -8096,52 +8112,73 @@ void __cdecl FUN_00b4e0c0(char* self, char* obj, float* out)
     out[1] = y;
 }
 
-// @ 0x00b4e1d0
-void __cdecl FUN_00b4e1d0(char* a1, char* a2)
-{
-    i32 key;
-    i32* found = ((HkObj_s00b4_e1d0*)a2)->find961(&key, 6);
-    u8 flag = (found[0] != 0);
-
-    float* pp = ((FnGetVec)(*(void**)(*(u32*)a1 + 0x2c)))(a1, 0);
-    float pos[4];
-    pos[0] = pp[0];
-    pos[1] = pp[1];
-    pos[2] = pp[2];
-    pos[3] = 0.0f;
-    FUN_00b4dee0(a1, flag, pos);
-
-    float* q = ((FnGetVec)(*(void**)(*(u32*)a1 + 0x30)))(a1, 0);
-    float x = q[0], y = q[1], z = q[2], w = q[3];
-
-    hkTransform_s00b4_e1d0 xf;
-    xf.rot[0]  = 1.0f - (z * z + y * y) * g_f1470f1c;
-    xf.rot[1]  = (w * z + y * x) * g_f1470f1c;
-    xf.rot[2]  = (z * x - w * y) * g_f1470f1c;
-    xf.rot[3]  = 0.0f;
-    xf.rot[4]  = (y * x - w * z) * g_f1470f1c;
-    xf.rot[5]  = 1.0f - (z * z + x * x) * g_f1470f1c;
-    xf.rot[6]  = (w * x + z * y) * g_f1470f1c;
-    xf.rot[7]  = 0.0f;
-    xf.rot[8]  = (w * y + z * x) * g_f1470f1c;
-    xf.rot[9]  = (z * y - w * x) * g_f1470f1c;
-    xf.rot[10] = 1.0f - (y * y + x * x) * g_f1470f1c;
-    xf.rot[11] = 0.0f;
-    xf.tr[0] = pos[0];
-    xf.tr[1] = pos[1];
-    xf.tr[2] = pos[2];
-    xf.tr[3] = pos[3];
-
-    char* tr = *(char**)(a2 + 0x24);
-    if (((hkMatrix3_s00b4_e1d0*)tr)->isApproximatelyEqual(*(hkMatrix3_s00b4_e1d0*)xf.rot, 0.001f).b == 0) {
-        ((hkShapePhantom*)a2)->setTransform(&xf);
-        return;
+struct SpatialObject_b4e1d0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const float* GetPosition();      // +0x2c
+    virtual const float* GetOrientation();   // +0x30
+};
+// the three columns of the rotation a quaternion (x, y, z, w) stands for
+struct Rotation_b4e1d0 {
+    float m[9];
+    __forceinline explicit Rotation_b4e1d0(const float* pQuaternion)
+    {
+        const float x = pQuaternion[0];
+        const float y = pQuaternion[1];
+        const float z = pQuaternion[2];
+        const float& w = pQuaternion[3];
+        const float xx = x * x;
+        const float yy = y * y;
+        const float zz = z * z;
+        const float xy = y * x;
+        const float xz = z * x;
+        const float yz = z * y;
+        const float wx = w * x;
+        const float wy = w * y;
+        const float wz = w * z;
+        m[0] = 1.0f - (zz + yy) * 2.0f;
+        m[1] = (wz + xy) * 2.0f;
+        m[2] = (xz - wy) * 2.0f;
+        m[3] = (xy - wz) * 2.0f;
+        m[4] = 1.0f - (zz + xx) * 2.0f;
+        m[5] = (wx + yz) * 2.0f;
+        m[6] = (wy + xz) * 2.0f;
+        m[7] = (yz - wx) * 2.0f;
+        m[8] = 1.0f - (yy + xx) * 2.0f;
     }
-    float* cur = (float*)(tr + 0x30);
-    if (fabsf(pos[0] - cur[0]) > 0.001f ||
-        fabsf(pos[1] - cur[1]) > 0.001f ||
-        fabsf(pos[2] - cur[2]) > 0.001f) {
-        ((hkShapePhantom*)a2)->setPosition(pos, 0.0f);
+};
+
+static __forceinline bool HasProperty_b4e1d0(const void* pObject, int nKey)
+{
+    int value[2];   // room for an hkPropertyValue
+    return ((HkObj_s00b4_e1d0*)pObject)->find961(value, nKey)[0] != 0;
+}
+
+// @ 0x00b4e1d0
+// Moves an object's phantom to where the object is, unless it is there already.
+void __cdecl FUN_00b4e1d0(char* pObject, char* pPhantomObject)
+{
+    hkShapePhantom_d0b0* const pPhantom = (hkShapePhantom_d0b0*)pPhantomObject;
+    const bool bOnGround = HasProperty_b4e1d0(pPhantom, 6);
+
+    const float* const pPosition = ((SpatialObject_b4e1d0*)pObject)->GetPosition();
+    hkVector4_d0b0 position(pPosition[0], pPosition[1], pPosition[2]);
+    FUN_00b4dee0(pObject, bOnGround, &position.x);
+
+    const Rotation_b4e1d0 r(((SpatialObject_b4e1d0*)pObject)->GetOrientation());
+    hkInertiaMatrix rotation;
+    rotation.m_col0.set(r.m[0], r.m[1], r.m[2]);
+    rotation.m_col1.set(r.m[3], r.m[4], r.m[5]);
+    rotation.m_col2.set(r.m[6], r.m[7], r.m[8]);
+    if (!pPhantom->getTransform().m_rotation.isApproximatelyEqual(rotation, 0.001f).m_bool) {
+        pPhantom->setTransform(hkTransform_d0b0(rotation, position));
+    } else {
+        const hkVector4_d0b0 current(pPhantom->getTransform().m_translation);
+        hkVector4_d0b0 distance;
+        distance.setSub4(position, current);
+        distance.setAbs4(distance);
+        if (distance.compareGreaterThan4(0.001f) & 0xe)
+            pPhantom->setPosition(position, 0.0f);
     }
 }
 

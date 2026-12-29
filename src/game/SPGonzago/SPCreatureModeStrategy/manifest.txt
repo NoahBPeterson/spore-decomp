@@ -141,6 +141,9 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3fcf0@Scenario@@QAEXXZ  00d3fcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateEvent@Scenario@@QAE_NM@Z  00d40230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SignalCreatureEvent@cCreatureModeStrategy_s00d3_c970@SP@@QAEXI@Z  00d3cdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateEvent@cCreatureCollectableItemsScenario@@QAE_NIPAUScenarioEvent@@@Z  00d48010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateTrigger@cCreatureTriggerSystem@@QAE_NPAUcTriggerRec@@PAX1@Z  00d46c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetupHatchAtNest@SP@@YAXXZ  00d40ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?sUpdateMinimap@@YAXM@Z  00d425f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?UpdateMinimap@cPlanetModel_s00b8_c330@@QAEXHHH@Z  00b8c330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ContinueLoading@cCreatureModeStrategy@SP@port_00d43e30@@QAEXPAUIHandlerRC_s00d43e30@3@@Z  00d43e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

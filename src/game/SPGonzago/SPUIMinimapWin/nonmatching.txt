@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
 00e0b580 676 other: Use GetZoomedMiniMapUVFromPos2 at 00e0b350 for the map globals and fast floating-point settings. The second angle from the projection dot product, the perpendicular sign and the point fallback raised closeness from 36% to 73%. Hiding the helper body made no difference. The outside-angle path is still unresolved. flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00e0d2e0 1282 complete; cSPUIMinimapWin camera arrow draw; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; second RemapX call tail-merged, x87 order differs
-00e0e0e0 168 GetInverseOffset: complete; only ecx/edx register swap in the 12-byte position copy flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 00e0e1a0 1369 Update: complete (texture setup, palette refresh, scroll state machine); float->int conversions use x87 for colours, register/frame layout differ; difftest WEAK (10% coverage: early returns on global state; RefSlot/ResObj declarations split so 0xb5f950/0x7f54d0 annotations resolve)
-00e10580 1398 cSPUIMinimapWin::AddIcon: complete (flags/mode -> image id table, WinButton+ButtonDrawableRadio build, map insert, parent/minimap attach); call/vslot sequence identical, size 1680 = 1680; frame layout (0x64 vs 0x54) and register allocation differ (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast)

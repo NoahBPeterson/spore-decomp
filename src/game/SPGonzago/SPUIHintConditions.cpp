@@ -66,6 +66,7 @@ template <class T> struct PtrVector
     T** mpCapacity;
     int mAllocator;
 
+    T*& at(int i) { return mpBegin[i]; }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct cBuildingIface
@@ -141,6 +142,11 @@ struct cHintTarget                  // object reached through +0x80 / +0x5c / +0
 {
     bool FUN_00d09660();
 };
+struct cHintTargetPtr
+{
+    cHintTarget* mpObject;
+    cHintTarget* get() const { return mpObject; }
+};
 struct cCivPlanner { uint32_t pad[0x80 / 4]; cHintTarget* mp80; };
 struct cCivModeStrategy
 {
@@ -159,21 +165,23 @@ struct cTribeMember
     uint32_t         pad1[(0xb58 - 0xb50) / 4];
     uint32_t         mFlagsB58;     // +0xb58
 
+    cTribeToolInfo* Tool() { return mpB4C->FUN_00bca2c0(); }
+    bool HasFlag4() { return (mFlagsB58 >> 4) & 1; }
     bool FUN_00c0bb90() { return ::FUN_00c0bb90((Simulator::cCreatureBase*)this); }
 };
 namespace SP { class EngSub34 { public: float GetTotalAmount() const; }; }   // 0x00cee380
 namespace SP { struct cTribeSub20c { float GetTotalAmount() const { return ((const EngSub34*)this)->GetTotalAmount(); } }; } using ::SP::cTribeSub20c;
-struct cTribeQuery { int a, b, c, mIndex, e; };
+struct cTribeQuery { int a, b, c, mIndex, e, f; };
 struct Tribe;
 struct Vec6;
 bool __fastcall FUN_00c8e850(Tribe* tribe);                                          // 0x00c8e850
 bool __fastcall FUN_00c8e870(Tribe* tribe);                                          // 0x00c8e870
-Vec6* __fastcall F8e890(Tribe* tribe, int unused, Vec6* out, unsigned int a, int b);  // 0x00c8e890
+Vec6* __fastcall FUN_00c8e890(Tribe* tribe, int unused, Vec6* out, unsigned int a, int b);  // 0x00c8e890
 struct cTribe
 {
     PV32 PV4
     virtual PtrVector<cTribeMember>* GetMembers();  // +0x90
-    PV8 PV2
+    PV4
     virtual int vfa4();                             // +0xa4
     PV4 PV
     virtual PtrVector<void>* vfbc();                // +0xbc
@@ -199,12 +207,20 @@ struct cTribeModeStrategy
 
     bool IsObjectAllowed(unsigned int i);
 };
+struct cSPTool;
 struct cTribeTable { uint32_t pad[0x38 / 4]; int m38; };
 struct cToolGroup : MissionMgr { };
 struct cCargo
 {
     PV16 PV4 PV2
     virtual float vf58();                           // +0x58
+    uint32_t pad04[(0x38 - 0x4) / 4];
+    float    mF38;                                  // +0x38
+    float GetAmount() const
+    {
+        const cCargo* cargo = this;
+        return cargo->mF38;
+    }
 };
 struct cInventoryItem
 {
@@ -225,8 +241,6 @@ struct cPlayerInventoryLayout
 {
     uint32_t pad0[0x508 / 4];
     cCargo   mCargo;                                // +0x508
-    uint32_t pad1[(0x540 - 0x50c) / 4];
-    float    mF540;                                 // +0x540
 };
 struct cUFOSimulator
 {
@@ -236,7 +250,7 @@ struct cUFOSimulator
 struct cSpaceGame
 {
     uint32_t     pad[0x20 / 4];
-    cHintTarget* mp20;                              // +0x20
+    cHintTargetPtr mTarget;                         // +0x20
 
     cPlayerInventory* GetPlayerInventory();         // 0x00a1ad60
 };
@@ -331,9 +345,7 @@ static __forceinline bool IsTribeReady(cTribe* tribe)
 {
     int          n     = tribe->vfa4();
     cTribeTable* table = ((cTribeTable*)::FUN_00c9cec0(1));
-    if ((unsigned)tribe->vfbc()->size() > 1)
-        return true;
-    return n >= table->m38;
+    return (unsigned)tribe->vfbc()->size() > 1 || n >= table->m38;
 }
 typedef cCivilization* CivPtr;
 typedef cTribe* TribePtr;
@@ -355,8 +367,8 @@ extern const char k_scan_016a1b20[];
 extern const char k_abduct_016a1aa8[];
 
 
+namespace {
 // @ 0x00e07e70
-namespace  {
 bool GonzagoHintConditions(unsigned int condition)
 {
     if (condition == 0xbb2129cd)
@@ -378,14 +390,14 @@ bool GonzagoHintConditions(unsigned int condition)
     if (condition == 0x3158bf4f)
     {
         if (SP::SporeGuide()->mNewFeedList)
-            SP_NounManager()->GetHintTracker()->SignalGameEvent(0x52da204);
-        return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da204);
+            ((SP::cPlayer_s00c7_7380*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->HasFlagOrInsert(0x52da204);
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da204);
     }
     if (condition == 0xadfcd351)
     {
         if (::SP::GameTimeManager()->mCachedPauseState & 1)
-            SP_NounManager()->GetHintTracker()->SignalGameEvent(0x52da205);
-        return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da205);
+            ((SP::cPlayer_s00c7_7380*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->HasFlagOrInsert(0x52da205);
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da205);
     }
     if (condition == 0xbc8e7902)
         return false;
@@ -398,35 +410,27 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0xab5783e0)
         {
             cAvatar* avatar = SP_NounManager()->GetAvatar();
-            if (!(((SP::cCombatant*)((char*)avatar + 0x5a8))->GetHealthPointPercent() >= DAT_01582e1c))
-                return false;
-            if (avatar->mbDead)
-                return false;
-            return true;
+            if (((SP::cCombatant*)((char*)avatar + 0x5a8))->GetHealthPointPercent() >= DAT_01582e1c && !avatar->mbDead)
+                return true;
+            return false;
         }
         if (condition == 0x3e79c333)
         {
             cAvatar* avatar = SP_NounManager()->GetAvatar();
-            if (!(avatar->GetHunger() < DAT_01687a10))
-                return false;
-            if (avatar->mbDead)
-                return false;
-            return true;
+            if (avatar->GetHunger() < DAT_01687a10 && !avatar->mbDead)
+                return true;
+            return false;
         }
         if (condition == 0x9c9ee7b8)
         {
-            cAvatar*     avatar    = SP_NounManager()->GetAvatar();
-            const float& threshold = *DAT_0169e35c;
-            if (!(GetTerrainHeight() >= threshold))
-                return false;
-            if (!avatar->IsAdult())
-                return false;
-            if (avatar->mbDead)
-                return false;
-            return true;
+            cAvatar* avatar = SP_NounManager()->GetAvatar();
+            const float* limit = DAT_0169e35c;
+            if (GetTerrainHeight() >= *limit && avatar->IsAdult() && !avatar->mbDead)
+                return true;
+            return false;
         }
         if (condition == 0x25ef4c2b)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da1fe);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da1fe);
         if (condition == 0xeef27c1c)
         {
             cPosseSimulator* posse = cPosseSimulator_Instance();
@@ -439,9 +443,7 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0x47298c4b)
         {
             cValue14* v = ((cValue14*)::GetCameraController((VObj*)(((cApp*)::SP::App())->vf50()->vf38())));
-            if (v == 0)
-                return false;
-            if (v->mF14 > 25.0f)
+            if (v && v->mF14 > 25.0f)
                 return true;
             return false;
         }
@@ -466,29 +468,23 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0xd436d975)
         {
             cCity* city = SP_NounManager()->GetPlayerCity();
-            if (city == 0)
-                return false;
-            if (!city->GetCityHall()->mIface.IsQuery48())
-                return false;
-            return true;
+            if (city && city->GetCityHall()->mIface.IsQuery48())
+                return true;
+            return false;
         }
         if (condition == 0x8788c629)
         {
             cCity* city = SP_NounManager()->GetPlayerCity();
-            if (city == 0)
-                return false;
-            if (!city->FUN_00bd7df0())
-                return false;
-            return true;
+            if (city && city->FUN_00bd7df0())
+                return true;
+            return false;
         }
         if (condition == 0x70ca6ada)
         {
             cCity* city = SP_NounManager()->GetPlayerCity();
-            if (city == 0)
-                return false;
-            if (city->FUN_00bd7df0())
-                return false;
-            return true;
+            if (city && !city->FUN_00bd7df0())
+                return true;
+            return false;
         }
         if (condition == 0xb6dfbff2)
         {
@@ -521,21 +517,21 @@ bool GonzagoHintConditions(unsigned int condition)
         {
             cBuilding* b = (cBuilding *)(CivModeStrategy()->FindBuildableVehicle(0));
             if (b && b->mIface.IsQuery50())
-                SP_NounManager()->GetHintTracker()->SignalGameEvent(0x5300aea);
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x5300aea);
+                ((SP::cPlayer_s00c7_7380*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->HasFlagOrInsert(0x5300aea);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x5300aea);
         }
         if (condition == 0xb815d50d)
             return NounCiv()->mF98 > 100.0f;
         if (condition == 0x91531c40)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da1f4);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da1f4);
         if (condition == 0x622cbb2a)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da1f5);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da1f5);
         if (condition == 0x79de641e)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x566493f);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x566493f);
         if (condition == 0x0696e746)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x566492c);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x566492c);
         if (condition == 0xde91118c)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da1f6);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da1f6);
         if (condition == 0xf6f4b4ed)
         {
             cCivilization* civ = NounCiv();
@@ -554,15 +550,18 @@ bool GonzagoHintConditions(unsigned int condition)
             return false;
         }
         if (condition == 0xd69adad0)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da1f2);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da1f2);
         if (condition == 0x72598a58)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da1f8);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da1f8);
         if (condition == 0x3682aad8)
-            return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(0x52da1f9);
+            return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52da1f9);
         if (condition == 0xff24a90d)
             return NounCiv()->GetCities()->size() == 1;
         if (condition == 0xd349682d)
-            return TurnInfo()->mB0 < TurnInfo()->mAC - 1;
+        {
+            int turn = TurnInfo()->mB0;
+            return turn < TurnInfo()->mAC - 1;
+        }
     }
 
     // ---------------------------------------------------------------- tribe stage
@@ -577,21 +576,21 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0x061e0a7b)
             return NounTribe()->Sub20c()->GetTotalAmount() > 0.0f;
         if (condition == 0x7e62ec64)
-            return !hints->HasGameEventOccurred(0x56d1871);
+            return !((cHashTableD*)hints)->Contains(0x56d1871);
         if (condition == 0x275737b5)
-            return hints->HasGameEventOccurred(0x64c010f);
+            return ((cHashTableD*)hints)->Contains(0x64c010f);
         if (condition == 0x97b16dd9)
-            return hints->HasGameEventOccurred(0x53203528);
+            return ((cHashTableD*)hints)->Contains(0x53203528);
         if (condition == 0xd8f723f7)
-            return hints->HasGameEventOccurred(0x83861976);
+            return ((cHashTableD*)hints)->Contains(0x83861976);
         if (condition == 0xc2ead12b)
-            return hints->HasGameEventOccurred(0x64d44f9);
+            return ((cHashTableD*)hints)->Contains(0x64d44f9);
         if (condition == 0x35a01971)
-            return hints->HasGameEventOccurred(0x64e70b3);
+            return ((cHashTableD*)hints)->Contains(0x64e70b3);
         if (condition == 0x75b7cd30)
-            return hints->HasGameEventOccurred(0x5ac72d7c);
+            return ((cHashTableD*)hints)->Contains(0x5ac72d7c);
         if (condition == 0x1dec9c9a)
-            return hints->HasGameEventOccurred(0x14363974);
+            return ((cHashTableD*)hints)->Contains(0x14363974);
         if (condition == 0xbd713587)
         {
             cTribe* tribe = NounTribe();
@@ -600,7 +599,7 @@ bool GonzagoHintConditions(unsigned int condition)
             PtrVector<cTribeMember>* members = tribe->GetMembers();
             for (cTribeMember** it = members->mpBegin, **end = members->mpEnd; it != end; ++it)
             {
-                cTribeToolInfo* tool = (*it)->mpB4C->FUN_00bca2c0();
+                cTribeToolInfo* tool = (*it)->Tool();
                 if (tool == 0)
                     continue;
                 switch (tool->mType)
@@ -622,9 +621,9 @@ bool GonzagoHintConditions(unsigned int condition)
         }
         if (condition == 0x4d0dcd7b)
         {
-            bool a = TribeMissionManager()->GetMissionByID(0x391c432) != 0;
-            bool b = TribeMissionManager()->GetMissionByID(0x69ba7f0d) != 0;
-            bool c = TribeMissionManager()->GetMissionByID(0x2d99d0b) != 0;
+            cSPTool* a = (cSPTool*)TribeMissionManager()->GetMissionByID(0x391c432);
+            cSPTool* b = (cSPTool*)TribeMissionManager()->GetMissionByID(0x69ba7f0d);
+            cSPTool* c = (cSPTool*)TribeMissionManager()->GetMissionByID(0x2d99d0b);
             return a || b || c;
         }
         if (condition == 0xc51300e7)
@@ -646,16 +645,18 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0x0faa7e34)
         {
             cTribeQuery query;
-            return ((cTribeQuery* (__thiscall*)(cTribe*, cTribeQuery*, int, int))F8e890)(NounTribe(), &query, 9, 0)->mIndex != -1;
+            cTribe* tribe = NounTribe();
+            ((cTribeQuery* (__thiscall*)(cTribe*, cTribeQuery*, int, int))FUN_00c8e890)(tribe, &query, 9, 0);
+            return query.mIndex != -1;
         }
         if (condition == 0x63ea4966)
-            return hints->HasGameEventOccurred(0x11ade9ce);
+            return ((cHashTableD*)hints)->Contains(0x11ade9ce);
         if (condition == 0x9cbaa90a)
         {
             PtrVector<cTribeMember>* members = NounTribe()->GetMembers();
             for (cTribeMember** it = members->mpBegin; it != members->mpEnd; ++it)
             {
-                if (((*it)->mFlagsB58 >> 4) & 1)
+                if ((*it)->HasFlag4())
                     return true;
             }
             return false;
@@ -663,7 +664,7 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0x5fb54387)
             return NounTribe()->GetToolOfType(9) != 0;
         if (condition == 0x7f13dd2c)
-            return cTribeModeStrategy_Instance()->IsObjectAllowed(9);
+            return ((cTribeModeStrategy*)SP::TribeModeStrategy())->IsObjectAllowed(9);
         if (condition == 0xfc5f4372)
         {
             PtrVector<cTribeMember>* members = NounTribe()->GetMembers();
@@ -679,21 +680,26 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0x2dfb4f9f)
             return NounTribe()->FUN_00c8e850();
 
-        uint32_t hintId = 0;
         if (condition == 0x95336dd4)
-            hintId = 0x55e9382;
-        else if (condition == 0x28090349)
-            hintId = 0x55e9383;
-        else if (condition == 0x7208a087)
-            hintId = 0x55e9384;
-
-        if (hintId != 0)
         {
-            if (hints->HasGameEventOccurred(hintId))
-                return true;
-            if (IsTribeReady(NounTribe()))
-                return true;
-            return false;
+            bool ready = ((cHashTableD*)hints)->Contains(0x55e9382);
+            if (!ready)
+                ready = IsTribeReady(NounTribe());
+            return ready;
+        }
+        if (condition == 0x28090349)
+        {
+            bool ready = ((cHashTableD*)hints)->Contains(0x55e9383);
+            if (!ready)
+                ready = IsTribeReady(NounTribe());
+            return ready;
+        }
+        if (condition == 0x7208a087)
+        {
+            bool ready = ((cHashTableD*)hints)->Contains(0x55e9384);
+            if (!ready)
+                ready = IsTribeReady(NounTribe());
+            return ready;
         }
     }
 
@@ -701,21 +707,15 @@ bool GonzagoHintConditions(unsigned int condition)
     if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return false;
 
-    uint32_t hintId;
-    switch (0) { default:
     if (condition == 0x3481f823)
-        return SpaceGameGet()->mp20->FUN_00d09660();
+        return SpaceGameGet()->mTarget.get()->FUN_00d09660();
     if (condition == 0x54f013a4)
     {
-        cPlayerInventoryLayout* inv  = Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())));
-        float                   have = Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())))->mF540;
-        return inv->mCargo.vf58() * 0.33333334f > have;
+        return Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())))->mCargo.vf58() * 0.33333334f > Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())))->mCargo.GetAmount();
     }
     if (condition == 0x0deeb47e)
     {
-        cPlayerInventoryLayout* inv  = Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())));
-        float                   have = Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())))->mF540;
-        return have == inv->mCargo.vf58();
+        return Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())))->mCargo.GetAmount() == Layout(GetInv(((cUFOSimulator*)SP::GetUFOSimulator())))->mCargo.vf58();
     }
     if (condition == 0xd6ffef0b)
         return GetUniverseContext() == 1;
@@ -723,57 +723,40 @@ bool GonzagoHintConditions(unsigned int condition)
         return GetUniverseContext() == 2;
     if (condition == 0x42e2f55c)
         return GetUniverseContext() == 0;
-    if (condition == 0x955b074a) { hintId = 0x563843a; break; }
+    if (condition == 0x955b074a)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x563843a);
     if (condition == 0x01268402)
-        return SP_GetMissionManager()->GetNumNonEventMissions(0) > 0;
+        return ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetNumNonEventMissions(0) > 0;
     if (condition == 0x5defa826)
         return GetInv(SpaceGameGet())->FUN_00ff3bf0();
     if (condition == 0x86f36f23)
         return GetInv(SpaceGameGet())->vf74(k_interplanetarydrive_016a19b8);
-    if (condition == 0x06cbf2fd) { hintId = 0x56e2b87; break; }
+    if (condition == 0x06cbf2fd)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x56e2b87);
     if (condition == 0x4e29c875)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0xfe773af7);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xfe773af7);
         return m && MissionIsActive(m);
     }
 
+    if (condition == 0x470530d6)
     {
-        uint32_t missionId = 0;
-        if (condition == 0x470530d6)
-            missionId = 0x89238409;
-        else if (condition == 0x451b77d8)
-            missionId = 0xbb448992;
-        else if (condition == 0x91f48b8f)
-            missionId = 0x509cc23f;
-        else if (condition == 0xe34b36e8)
-            missionId = 0xfdfda2a0;
-        if (missionId != 0)
-        {
-            // mission active and not yet finished
-            cSPMission* m = SP_GetMissionManager()->GetMissionByID(missionId);
-            return m && MissionIsActive(m) && !m->vff8();
-        }
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x89238409);
+        return m && MissionIsActive(m) && !m->vff8();
     }
+    if (condition == 0x27280957)
     {
-        uint32_t missionId = 0;
-        if (condition == 0x27280957)
-            missionId = 0x89238409;
-        else if (condition == 0xd515e82b)
-            missionId = 0xbb448992;
-        else if (condition == 0xc0a1abbc)
-            missionId = 0x509cc23f;
-        else if (condition == 0x436f3e21)
-            missionId = 0xfdfda2a0;
-        if (missionId != 0)
-        {
-            // mission active and finished
-            cSPMission* m = SP_GetMissionManager()->GetMissionByID(missionId);
-            return m && MissionIsActive(m) && m->vff8();
-        }
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x89238409);
+        return m && MissionIsActive(m) && m->vff8();
+    }
+    if (condition == 0x451b77d8)
+    {
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xbb448992);
+        return m && MissionIsActive(m) && !m->vff8();
     }
     if (condition == 0xdf4bf1f1)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0xbb448992);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xbb448992);
         if (m == 0)
             return false;
         cSPMissionFetch* fetch = interface_cast_cSPMissionFetch(m);
@@ -782,7 +765,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
     if (condition == 0xb0bac452)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0xbb448992);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xbb448992);
         if (m == 0)
             return false;
         cSPMissionFetch* fetch = interface_cast_cSPMissionFetch(m);
@@ -790,16 +773,41 @@ bool GonzagoHintConditions(unsigned int condition)
             return false;
         return MissionIsActive(fetch) && !fetch->vff8() && *(int*)((char*)fetch + 0x1f0) == 1;
     }
+    if (condition == 0xd515e82b)
+    {
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xbb448992);
+        return m && MissionIsActive(m) && m->vff8();
+    }
+    if (condition == 0x91f48b8f)
+    {
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x509cc23f);
+        return m && MissionIsActive(m) && !m->vff8();
+    }
+    if (condition == 0xc0a1abbc)
+    {
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x509cc23f);
+        return m && MissionIsActive(m) && m->vff8();
+    }
+    if (condition == 0xe34b36e8)
+    {
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xfdfda2a0);
+        return m && MissionIsActive(m) && !m->vff8();
+    }
+    if (condition == 0x436f3e21)
+    {
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xfdfda2a0);
+        return m && MissionIsActive(m) && m->vff8();
+    }
     if (condition == 0x19d15449)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0xfe773af7);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xfe773af7);
         return m && m->vff8();
     }
     if (condition == 0xfe0d4443)
         return SP_GetMissionManager()->FUN_00feba70();
     if (condition == 0xfb2784de)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0x7bdbb97d);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
         if (m == 0)
             return false;
         Mission* extra = FUN_00e07e30(m);
@@ -810,7 +818,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
     if (condition == 0xa30bda29)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0x7bdbb97d);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
         if (m == 0)
             return false;
         Mission* extra = FUN_00e07e30(m);
@@ -820,7 +828,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
     if (condition == 0xe90651e7)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0xd85005e9);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xd85005e9);
         if (m == 0)
             return false;
         cSPMissionObj1f5* t = FUN_00aed410(m);
@@ -832,7 +840,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
     if (condition == 0x3d02ae50)
     {
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(0xd85005e9);
+        cSPMission* m = (cSPMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0xd85005e9);
         if (m == 0)
             return false;
         cSPMissionObj1f5* t = FUN_00aed410(m);
@@ -849,20 +857,24 @@ bool GonzagoHintConditions(unsigned int condition)
         PtrVector<cSPMission>* missions = (PtrVector<cSPMission>*)SP_GetMissionManager()->GetMissionList();
         for (cSPMission** it = missions->mpBegin, **end = missions->mpEnd; it != end; ++it)
         {
-            if (*it && MissionTargetPlanet(*it) == cSPLivingUniverse_GetActivePlanet())
+            if (*it && (void*)((SP::cSPMission*)*it)->GetTargetPlanet() == SP::GetActivePlanet())
                 return true;
         }
         return false;
     }
-    if (condition == 0x9edf5003) { hintId = 0x56e2b88; break; }
+    if (condition == 0x9edf5003)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x56e2b88);
     if (condition == 0x5d8f3346)
     {
         int n = cSPLivingUniverse_GetPlayerEmpire()->GetHomeStar();
         return FUN_01021240() != n;
     }
-    if (condition == 0x603d1d36) { hintId = 0x5638438; break; }
-    if (condition == 0xb143fed9) { hintId = 0x5638439; break; }
-    if (condition == 0x5dad999e) { hintId = 0x52f172d; break; }
+    if (condition == 0x603d1d36)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x5638438);
+    if (condition == 0xb143fed9)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x5638439);
+    if (condition == 0x5dad999e)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x52f172d);
     if (condition == 0xedb4ed03)
     {
         cInventoryItem* item = GetInv(SpaceGameGet())->FUN_00ff3f00();
@@ -886,19 +898,29 @@ bool GonzagoHintConditions(unsigned int condition)
     if (condition == 0x12034974)
         return false;
     if (condition == 0xf935c428)
-        return ((cTerraformingManager*)::SP::TerraformingManager())->HasUnlocks(0);
-    if (condition == 0xb0c6e178) { hintId = 0x56d1872; break; }
-    if (condition == 0xa749726f) { hintId = 0x56d1873; break; }
-    if (condition == 0x655be05d) { hintId = 0x56d1874; break; }
-    if (condition == 0x7ed25ea7) { hintId = 0x574ac66; break; }
-    if (condition == 0xfab78e4b) { hintId = 0x574ac68; break; }
-    if (condition == 0x383e4d29) { hintId = 0x574ac67; break; }
-    if (condition == 0x793012a5) { hintId = 0x574ac69; break; }
-    if (condition == 0x9b0dce32) { hintId = 0x574ac6a; break; }
-    if (condition == 0x07af254b) { hintId = 0x57f6a86; break; }
+        return ((::TerraformingManager*)::SP::TerraformingManager())->has_unlocks(0);
+    if (condition == 0xb0c6e178)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x56d1872);
+    if (condition == 0xa749726f)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x56d1873);
+    if (condition == 0x655be05d)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x56d1874);
+    if (condition == 0x7ed25ea7)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x574ac66);
+    if (condition == 0xfab78e4b)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x574ac68);
+    if (condition == 0x383e4d29)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x574ac67);
+    if (condition == 0x793012a5)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x574ac69);
+    if (condition == 0x9b0dce32)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x574ac6a);
+    if (condition == 0x07af254b)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x57f6a86);
     if (condition == 0x41ea7a72)
         return ((cUFOSimulator*)SP::GetUFOSimulator())->FUN_00ffbfe0();
-    if (condition == 0x081e4b7d) { hintId = 0x5c2d1ab; break; }
+    if (condition == 0x081e4b7d)
+        return ((cHashTableD*)((cGameNounManager*)SP::NounManager())->GetHintTracker())->Contains(0x5c2d1ab);
     if (condition == 0x5d7c8660)
         return cSPLivingUniverse_GetPlayerEmpire()->GetEmpireMoney() <= 0;
     if (condition == 0xb815d50d)
@@ -909,7 +931,7 @@ bool GonzagoHintConditions(unsigned int condition)
         int n = missions->size();
         for (int i = 0; i < n; i++)
         {
-            cMissionList* l = FUN_00e07e50(&missions->mpBegin[i]);
+            cMissionList* l = FUN_00e07e50(&missions->at(i));
             if (l)
                 return l->FUN_00c405e0();
         }
@@ -920,11 +942,8 @@ bool GonzagoHintConditions(unsigned int condition)
     if (condition == 0x0a938a38)
         return FUN_00678ed0((char*)CursorManager_0067caf0());
     return false;
-    }
-
-    return SP_NounManager()->GetHintTracker()->HasGameEventOccurred(hintId);
 }
-}  // namespace 
+}  // namespace
 
 // @ 0x00e094f0
 int32_t __stdcall FUN_00e094f0(int32_t condition)

@@ -35,7 +35,7 @@ bool __stdcall FUN_00f3b9e0(CPlacement* p, void* bounds, char edge);
 }
 namespace s00f3c060 {
 struct TutorialManager { void** FUN_00f3c120(void** out, int a); int FUN_00f3c160(int index); bool FUN_00f3c330(int* key); void FUN_00f3c420(); void FUN_00f3c610(void* arg); };
-void __cdecl FUN_00f3c1d0(unsigned* key, float* a, float* b, float* c);
+void __cdecl FUN_00f3c1d0(unsigned* key, float* damageTuning, float* radiusTuning, float* jumpTuning);
 }
 namespace s00f3cf10 {
 struct ResKey;
@@ -375,6 +375,7 @@ float gRealOne;               // _HK_REAL_ONE, 0x01485720
 #include "SP/EditorBaseHelpers.h"
 #include "EA/Trace/ILogReporter.h"
 #include "eastl/vector.h"
+#include "eastl/hash_map.h"
 #include "SP/cLocalInputState.h"
 namespace SP { class cGonzagoPhysics; cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 struct IdObj;
@@ -401,7 +402,6 @@ void* __stdcall FUN_00f3e8a0(int nounId);
 void  __cdecl   operator_delete(void* p);
 void* __cdecl   FUN_00b18e00(void* p);
 void  __cdecl   FUN_00f21850(Noun* n, float* a, float* b, float* c, float* d, float* e);
-void  __cdecl   FUN_00f3b5e0(void* p, float f);
 struct UIntVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -498,7 +498,7 @@ struct C {
     bool  FUN_00f40240(Noun* n, uint32_t* pstart);
     uint8_t FUN_00f40370();
     uint8_t FUN_00f40500(int idx, int* p, char flag);
-    int   FUN_00f40ae0(void* e);
+    int   AddPosseMember(void* species);                 // 0x00f40ae0
     void  FUN_00f40c20(uint32_t key, UIntVec* out);
     void  FUN_00f40bb0(int* a, void* b);
 };
@@ -753,17 +753,23 @@ float __cdecl FUN_00f409a0(int* p, int a, float value, int b, float* out)
     return f00eed3f0((cNoun *)a, value, b, 0, out);
 }
 
+} namespace ns_f42a50b { struct FmTriple; struct FmPosseAnimal;
+// 0x00f3b5e0, defined further down; retail passes the species key in ecx
+static FmPosseAnimal* FUN_00f3b5e0(const FmTriple& species, const cSPVector3& center, float radius);
+} namespace ns_f3fd90 {
 // @ 0x00f40ae0
-int C::FUN_00f40ae0(void* e)
+// Adds a posse entry for the species and returns its index, or -1 when the posse is full. With the
+// avatar's marker placed, the animal is created next to it at once.
+int C::AddPosseMember(void* species)
 {
     int result = -1;
     const int index = (*(Entry38List*)&world->v38).size();
     if (index < world->n238) {
         (*(Entry38List*)&world->v38).push_back();
-        *(EntryKey*)&(*(Entry38List*)&world->v38).back() = *(const EntryKey*)e;
-        if (m8c != 0)
-            FUN_00f3b5e0((char*)m8c + 4, m8c->f20);
+        *(EntryKey*)&(*(Entry38List*)&world->v38).back() = *(const EntryKey*)species;
         result = index;
+        if (m8c != 0)   // m8c + 4: the marker's position, f20: its scale
+            ::ns_f42a50b::FUN_00f3b5e0(*(const ::ns_f42a50b::FmTriple*)species, *(const cSPVector3*)((char*)m8c + 4), m8c->f20);
     }
     return result;
 }
@@ -1485,7 +1491,7 @@ struct CardInfo { char fn253f0(); };
 float FUN_00eed280(CardInfo* info, int zero);
 __forceinline bool FUN_00eed0b0(CardInfo* info, float* a, float* b);
 struct NounItem {
-    int m_id; float m_position[3]; float m_rotation[4]; float m_scale; float m_24; char* mpBegin; char* mpEnd; char m_pad30[0x220 - 0x30]; float m_220, m_224; int m_index;
+    int m_id; float m_position[3]; float m_rotation[4]; float m_scale; float m_24; char* mpBegin; char* mpEnd; char m_pad30[0x220 - 0x30]; float m_220; uint32_t m_flags; int m_index;
 };
 struct PlacedNoun : NounRef { char m_pad04[0x14]; NounItem* mpItem; int m_id; };
 struct NounState { char m_pad00[0x74]; ::s00f3de30::cX* mpTable; char m_pad78[0xcc - 0x78]; int m_mode; };
@@ -2287,9 +2293,9 @@ struct ActionSetup {
     float    mValue48c;                            // +0x48c
     float    mValue490;                            // +0x490
     int      mPad494;
-    void*    mP498;                                // +0x498
-    void*    mP49c;                                // +0x49c
-    void*    mP4a0;                                // +0x4a0
+    float    mRadiusTuning;                        // +0x498, radiusTuning
+    float    mDamageTuning;                        // +0x49c, damageTuning
+    float    mJumpTuning;                          // +0x4a0, jumpTuning
     int      mField4a4;                            // +0x4a4
     int      mField4a8;                            // +0x4a8
     int      mField4ac;                            // +0x4ac
@@ -2314,7 +2320,7 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
     self->mFlag002 = 0;
     self->mFlag001 = 0;
 
-    s00f3c060::FUN_00f3c1d0(As<unsigned>(key), As<float>(&self->mP49c), As<float>(&self->mP498), As<float>(&self->mP4a0));
+    s00f3c060::FUN_00f3c1d0(As<unsigned>(key), &self->mDamageTuning, &self->mRadiusTuning, &self->mJumpTuning);
 
     CodeSet code;
     code.Init();
@@ -3565,7 +3571,37 @@ InfoBase* __cdecl FUN_00b18e00(Obj* o);
 Obj* __cdecl FUN_00f3fa20(Scenario9* self, Slot* slot, int idx);
 } void __cdecl FUN_00f20d80(IdObj *p); namespace ns_f455e0 { using ::FUN_00f20d80;
 void __cdecl FUN_00f42a50(void* b, int param);
-struct HashA { char pad00[0x20]; __declspec(noalias) uint32_t* FUN_00b474c0(Obj** pp); };
+// The index of each placed object in the pool.
+struct ObjectIndexMap : eastl::hash_map<Obj*, uint32_t> {
+    struct iterator {
+        node_type* mpNode;
+        node_type** mpBucket;
+        iterator() {}
+        iterator(node_type* node, node_type** bucket) : mpNode(node), mpBucket(bucket) {}
+    };
+    struct insert_return { iterator first; bool second; };
+    struct unique_keys { bool mValue; };
+    // 0x00645ed0, out of line.
+    __declspec(noinline) iterator find(Obj* const& key)
+    {
+        node_type** const bucket = mpBucketArray + (uint32_t)key % mnBucketCount;
+        for (node_type* node = *bucket; node; node = node->mpNext)
+            if (node->mValue.first == key) return iterator(node, bucket);
+        return iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    insert_return FUN_00b41b90(const value_type& value, unique_keys);   // hashtable::DoInsertValue
+    // 0x00b474c0, a visible body: cl then knows that the map does not keep the key's address.
+    __declspec(noinline) uint32_t& operator[](Obj* const& key)
+    {
+        const iterator it = find(key);
+        if (it.mpNode == mpBucketArray[mnBucketCount]) {
+            const value_type value = { key, 0 };
+            unique_keys unique; unique.mValue = false;
+            return FUN_00b41b90(value, unique).first.mpNode->mValue.second;
+        }
+        return it.mpNode->mValue.second;
+    }
+};
 struct HashB { char pad00[4]; RefPtr* FUN_00b6ff20(uint32_t* key); };
 struct TmpB { uint32_t d[0x138]; void FUN_00f2d680(); void FUN_00dfbba0(); };
 } struct BlobE90 { uint32_t d[0x9f8]; void* FUN_00f2d260(); void FUN_00dfce90(); }; namespace ns_f455e0 { using ::BlobE90;
@@ -3579,14 +3615,14 @@ struct Scenario9 {
     char pad00[0x10]; State* mpManager; char pad14[0x18 - 0x14]; int mField18;
     char pad1c[0x2c - 0x1c]; char mField2C; char pad2d[0x3c - 0x2d];
     int mField3C, mField40, mField44, mField48; char pad4c[0x8c - 0x4c];
-    uint32_t* mpAvatarId; HashA mTabA; HashB mTabB;
+    uint32_t* mpAvatarId; ObjectIndexMap mTabA; HashB mTabB;
     HashNode** mBuckets; uint32_t mBucketCount;
     void Sub_00f41300(); void Sub_00f3cf10(int); bool f44fe0();
     void FUN_00f3bc20(uint32_t id); void FUN_00f3fd90(uint32_t* pId);
     void FUN_00f414b0(); void FUN_00f427c0(); void FUN_00f43af0(int id, int p);
     void FUN_00f3da90(char *pId, void *z); void FUN_00f3c610(Obj* o);
     void *FUN_00f3d780(int pId); void FUN_00f43420(float* a, float* b);
-    void f45c30(int mode, int idx, char c4, char c5);
+    void f45c30(int mode, int idx, bool c4, bool c5);
     void SwitchAct(int mode, int ia, int ib, char c4, bool c5);
     void f455e0(uint32_t id); void f45970(); void f45a80(); bool f45b50();
     void f45fd0(int a, int b, char c); void f46410(int a, int b, int c); int f46450(int a);
@@ -3604,9 +3640,9 @@ void Scenario9::f45fd0(int a, int b, char c)
 {
     if (c == 0)
         Sub_00f41300();
-    f45c30(a, b, 1, 1);
+    f45c30(a, b, true, true);
     ((SP::cGameNounManager*)SP::NounManager())->OnIdle();
-    f45c30(a, b, 0, 0);
+    f45c30(a, b, false, false);
 }
 
 // @ 0x00f46410
@@ -3825,89 +3861,76 @@ bool Scenario9::f45b50()
     return false;
 }
 
-static inline Obj* RegisterObj(Scenario9* self, PoolNode* it, Slot* slot, int idx)
+static __forceinline bool IsHidden(const InfoBase* info) { return (info->mFlags & 0x2000) != 0x2000; }
+static __forceinline bool HasBit(uint32_t bits, int n) { return ((bits >> n) & 1) != 0; }
+struct ScenarioPoint { float x, y, z; };
+static __forceinline bool operator!=(const ScenarioPoint& a, const ScenarioPoint& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+// Makes the placed object of `item` and enters it in both tables. `noun` is an out parameter, as in RegisterVariant below.
+static __forceinline void PlaceNoun(Scenario9* self, ns_f40d00::NounItem* item, PoolNode* node, Slot* slot, int idx, Obj*& noun)
 {
-    Obj* o = FUN_00f3fa20(self, slot, idx);
-    uint32_t* pKey = &it->mKey;
-    *pKey = (uint32_t)(((char*)it - self->mpManager->pool.mBase) / 0x238);
-    Obj* tmp = o;
-    uint32_t* pv = self->mTabA.FUN_00b474c0(&tmp);
-    *pv = *pKey;
-    RefPtr* rp = self->mTabB.FUN_00b6ff20(pKey);
-    IRef* old = rp->p;
-    if (o != old) {
-        if (o) o->AddRef();
-        rp->p = o;
+    noun = (Obj*)ns_f40d00::FUN_00f3fa20(self, item, slot, idx);
+    item->m_index = (int)(node - (PoolNode*)self->mpManager->pool.mBase);
+    self->mTabA[noun] = item->m_index;
+    RefPtr* const rp = self->mTabB.FUN_00b6ff20((uint32_t*)&item->m_index);
+    IRef* const old = rp->p;
+    if (noun != old) {
+        if (noun) noun->AddRef();
+        rp->p = noun;
         if (old) old->Release();
     }
-    return o;
 }
 
 // @ 0x00f45c30
-void Scenario9::f45c30(int mode, int idx, char c4, char c5)
+void Scenario9::f45c30(int mode, int idx, bool c4, bool c5)
 {
-    bool idxIsM1 = idx == -1;
-    if (idxIsM1) idx = 0;
-    State* s = mpManager;
-    PoolNode* it = PoolStart(s);
-    PoolNode* end = (PoolNode*)s->pool.mEnd;
-    if (end != it) {
-        do {
-            uint32_t* pId = &it->mId;
-            Slot* slot = mpManager->slots.Find((int *)pId);
-            char cVar3 = ((char*)slot->mElems)[idx * 0x4e0];
-            if (mode == 1) {
-                Obj* o;
-                if (c4 == 0) o = (ns_f455e0::Obj *)(f_00eec0d0(pId));
-                else o = RegisterObj(this, it, slot, idx);
-                if (o) {
-                    InfoBase* info = FUN_00b18e00(o);
-                    if (((info->mFlags & 0x2000) != 0x2000) != (bool)c5) {
-                        FUN_00f3da90((char *)pId, 0);
-                        if (cVar3 == 0) info->m78 = 1;
-                        uint32_t bits = it->mBits;
-                        if (((bits >> 4) & 1) || ((bits >> 1) & 1) || ((bits >> 2) & 1)) {
-                            InfoBase* i2 = FUN_00b18e00(o);
-                            i2->m6e = 1;
-                            Flagged* f = i2->GetFlagged();
-                            if (f) { f->m4 |= 8; f->m5c = 1; }
-                        }
+    const bool all = idx == -1;
+    if (all) idx = 0;
+    ns_f43a10::ItemIterator it((ns_f43a10::WorldItem*)PoolStart(mpManager));
+    for (ns_f43a10::WorldItem* const end = (ns_f43a10::WorldItem*)mpManager->pool.mEnd; end != it.m_current; it.Next()) {
+        PoolNode* const node = (PoolNode*)it.m_current;
+        ns_f40d00::NounItem* const item = (ns_f40d00::NounItem*)&node->mId;
+        State* const state = mpManager;
+        Slot* const slot = state->slots.Find((int*)item);
+        const uint8_t used = slot->mElems[idx].b0;
+        if (mode == 1) {
+            Obj* noun;
+            if (c4) PlaceNoun(this, item, node, slot, idx, noun);
+            else noun = (Obj*)f_00eec0d0(item);
+            if (noun) {
+                InfoBase* const info = FUN_00b18e00(noun);
+                if (IsHidden(info) ^ c5) {
+                    FUN_00f3da90((char*)item, 0);
+                    if (!used) info->m78 = 1;
+                    const uint32_t bits = item->m_flags;
+                    if (HasBit(bits, 4) || HasBit(bits, 1) || HasBit(bits, 2)) {
+                        InfoBase* const placed = FUN_00b18e00(noun);
+                        placed->m6e = 1;
+                        Flagged* const flagged = placed->GetFlagged();
+                        if (flagged) { flagged->m4 |= 8; flagged->m5c = 1; }
                     }
                 }
-            } else if (mode == 2) {
-                if ((cVar3 != 0 || idxIsM1)) {
-                    uint32_t bits = it->mBits;
-                    if (((bits >> 4) & 1) == 0 && ((bits >> 1) & 1) == 0 && ((bits >> 2) & 1) == 0) {
-                        Obj* o;
-                        if (c4 == 0) o = (ns_f455e0::Obj *)(f_00eec0d0(pId));
-                        else o = RegisterObj(this, it, slot, idx);
-                        if (o) {
-                            InfoBase* info = FUN_00b18e00(o);
-                            if (((info->mFlags & 0x2000) != 0x2000) != (bool)c5) {
-                                FUN_00f3da90((char *)pId, 0);
-                                FUN_00f3c610(o);
-                            }
+            }
+        } else if (mode == 2) {
+            if (used || all) {
+                const uint32_t bits = item->m_flags;
+                if (!(HasBit(bits, 4) || HasBit(bits, 1) || HasBit(bits, 2))) {
+                    Obj* noun;
+                    if (c4) PlaceNoun(this, item, node, slot, idx, noun);
+                    else noun = (Obj*)f_00eec0d0(item);
+                    if (noun) {
+                        if (IsHidden(FUN_00b18e00(noun)) ^ c5) {
+                            FUN_00f3da90((char*)item, 0);
+                            FUN_00f3c610(noun);
                         }
                     }
                 }
             }
-            uint32_t fl;
-            do {
-                fl = it->mFlags;
-                ++it;
-                if ((fl >> 0x1e) & 1) break;
-            } while ((it->mFlags >> 0x1f) & 1);
-        } while (end != it);
+        }
     }
-    if (c4) {
-        State* st = mpManager;
-        if (st->f150 != *(float*)&::g16c87f8 || st->f154 != *(float*)&::g16c87fc ||
-            st->f158 != *(float*)&::g16c8800)
-            FUN_00f43420(&mpManager->f150, &mpManager->f15c);
-    }
+    if (c4 && (const ScenarioPoint&)mpManager->f150 != (const ScenarioPoint&)::g16c87f8)
+        FUN_00f43420(&mpManager->f150, &mpManager->f15c);
 }
 
-static __forceinline bool IsHidden(const InfoBase* info) { return (info->mFlags & 0x2000) != 0x2000; }
 static __forceinline IdObj* GetPart(Obj* o)
 {
     if (o) {
@@ -3929,7 +3952,7 @@ static __forceinline void RegisterVariant(Scenario9* self, PoolNode* node, Slot*
         item->m_index = (int)(node - (PoolNode*)self->mpManager->pool.mBase);
     else
         item->m_index = (int)(node - (PoolNode*)self->mpManager->pool.mBase);
-    *self->mTabA.FUN_00b474c0(&key) = item->m_index;
+    self->mTabA[key] = item->m_index;
     RefPtr* const rp = self->mTabB.FUN_00b6ff20((uint32_t*)&item->m_index);
     IRef* const old = rp->p;
     if (o != old) {
@@ -3945,7 +3968,7 @@ static __forceinline Obj* RegisterVariantCall(Scenario9* self, PoolNode* node, S
     Obj* const o = (Obj*)ns_f40d00::FUN_00f3fa20(self, item, slot, idx);
     Obj* key = o;
     item->m_index = self->mpManager->pool.IndexOf(node);
-    *self->mTabA.FUN_00b474c0(&key) = item->m_index;
+    self->mTabA[key] = item->m_index;
     self->mTabB.FUN_00b6ff20((uint32_t*)&item->m_index)->assign(o);
     return o;
 }
@@ -4021,23 +4044,29 @@ void Scenario9::SwitchAct(int mode, int ia, int ib, char c4, bool c5)
 // @ 0x00f46450
 int Scenario9::f46450(int param)
 {
-    State* s = mpManager;
-    if ((int)(s->slots.e - s->slots.b) >= 0x400)
-        return -1;
-    int id = s->slots.mNextId;
-    s->slots.mNextId = id + 1;
-    uint32_t idv = (uint32_t)id;
-    Slot* ns = mpManager->slots.Find((int *)&idv);
-    BlobE90 a;
-    ns->FUN_00dfee80((ns_f455e0::Slot *)a.FUN_00f2d260());
-    a.FUN_00dfce90();
-    FUN_00f43af0(id, param);
-    TmpB b;
-    b.FUN_00f2d680();
-    FUN_00f42a50(&b, param);
-    ((SlotSub70*)((char*)ns + 0x70))->FUN_00f438f0((uint32_t)((mpManager->m240 - mpManager->m23c) / 0x534), &b);
-    b.FUN_00dfbba0();
-    return id;
+    int ret = -1;
+    SlotVec& slots = mpManager->slots;
+    if (slots.e - slots.b < 0x400)
+    {
+        int idv = mpManager->slots.mNextId;
+        int id = idv;
+        mpManager->slots.mNextId = id + 1;
+        State* s2 = mpManager;
+        Slot* ns = s2->slots.Find(&idv);
+        BlobE90 a;
+        ns->FUN_00dfee80((ns_f455e0::Slot *)a.FUN_00f2d260());
+        a.FUN_00dfce90();
+        FUN_00f43af0(id, param);
+        TmpB b;
+        b.FUN_00f2d680();
+        FUN_00f42a50(&b, param);
+        char** p23 = &mpManager->m23c;
+        _ReadWriteBarrier();
+        ((SlotSub70*)((char*)ns + 0x70))->FUN_00f438f0((p23[1] - p23[0]) / 0x534, &b);
+        b.FUN_00dfbba0();
+        ret = id;
+    }
+    return ret;
 }
 
 } // namespace ns_f455e0
@@ -5414,7 +5443,7 @@ __forceinline void ns_f447f0::ActionVec::Init446f0() { As<ns_f43a10::Vec534>(thi
 __forceinline void ns_f447f0::ActionVec::Insert(ns_f447f0::Action* pos, const ns_f447f0::Action* value) { As<ns_f43a10::Vec534>(this)->insert(As<ns_f43a10::T534>(pos), *As<ns_f43a10::T534>(value)); }
 __forceinline unsigned char ns_f46560::cEditor_s00f46560::FUN_00f44bf0(void* m) { return As<ns_f447f0::ScenarioObj8>(this)->f44bf0(m); }
 __forceinline unsigned char ns_f46560::cEditor_s00f46560::FUN_00f43f20() { return As<ns_f43a10::W>(this)->RefreshActions(); }
-__forceinline void ns_f46560::cEditor_s00f46560::FUN_00f45c30(int a, int b, int c, int d) { As<ns_f455e0::Scenario9>(this)->f45c30(a, b, (char)c, (char)d); }
+__forceinline void ns_f46560::cEditor_s00f46560::FUN_00f45c30(int a, int b, int c, int d) { As<ns_f455e0::Scenario9>(this)->f45c30(a, b, c != 0, d != 0); }
 __forceinline void ns_f455e0::Pool::FUN_00f410f0(uint32_t key) { ((void(__thiscall*)(void*, unsigned int))::FUN_00f410f0)(this, key); }
 __forceinline void ns_f40d00::SurfaceNodeSlots::Recycle(int i) { ((void(__thiscall*)(void*, int))::FUN_00f410f0)(this, i); }
 __forceinline void* __cdecl ns_f40d00::FUN_00b18e00(int p) { return ::FUN_00b18e00((VObj*)p); }

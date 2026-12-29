@@ -178,7 +178,7 @@ struct CellMapTemp : public CellTable_00702a10 {
 
 struct cGridAccess : public SP::cGrid {
     void Destroy() throw();                                                               // 0x00702ff0
-    cGridAccess* CopyConstruct(const SP::cGrid& src);                                     // 0x00703050
+    __declspec(noinline) cGridAccess* CopyConstruct(const SP::cGrid& src);               // 0x00703050
 };
 
 struct GridVector : public eastl::vector<SP::cGrid, eastl::sp_vector_allocator> {
@@ -882,87 +882,123 @@ void SP::cHierGrid::BoxRangeQueryFlat(const cSPVector3& p0, const cSPVector3& p1
     }
 }
 
+static __forceinline void SwapFloats(float& a, float& b) { const float t = a; a = b; b = t; }
+// The cells from low to high along one axis, widened by the margin and clipped to the grid.
+static __forceinline void CellSpan(float low, float high, float margin, float scale, int size, int& first, int& last)
+{
+    first = SseFloorToInt((low - margin) * scale);
+    last = SseCeilToInt((high + margin) * scale);
+    if (last <= 0) {
+        last = 0;
+        first = 0;
+    } else if (first >= size) {
+        first = size;
+        last = size;
+    } else {
+        if (first < 0) first = 0;
+        if (last >= size) last = size;
+    }
+}
+// InterleaveCell with the three table reads of each half in the order x, y, z from the inside.
+static __forceinline unsigned InterleaveCell2(unsigned x, unsigned y, unsigned z)
+{
+    const unsigned high = (kMortonTable[z >> 5] << 1 | kMortonTable[y >> 5]) << 1 | kMortonTable[x >> 5];
+    return ((high << 13 | kMortonTable[z & 0x1f]) << 1 | kMortonTable[y & 0x1f]) << 1 | kMortonTable[x & 0x1f];
+}
+
+extern float g_f1485720;   // 0x01485720 (1.0f)
+// The part of the segment, from begin to end, that lies between low and low + cellSize along one axis.
+static __forceinline void ClipToSlab(float delta, float start, float low, float cellSize, float& first, float& last, float begin, float end)
+{
+    first = begin;
+    last = end;
+    if (fabsf(delta) > 0.0f) {
+        const float scale = g_f1485720 / delta;
+        float enter = (low - start) * scale;
+        float leave = (low + cellSize - start) * scale;
+        if (enter > leave)
+            SwapFloats(enter, leave);
+        if (begin > leave)
+            last = begin;
+        else if (enter > end)
+            first = end;
+        else {
+            if (enter > begin) first = enter;
+            if (end > leave) last = leave;
+        }
+    }
+}
+
 // @ 0x00701e40
+// Collects the objects of every cell that the segment from p0 to p1 passes, level by level.
 void SP::cHierGrid::LineQueryFlat(const cSPVector3& p0, const cSPVector3& p1, float radius)
 {
-    (void)radius;
-    float sx = p0.x - mOrigin.x;
-    float sy = p0.y - mOrigin.y;
-    float sz = p0.z - mOrigin.z;
-    float dx = (p1.x - mOrigin.x) - sx;
-    float dy = (p1.y - mOrigin.y) - sy;
-    int level = mTopLevel;
-    if (level > mLeafLevel)
-        return;
-    float ez = p1.z - mOrigin.z;
-    float dz = ez - sz;
-    do {
-        SP::cGrid* grid = mGrids.mpBegin + level;
-        if (grid->mCells.mnElementCount != 0 && grid->mMask != 0) {
-            float cs = grid->mCellSize;
-            float margin = grid->mHalfCellSize * 2.0f;
-            float inv = grid->mInvCellSize;
-            int n = 1 << level;
-            unsigned any = 0;
-            float zlo = sz, zhi = ez;
-            if (sz > ez) {
-                zlo = ez;
-                zhi = sz;
-            }
-            int z0, z1;
-            CellRange(zlo, zhi, margin, inv, n, z0, z1);
-            if (z1 <= z0)
-                return;
-            for (int z = z0; z < z1; z++) {
-                float t0, t1;
-                SlabInterval(dz, z, cs, sz, t0, t1);
-                float ya = dy * t0 + sy;
-                float yb = dy * t1 + sy;
-                if (ya > yb) {
-                    float tmp = ya;
-                    ya = yb;
-                    yb = tmp;
-                }
-                int y0, y1;
-                CellRange(ya, yb, margin, inv, n, y0, y1);
-                for (int y = y0; y < y1; y++) {
-                    float u0, u1;
-                    NarrowInterval(dy, y, cs, sy, t0, t1, u0, u1);
-                    float xa = dx * u0 + sx;
-                    float xb = dx * u1 + sx;
-                    if (xa > xb) {
-                        float tmp = xa;
-                        xa = xb;
-                        xb = tmp;
-                    }
-                    int x0, x1;
-                    CellRange(xa, xb, margin, inv, n, x0, x1);
-                    for (int x = x0; x < x1; x++) {
-                        unsigned cellID = BuildCellID(static_cast<unsigned>(x), static_cast<unsigned>(y), static_cast<unsigned>(z));
-                        unsigned h = cellID >> 3;
-                        unsigned bit = 1u << (cellID & 7);
-                        if ((grid->mMask[h] & bit) != 0) {
-                            unsigned key = ((static_cast<unsigned>(z) << 10 | static_cast<unsigned>(y)) << 10) | static_cast<unsigned>(x);
-                            CellNode* node = FindCellNode(grid->mCells, key);
-                            if (node != 0) {
-                                eastl::ListNodeBase* anchor = &node->mValue.second.mObjects.mNode;
+    const cSPVector3 start = Offset(p0, mOrigin);
+    const cSPVector3 end = Offset(p1, mOrigin);
+    const cSPVector3 delta = Offset(end, start);
+
+    for (int level = mTopLevel; level <= mLeafLevel; ++level) {
+        const SP::cGrid& grid = mGrids.mpBegin[level];
+        if (IsGridEmpty(grid))
+            continue;
+
+        const float cellSize = grid.mCellSize;
+        const float margin = grid.mHalfCellSize * 2.0f;
+        const float scale = grid.mInvCellSize;
+        const int size = 1 << level;
+        const unsigned char* const mask = grid.mMask;
+        const unsigned char* const childMask = grid.mChildMask;
+        unsigned children = 0;
+
+        float lowZ = start.z, highZ = end.z;
+        if (lowZ > highZ)
+            SwapFloats(lowZ, highZ);
+        int minZ, maxZ;
+        CellSpan(lowZ, highZ, margin, scale, size, minZ, maxZ);
+        for (int z = minZ; z < maxZ; ++z) {
+            float t0, t1;
+            ClipToSlab(delta.z, start.z, z * cellSize, cellSize, t0, t1, 0.0f, g_f1485720);
+            float lowY = delta.y * t0 + start.y, highY = delta.y * t1 + start.y;
+            if (lowY > highY)
+                SwapFloats(lowY, highY);
+            int minY, maxY;
+            CellSpan(lowY, highY, margin, scale, size, minY, maxY);
+            for (int y = minY; y < maxY; ++y) {
+                float u0, u1;
+                ClipToSlab(delta.y, start.y, y * cellSize, cellSize, u0, u1, t0, t1);
+                float lowX = delta.x * u0 + start.x, highX = delta.x * u1 + start.x;
+                if (lowX > highX)
+                    SwapFloats(lowX, highX);
+                int minX, maxX;
+                CellSpan(lowX, highX, margin, scale, size, minX, maxX);
+                for (int x = minX; x < maxX; ++x) {
+                    const unsigned code = InterleaveCell2(x, y, z);
+                    const unsigned index = code >> 3;
+                    const unsigned bit = 1 << (code & 7);
+                    if (mask[index] & bit) {
+                        const unsigned key = ((unsigned)z << 10 | (unsigned)y) << 10 | (unsigned)x;
+                        const CellTable cells(grid.mCells);
+                        CellNode* const last = cells.end().mpNode;
+                        const CellPosition first = cells.find_by_hash(key);
+                        if (first.IsNot(last)) {
+                            CellNode* const node = cells.find_node(key);
+                            if (node != last) {
+                                eastl::ListNodeBase* const anchor = &node->mValue.second.mObjects.mNode;
                                 for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
                                     if (mQueryListIt == mQueryListEnd)
                                         return;
-                                    *mQueryListIt = NodeValue(it);
-                                    mQueryListIt++;
+                                    *mQueryListIt++ = NodeValue(it);
                                 }
                             }
                         }
-                        any |= grid->mChildMask[h] & bit;
                     }
+                    children |= childMask[index] & bit;
                 }
             }
-            if (any == 0)
-                return;
         }
-        level++;
-    } while (level <= mLeafLevel);
+        if (children == 0)
+            return;
+    }
 }
 
 // Declarations the functions below use (from s00701a00.cpp).
@@ -1487,12 +1523,11 @@ inline void operator delete(void*, GridV*) {}
 struct GridIter {
     GridV* mIterator;
     explicit GridIter(GridV* p) : mIterator(p) {}
-    GridIter(const GridIter& x) : mIterator(x.mIterator) {}
     GridV& operator*() const { return *mIterator; }
     GridIter& operator++() { ++mIterator; return *this; }
 };
 inline bool operator!=(const GridIter& a, const GridIter& b) { return a.mIterator != b.mIterator; }
-struct GridNotTrivialTag {};
+struct GridNotTrivialTag { GridNotTrivialTag() {} };
 inline GridIter GridAt(SP::cGrid* p) { return GridIter(reinterpret_cast<GridV*>(p)); }
 
 // @ 0x007030a0
@@ -1810,47 +1845,55 @@ SP::cGrid* __thiscall GridVector::Erase(SP::cGrid* first, SP::cGrid* last)
     return first;
 }
 
+// eastl::uninitialized_move_ptr: copies the range, then destroys the old one
+inline SP::cGrid* GridUninitMove(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst)
+{
+    SP::cGrid* const result = GridCopyConstructRange(first, last, dst);
+    GridDestroyRange(first, last, dst);
+    return result;
+}
+
+// A cGrid on the stack: its copy constructor and destructor are the out-of-line ones.
+struct GridTemporary {
+    int mStorage[sizeof(SP::cGrid) / 4];
+    GridTemporary(const SP::cGrid& value) { AsGridAccess(Get())->CopyConstruct(value); }
+    ~GridTemporary() { AsGridAccess(Get())->Destroy(); }
+    SP::cGrid* Get() { return reinterpret_cast<SP::cGrid*>(mStorage); }
+};
+
 // @ 0x00703df0
 void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value)
 {
     if (n <= static_cast<unsigned>(mpCapacity - mpEnd)) {
-        if (n != 0) {
+        if (n > 0) {
             // The value may live inside this vector, so work from a copy of it.
-            __declspec(align(4)) char tmpStorage[sizeof(SP::cGrid)];
-            SP::cGrid* tmp = reinterpret_cast<SP::cGrid*>(tmpStorage);
-            AsGridAccess(tmp)->CopyConstruct(*value);
-            unsigned tail = static_cast<unsigned>(mpEnd - pos);
-            SP::cGrid* oldEnd = mpEnd;
+            GridTemporary copy(*value);
+            const unsigned tail = static_cast<unsigned>(mpEnd - pos);
+            SP::cGrid* const oldEnd = mpEnd;
             if (n < tail) {
                 GridUninitCopy(GridAt(oldEnd - n), GridAt(oldEnd),
                                GridAt(oldEnd), GridNotTrivialTag());
                 mpEnd += n;
                 GridAssignBackward(pos, oldEnd - n, oldEnd);
-                GridAssignFill(pos, pos + n, tmp);
+                GridAssignFill(pos, pos + n, copy.Get());
             } else {
-                GridFillN(GridAt(oldEnd), n - tail, *GridAt(tmp), GridNotTrivialTag());
+                GridFillN(GridAt(oldEnd), n - tail, *GridAt(copy.Get()), GridNotTrivialTag());
                 mpEnd += n - tail;
                 GridUninitCopy(GridAt(pos), GridAt(oldEnd),
                                GridAt(mpEnd), GridNotTrivialTag());
                 mpEnd += tail;
-                GridAssignFill(pos, oldEnd, tmp);
+                GridAssignFill(pos, oldEnd, copy.Get());
             }
-            AsGridAccess(tmp)->Destroy();
         }
     } else {
         unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
         unsigned doubled = have > 0 ? have * 2 : 1;
-        unsigned newCap = have + n;
-        if (doubled > newCap)
-            newCap = doubled;
-        SP::cGrid* newBegin = 0;
-        if (newCap != 0)
-            newBegin = static_cast<SP::cGrid*>(operator new(newCap * sizeof(SP::cGrid), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
-        SP::cGrid* p = GridCopyConstructRange(mpBegin, pos, newBegin);
-        GridDestroyRange(mpBegin, pos, newBegin);
+        const unsigned newCap = doubled > have + n ? doubled : have + n;
+        SP::cGrid* const newBegin = newCap != 0
+            ? static_cast<SP::cGrid*>(operator new(newCap * sizeof(SP::cGrid), "Graphics", 0, 0, kEastlAllocFile, 0xd1)) : 0;
+        SP::cGrid* p = GridUninitMove(mpBegin, pos, newBegin);
         GridFillN(GridAt(p), n, *GridAt(const_cast<SP::cGrid*>(value)), GridNotTrivialTag());
-        SP::cGrid* q = GridCopyConstructRange(pos, mpEnd, p + n);
-        GridDestroyRange(pos, mpEnd, p + n);
+        SP::cGrid* q = GridUninitMove(pos, mpEnd, p + n);
         if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = newBegin;

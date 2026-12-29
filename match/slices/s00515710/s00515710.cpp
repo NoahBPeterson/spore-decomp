@@ -20,8 +20,12 @@
 //
 // Flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "sse_helpers.h"
 
 // What the out-of-line vector operators return; locals copy it member-wise (inline, movss).
+// Stack dwords retail reserves for inlined library layers that leave no code.
+template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
+
 struct cSPVector3R {
     float x, y, z;
     cSPVector3R() {}
@@ -40,6 +44,7 @@ struct cSPVector3 {
 // Vector flavour with an out-of-line copy (0x004098a0, ICF-shared with cSPVector3's copy ctor).
 struct cSPVector3C {
     float x, y, z;
+    cSPVector3 Divided(const cSPVector3& a) const;
     cSPVector3C(const cSPVector3R& o);                      // 0x004098a0
 };
 
@@ -51,28 +56,28 @@ struct cSPMatrix3 {
 struct cSPBoundingBox {
     cSPVector3 mMin;  // +0x0
     cSPVector3 mMax;  // +0xc
+    cSPVector3C Size() const;
 };
 
 cSPVector3R operator-(const cSPVector3& a, const cSPVector3& b);         // 0x0041db10
 cSPVector3R operator*(const cSPVector3& v, const cSPMatrix3& m);         // 0x0041daf0
 cSPVector3R operator*(const cSPVector3& a, const cSPVector3& b);         // 0x004fc510 (per component)
 
+inline cSPVector3C cSPBoundingBox::Size() const { return mMax - mMin; }
+inline cSPVector3 cSPVector3C::Divided(const cSPVector3& a) const { return cSPVector3(a.x / x, a.y / y, a.z / z); }
+inline cSPVector3 Scaled(const cSPVector3& v, const cSPVector3& scale) { return v * scale; }
+
+// The inlined wrapper around len leaves one stack dword that no code uses.
+inline const cSPVector3& LengthArg(const cSPVector3& v)
+{
+    ScratchSlots<1>();
+    return v;
+}
+
 namespace SP {
 inline float dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 float len(const cSPVector3& v);                                          // 0x0040ae50
 
-// maxss/minss clamp to [0, 1] (an __asm helper in the original).
-inline float clamp_unit(float x)
-{
-    float one = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, x
-        minss xmm0, one
-        movss x, xmm0
-    }
-    return x;
-}
 }
 
 #include <math.h>
@@ -100,6 +105,12 @@ namespace nSPSkinner {
 namespace MathHelp {
 float FastAcos(float x);                                                 // 0x00513930
 float fractionalmod_f(float x, float* intpart);                          // 0x004fa520
+inline float Lerp(float a, float b, float t)
+{
+    float delta = b - a;
+    delta *= t;
+    return a + delta;
+}
 }
 
 // cMeshPosition-style table sampler: linear interpolation into n samples, t in [0, 1].
@@ -193,15 +204,16 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
                               const cSPVector3& norm, unsigned int vertIdx) const
 {
     cPaintSystem* pPaintSystem = SkinPaintSystem();
-    const cSPBoundingBox& bounds = pPaintSystem->mpBakedMesh->mBounds;
-    cSPVector3 rel = pos - bounds.mMin;
-    cSPVector3C size = bounds.mMax - bounds.mMin;
-    cSPVector3 scaledPos(rel.x / size.x, rel.y / size.y, rel.z / size.z);
+    const cSPBoundingBox& bbox = pPaintSystem->mpBakedMesh->mBounds;
+    cSPVector3 scaledPos = bbox.Size().Divided(pos - bbox.mMin);
     const unsigned int* userData = pPaintSystem->mpBakedMesh->mUserData_V.data();
     unsigned int currentModifier = 0xff;
     float modValue = 0.0f;
 
-    for (const Entry *itVar = mEntries.begin(), *itVarEnd = mEntries.end(); itVar != itVarEnd; ++itVar) {
+    const Entry* itVar = mEntries.begin();
+    const Entry* itVarEnd = mEntries.end();
+    ScratchSlots<2>();
+    for (; itVar != itVarEnd; ++itVar) {
         float value = itVar->mValueMin;
         if (itVar->mVarModIdx != 0xff) {
             const Modifier& mod = mModifiers[itVar->mVarModIdx];
@@ -216,21 +228,21 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
                     break;
                 case kPaintVarModWorldAngle:
                     modValue = MathHelp::FastAcos(SP::dot(mod.mVec, norm)) * (180.0f / kSPPi);
+                    ScratchSlots<2>();
                     break;
                 case kPaintVarModWorldPos:
                     modValue = SP::dot(mod.mVec, scaledPos);
                     break;
-                case kPaintVarModWorldDist: {
-                    cSPVector3 d = mod.mVec - scaledPos;
-                    modValue = SP::len(d);
+                case kPaintVarModWorldDist:
+                    modValue = SP::len(LengthArg(mod.mVec - scaledPos));
                     break;
-                }
                 case kPaintVarModBoneAngle: {
                     modValue = -1.0f;
                     const cCreatureBone* bone = pPaintSystem->GetBoneFromVertex(vertIdx);
                     if (bone) {
                         cSPVector3 dir = mod.mVec * bone->mRot;
                         modValue = MathHelp::FastAcos(SP::dot(dir, norm)) * (180.0f / kSPPi);
+                        ScratchSlots<2>();
                     }
                     break;
                 }
@@ -238,8 +250,7 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
                     modValue = -1.0f;
                     const cCreatureBone* bone = pPaintSystem->GetBoneFromVertex(vertIdx);
                     if (bone && bone->mNumChildren != -1) {
-                        cSPVector3 d = bone->mPos - pos;
-                        modValue = SP::clamp_unit(SP::dot(d, bone->mRot[1]) / bone->mLength);
+                        modValue = SseClamp01(SP::dot(bone->mPos - pos, bone->mRot[1]) / bone->mLength);
                     }
                     break;
                 }
@@ -250,8 +261,9 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
                         cSPVector3 offset = pos - bone->mPos;
                         float dotZ = SP::dot(offset, bone->mRot[2]);
                         float dotX = SP::dot(offset, bone->mRot[0]);
-                        float scale = sqrtf(1.0f / (dotX * dotX + (dotZ * dotZ + 1e-8f)));
+                        float scale = sqrtf(1.0f / (dotZ * dotZ + 1e-8f + dotX * dotX));
                         modValue = MathHelp::FastAcos(dotZ * scale);
+                        ScratchSlots<2>();
                     }
                     break;
                 }
@@ -271,12 +283,8 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
                     modValue = -1.0f;
                     const cCreatureBone* bone = pPaintSystem->GetBoneFromVertex(vertIdx);
                     if (bone && bone->mNumChildren != -1) {
-                        cSPVector3 d = bone->mPos - pos;
-                        modValue = SP::clamp_unit(SP::dot(d, bone->mRot[1]) / bone->mLength);
-                        float a = bone->mLimbPosBegin;
-                        float delta = bone->mLimbPosEnd - a;
-                        delta *= modValue;
-                        modValue = a + delta;
+                        modValue = SseClamp01(SP::dot(bone->mPos - pos, bone->mRot[1]) / bone->mLength);
+                        modValue = MathHelp::Lerp(bone->mLimbPosBegin, bone->mLimbPosEnd, modValue);
                     }
                     break;
                 }
@@ -322,8 +330,8 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
             if (mod.mModType == kPaintVarModCompat) {
                 // legacy curve modifier: sample the curve, randomize it, fade it by the normal
                 // angle (modifier 0) and by the distance to a point (modifier 1)
-                const float* pCurve = &mCurveData[mod.mCurveBegin];
-                float curve = SampleCurve(pCurve, mod.mVariable, age);
+                float curve = SampleCurve(&mCurveData[mod.mCurveBegin], mod.mVariable, age);
+                ScratchSlots<5>();
                 float vary = (1.0f - mod.mVec[0]) + 2.0f * mod.mVec[0] * pPaintSystem->NextRandomUnitFloat();
                 float offset = (mod.mVec[2] - mod.mVec[1]) * pPaintSystem->NextRandomUnitFloat() + mod.mVec[1];
                 float scaleNorm = 1.0f;
@@ -331,16 +339,15 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
                 if (itVar->mRangeMin > 0.0f) {
                     float x = mCurveData[mModifiers[0].mCurveBegin + 1]
                               - MathHelp::FastAcos(SP::dot(mModifiers[0].mVec, norm)) * (180.0f / kSPPi);
-                    float range = mCurveData[mModifiers[0].mCurveBegin + 1] - mCurveData[mModifiers[0].mCurveBegin];
-                    if (range == 0.0f)
-                        range = 1e-8f;
-                    scaleNorm = SP::clamp_unit(x / range);
+                    ScratchSlots<2>();
+                    float angleWidth = mCurveData[mModifiers[0].mCurveBegin + 1] - mCurveData[mModifiers[0].mCurveBegin];
+                    if (angleWidth == 0.0f)
+                        angleWidth = 1e-8f;
+                    scaleNorm = SseClamp01(x / angleWidth);
                 }
                 if (itVar->mRangeMax > 0.0f) {
                     const cSPVector3& scale = *(const cSPVector3*)&mCurveData[mModifiers[1].mCurveBegin];
-                    cSPVector3 d = mModifiers[1].mVec - scaledPos;
-                    cSPVector3 scaled = d * scale;
-                    scalePos = SP::clamp_unit(1.0f - SP::len(scaled));
+                    scalePos = SseClamp01(1.0f - SP::len(LengthArg(Scaled(mModifiers[1].mVec - scaledPos, scale))));
                 }
                 if (itVar->mApplyMode == 0)
                     value = (values[itVar->mVariable] * curve * vary + offset) * scaleNorm * scalePos;
@@ -365,7 +372,7 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
                 if (rangeWidth != 0.0f && valueWidth != 0.0f) {
                     float t = (modValue - itVar->mRangeMin) / rangeWidth;
                     if (edgeMode == 2) {
-                        t = SP::clamp_unit(t);
+                        t = SseClamp01(t);
                     } else if (edgeMode > 2) {
                         float intpart;
                         t = MathHelp::fractionalmod_f(t, &intpart);
@@ -389,10 +396,11 @@ void cPaintVarEvalList::Apply(float* const values, float age, const cSPVector3& 
             values[itVar->mVariable] = values[itVar->mVariable] / value;
     }
 
-    values[6] = SP::clamp_unit(values[6]);
-    values[10] = SP::clamp_unit(values[10]);
-    values[14] = SP::clamp_unit(values[14]);
-    values[12] = SP::clamp_unit(values[12]);
+    ScratchSlots<8>();
+    values[6] = SseClamp01(values[6]);
+    values[10] = SseClamp01(values[10]);
+    values[14] = SseClamp01(values[14]);
+    values[12] = SseClamp01(values[12]);
 }
 
 }  // namespace nSPSkinner

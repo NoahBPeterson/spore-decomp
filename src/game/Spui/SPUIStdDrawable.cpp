@@ -154,6 +154,16 @@ struct DrawableVptrs {
     void *vptrC;
 };
 
+struct Batch2D;
+struct RenderCtx { Batch2D *Begin2D(IRenderMode *mode); };   // 0x0095bc10; the batch is the EA::UTFWin::Draw2D
+
+struct StdDrawParams {
+    uint32_t mFlags;
+    uint32_t mField4;
+    uint32_t mColor;
+    uint32_t mFieldC;
+};
+
 // Secondary IStdDrawable subobject at +0x0c of StdDrawable / cSPUIStdDrawable.
 struct StdDrawableBody {
     virtual void SetScale(const float *scale);                         // 0x00830af0
@@ -173,7 +183,7 @@ struct StdDrawableBody {
     StdDrawableImageInfo mDefaultImageInfo;             // +0x70 (+0x7c)
     AutoRefCount<StdDrawableImageInfo> mImageInfos[8];  // +0x108 (+0x114)
     uint8_t mbHasUserDefaults;                          // +0x128 (+0x134)
-    uint32_t mDrawParams[4];                            // +0x12c (+0x138)
+    StdDrawParams mDrawParams;                          // +0x12c (+0x138)
     RectT<float> mDrawArea;                             // +0x13c (+0x148)
     Point2F mOODrawAreaSize;                            // +0x14c (+0x158)
 };
@@ -205,6 +215,7 @@ struct SPUIStdDrawable : public CustomDrawable, public StdDrawableBody {
     bool HitTest(int a, int b, int unused);                                    // 0x008315c0
     void EnsureImageInfo0();                                                   // 0x00831650
     void SetImageIcon(unsigned int index, Image *img);                         // 0x00831760
+    void Draw(RenderCtx *context, const RectT<float> *area, const StdDrawParams *params); // 0x00831810
 };
 typedef char sizeof_check_SPUIStdDrawable[(sizeof(SPUIStdDrawable) == 0x160) ? 1 : -1];
 
@@ -803,13 +814,13 @@ bool SPUIStdDrawable::HitTest(int a, int b, int /*unused*/)
     unsigned int storage[sizeof(StdDrawableImageInfo) / sizeof(unsigned int)];
     ::new (storage) StdDrawableImageInfo;
     StdDrawableImageInfo &info = *reinterpret_cast<StdDrawableImageInfo *>(storage);
-    PickImageInfo(mDrawParams[0], &info);
+    PickImageInfo(mDrawParams.mFlags, &info);
 
     float rect[4];
     ScaleAndOffsetRect(rect, reinterpret_cast<float *>(a), &info.mImageScale.x, &info.mImageOffset.x);
     bool hit = reinterpret_cast<RetailStdDrawable *>(this)->HitTest(*reinterpret_cast<RectT<float> *>(rect),
                                                                   reinterpret_cast<const int *>(b),
-                                                                  reinterpret_cast<int>(mDrawParams));
+                                                                  reinterpret_cast<int>(&mDrawParams));
 
     if (info.mpIcon.mpObject)
         info.mpIcon.mpObject->Release();
@@ -875,155 +886,164 @@ void SPUIStdDrawable::SetImageIcon(unsigned int index, Image *img)
     EnsureImageInfo0();
 }
 
-// ---- helpers for cSPUIStdDrawable::Draw (lifted from s00831810) ----
-struct Batch2D { virtual void v0(); virtual void SetValue(int v); };   // Begin2D result, slot 1 = 0x4
-struct RefImage_s00831810 { virtual void AddRef(); virtual void Release(); };
-struct ARef_s00831810 {
-    RefImage_s00831810 *p;
-    ~ARef_s00831810() { if (p) p->Release(); }
+// ---- helpers for cSPUIStdDrawable::Draw ----
+// Image reference that releases its object at the end of its scope.
+struct ScopedImageRef {
+    Image *mpObject;
+    ~ScopedImageRef() { if (mpObject) mpObject->Release(); }
+    operator Image *() const { return mpObject; }
 };
-struct DropShadowDesc_s00831810 {
-    uint32_t mSize, mStrength, mQuality;
-    float mOffsetX, mOffsetY, mSizeX, mSizeY, mSmoothness, mSaturation;
+
+// StdDrawableImageInfo as Draw holds it on the stack: only the two image references are destroyed.
+struct ScopedImageInfo {
+    void *mVptr0;
+    void *mVptr4;
+    uint32_t mRefCount;                      // +0x08
+    ScopedImageRef mpImage;                  // +0x0c
+    ScopedImageRef mpIcon;                   // +0x10
+    uint32_t mImageColor;                    // +0x14
+    uint32_t mIconColor;                     // +0x18
+    uint32_t mIconDrawMode;                  // +0x1c
+    uint32_t mShadowStrokeMode;              // +0x20
+    uint32_t mShadowHaloMode;                // +0x24
+    Point2F mImageScale;                     // +0x28
+    Point2F mImageOffset;                    // +0x30
+    Point2F mIconScale;                      // +0x38
+    Point2F mIconOffset;                     // +0x40
+    uint32_t mShadowStroke[10];              // +0x48 (cDropShadowDescriptor)
+    uint32_t mShadowHalo[10];                // +0x70 (cDropShadowDescriptor)
+    ScopedImageInfo();                       // 0x00830810
+
+    StdDrawableImageInfo *Get() { return reinterpret_cast<StdDrawableImageInfo *>(this); }
+    const cDropShadowDescriptor *Stroke() const { return reinterpret_cast<const cDropShadowDescriptor *>(mShadowStroke); }
+    const cDropShadowDescriptor *Halo() const { return reinterpret_cast<const cDropShadowDescriptor *>(mShadowHalo); }
+};
+typedef char sizeof_check_ScopedImageInfo[(sizeof(ScopedImageInfo) == 0x98) ? 1 : -1];
+
+// When a shadow is drawn: for both layers, for the image only, or for the icon only.
+enum { kShadowBoth = 1, kShadowImage = 2, kShadowIcon = 3 };
+
+struct DrawLayerPass {
+    StdDrawableImageInfo *mpInfo;
+    Image *mpImage;
     uint32_t mColor;
-    void SetStrength(uint32_t s);   // 0x00830150 (other TU)
-};
-struct ShadowDesc;
-void __cdecl CopyWithQualityAdjustment(ShadowDesc *dst, ShadowDesc *src, int quality); // 0x96e3a0
-
-struct StdImageInfo_s00831810 {
-    void *vt0, *vt4;
-    int mRef;
-    ARef_s00831810 mpImage;          // +0x0c
-    ARef_s00831810 mpImageIcon;      // +0x10
-    uint32_t mImageColor, mImageIconColor, mIconDrawMode;   // +0x14..
-    uint32_t mShadowStrokeMode, mShadowHaloMode;            // +0x20, +0x24
-    float mBgScale[2], mBgOffset[2], mIconScale[2], mIconOffset[2];
-    DropShadowDesc_s00831810 mShadowStroke;   // +0x48
-    DropShadowDesc_s00831810 mShadowHalo;     // +0x70
-    StdImageInfo_s00831810();                 // 0x00830810 (other TU)
+    uint32_t mIsIcon;
+    const cDropShadowDescriptor *mpShadow;
+    bool mbEnabled;
 };
 
-inline int FloatToInt_s00831810(float f)
+struct OffsetRect : public RectT<float> {
+    OffsetRect(const RectT<float> &rect)
+    {
+        mLeft = rect.mLeft;
+        mTop = rect.mTop;
+        mRight = rect.mRight;
+        mBottom = rect.mBottom;
+    }
+    OffsetRect &Offset(float dx, float dy)
+    {
+        mLeft += dx;
+        mTop += dy;
+        mBottom += dy;
+        mRight += dx;
+        return *this;
+    }
+};
+
+static inline bool SameRect(const RectT<float> &a, const RectT<float> &b)
 {
-    return (int)X87RoundToInt64(f);
+    return a.mLeft == b.mLeft && a.mTop == b.mTop && a.mRight == b.mRight && a.mBottom == b.mBottom;
 }
 
-struct RenderCtx { Batch2D *Begin2D(IRenderMode *flag); };   // 0x95bc10
-struct DrawParams_s00831810 { uint32_t flags; uint32_t f4; uint32_t color; uint32_t fc; };
-struct RectF_s00831810 {
-    float l, t, r, b;
-    bool operator==(const RectF_s00831810 &o) const { return l == o.l && t == o.t && r == o.r && b == o.b; }
-    float Width() const { return r - l; }
-    float Height() const { return b - t; }
-    RectF_s00831810 &operator=(const RectF_s00831810 &o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
-};
+static inline void CopyRect(RectT<float> &dst, const RectT<float> &src)
+{
+    dst.mLeft = src.mLeft;
+    dst.mTop = src.mTop;
+    dst.mRight = src.mRight;
+    dst.mBottom = src.mBottom;
+}
 
-struct DrawLayerPass_s00831810 {
-    StdImageInfo_s00831810 *info;
-    RefImage_s00831810 *image;
-    uint32_t color;
-    uint32_t isIcon;
-    DropShadowDesc_s00831810 *shadow;
-    bool enabled;
-};
-
-struct StdDrawable_s00831810 {
-    char pad0[0x50];
-    float mFocusWidth;          // +0x50
-    char pad54[0x138 - 0x54];
-    DrawParams_s00831810 mDrawParams;     // +0x138
-    RectF_s00831810 mDrawArea;            // +0x148
-    float mOOWidth, mOOHeight;  // +0x158
-    void Draw(RenderCtx *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params);
-};
+static inline float RectWidth(const RectT<float> &rect) { return rect.mRight - rect.mLeft; }
+static inline float RectHeight(const RectT<float> &rect) { return rect.mBottom - rect.mTop; }
 
 // @ 0x00831810
-void StdDrawable_s00831810::Draw(RenderCtx *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params)
+void SPUIStdDrawable::Draw(RenderCtx *context, const RectT<float> *area, const StdDrawParams *params)
 {
-    Batch2D *canvas = ctx->Begin2D(0);
-    canvas->SetValue(-1);
+    EA::UTFWin::Draw2D *draw = reinterpret_cast<EA::UTFWin::Draw2D *>(context->Begin2D(0));
+    draw->SetColor(0xffffffff);
     mDrawParams = *params;
-    StdImageInfo_s00831810 info;
-    reinterpret_cast<SPUIStdDrawable *>(this)->PickImageInfo(mDrawParams.flags, (StdDrawableImageInfo *)&info);
-    if (!(mDrawArea == *area)) {
-        mDrawArea = *area;
-        mOOWidth = 1.0f / mDrawArea.Width() + 1e-6f;
-        mOOHeight = 1.0f / mDrawArea.Height() + 1e-6f;
+
+    ScopedImageInfo info;
+    PickImageInfo(mDrawParams.mFlags, info.Get());
+
+    if (!SameRect(mDrawArea, *area)) {
+        CopyRect(mDrawArea, *area);
+        mOODrawAreaSize.x = 1.0f / RectWidth(mDrawArea) + 1e-6f;
+        mOODrawAreaSize.y = 1.0f / RectHeight(mDrawArea) + 1e-6f;
     }
-    if (info.mpImage.p == 0 && info.mpImageIcon.p == 0) {
-        EA::UTFWin::Drawing::DrawStdButton((EA::UTFWin::Canvas *)canvas, &mDrawArea.l, params->color, params->flags & 0xf, 3.0f);
-        if (params->flags & 0x10)
-            EA::UTFWin::Drawing::DrawBevel((EA::UTFWin::Canvas *)canvas, &mDrawArea.l, -1, mFocusWidth);
+
+    if (!info.mpImage && !info.mpIcon) {
+        EA::UTFWin::Canvas *const canvas = reinterpret_cast<EA::UTFWin::Canvas *>(draw);
+        EA::UTFWin::Drawing::DrawStdButton(canvas, &mDrawArea.mLeft, params->mColor, params->mFlags & 0xf, 3.0f);
+        if (params->mFlags & 0x10)
+            EA::UTFWin::Drawing::DrawBevel(canvas, &mDrawArea.mLeft, 0xffffffff, mBevelWidth);
         return;
     }
-    DrawLayerPass_s00831810 passes[6];
-    passes[0].info = &info; passes[0].image = info.mpImage.p; passes[0].color = info.mImageColor;
-    passes[0].isIcon = 0; passes[0].shadow = &info.mShadowHalo;
-    passes[0].enabled = false;
-    if (info.mShadowHaloMode == 1 || info.mShadowHaloMode == 2) passes[0].enabled = true;
-    passes[1].info = &info; passes[1].image = info.mpImage.p; passes[1].color = info.mImageColor;
-    passes[1].isIcon = 0; passes[1].shadow = &info.mShadowStroke;
-    passes[1].enabled = false;
-    if (info.mShadowStrokeMode == 1 || info.mShadowStrokeMode == 2) passes[1].enabled = true;
-    passes[2].info = &info; passes[2].image = info.mpImage.p; passes[2].color = info.mImageColor;
-    passes[2].isIcon = 0; passes[2].shadow = 0; passes[2].enabled = true;
-    passes[3].info = &info; passes[3].image = info.mpImageIcon.p; passes[3].color = info.mImageIconColor;
-    passes[3].isIcon = 1; passes[3].shadow = &info.mShadowHalo;
-    passes[3].enabled = false;
-    if (info.mShadowHaloMode == 1 || info.mShadowHaloMode == 3) passes[3].enabled = true;
-    passes[4].info = &info; passes[4].image = info.mpImageIcon.p; passes[4].color = info.mImageIconColor;
-    passes[4].isIcon = 1; passes[4].shadow = &info.mShadowStroke;
-    passes[4].enabled = false;
-    if (info.mShadowStrokeMode == 1 || info.mShadowStrokeMode == 3) passes[4].enabled = true;
-    passes[5].info = &info; passes[5].image = info.mpImageIcon.p; passes[5].color = info.mImageIconColor;
-    passes[5].isIcon = 1; passes[5].shadow = 0; passes[5].enabled = true;
 
-    for (int off = 0; off < 6 * (int)sizeof(DrawLayerPass_s00831810); off += sizeof(DrawLayerPass_s00831810)) {
-        DrawLayerPass_s00831810 &p = *(DrawLayerPass_s00831810 *)((char *)passes + off);
-        if (p.image == 0 || !p.enabled)
-            continue;
-        if (p.shadow == 0) {
-            reinterpret_cast<SPUIStdDrawable *>(this)->DrawWithImageInfo(*(EA::UTFWin::Draw2D *)canvas, *(const RectT<float> *)&mDrawArea,
-                                                                        (StdDrawableImageInfo *)p.info, p.color, p.isIcon);
-            continue;
-        }
-        DropShadowDesc_s00831810 d;
-        d.mSize = 0; d.mStrength = 2; d.mQuality = 3;
-        d.mOffsetX = 0.0f; d.mOffsetY = 0.0f; d.mSizeX = 0.0f; d.mSizeY = 0.0f;
-        d.mColor = 0;
-        d.SetStrength(2);
-        CopyWithQualityAdjustment((ShadowDesc *)&d, (ShadowDesc *)p.shadow, 1);
-        float offX = d.mOffsetX, offY = d.mOffsetY;
-        float negX = -d.mSizeX, negY = -d.mSizeY;
-        float cenX = (negX + d.mSizeX) * 0.5f;
-        float cenY = (negY + d.mSizeY) * 0.5f;
-        uint32_t rgb = d.mColor & 0xffffff;
-        float maxR2 = ((d.mSizeX - cenX) * (d.mSizeX - cenX) + (d.mSizeY - cenY) * (d.mSizeY - cenY)) + 1.0f;
-        float dist = (float)sqrt((double)(d.mSizeX * d.mSizeX + d.mSizeY * d.mSizeY)) + 1.0f;
-        for (float x = negX; x <= d.mSizeX; x += 1.0f) {
-            for (float y = negY; y <= d.mSizeY; y += 1.0f) {
-                float dx = (float)floor((double)(x + offX));
-                float dy = (float)floor((double)(y + offY));
-                if (dx != 0.0f || dy != 0.0f) {
-                    RectF_s00831810 r;
-                    r.l = mDrawArea.l + dx;
-                    r.t = mDrawArea.t + dy;
-                    r.r = mDrawArea.r + dx;
-                    r.b = mDrawArea.b + dy;
-                    float a = (d.mSaturation / dist) *
-                              (1.0f - ((x - cenX) * (x - cenX) + (y - cenY) * (y - cenY)) / maxR2) + d.mSmoothness;
-                    if (0.0f <= a) {
-                        if (1.0f < a)
-                            a = 1.0f;
-                    } else {
-                        a = 0.0f;
+    DrawLayerPass passes[6] = {
+        { info.Get(), info.mpImage, info.mImageColor, 0, info.Halo(),
+          info.mShadowHaloMode == kShadowBoth || info.mShadowHaloMode == kShadowImage },
+        { info.Get(), info.mpImage, info.mImageColor, 0, info.Stroke(),
+          info.mShadowStrokeMode == kShadowBoth || info.mShadowStrokeMode == kShadowImage },
+        { info.Get(), info.mpImage, info.mImageColor, 0, 0, true },
+        { info.Get(), info.mpIcon, info.mIconColor, 1, info.Halo(),
+          info.mShadowHaloMode == kShadowBoth || info.mShadowHaloMode == kShadowIcon },
+        { info.Get(), info.mpIcon, info.mIconColor, 1, info.Stroke(),
+          info.mShadowStrokeMode == kShadowBoth || info.mShadowStrokeMode == kShadowIcon },
+        { info.Get(), info.mpIcon, info.mIconColor, 1, 0, true },
+    };
+
+    for (int i = 0; i < 6; ++i) {
+        if (passes[i].mpImage && passes[i].mbEnabled) {
+            if (passes[i].mpShadow) {
+                cDropShadowDescriptor shadow;
+                cDropShadowDescriptor::CopyWithQualityAdjustment(&shadow, passes[i].mpShadow, cDropShadowDescriptor::kImage);
+
+                // Draw the image once for each pixel of the shadow's area, fading out from the centre.
+                const float reach = (float)sqrt(shadow.mSizeX * shadow.mSizeX + shadow.mSizeY * shadow.mSizeY) + 1.0f;
+                const float sizeX = shadow.mSizeX;
+                const float offsetX = shadow.mOffsetX;
+                const float startX = -sizeX;
+                const float offsetY = shadow.mOffsetY;
+                const float centerX = (startX + sizeX) * 0.5f;
+                const float sizeY = shadow.mSizeY;
+                const float startY = -sizeY;
+                const float endY = sizeY;
+                const float centerY = (startY + sizeY) * 0.5f;
+                const float maxDistanceSq = (shadow.mSizeX - centerX) * (shadow.mSizeX - centerX)
+                                          + (shadow.mSizeY - centerY) * (shadow.mSizeY - centerY) + 1.0f;
+                const uint32_t rgb = shadow.mColor & 0xffffff;
+
+                for (float x = startX; x <= sizeX; x += 1.0f) {
+                    for (float y = startY; y <= endY; y += 1.0f) {
+                        const float dx = (float)floor((double)(x + offsetX));
+                        const float dy = (float)floor((double)(y + offsetY));
+                        if (dx != 0.0f || dy != 0.0f) {
+                            const RectT<float> &rect = OffsetRect(mDrawArea).Offset(dx, dy);
+                            const float distanceSq = (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY);
+                            const Point2F fade(1.0f - distanceSq / maxDistanceSq, shadow.mSaturation / reach);
+                            float opacity = fade.x * fade.y + shadow.mSmoothness;
+                            if (opacity < 0.0f)
+                                opacity = 0.0f;
+                            else if (opacity > 1.0f)
+                                opacity = 1.0f;
+                            const uint32_t alpha = (uint32_t)(int)X87RoundToInt64(opacity * 255.0f);
+                            DrawWithImageInfo(*draw, rect, passes[i].mpInfo, (alpha << 24) + rgb, passes[i].mIsIcon);
+                        }
                     }
-                    a = a * 255.0f;
-                    uint32_t alpha = FloatToInt_s00831810(a);
-                    reinterpret_cast<SPUIStdDrawable *>(this)->DrawWithImageInfo(*(EA::UTFWin::Draw2D *)canvas, *(const RectT<float> *)&r,
-                                                                                                  (StdDrawableImageInfo *)p.info, (alpha << 24) + rgb, p.isIcon);
                 }
+            } else {
+                DrawWithImageInfo(*draw, mDrawArea, passes[i].mpInfo, passes[i].mColor, passes[i].mIsIcon);
             }
         }
     }

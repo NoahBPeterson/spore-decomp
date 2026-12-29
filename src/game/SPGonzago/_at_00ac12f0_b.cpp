@@ -178,11 +178,6 @@ unsigned int cMgr5::Get() { return (unsigned int)FUN_00ac15e0((char*)this); }
 struct Seed { int GetValue(); };
 int Seed::GetValue() { return FUN_00ac15e0((char*)this); }
 
-// @ 0x00ac1610   true if two directions are in the same terrain cell (or farther than 7.04)
-#pragma optimize("", off)
-bool __cdecl FUN_00ac1610(const float* a, const float* b, int unused, float dist);
-#pragma optimize("", on)
-
 // @ 0x00ac1970   water-aware distance from a to b (FLT_MAX when b is below the water surface)
 
 #pragma optimize("", off)
@@ -254,6 +249,24 @@ float __cdecl FUN_00ac1dc0(CellWord cell, const Direction_00ac1dc0* direction)
   if (((current ^ other) & 0x3ff0000) == 0)
     return 0.0f;
   return 1.0f;
+}
+
+// Whether two directions are in the same terrain cell, or too far apart for that to matter; never for a blocked cell.
+// @ 0x00ac1610
+bool __cdecl FUN_00ac1610(const float* a, const float* b, int, float distance)
+{
+  if (distance > 7.04f)
+    return true;
+  const uint32_t* const cells = SP::PlanetModel()->mpCubeCells;
+  const CubeTexel_00ac1dc0 from = DirectionToCubeTexel(*(const Direction_00ac1dc0*)a, 128, 64.0f);
+  const uint32_t current = cells[(from.face * 128 + from.y) * 128 + from.x];
+  const CubeTexel_00ac1dc0 to = DirectionToCubeTexel(*(const Direction_00ac1dc0*)b, 128, 64.0f);
+  const uint32_t other = cells[(to.face * 128 + to.y) * 128 + to.x];
+  if (other & 0x18000000)
+    return false;
+  if (((current ^ other) & 0x3ff0000) == 0)
+    return true;
+  return false;
 }
 
 struct HeapEnt { uint32_t key, val; };

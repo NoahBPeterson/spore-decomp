@@ -711,19 +711,22 @@ class cCivData_s00c5_c860 { public:
 };
 }
 namespace SP {
-struct SimpleVectorU {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    void push_back(const uint32_t& v)
+// The part of a vector that DoBuildingDamage uses; 0x004558a0 is the vectors' shared insertion of a 4-byte value.
+template <class T> struct RaidVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+    void push_back(const T& value)
     {
         if (mpEnd < mpCapacity) {
-            uint32_t* p = mpEnd++;
+            T* p = mpEnd++;
             if (p)
-                *p = v;
+                *p = value;
         }
         else
-            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
     }
 };
 }
@@ -740,10 +743,8 @@ class cCity_s00c5_c860 { public:
 namespace SP {
 struct cCityGroup {
     uint8_t  pad00[0x3c];
-    cCity_s00c5_c860**  mpCitiesBegin;         // +0x3c
-    cCity_s00c5_c860**  mpCitiesEnd;           // +0x40
+    RaidVector<cCity_s00c5_c860*> mCities;     // +0x3c
     int      GetOwnerID();                                // 0xff0420
-    int      CityCount() const { return (int)(mpCitiesEnd - mpCitiesBegin); }
 };
 }
 namespace SP {
@@ -765,21 +766,25 @@ struct ForceElem {
 namespace SP {
 class cPlanetRecord_s00c5_c860 { public:
     uint8_t  pad00[0x134];
-    BuildingRec* mpRecBegin;        // +0x134
-    BuildingRec* mpRecEnd;          // +0x138
-    uint8_t  pad13c[0x148 - 0x13c];
-    SimpleVectorU mDestroyedKeys;   // +0x148
+    RaidVector<BuildingRec> mBuildings;        // +0x134
+    uint8_t  pad140[0x148 - 0x140];
+    RaidVector<uint32_t> mDestroyedKeys;       // +0x148
     uint8_t  pad154[0x15c - 0x154];
-    cCityGroup** mpGroupsBegin;     // +0x15c
-    cCityGroup** mpGroupsEnd;       // +0x160
-    int RecCount() const { return (int)(mpRecEnd - mpRecBegin); }
-    int GroupCount() const { return (int)(mpGroupsEnd - mpGroupsBegin); }
+    RaidVector<cCityGroup*> mGroups;           // +0x15c
+    void AddDestroyedKey(uint32_t key) { mDestroyedKeys.push_back(key); }
 };
 }
 namespace SP {
 struct cForceList {
     ForceElem* mpBegin;             // +0
     ForceElem* mpEnd;               // +4
+    ForceElem* erase(ForceElem* pos)
+    {
+        if (pos + 1 < mpEnd)
+            CopyMissionElementsForward((MissionElement*)(pos + 1), (MissionElement*)mpEnd, (MissionElement*)pos);
+        --mpEnd;
+        return pos;
+    }
 };
 }
 namespace SP {
@@ -1487,7 +1492,6 @@ void cPlanetMission::UpdateFromPlanet()
             state->position = *pEmpire->GetCities();
     }
 
-
     void* pTuning = (void *)GetSetting1();
     if (!((ISpaceTuningVt*)pTuning)->Serialize(&state->position)) {
         ISpaceUIManager* pUI = (ISpaceUIManager *)GetSetting1();
@@ -1546,6 +1550,192 @@ extern "C" void WriteMissionElementList(ISerializer* pSerializer, MissionElement
     pSerializer->v1c();
 }
 
+// @ 0x00c5c860
+// One step of a raid on a planet: the city turrets shoot at the raiding ships, and the ships destroy turrets,
+// buildings and whole cities. The damage that is left over is kept for the next step.
+namespace SP {
+void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int* pnType4, int* pnType2, int unused, float* pTurretLeft, float* pForceLeft, bool* pbHaveRec, uint32_t dtMs)
+{
+    if (FUN_00fe3b10((cGalaxyPlanet*)pBattle))
+        return;
+
+    cPlanetRecord_s00c5_c860* planet = pBattle->mpPlanet;
+    int avatarID = ((int)((SP::cGameNounManager*)((::cBioElemSort*)planet)->SortBanners())->GetAvatar());
+    cCivData_s00c5_c860* civ = (cCivData_s00c5_c860*)((::cBioElemSort*)planet)->SortBanners();
+    if (avatarID == attackerID)
+        return;
+    if (planet == GetPlayerHomePlanet() && SimCivObject_CountBuildings((SimCivObject_c7*)planet) < ((cGameDataStub_s0096_7e70*)FUN_0107bcb0())->GetGameDataOwner())
+        return;
+
+    cSPSpaceCombatTuning* const tuning = (cSPSpaceCombatTuning*)::GetSpaceCombatTuning();
+    cEmpire_s00c5_c860* attacker = ((cEmpire_s00c5_c860*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(attackerID));
+    cEmpire_s00c5_c860* avatar = ((cEmpire_s00c5_c860*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(avatarID));
+    int level = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetWeaponLevel(*(const cSPSpaceCombatTuning_s0102_97e0::Position*)&civ->GetCities());
+
+    float turretDPS = avatar ? cEmpireGetBackgroundTurretDPS((::cEmpire*)avatar) : ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetBackgroundTurretDPS(level);
+    float bomberDPS, fighterDPS;
+    if (attacker) {
+        bomberDPS = cEmpireGetBackgroundBomberDPS((::cEmpire*)attacker);
+        fighterDPS = cEmpireGetBackgroundFighterDPS((::cEmpire*)attacker);
+    }
+    else {
+        bomberDPS = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetBackgroundBomberDPS(level);
+        fighterDPS = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetBackgroundFighterDPS(level);
+    }
+    float uberDPS = tuning->GetBackgroundUberTurretDPS();
+    float turretHealth = avatar ? avatar->GetTurretHealth() : ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetTurretHealth(level);
+    float ufoHealth4, ufoHealth2;
+    if (attacker) {
+        ufoHealth4 = attacker->GetUFOHealth(4);
+        ufoHealth2 = attacker->GetUFOHealth(2);
+    }
+    else {
+        ufoHealth4 = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetUFOHealth(4, level);
+        ufoHealth2 = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetUFOHealth(2, level);
+    }
+
+    AutoRefCount<SP::cPropertyList> props;
+    SP::PropertyManager()->GetPropertyList(0xa4c2f6bd, 0, props.AsPPTypeParam());
+    float cityHealth = 10.0f;
+    SP::GetFloatProperty(props.mpObject, 0x7d566743, cityHealth);
+    float buildingHealth = 10.0f;
+    SP::GetFloatProperty(props.mpObject, 0x17efa840, buildingHealth);
+
+    // The ships of type 2 are shared out over those of type 4, each of which hits one target.
+    int targetsLeft = 1;
+    int fightersEach = *pnType2;
+    int bombersEach = 0;
+    if (*pnType4 != 0) {
+        int bombers = *pnType4;
+        targetsLeft = bombers;
+        fightersEach = fightersEach / bombers;
+        bombersEach = 1;
+    }
+    float dtSec = (float)dtMs * 0.001f;
+    float damage = dtSec * (fightersEach * fighterDPS + bombersEach * bomberDPS) + *pTurretLeft / (float)targetsLeft;
+    *pTurretLeft = 0.0f;
+    float turretDamage = 0.0f;
+    bool bPlayerSide = FUN_01029a10(attackerID, planet);
+
+    if (*pbHaveRec && targetsLeft > 0) {
+        int nRec = planet->mBuildings.size();
+        for (int i = 0; i < nRec; ++i) {
+            BuildingRec* rec = &planet->mBuildings[i];
+            if ((rec->flags & 1) != 0 && rec->id != kPlaceUberTurretID) {
+                float health = rec->health - damage;
+                rec->health = health;
+                if (health <= 0.0f) {
+                    ((::cPropertyList*)planet)->EraseRule(rec->id);
+                    *pbHaveRec = false;
+                }
+                --targetsLeft;
+                break;
+            }
+        }
+    }
+
+    int iGroup = 0;
+    while (iGroup < planet->mGroups.size() && targetsLeft > 0) {
+        cCityGroup* group = ((cCityGroup*)((::cPlanetModel_s00b8_d190*)planet)->getItems(iGroup));
+        bool emptied = false;
+        int groupOwner = group->GetOwnerID();
+        int iCity = 0;
+        while (iCity < group->mCities.size() && targetsLeft > 0) {
+            cCity_s00c5_c860* city = group->mCities[iCity];
+            bool destroyed = false;
+            int count = city->GetCount();
+            int nTurrets = ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
+            int nBuildings = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
+            float captured = ((cBuilding_s00b7_e0a0*)city)->GetValue();
+            int captureID = (int)((SP::cCityData*)city)->GetCaptureID();
+            if (!bPlayerSide || captureID != attackerID || 100.0f > captured) {
+                turretDamage += dtSec * (nTurrets * turretDPS);
+                float left = damage;
+                while (left > 0.0f) {
+                    if (nTurrets > 0 && left >= turretHealth) {
+                        ((SP::cCityData_s00fe_ff80*)city)->RemoveTurret();
+                        left -= turretHealth;
+                    }
+                    else if (nBuildings > 1 && left >= buildingHealth) {
+                        ((RWSystem_s0098_79d0*)city)->AddPlugin(count - 1);
+                        if (bPlayerSide)
+                            FUN_00be9b20((Obj*)planet, 0, (Obj*)city, groupOwner, FUN_00bd7fb0(), attackerID, 0);
+                        left -= buildingHealth;
+                    }
+                    else if (nBuildings == 1 && (bPlayerSide || left >= cityHealth)) {
+                        if (bPlayerSide) {
+                            FUN_00be9b20((Obj*)planet, 0, (Obj*)city, groupOwner, tuning->GetCityCaptureFactor() * left, attackerID, 0);
+                        }
+                        else {
+                            if (city->mTurretKeyA)
+                                planet->AddDestroyedKey(city->mTurretKeyA);
+                            if (city->mTurretKeyB)
+                                planet->AddDestroyedKey(city->mTurretKeyB);
+                            if (group->mCities.size() == 1)
+                                emptied = true;
+                            pBattle->FUN_00c711e0(city);
+                            destroyed = true;
+                            *pTurretLeft += left - cityHealth;
+                        }
+                        left = 0.0f;
+                    }
+                    else {
+                        *pTurretLeft += left;
+                        left = 0.0f;
+                    }
+                }
+                --targetsLeft;
+            }
+            if (!destroyed)
+                ++iCity;
+        }
+        if (!emptied)
+            ++iGroup;
+    }
+    if (targetsLeft > 0)
+        *pTurretLeft += (float)targetsLeft * damage;
+
+    cPlanetRecord_s00c5_c860* target = pBattle->mpPlanet;
+    int uberTurrets = 0;
+    if (target && ((cPlanetModel_s00b8_d190*)target)->FUN_00b8e040(kPlaceUberTurretID))
+        uberTurrets = 1;
+    turretDamage += dtSec * (uberTurrets * uberDPS);
+    float forceDamage = turretDamage + *pForceLeft;
+    *pForceLeft = 0.0f;
+
+    ForceElem* it = pForces->mpBegin;
+    ForceElem* const end = pForces->mpEnd;
+    while (it != end && it->type != 2)
+        ++it;
+    while (*pnType2 > 0 && forceDamage >= ufoHealth2 && it != pForces->mpEnd) {
+        if (it->type != 2) {
+            it = pForces->mpEnd;
+        }
+        else {
+            it = pForces->erase(it);
+            --*pnType2;
+            forceDamage -= ufoHealth2;
+        }
+    }
+    if (*pnType2 <= 0) {
+        it = pForces->mpBegin;
+        if (it != pForces->mpEnd && it->type != 4)
+            it = pForces->mpEnd;
+        while (*pnType4 > 0 && forceDamage >= ufoHealth4 && it != pForces->mpEnd) {
+            if (it->type != 4) {
+                it = pForces->mpEnd;
+            }
+            else {
+                it = pForces->erase(it);
+                --*pnType4;
+                forceDamage -= ufoHealth4;
+            }
+        }
+    }
+    *pForceLeft = forceDamage;
+}
+}  // namespace SP
+
 struct MissionElemMid_00c5b450 {
     uint32_t m08;
     uint32_t m0c;
@@ -1558,7 +1748,7 @@ struct MissionElemMid_00c5b450 {
 };
 
 // @ 0x00c5b450
-__declspec(noinline) MissionElement* CopyMissionElementsForward(MissionElement* pFirst, MissionElement* pLast, MissionElement* pDest)
+__declspec(noinline) inline MissionElement* CopyMissionElementsForward(MissionElement* pFirst, MissionElement* pLast, MissionElement* pDest)
 {
     if (pFirst != pLast) {
         MissionElemMid_00c5b450* d = (MissionElemMid_00c5b450*)&pDest->mField08;
@@ -2243,214 +2433,6 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
     self->f1f4 = ((cCivObject*)found)->f070;
   }
 }
-
-// @ 0x00c5c860
-namespace SP {
-void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int* pnType4, int* pnType2, int unused, float* pTurretLeft, float* pForceLeft, bool* pbHaveRec, uint32_t dtMs)
-{
-    if (FUN_00fe3b10((cGalaxyPlanet*)pBattle))
-        return;
-
-    cPlanetRecord_s00c5_c860* planet = pBattle->mpPlanet;
-    int avatarID = ((int)((SP::cGameNounManager*)((::cBioElemSort*)planet)->SortBanners())->GetAvatar());
-    cCivData_s00c5_c860* civ = (cCivData_s00c5_c860*)((::cBioElemSort*)planet)->SortBanners();
-    if (avatarID == attackerID)
-        return;
-
-    if (planet == GetPlayerHomePlanet()) {
-        int owner = ((cGameDataStub_s0096_7e70*)FUN_0107bcb0())->GetGameDataOwner();
-        if (SimCivObject_CountBuildings((SimCivObject_c7*)planet) < owner)
-            return;
-    }
-
-    cSPSpaceCombatTuning* tuning = (cSPSpaceCombatTuning*)::GetSpaceCombatTuning();
-    cEmpire_s00c5_c860* attacker = ((cEmpire_s00c5_c860*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(attackerID));
-    cEmpire_s00c5_c860* avatar = ((cEmpire_s00c5_c860*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(avatarID));
-    int level = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetWeaponLevel(*(const cSPSpaceCombatTuning_s0102_97e0::Position*)&civ->GetCities());
-
-    float turretDPS = avatar ? cEmpireGetBackgroundTurretDPS((::cEmpire*)avatar) : ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetBackgroundTurretDPS(level);
-    float bomberDPS, fighterDPS;
-    if (attacker) {
-        bomberDPS = cEmpireGetBackgroundBomberDPS((::cEmpire*)attacker);
-        fighterDPS = cEmpireGetBackgroundFighterDPS((::cEmpire*)attacker);
-    }
-    else {
-        bomberDPS = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetBackgroundBomberDPS(level);
-        fighterDPS = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetBackgroundFighterDPS(level);
-    }
-    float uberDPS = tuning->GetBackgroundUberTurretDPS();
-    float turretHealth = avatar ? avatar->GetTurretHealth() : ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetTurretHealth(level);
-    float ufoHealth4, ufoHealth2;
-    if (attacker) {
-        ufoHealth4 = attacker->GetUFOHealth(4);
-        ufoHealth2 = attacker->GetUFOHealth(2);
-    }
-    else {
-        ufoHealth4 = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetUFOHealth(4, level);
-        ufoHealth2 = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetUFOHealth(2, level);
-    }
-
-    AutoRefCount<SP::cPropertyList> props;
-    SP::PropertyManager()->GetPropertyList(0xa4c2f6bd, 0, props.AsPPTypeParam());
-    float buildingHealth = 10.0f;
-    float cityHealth = 10.0f;
-    SP::GetFloatProperty(props.mpObject, 0x7d566743, cityHealth);
-    SP::GetFloatProperty(props.mpObject, 0x17efa840, buildingHealth);
-
-    int quot = *pnType2;
-    int n = 1;
-    int hasType4 = 0;
-    if (*pnType4 != 0) {
-        quot = *pnType2 / *pnType4;
-        n = *pnType4;
-        hasType4 = 1;
-    }
-    float dtSec = (float)dtMs * 0.001f;
-    float acc = 0.0f;
-    float damage = *pTurretLeft / (float)n + dtSec * ((float)quot * fighterDPS + (float)hasType4 * bomberDPS);
-    *pTurretLeft = 0.0f;
-
-    bool bPlayerSide = FUN_01029a10(attackerID, planet);
-
-    if (*pbHaveRec && n > 0) {
-        int nRec = planet->RecCount();
-        if (nRec > 0) {
-            BuildingRec* rec = planet->mpRecBegin;
-            for (int i = 0; i < nRec; ++i, ++rec) {
-                if ((rec->flags & 1) && rec->id != kPlaceUberTurretID) {
-                    float h = rec->health - damage;
-                    rec->health = h;
-                    if (!(0.0f < h)) {
-                        ((::cPropertyList*)planet)->EraseRule(rec->id);
-                        *pbHaveRec = false;
-                    }
-                    --n;
-                    break;
-                }
-            }
-        }
-    }
-
-    int iGroup = 0;
-    if (planet->GroupCount() > 0) {
-        do {
-            if (n <= 0)
-                break;
-            cCityGroup* group = ((cCityGroup*)((::cPlanetModel_s00b8_d190*)planet)->getItems(iGroup));
-            bool emptied = false;
-            int groupOwner = group->GetOwnerID();
-            int iCity = 0;
-            if (group->CityCount() > 0) {
-                while (n > 0) {
-                    cCity_s00c5_c860* city = group->mpCitiesBegin[iCity];
-                    bool destroyed = false;
-                    int cityCount = city->GetCount();
-                    int nTurrets = ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
-                    int nBuildings = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
-                    float health = ((cBuilding_s00b7_e0a0*)city)->GetValue();
-                    int owner = (int)((SP::cCityData*)city)->GetCaptureID();
-                    if (bPlayerSide && owner == attackerID && !(health < 100.0f)) {
-                        ++iCity;
-                    }
-                    else {
-                        acc = (float)nTurrets * turretDPS * dtSec + acc;
-                        float rem = damage;
-                        while (rem > 0.0f) {
-                            if (nTurrets > 0 && rem >= turretHealth) {
-                                ((SP::cCityData_s00fe_ff80*)city)->RemoveTurret();
-                                rem = rem - turretHealth;
-                            }
-                            else if (nBuildings > 1 && rem >= buildingHealth) {
-                                ((RWSystem_s0098_79d0*)city)->AddPlugin(cityCount - 1);
-                                if (bPlayerSide)
-                                    FUN_00be9b20((Obj*)planet, 0, (Obj*)city, groupOwner, FUN_00bd7fb0(), attackerID, 0);
-                                rem = rem - buildingHealth;
-                            }
-                            else if (nBuildings == 1) {
-                                if (bPlayerSide) {
-                                    FUN_00be9b20((Obj*)planet, 0, (Obj*)city, groupOwner,
-                                                 tuning->GetCityCaptureFactor() * rem, attackerID, 0);
-                                    break;
-                                }
-                                if (rem >= cityHealth) {
-                                    uint32_t k = city->mTurretKeyA;
-                                    if (k)
-                                        planet->mDestroyedKeys.push_back(k);
-                                    k = city->mTurretKeyB;
-                                    if (k)
-                                        planet->mDestroyedKeys.push_back(k);
-                                    if (group->CityCount() == 1)
-                                        emptied = true;
-                                    pBattle->FUN_00c711e0(city);
-                                    *pTurretLeft = (rem - cityHealth) + *pTurretLeft;
-                                    destroyed = true;
-                                    break;
-                                }
-                                *pTurretLeft = *pTurretLeft + rem;
-                                break;
-                            }
-                            else {
-                                *pTurretLeft = *pTurretLeft + rem;
-                                break;
-                            }
-                        }
-                        --n;
-                        if (!destroyed)
-                            ++iCity;
-                    }
-                    if (!(iCity < group->CityCount()))
-                        break;
-                }
-                if (emptied)
-                    continue;
-            }
-            ++iGroup;
-        } while (iGroup < planet->GroupCount());
-    }
-    if (n > 0)
-        *pTurretLeft = (float)n * damage + *pTurretLeft;
-
-    int hasUber = 0;
-    if (pBattle->mpPlanet && ((cPlanetModel_s00b8_d190*)pBattle->mpPlanet)->FUN_00b8e040(kPlaceUberTurretID))
-        hasUber = 1;
-    float total = (float)hasUber * uberDPS * dtSec + acc + *pForceLeft;
-    *pForceLeft = 0.0f;
-
-    ForceElem* it = pForces->mpBegin;
-    while (it != pForces->mpEnd && it->type != 2)
-        ++it;
-    if (*pnType2 > 0) {
-        while (*pnType2 > 0 && total >= ufoHealth2 && it != pForces->mpEnd) {
-            if (it->type == 2) {
-                if (it + 1 < pForces->mpEnd)
-                    CopyMissionElementsForward((MissionElement*)(it + 1), (MissionElement*)pForces->mpEnd, (MissionElement*)it);
-                --pForces->mpEnd;
-                --*pnType2;
-                total -= ufoHealth2;
-            }
-            else
-                it = pForces->mpEnd;
-        }
-    }
-    if (!(*pnType2 > 0)) {
-        it = pForces->mpBegin;
-        if (it != pForces->mpEnd && it->type != 4)
-            it = pForces->mpEnd;
-        while (*pnType4 > 0 && total >= ufoHealth4 && it != pForces->mpEnd) {
-            if (it->type == 4) {
-                if (it + 1 < pForces->mpEnd)
-                    CopyMissionElementsForward((MissionElement*)(it + 1), (MissionElement*)pForces->mpEnd, (MissionElement*)it);
-                --pForces->mpEnd;
-                --*pnType4;
-                total -= ufoHealth4;
-            }
-            else
-                it = pForces->mpEnd;
-        }
-    }
-    *pForceLeft = total;
-}
-}  // namespace SP
 
 #include <new>
 namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);

@@ -2,6 +2,8 @@
 // Object file: SPEngine/SPGraphicsThumbnailManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+// Keep the inline helpers optimized in the build that groups the two unwind blocks.
+#pragma optimize("gt", on)
 #include "SP/Accessor.h"
 #include <stddef.h>
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -3695,7 +3697,7 @@ struct RefCountedInline {
     }
     void Release()
     {
-        _InterlockedExchangeAdd(&mnRefCount, -1L);
+        _InterlockedDecrement(&mnRefCount);
         if (_InterlockedExchangeAdd(&mnRefCount, 0L) < 1)
             _InterlockedIncrement(&mnRefCount);
         else
@@ -3822,7 +3824,7 @@ virtual void m01();
 virtual void m02();
 virtual void m03();
 virtual void m04();
-    virtual IModelWorld_s007c_13f0* CreateWorld(unsigned int name, int flags);   // +0x14
+    virtual IModelWorld_s007c_13f0* CreateWorld(unsigned int name, int flags, int options);   // +0x14
 };
 }
 namespace SPL {
@@ -3856,30 +3858,6 @@ namespace SPL {
 inline void* GetRTTManager() { return ::SP::GraphicsSystem_0067dda0(); }  // 0x0067dda0
 }
 namespace SPL {
-struct cViewer_s007c_13f0 {
-    cViewer_s007c_13f0* Construct();               // 0x007C3F70
-    bool Init(bool value);              // 0x007C4DD0
-    void Clear(unsigned int flags) const;   // 0x007C3CC0
-    char mData[0x174];                  // objects are 0x174 bytes (no vptr modelled)
-};
-}
-namespace SPL {
-struct cFilterRes_s007c_13f0 {
-    virtual int AddRef();               // +0x00
-    virtual int Release();              // +0x04
-    cFilterRes_s007c_13f0* Ctor();                 // 0x007B8B30
-    char mData[0xd8];                   // objects are 0xdc bytes
-};
-}
-namespace SPL {
-struct cContentValidationSummarizer_s007c_13f0 {
-    virtual int AddRef();               // +0x00
-    virtual int Release();              // +0x04
-    cContentValidationSummarizer_s007c_13f0();     // 0x007C12A0
-    char mData[0x90];                   // objects are 0x94 bytes
-};
-}
-namespace SPL {
 struct IHandlerPrimary {
     virtual int AddRef();               // +0x00
     virtual int Release();              // +0x04
@@ -3890,23 +3868,11 @@ virtual void h03();
 namespace SPL {
 struct RefCountVTemplateInt_s007c_13f0 {
     virtual void Destroy(int);          // +0x00
-    volatile long mnRefCount;           // +0x04
+    long mnRefCount;                   // +0x04
     RefCountVTemplateInt_s007c_13f0() : mnRefCount(0) {}
 };
 }
 namespace SPL {
-// Retail vtables of the two handler classes. Their virtual functions live at fixed retail addresses, so the
-// constructors point the object's two vtable pointers (primary at +0, ref-count base at +4) straight at them.
-extern "C" char g_140ffe0[];    // cAmbOccDoneHandler : IHandlerPrimary
-extern "C" char g_140ffd0[];    // cAmbOccDoneHandler : RefCountVTemplate<int>
-extern "C" char g_1410000[];    // cTimelineJobHandler : IHandlerPrimary
-extern "C" char g_140fff0[];    // cTimelineJobHandler : RefCountVTemplate<int>
-inline void SetHandlerVtables(void* object, const void* primary, const void* refCountBase)
-{
-    void** slots = static_cast<void**>(object);
-    slots[0] = const_cast<void*>(primary);
-    slots[1] = const_cast<void*>(refCountBase);
-}
 struct cAmbOccDoneHandler : IHandlerPrimary, RefCountVTemplateInt_s007c_13f0 {
     int  mField0c;                      // +0x0c
     int  mField10;                      // +0x10
@@ -3919,10 +3885,7 @@ struct cAmbOccDoneHandler : IHandlerPrimary, RefCountVTemplateInt_s007c_13f0 {
     int  mField30;                      // +0x30
     cAmbOccDoneHandler()
         : mField0c(0), mField10(0), mField14(0), mbField20(false),
-          mField24(0), mField28(0), mField2c(0), mField30(0)
-    {
-        SetHandlerVtables(this, g_140ffe0, g_140ffd0);
-    }
+          mField24(0), mField28(0), mField2c(0), mField30(0) {}
 };
 }
 namespace SPL {
@@ -3940,10 +3903,13 @@ struct cTimelineJobHandler : IHandlerPrimary, RefCountVTemplateInt_s007c_13f0 {
     bool mbField40;                     // +0x40
     char pad44[0x54 - 0x44];            // +0x44
     cTimelineJobHandler()
-        : mField0c(0), mField10(0), mField14(0), mField20(0), mField24(0), mField28(0),
-          mField38(-1), mField3c(-1), mbField40(false)
+        : mField0c(0), mField10(0), mField14(0), mField20(0), mField24(0), mField28(0)
     {
-        SetHandlerVtables(this, g_1410000, g_140fff0);
+        // Keep the unset IDs after the initial run of zeroed fields.
+        _ReadWriteBarrier();
+        mField38 = -1;
+        mField3c = -1;
+        mbField40 = false;
     }
 };
 }
@@ -3957,13 +3923,13 @@ struct cThumbnailManager_s007c_13f0 {
     AutoRefCountInline<RefCountedInline> mTimelineTribeBg;      // +0x6c
     AutoRefCountInline<RefCountedInline> mTimelineCivBg;        // +0x70
     AutoRefCountInline<RefCountedInline> mTimelineSpaceBg;      // +0x74
-    cViewer_s007c_13f0* mSplatterViewer;                           // +0x78
-    cViewer_s007c_13f0* mBakeInfoSplatterViewer;                   // +0x7c
-    cViewer_s007c_13f0* mNMapSpecSplatterViewer;                   // +0x80
-    cViewer_s007c_13f0* mDilateViewer;                             // +0x84
-    cViewer_s007c_13f0* mAmbOccShadowViewers[0x400];               // +0x88
-    cViewer_s007c_13f0* mAmbOccSplatterViewer;                     // +0x1088
-    cViewer_s007c_13f0* mAmbOccGatherViewer;                       // +0x108c
+    SP::cViewer* mSplatterViewer;                           // +0x78
+    SP::cViewer* mBakeInfoSplatterViewer;                   // +0x7c
+    SP::cViewer* mNMapSpecSplatterViewer;                   // +0x80
+    SP::cViewer* mDilateViewer;                             // +0x84
+    SP::cViewer* mAmbOccShadowViewers[0x400];               // +0x88
+    SP::cViewer* mAmbOccSplatterViewer;                     // +0x1088
+    SP::cViewer* mAmbOccGatherViewer;                       // +0x108c
     char  pad1090[0x109c - 0x1090];                     // +0x1090
     void* mWatermarkRaster;                             // +0x109c
     void* mScreenshotRaster;                            // +0x10a0
@@ -3972,31 +3938,17 @@ struct cThumbnailManager_s007c_13f0 {
     char  pad10b8[0x10c4 - 0x10b8];                     // +0x10b8
     AutoRefCount_s007c_13f0<IModelWorld_s007c_13f0> mAOModelWorld;            // +0x10c4
     char  pad10c8[0x10e4 - 0x10c8];                     // +0x10c8
-    AutoRefCount_s007c_13f0<cContentValidationSummarizer_s007c_13f0> mDiffuseSplatterJob;    // +0x10e4
-    AutoRefCount_s007c_13f0<cContentValidationSummarizer_s007c_13f0> mBakeInfoSplatterJob;   // +0x10e8
-    AutoRefCount_s007c_13f0<cContentValidationSummarizer_s007c_13f0> mNMapSpecSplatterJob;   // +0x10ec
+    AutoRefCount_s007c_13f0<cThumbRef> mDiffuseSplatterJob;    // +0x10e4
+    AutoRefCount_s007c_13f0<cThumbRef> mBakeInfoSplatterJob;   // +0x10e8
+    AutoRefCount_s007c_13f0<cThumbRef> mNMapSpecSplatterJob;   // +0x10ec
     char  pad10f0[0x10fc - 0x10f0];                     // +0x10f0
     AutoRefCount_s007c_13f0<cAmbOccDoneHandler> mAODoneHandler;    // +0x10fc
-    AutoRefCount_s007c_13f0<cFilterRes_s007c_13f0> mAmbOccRenderJobs[0x400];  // +0x1100
+    AutoRefCount_s007c_13f0<cThumbRef> mAmbOccRenderJobs[0x400];  // +0x1100
     AutoRefCount_s007c_13f0<cTimelineJobHandler> mTimelineJobs[3]; // +0x2100
 
     void Finalize() { reinterpret_cast<SP::cThumbnailManager*>(this)->TerrainBlurFilterInit(); }  // 0x007B9B00
     bool Initialize();                                  // 0x007C13F0
 };
-}
-namespace SPL {
-inline cViewer_s007c_13f0* NewViewer_s007c_13f0()
-{
-    void* const mem = ::operator new(sizeof(cViewer_s007c_13f0), "Graphics", 0, 0, 0, 0);
-    return mem ? static_cast<cViewer_s007c_13f0*>(mem)->Construct() : 0;
-}
-}
-namespace SPL {
-inline cFilterRes_s007c_13f0* NewFilterRes()
-{
-    void* const mem = ::operator new(sizeof(cFilterRes_s007c_13f0), "Graphics", 0, 0, 0, 0);
-    return mem ? static_cast<cFilterRes_s007c_13f0*>(mem)->Ctor() : 0;
-}
 }
 // ---- items of slice s007c13f0 end
 
@@ -6479,63 +6431,9 @@ struct LayerViewers {
     LayerViewers(SP::cViewer* pViewer) { mpViewers[0] = pViewer; mpViewers[1] = 0; mpViewers[2] = 0; mpViewers[3] = 0; }
 };
 
-// @ 0x007b97d0
-// Slot 22 of cThumbnailManager's vtable (this is not used): draws source into dest through the 0x88549f64 post filter.
-void __stdcall DrawFilteredThumbnail(const SP::cRenderTargetRectID& source, const SP::cRenderTargetRectID& dest, SP::cRenderStats* pStats, float strength)
-{
-    ScopedPostFilter filter(SP::NewJobPostFilter());
-    filter->Init(false);
-    filter->SetMaterialId(0x88549f64);
-    filter->SetSrcRaster(source);
-    filter->SetDestRaster(dest);
-    SetCustomParams(filter.mpFilter, 0, 1.2f, 1.0f, strength, 1.0f);
-    SetCustomParams(filter.mpFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
-    SetCustomParams(filter.mpFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
-    filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-    SP::cViewer viewer;
-    viewer.Init(false);
-    LayerViewers viewers(&viewer);
-    filter->DrawLayer(0, 0, viewers.mpViewers, pStats);
-    viewer.Shutdown();
-    filter->Shutdown();
-    filter.Release();
-}
-
 // @ 0x007b9990
 void partial_007b9990(void)
 {}
-
-// @ 0x007b9b00
-void SP::cThumbnailManager::TerrainBlurFilterInit()
-{
-    if (mTerrainFilterInitialized)
-        return;
-
-    mTerrainBlurFilterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
-    mTerrainBlurFilterViewer->Init(false);
-
-    mTerrainDownSampleFilter = NewJobPostFilter();
-    mTerrainDownSampleFilter->Init(false);
-    mTerrainDownSampleFilter->mMaterialId = 0x28;
-    SetCustomParams(mTerrainDownSampleFilter, 0, 1.0f, 1.0f, 1.0f, 1.0f);
-    SetCustomParams(mTerrainDownSampleFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
-    SetCustomParams(mTerrainDownSampleFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
-    mTerrainDownSampleFilter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-
-    mTerrainBlurFilter1 = new ("Terrain/ThumnailManager/BlurFilter1", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
-    mTerrainBlurFilter1->Init(false);
-    mTerrainBlurFilter1->mMaterialId = 0x64;
-    mTerrainBlurFilter1->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-    SetCustomParams(mTerrainBlurFilter1, 0, 1.0f, 0.5f, 0.5f, 0.0f);
-
-    mTerrainBlurFilter2 = new ("Terrain/ThumnailManager/BlurFilter2", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
-    mTerrainBlurFilter2->Init(false);
-    mTerrainBlurFilter2->mMaterialId = 0x64;
-    mTerrainBlurFilter2->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-    SetCustomParams(mTerrainBlurFilter2, 0, 1.0f, 0.5f, 0.5f, 0.0f);
-
-    mTerrainFilterInitialized = true;
-}
 
 // @ 0x007b9e80
 void TerrainMgr::Teardown()
@@ -8723,7 +8621,7 @@ ContentValidationSummarizer::~ContentValidationSummarizer()
 namespace SPL {
 bool cThumbnailManager_s007c_13f0::Initialize()
 {
-    mAOModelWorld = ModelManager()->CreateWorld(0x247d6ad, 0);
+    mAOModelWorld = ModelManager()->CreateWorld(0x247d6ad, 0, 0);
     mAOModelWorld.mpObject->SetSplatMode(1, 0, 0);
     mAOModelWorld.mpObject->SetSplatFlags(1);
 
@@ -8745,39 +8643,43 @@ bool cThumbnailManager_s007c_13f0::Initialize()
 
     mRTTMgr = GetRTTManager();
 
-    mSplatterViewer = NewViewer_s007c_13f0();
+    mSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
     mSplatterViewer->Init(false);
-    mSplatterViewer->Clear(0);
+    mSplatterViewer->SetDepthRaster(0);
 
-    mBakeInfoSplatterViewer = NewViewer_s007c_13f0();
+    mBakeInfoSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
     mBakeInfoSplatterViewer->Init(false);
-    mBakeInfoSplatterViewer->Clear(0);
+    mBakeInfoSplatterViewer->SetDepthRaster(0);
 
-    mNMapSpecSplatterViewer = NewViewer_s007c_13f0();
+    mNMapSpecSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
     mNMapSpecSplatterViewer->Init(false);
-    mNMapSpecSplatterViewer->Clear(0);
+    mNMapSpecSplatterViewer->SetDepthRaster(0);
 
-    mDilateViewer = NewViewer_s007c_13f0();
+    mDilateViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
     mDilateViewer->Init(false);
-    mDilateViewer->Clear(0);
+    mDilateViewer->SetDepthRaster(0);
 
-    mAmbOccSplatterViewer = NewViewer_s007c_13f0();
+    mAmbOccSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
     mAmbOccSplatterViewer->Init(false);
-    mAmbOccSplatterViewer->Clear(0);
+    mAmbOccSplatterViewer->SetDepthRaster(0);
 
-    mAmbOccGatherViewer = NewViewer_s007c_13f0();
+    mAmbOccGatherViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
     mAmbOccGatherViewer->Init(false);
-    mAmbOccGatherViewer->Clear(0);
+    mAmbOccGatherViewer->SetDepthRaster(0);
 
     for (int i = 0; i < 0x400; ++i) {
-        mAmbOccShadowViewers[i] = NewViewer_s007c_13f0();
+        mAmbOccShadowViewers[i] = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
         mAmbOccShadowViewers[i]->Init(false);
-        mAmbOccRenderJobs[i] = NewFilterRes();
+        mAmbOccRenderJobs[i] =
+            reinterpret_cast<cThumbRef*>(new ("Graphics", 0, 0, 0, 0) FilterResource_007b8b30());
     }
 
-    mDiffuseSplatterJob = new ("Graphics", 0, 0, 0, 0) cContentValidationSummarizer_s007c_13f0();
-    mBakeInfoSplatterJob = new ("Graphics", 0, 0, 0, 0) cContentValidationSummarizer_s007c_13f0();
-    mNMapSpecSplatterJob = new ("Graphics", 0, 0, 0, 0) cContentValidationSummarizer_s007c_13f0();
+    mDiffuseSplatterJob =
+        reinterpret_cast<cThumbRef*>(new ("Graphics", 0, 0, 0, 0) ContentValidationSummarizer());
+    mBakeInfoSplatterJob =
+        reinterpret_cast<cThumbRef*>(new ("Graphics", 0, 0, 0, 0) ContentValidationSummarizer());
+    mNMapSpecSplatterJob =
+        reinterpret_cast<cThumbRef*>(new ("Graphics", 0, 0, 0, 0) ContentValidationSummarizer());
 
     mAODoneHandler = new ("Graphics", 0, 0, 0, 0) cAmbOccDoneHandler();
 
@@ -9422,3 +9324,67 @@ bool SP::cThumbnailManager::Shutdown()
 
 // @ 0x01214c50 __unwindfunclet$?RenderLargeTiledImage@cCSAThumbnailJob@@QAEXHHPAHH@Z$0
 // Unwind cleanup generated for cCSAThumbnailJob::RenderLargeTiledImage (0x007b8cb0).
+
+// Use the allocation overload with a matching cleanup if the viewer constructor throws.
+void* operator new(size_t, const char*, int, unsigned, const char*, int);
+void operator delete(void*, const char*, int, unsigned, const char*, int);
+
+// VC9 emits the cleanup for these two functions together, in definition order.
+// @ 0x007b97d0
+// Slot 22 of cThumbnailManager's vtable (this is not used): draws source into dest through the 0x88549f64 post filter.
+void __stdcall DrawFilteredThumbnail(const SP::cRenderTargetRectID& source, const SP::cRenderTargetRectID& dest, SP::cRenderStats* pStats, float strength)
+{
+    ScopedPostFilter filter(SP::NewJobPostFilter());
+    filter->Init(false);
+    filter->SetMaterialId(0x88549f64);
+    filter->SetSrcRaster(source);
+    filter->SetDestRaster(dest);
+    SetCustomParams(filter.mpFilter, 0, 1.2f, 1.0f, strength, 1.0f);
+    SetCustomParams(filter.mpFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
+    SetCustomParams(filter.mpFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
+    filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SP::cViewer viewer;
+    viewer.Init(false);
+    LayerViewers viewers(&viewer);
+    filter->DrawLayer(0, 0, viewers.mpViewers, pStats);
+    viewer.Shutdown();
+    filter->Shutdown();
+    filter.Release();
+}
+
+// @ 0x007b9b00
+void SP::cThumbnailManager::TerrainBlurFilterInit()
+{
+    if (mTerrainFilterInitialized)
+        return;
+
+    const char* const debugFile = 0;
+    mTerrainBlurFilterViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
+    mTerrainBlurFilterViewer->Init(false);
+
+    mTerrainDownSampleFilter = NewJobPostFilter();
+    mTerrainDownSampleFilter->Init(false);
+    mTerrainDownSampleFilter->mMaterialId = 0x28;
+    SetCustomParams(mTerrainDownSampleFilter, 0, 1.0f, 1.0f, 1.0f, 1.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
+    mTerrainDownSampleFilter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+
+    mTerrainBlurFilter1 = new ("Terrain/ThumnailManager/BlurFilter1", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter1->Init(false);
+    mTerrainBlurFilter1->mMaterialId = 0x64;
+    mTerrainBlurFilter1->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter1, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainBlurFilter2 = new ("Terrain/ThumnailManager/BlurFilter2", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter2->Init(false);
+    mTerrainBlurFilter2->mMaterialId = 0x64;
+    mTerrainBlurFilter2->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter2, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainFilterInitialized = true;
+}
+#pragma optimize("", on)
+
+// @ 0x01214cc0 __unwindfunclet$?DrawFilteredThumbnail@@YGXABUcRenderTargetRectID@SP@@0PAUcRenderStats@2@M@Z$0
+// DrawFilteredThumbnail releases its filter and viewer. TerrainBlurFilterInit frees the viewer if construction throws.

@@ -1,2 +1,1 @@
 # complete behaviorally-equivalent source, not byte-exact
-00b2e010  1804  SpawnMgr::Spawn: complete (pool reuse / create / steal-farthest, tree insert, erase, vector clear); frame, regs and Rec copy shape differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv WEAK (381/400 valid, 3.7% coverage)

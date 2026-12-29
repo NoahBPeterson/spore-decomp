@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/Havok/hkPoweredChainData.cpp  ?buildJacobian@hkPoweredChainData@@UAEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  010938e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkPoweredChainData.cpp  ?quaternionError@@YAXABVhkQuaternionOps@@0AAUChainVector@@@Z  010936c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

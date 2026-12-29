@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007dd880 3559 SP::cSmoothCameraController::ConfigUpdated; complete (all property reads incl. zoom/FOV, clip, pitch and orientation arrays), this lives in esi instead of ebx and frame is 4 bytes smaller

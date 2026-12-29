@@ -191,6 +191,9 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?StallFinish@World@BackgroundLoad@@QAEXPAUEntry@2@@Z  00753270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?BoxAgainstModel@cModelWorld@SP@@UAE_NABUcSPBoundingBox@@PAUcMWModel@2@ABUcMWPickInfo@2@@Z  0074a070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FilterModelShape@@YA_NPBUcMWModelInternal@SP@@ABUcSPVector3@@MABUcMWPickInfo@2@@Z  00748530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00747340  00747340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateFromPropList@cModelWorld@SP@@QAEXPAVcPropertyList@2@AAUcMWModelInternal@2@IH@Z  0074b760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetInWorld@cModelWorld_s0074_b170_s0074_b170@SP@@QAEXPAUListNodeTail@@_N@Z  0074b690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  _InitializeModelAnimations  00747340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$_InitializeModelAnimations$0  01211d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FindClosest@cModelWorld_s0074_8800@@QAEPAXHHPAMPAUQueryArg@@@Z  00748c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CollectSweep@cModelWorld_s0074_d4b0@@QAE_NPBM0PAUPtrVec@@PBUcModelFilter@@M@Z  0074d990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

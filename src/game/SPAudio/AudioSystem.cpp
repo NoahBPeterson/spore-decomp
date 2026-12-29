@@ -312,18 +312,35 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64*)
 #pragma warning(disable:4035)
 struct HNode28 { u32 key; u32 pad; HNode28* next; };   // next at +8
 struct HNode20 { u32 key; HNode20* next; };            // next at +4
+// The table's fixed pool of bucket arrays: freed blocks from its own range go back on the free list.
+struct BucketPool28 {
+    struct Link { Link* mpNext; };
+    Link* mpHead;
+    u32   pad04;
+    Link* mpPoolBegin;
+    Link* mpPoolEnd;
+    void deallocate(void* p) {
+        if ((Link*)p >= mpPoolBegin && (Link*)p < mpPoolEnd) {
+            ((Link*)p)->mpNext = mpHead;
+            mpHead = (Link*)p;
+        } else {
+            operator delete[](p);
+        }
+    }
+};
 struct HTable28 {
     u32       pad0;
     HNode28** buckets;     // +4
     u32       bucketCount; // +8
     u32       pad0c[4];
-    void*     freeList;    // +0x1c
-    u32       pad20;
-    void*     poolBegin;   // +0x24
-    void*     poolEnd;     // +0x28
+    BucketPool28 pool;     // +0x1c
     u32       pad2c;
     void*     inlineBuckets; // +0x30
     HNode28** AllocBuckets(u32 n);      // 00a221b0
+    void FreeBuckets(HNode28** p, u32 n) {
+        if (n > 1 && (void*)p != inlineBuckets)
+            pool.deallocate(p);
+    }
     __declspec(noinline) void Rehash(u32 n);
 };
 struct HTable20 {
@@ -1301,7 +1318,19 @@ public:
 }
 namespace EA {
 namespace Audio {
-struct IVisualEffect { void** vftable; };
+struct IVisualEffect {
+    virtual void v000();
+    virtual int Release();                                                      // +0x4
+    virtual void v008(); virtual void v00c(); virtual void v010(); virtual void v014(); virtual void v018(); virtual void v01c(); virtual void v020(); virtual void v024();
+    virtual void v028(); virtual void v02c(); virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c(); virtual void v040(); virtual void v044();
+    virtual void v048();
+    virtual bool GetKeys(u32 property, u32* count, Key** keys);                 // +0x4c
+};
+struct IStyle {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c(); virtual void v010(); virtual void v014();
+    virtual void Start(u32 parameter, IVisualEffect* effect);                   // +0x18
+    virtual void Stop(u32 parameter, IVisualEffect* effect);                    // +0x1c
+};
 }
 }
 struct AutoRefCount {
@@ -1312,7 +1341,9 @@ namespace EA {
 namespace Audio {
 struct VisualEffectRef : ::AutoRefCount {
     VisualEffectRef() { p = 0; }
-    ~VisualEffectRef() { if (p) vcall<void>(p, 4); }
+    ~VisualEffectRef() { if (p) get()->Release(); }
+    IVisualEffect* get() const { return (IVisualEffect*)p; }
+    IVisualEffect* operator->() const { return (IVisualEffect*)p; }
 };
 }
 }
@@ -1323,36 +1354,53 @@ struct ListNode { ListNode* next; ListNode* prev; };
 }
 namespace EA {
 namespace Audio {
-struct Sound_s00a2_c6c0 { void** vftable; u32 pad[3]; ListNode node; };
+struct ISound_s00a2_c6c0 {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c(); virtual void v010(); virtual void v014(); virtual void v018();
+    virtual void Pause(bool pause, u32 mode, float time, bool fade);            // +0x1c
+    virtual bool IsPlaying(int, int);                                           // +0x20
+    virtual void v024(); virtual void v028(); virtual void v02c(); virtual void v030();
+    virtual void Refresh();                                                     // +0x34
+    virtual bool BelongsTo(u32 handle);                                         // +0x38
+    virtual bool IsInGroup(u32 group);                                          // +0x3c
+    virtual void v040(); virtual void v044(); virtual void v048(); virtual void v04c(); virtual void v050(); virtual void v054(); virtual void v058(); virtual void v05c();
+    virtual void v060(); virtual void v064(); virtual void v068(); virtual void v06c(); virtual void v070(); virtual void v074(); virtual void v078(); virtual void v07c();
+    virtual void Finish(int mode, int);                                         // +0x80
+};
+struct SoundBase_s00a2_c6c0 : ISound_s00a2_c6c0 { u32 pad[3]; };
+struct Sound_s00a2_c6c0 : SoundBase_s00a2_c6c0, ListNode {};
 }
 }
 namespace EA {
 namespace Audio {
-struct SoundIter { Sound_s00a2_c6c0* p; SoundIter() : p(0) {} };
+static inline Sound_s00a2_c6c0* ToSound(ListNode* n) { return static_cast<Sound_s00a2_c6c0*>(n); }
+struct SoundIter {
+    Sound_s00a2_c6c0* p;
+    SoundIter() : p(0) {}
+    SoundIter(const SoundIter& x) : p(x.p) {}
+    SoundIter& operator=(const SoundIter& x) { p = x.p; return *this; }
+    Sound_s00a2_c6c0* operator->() const { return p; }
+    bool operator!=(const SoundIter& x) const { return p != x.p; }
+    SoundIter& operator++();
+};
 }
 }
 namespace EA {
 namespace Audio {
 struct SoundList {
     ListNode anchor;
-    SoundIter begin();                             // 0xa21c70
-    SoundIter end();                               // 0xa21c90
+    __declspec(noalias) SoundIter begin();                             // 0xa21c70
+    __declspec(noalias) SoundIter end();                               // 0xa21c90
 };
 }
 }
 namespace EA {
 namespace Audio {
-static inline Sound_s00a2_c6c0* FromNode(ListNode* n) { return n ? (Sound_s00a2_c6c0*)((char*)n - 0x10) : 0; }
+inline SoundIter& SoundIter::operator++() { p = static_cast<Sound_s00a2_c6c0*>(p->next); return *this; }
 }
 }
 namespace EA {
 namespace Audio {
-static inline Sound_s00a2_c6c0* NextSound(Sound_s00a2_c6c0* s)   { return FromNode(s->node.next); }
-}
-}
-namespace EA {
-namespace Audio {
-struct HashNode { u32 key; void* value; HashNode* next; };
+struct HashNode { u32 key; struct IStyle* value; HashNode* next; };
 }
 }
 namespace EA {
@@ -1360,6 +1408,7 @@ namespace Audio {
 struct HashIter {
     HashNode* node; HashNode** bucket;
     HashIter() : node(0), bucket(0) {}
+    explicit HashIter(HashNode** b) : node(*b), bucket(b) {}
 };
 }
 }
@@ -1370,6 +1419,7 @@ struct StyleTable {
     HashNode** mpBucketArray;
     u32 mnBucketCount;
     HashIter find(const u32& key) const;           // 0x645ed0
+    HashIter end() const { return HashIter(mpBucketArray + mnBucketCount); }
 };
 }
 }
@@ -1377,7 +1427,7 @@ namespace EA {
 namespace Audio {
 struct UIntVector {
     u32* mpBegin; u32* mpEnd; u32* mpCapacity;
-    void DoInsertValue(u32* pos, const u32& v);    // 0x899480
+    __declspec(noalias) void DoInsertValue(u32* pos, const u32& v);    // 0x899480
 };
 }
 }
@@ -1395,8 +1445,57 @@ struct LookupTable {
 }
 namespace EA {
 namespace Audio {
-struct System_s00a2_c6c0 {
-    void** vftable;                                // ISystem
+struct System_s00a2_c6c0 : EA::Audio::ISystem {
+    // Slots 25 and up; EA::Audio::ISystem declares the first 25.
+    virtual void v064(); virtual void v068(); virtual void v06c(); virtual void v070(); virtual void v074(); virtual void v078();
+    virtual void v07c();
+    virtual void SetPaused(bool paused);                                        // +0x80
+    virtual void v084(); virtual void v088(); virtual void v08c(); virtual void v090();
+    virtual bool Play(u32 patch, u32 handle, int, const Vec3* position, int);   // +0x94
+    virtual void StopSound(u32 handle, bool fade);                              // +0x98
+    virtual void v09c();
+    virtual void SetSoundGain(u32 handle, float gain);                          // +0xa0
+    virtual void SetSoundPosition(u32 handle, float x, float y, float z);       // +0xa4
+    virtual void SetSoundData(u32 handle, u32 id, const void* data, u32 size);  // +0xa8
+    virtual void SetSoundProperty(u32 handle, u32 id, float value, bool immediate);// +0xac
+    virtual void BroadcastProperty(u32 id, float value, bool immediate);        // +0xb0
+    virtual void v0b4(); virtual void v0b8(); virtual void v0bc(); virtual void v0c0(); virtual void v0c4(); virtual void v0c8();
+    virtual void v0cc(); virtual void v0d0(); virtual void v0d4();
+    virtual void CreatePrimitiveProxy(u32 handle, const char* name);            // +0xd8
+    virtual void v0dc();
+    virtual void UpdatePrimitiveProxy(u32 handle, float pitch);                 // +0xe0
+    virtual bool GetPrimitiveProxy(u32 id, ::AutoRefCount* effect);             // +0xe4
+    virtual void v0e8(); virtual void v0ec(); virtual void v0f0(); virtual void v0f4(); virtual void v0f8();
+    virtual void SetProperty(u32 group, float value);                           // +0xfc
+    virtual void v100();
+    virtual void SubscribeToGroup(u32 group, u32 handle);                       // +0x104
+    virtual void v108();
+    virtual void UnsubscribeFromGroup(u32 group, u32 handle);                   // +0x10c
+    virtual void v110(); virtual void v114(); virtual void v118(); virtual void v11c();
+    virtual void StopGroup(u32 group);                                          // +0x120
+    virtual void v124();
+    virtual void Post(u32 message, u32 handle, int, int, int);                  // +0x128
+    virtual void v12c(); virtual void v130(); virtual void v134();
+    virtual bool GetConfigurationInternal(u32 instance, ::AutoRefCount* list, u32 group);// +0x138
+    virtual void v13c(); virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c(); virtual void v150();
+    virtual void v154(); virtual void v158(); virtual void v15c(); virtual void v160(); virtual void v164(); virtual void v168();
+    virtual void v16c(); virtual void v170(); virtual void v174(); virtual void v178(); virtual void v17c(); virtual void v180();
+    virtual void v184(); virtual void v188(); virtual void v18c(); virtual void v190();
+    virtual void Preload(const Key* key, int, int);                             // +0x194
+    virtual void v198(); virtual void v19c(); virtual void v1a0(); virtual void v1a4(); virtual void v1a8(); virtual void v1ac();
+    virtual void v1b0(); virtual void v1b4(); virtual void v1b8();
+    virtual void SetOwner(const u32* info);                                     // +0x1bc
+    virtual void v1c0(); virtual void v1c4(); virtual void v1c8(); virtual void v1cc(); virtual void v1d0();
+    virtual Sound_s00a2_c6c0* FindSound(u32 handle);                            // +0x1d4
+    virtual void SubscribeToOutput(u32 handle, u32 id);                         // +0x1d8
+    virtual void UnsubscribeFromOutput(u32 handle, u32 id);                     // +0x1dc
+    virtual void v1e0(); virtual void v1e4(); virtual void v1e8();
+    virtual void CommandResolveAT(Command_s00a0_f350* cmd);                     // +0x1ec
+    virtual void v1f0();
+    virtual void AddSignalTapPacketsToSubmix(u32 id, const void* data, u32 count, void* callback, void* context);// +0x1f4
+    virtual void StartSignalTapOnSubmix(u32 id, u32 item, u32 index, void* callback, void* context);// +0x1f8
+    virtual void StopSignalTapOnSubmix(u32 id);                                 // +0x1fc
+    virtual bool StartSoundFromCommand(Command_s00a0_f350* cmd, u32 handle);    // +0x200
     u32 pad0[(0x3fc - 4) / 4];
     u8  mbFlag3fc;                                 // +0x3fc
     u8  pad3fd[7];
@@ -4087,23 +4186,6 @@ struct Stopwatch_s00a2_90b0 {
     ~Stopwatch_s00a2_90b0() {}
     void Restart();                     // 0x00571e80
 };
-struct WString {
-    wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
-    __forceinline void RangeInit(const wchar_t* first) { ((cWString*)this)->RangeInitialize(first); }
-    ~WString()
-    {
-        if ((((char*)e - (char*)b) & ~1) > 2 && b)
-            operator_delete__(b);
-    }
-};
-struct StrList {
-    const void*    mpBegin;     // +0x00
-    unsigned       mnEnd;       // +0x04
-    unsigned       mnSize;      // +0x08
-    unsigned       mnCap;       // +0x0c
-    unsigned short mFlags;      // +0x10
-    unsigned short mInlineLen;  // +0x12
-};
 struct Str16_s00a2_90b0 { const char* mpStr; int b, c, d; };
 struct Sys_s00a2_90b0 {
 virtual void v000();
@@ -4169,7 +4251,7 @@ virtual void v059();
 virtual void v060();
     virtual unsigned SymbolToId(const char* name);              // +0xf4 (slot 61)
     virtual void v062();
-    virtual void SetProperty(float value, unsigned hash);       // +0xfc (slot 63)
+    virtual void SetProperty(unsigned hash, float value);       // +0xfc (slot 63)
 virtual void v064();
 virtual void v065();
 virtual void v066();
@@ -6138,30 +6220,19 @@ __forceinline void AudioLock::Unlock() { ((s0112be40::System*)this)->Unlock(); }
 // @ 0x00a22220
 void HTable28::Rehash(u32 n)
 {
-    HNode28** nb = AllocBuckets(n);
+    HNode28** const nb = AllocBuckets(n);
     for (u32 i = 0; i < bucketCount; ++i) {
-        HNode28* p = buckets[i];
-        while (p != 0) {
-            u32 h = p->key % n;
+        HNode28* p;
+        while ((p = buckets[i]) != 0) {
+            const u32 h = p->key % n;
             buckets[i] = p->next;
             p->next = nb[h];
             nb[h] = p;
-            p = buckets[i];
         }
     }
-    HNode28** old = buckets;
-    if (bucketCount > 1 && old != (HNode28**)inlineBuckets) {
-        if ((void*)old >= poolBegin && (void*)old < poolEnd) {
-            *(void**)old = freeList;
-            freeList = old;
-            buckets = nb;
-            bucketCount = n;
-            return;
-        }
-        operator delete[](old);
-    }
-    buckets = nb;
+    FreeBuckets(buckets, bucketCount);
     bucketCount = n;
+    buckets = nb;
 }
 
 // @ 0x00a222c0
@@ -10181,94 +10252,89 @@ void Sys_s00a2_90b0::SweepLRU()
     }
 }
 
+// ---- types of 0x00a29be0
+struct Name_a29be0 {              // eastl::string16
+    wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
+    typedef void (Name_a29be0::*RangeInitializeFn)(const wchar_t* text);   // cWString::RangeInitialize (0x00579a90) as this caller passes it
+    __forceinline Name_a29be0(const wchar_t* s) { b = 0; e = 0; cap = 0; (this->*reinterpret_cast<RangeInitializeFn>(&cWString::RangeInitialize))(s); }
+    ~Name_a29be0() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator_delete__(b); }
+};
+struct Names_a29be0 {             // a property holding an array of string8 (inline when it has one)
+    const Str16_s00a2_90b0* mpBegin;    // +0x00
+    unsigned       mnEnd;               // +0x04
+    int            mnSize;              // +0x08
+    unsigned       mnCap;               // +0x0c
+    unsigned short mFlags;              // +0x10
+    unsigned short mInlineLen;          // +0x12
+    __forceinline int size() const { return (mFlags & 0x30) ? mnSize : (mInlineLen != 0); }
+    __forceinline const Str16_s00a2_90b0* data() const { return (mFlags & 0x30) ? mpBegin : (mInlineLen != 0 ? (const Str16_s00a2_90b0*)this : 0); }
+};
+struct Entry_a29be0 { unsigned id, b, c; };
+__forceinline IConfig_s00a2_90b0* GetConfiguration(Sys_s00a2_90b0* s) { return (IConfig_s00a2_90b0*)s->mpConfiguration; }
+
 // @ 0x00a29be0
 bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
 {
-    if (key->a != g_keyA || key->b != g_keyB || key->c != g_keyC)
-        return true;
-    IConfig_s00a2_90b0* cfg = (IConfig_s00a2_90b0*)mpConfiguration;
-    if (!cfg)
-        return false;
-
-    cfg->GetBool(0x7188e63e, &mBool3fd);
-    cfg->GetFloat(0xe8bc4932, (float*)&mFloat400);
-    Slot112();
-
-    StrList* strList = 0;
-    if (cfg->GetList1(0x4b2a3424, (void**)&strList) && strList) {
-        unsigned count;
-        const char** base;
-        if (strList->mFlags & 0x30) {
-            count = strList->mnSize;
-            base = (const char**)strList->mpBegin;
-        } else {
-            count = strList->mInlineLen != 0 ? 1 : 0;
-            base = strList->mInlineLen != 0 ? (const char**)strList : 0;
+    if (key->a == g_keyA && key->b == g_keyB && key->c == g_keyC) {
+        if (!mpConfiguration)
+            return false;
+        GetConfiguration(this)->GetBool(0x7188e63e, &mBool3fd);
+        GetConfiguration(this)->GetFloat(0xe8bc4932, &mFloat400);
+        Slot112();
+        Names_a29be0* names;
+        if (GetConfiguration(this)->GetList1(0x4b2a3424, (void**)&names)) {
+            const int count = names->size();
+            const Str16_s00a2_90b0* const text = names->data();
+            for (int i = 0; i < count; ++i) {
+                const char* name = text[i].mpStr;
+                const unsigned id = SymbolToId(name);
+                name = text[i].mpStr;
+                v058(id, name);
+            }
         }
-        for (unsigned i = 0; i < count; ++i) {
-            const char* s = ((Str16_s00a2_90b0*)base)[i].mpStr;
-            v058(SymbolToId(s), s);
+        Entry_a29be0* entries;
+        unsigned entryCount;
+        if (GetConfiguration(this)->GetList2(0x7cb81a35, (void**)&entryCount, (void**)&entries)) {
+            for (unsigned i = 0; i < entryCount; ++i)
+                v072(entries[i].id);
         }
+        const wchar_t* modeName = (const wchar_t*)GetConfiguration(this)->GetString(SymbolToId("dacoutputmode"));
+        if (modeName) {
+            Name_a29be0 mode(modeName);
+            if (FUN_006ab760(&mode, g_wMono))
+                SetProperty(0x435b383, 0.0f);
+            else if (FUN_006ab760(&mode, g_wStereo))
+                SetProperty(0x435b383, 1.0f);
+            else if (FUN_006ab760(&mode, g_wQuad))
+                SetProperty(0x435b383, g_01470f1c);
+            else if (FUN_006ab760(&mode, g_wSurround))
+                SetProperty(0x435b383, g_13eb95c);
+            else
+                SetProperty(0x435b383, 1.0f);
+        }
+        float value;
+        if (GetConfiguration(this)->GetFloat(0x6a371e0, &value))
+            SetProperty(0x6a371e0, value);
+        SetProperty(0x6df5822d, (float)mPerformanceLevel);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolnumstreams"), &mStreamPoolNumStreams);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolbuffersize"), &mStreamPoolBufferSize);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolmaxrequests"), &mStreamPoolMaxRequests);
+        GetConfiguration(this)->GetUint32(SymbolToId("RemoveMostFrequentlyUnusedTimeSliceUSec"), (unsigned*)&mTimeSliceUSec);
+        float seconds;
+        if (GetConfiguration(this)->GetFloat(SymbolToId("RemoveIfOlderThanSeconds"), &seconds))
+            mRemoveOlderThanSec = seconds;
+        unsigned cacheMB;
+        if (GetConfiguration(this)->GetUint32(SymbolToId("BinaryResourceCacheSizeMB"), &cacheMB))
+            mCacheSizeLimit = cacheMB << 20;
+        if (mbDisableCache)
+            mCacheSizeLimit = 0;
+        GetConfiguration(this)->GetUint32(0xed9f3a3d, &mU20c);
+        GetConfiguration(this)->GetUint32(0xdcdf5a2d, &mU204);
+        GetConfiguration(this)->GetUint32(0xe25ce39d, &mU208);
     }
-
-    unsigned* list2 = 0;
-    unsigned count2 = 0;
-    if (cfg->GetList2(0x7cb81a35, (void**)&list2, (void**)&count2)) {
-        for (unsigned i = 0; i < count2; ++i)
-            v072(list2[i * 3]);
-    }
-
-    unsigned modeId = SymbolToId("dacoutputmode");
-    void* modeStr = cfg->GetString(modeId);
-    if (modeStr) {
-        WString ws;
-        ws.RangeInit((const wchar_t*)modeStr);
-        float v;
-        if (FUN_006ab760(&ws, g_wMono))
-            v = 0.0f;
-        else if (FUN_006ab760(&ws, g_wStereo))
-            v = 1.0f;
-        else if (FUN_006ab760(&ws, g_wQuad))
-            v = g_01470f1c;
-        else if (FUN_006ab760(&ws, g_wSurround))
-            v = g_13eb95c;
-        else
-            v = 1.0f;
-        SetProperty(v, 0x435b383);
-    }
-
-    float fv;
-    if (cfg->GetFloat(0x6a371e0, (float*)&fv))
-        SetProperty(fv, 0x6a371e0);
-
-    SetProperty((float)mPerformanceLevel, 0x6df5822d);
-
-    unsigned u;
-    u = SymbolToId("streampoolnumstreams");
-    cfg->GetUint32(u, &mStreamPoolNumStreams);
-    u = SymbolToId("streampoolbuffersize");
-    cfg->GetUint32(u, &mStreamPoolBufferSize);
-    u = SymbolToId("streampoolmaxrequests");
-    cfg->GetUint32(u, &mStreamPoolMaxRequests);
-    u = SymbolToId("RemoveMostFrequentlyUnusedTimeSliceUSec");
-    cfg->GetUint32(u, (unsigned*)&mTimeSliceUSec);
-
-    u = SymbolToId("RemoveIfOlderThanSeconds");
-    if (cfg->GetFloat(u, (float*)&fv))
-        mRemoveOlderThanSec = (double)fv;
-
-    u = SymbolToId("BinaryResourceCacheSizeMB");
-    unsigned cacheMB;
-    if (cfg->GetUint32(u, &cacheMB))
-        mCacheSizeLimit = (int)(cacheMB << 20);
-    if (mbDisableCache)
-        mCacheSizeLimit = 0;
-
-    cfg->GetUint32(0xed9f3a3d, &mU20c);
-    cfg->GetUint32(0xdcdf5a2d, &mU204);
-    cfg->GetUint32(0xe25ce39d, &mU208);
     return true;
 }
+
 
 // The submixes of a system, each with the name of the submix it plays into, and a counted reference to one.
 namespace SubmixTree_00a2a020 {
@@ -11947,7 +12013,7 @@ bool System::AddGroup(unsigned nId)
 namespace EA { namespace Audio {
 bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
 {
-    vcall<void>(this, 0x1ec, cmd);
+    CommandResolveAT(cmd);
     switch (cmd->Type()) {
 
     case 0x3475331: {
@@ -11958,28 +12024,70 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         Vec3* ppos = 0;
         if (cmd->GetVector3(0x39e41ea, &pos.x))
             ppos = &pos;
-        if (vcall<bool>(this, 0x94, id, handle, 0, ppos, 0))
+        if (Play(id, handle, 0, ppos, 0))
             break;
         mLookup.Find(id);
-        vcall<void>(this, 0x98, handle, true);
+        StopSound(handle, true);
         return false;
+    }
+
+    case 0x407ab40: {
+        u32 a, b;
+        cmd->GetUint32(0x3475385, &a);
+        cmd->GetUint32(0x34753a7, &b);
+        UnsubscribeFromOutput(a, b);
+        break;
+    }
+
+    case 0x437419c: {
+        u32 a = 0, b = 0, c = 0;
+        cmd->GetUint32(0x43741f1, &a);
+        cmd->GetUint32(0x43741ff, &b);
+        cmd->GetUint32(0x43743cb, &c);
+        if (a == 0 || b == 0 || c == 0)
+            break;
+        HashIter it = mStyleTable.find(b);
+        if (it.node == mStyleTable.end().node)
+            break;
+        IStyle* style = it.node->value;
+        VisualEffectRef ref;
+        if (GetPrimitiveProxy(a, ref.AsPPTypeParam()))
+            style->Start(c, ref.get());
+        break;
+    }
+
+    case 0x43741d8: {
+        u32 a = 0, b = 0, c = 0;
+        cmd->GetUint32(0x43741f1, &a);
+        cmd->GetUint32(0x43741ff, &b);
+        cmd->GetUint32(0x43743cb, &c);
+        if (a == 0 || b == 0 || c == 0)
+            break;
+        HashIter it = mStyleTable.find(b);
+        if (it.node == mStyleTable.end().node)
+            break;
+        IStyle* style = it.node->value;
+        VisualEffectRef ref;
+        if (GetPrimitiveProxy(a, ref.AsPPTypeParam()))
+            style->Stop(c, ref.get());
+        break;
     }
 
     case 0x3475365: {
         u32 handle;
         if (!cmd->GetUint32(0x3475385, &handle))
             return false;
-        if (!vcall<bool>(this, 0x200, cmd, handle))
-            vcall<void>(this, 0x128, 0x3a129ee, handle, 0, 0, 0);
+        if (!StartSoundFromCommand(cmd, handle))
+            Post(0x3a129ee, handle, 0, 0, 0);
         break;
     }
 
-    case 0x347536b:
-    case 0x3a12a81: {
-        u32 handle, flag;
-        cmd->GetUint32(0x3475385, &handle);
-        cmd->GetUint32(0x34753a0, &flag);
-        vcall<void>(this, 0x98, handle, flag != 0);
+    case 0x347537a: {
+        u32 a, b, size;
+        cmd->GetUint32(0x3475385, &a);
+        cmd->GetUint32(0x34753a7, &b);
+        void* data = cmd->GetData(0x34753b0, (void**)&size);
+        SetSoundData(a, b, data, size);
         break;
     }
 
@@ -11987,7 +12095,67 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         u32 handle; float v;
         cmd->GetUint32(0x3475385, &handle);
         cmd->GetFloat(0x34753a4, &v);
-        vcall<void>(this, 0xa0, handle, v);
+        SetSoundGain(handle, v);
+        break;
+    }
+
+    case 0x4fe2220: {
+        u32 a;
+        cmd->GetUint32(0x4362049, &a);
+        StopGroup(a);
+        break;
+    }
+
+    case 0x7f43dd0:
+        mbHasVec15bbe4 = 0;
+        break;
+    case 0x7f43dc0:
+        cmd->GetVector3(0x39e41ea, &mVec15bbe4.x);
+        mbHasVec15bbe4 = 1;
+        break;
+
+    case 0x399197f: {
+        u32 handle;
+        cmd->GetUint32(0x3475385, &handle);
+        CreatePrimitiveProxy(handle, cmd->GetString8(0x347537e));
+        break;
+    }
+
+    case 0x7ead55c: {
+        u32 a;
+        if (cmd->GetUint32(0x4362049, &a)) {
+            SoundIter first = mSounds.begin();
+            SoundIter last = mSounds.end();
+            for (Sound_s00a2_c6c0 *s = first.p, *end = last.p; s != end; s = static_cast<Sound_s00a2_c6c0*>(s->next)) {
+                if (s->IsInGroup(a))
+                    s->Finish(3, 0);
+            }
+        }
+        break;
+    }
+
+    case 0x436201e: {
+        u32 handle;
+        u32 info[3] = { 0, 0, 0 };
+        cmd->GetUint32(0x4362059, &info[1]);
+        cmd->GetUint32(0x3475385, &info[0]);
+        cmd->GetUint32(0x4362049, &info[2]);
+        SetOwner(info);
+        cmd->GetUint32(0x3475385, &handle);
+        Sound_s00a2_c6c0* first = ToSound(mSounds.anchor.next);
+        Sound_s00a2_c6c0* s = first;
+        Sound_s00a2_c6c0* end = ToSound(&mSounds.anchor);
+        for (; s != end; s = static_cast<Sound_s00a2_c6c0*>(s->next)) {
+            if (s->BelongsTo(handle))
+                s->Refresh();
+        }
+        break;
+    }
+
+    case 0x4503efa: {
+        u32 a;
+        cmd->GetUint32(0x4501144, &a);
+        StopSignalTapOnSubmix(a);
         break;
     }
 
@@ -11997,35 +12165,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         cmd->GetFloat(0x3475391, &a);
         cmd->GetFloat(0x3475395, &b);
         cmd->GetFloat(0x3475398, &c);
-        vcall<void>(this, 0xa4, handle, a, b, c);
-        break;
-    }
-
-    case 0x3475376: {
-        u32 a, b, e = 0;
-        float f;
-        cmd->GetUint32(0x3475385, &a);
-        cmd->GetUint32(0x34753a7, &b);
-        if (cmd->SetT1(0x34753ad, 0, 0))
-            cmd->GetUint32(0x34753ad, &e);
-        cmd->GetFloat(0x34753aa, &f);
-        vcall<void>(this, 0xac, a, b, f, e != 0);
-        break;
-    }
-
-    case 0x347537a: {
-        u32 a, b, size;
-        cmd->GetUint32(0x3475385, &a);
-        cmd->GetUint32(0x34753a7, &b);
-        void* data = cmd->GetData(0x34753b0, (void**)&size);
-        vcall<void>(this, 0xa8, a, b, data, size);
-        break;
-    }
-
-    case 0x399197f: {
-        u32 handle;
-        cmd->GetUint32(0x3475385, &handle);
-        vcall<void>(this, 0xd8, handle, cmd->GetString8(0x347537e));
+        SetSoundPosition(handle, a, b, c);
         break;
     }
 
@@ -12033,15 +12173,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         u32 handle; float v;
         cmd->GetUint32(0x3475385, &handle);
         cmd->GetFloat(0x34753aa, &v);
-        vcall<void>(this, 0xe0, handle, v);
-        break;
-    }
-
-    case 0x3cdd1a9: {
-        u32 a; float v;
-        cmd->GetUint32(0x34753a7, &a);
-        cmd->GetFloat(0x34753aa, &v);
-        vcall<void>(this, 0xfc, a, v);
+        UpdatePrimitiveProxy(handle, v);
         break;
     }
 
@@ -12057,108 +12189,6 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         break;
     }
 
-    case 0x407ab38: {
-        u32 a, b;
-        cmd->GetUint32(0x3475385, &a);
-        cmd->GetUint32(0x34753a7, &b);
-        vcall<void>(this, 0x1d8, a, b);
-        break;
-    }
-
-    case 0x407ab40: {
-        u32 a, b;
-        cmd->GetUint32(0x3475385, &a);
-        cmd->GetUint32(0x34753a7, &b);
-        vcall<void>(this, 0x1dc, a, b);
-        break;
-    }
-
-    case 0x42c8c77: {
-        u32 a, b, c = 0, d = 1;
-        cmd->GetUint32(0x3475385, &a);
-        cmd->GetUint32(0x42c8c8b, &b);
-        cmd->GetUint32(0x47fc2f4, &c);
-        cmd->GetUint32(0x47fc2fa, &d);
-        void* obj = vcall<void*>(this, 0x1d4, a);
-        if (obj)
-            vcall<void>(obj, 0x1c, b != 0, c, -1.0f, d != 0);
-        break;
-    }
-
-    case 0x435b26d:
-        mbFlag3fc = 1;
-        break;
-
-    case 0x436201e: {
-        u32 handle;
-        u32 info[3] = { 0, 0, 0 };
-        cmd->GetUint32(0x4362059, &info[1]);
-        cmd->GetUint32(0x3475385, &info[0]);
-        cmd->GetUint32(0x4362049, &info[2]);
-        vcall<void>(this, 0x1bc, info);
-        cmd->GetUint32(0x3475385, &handle);
-        Sound_s00a2_c6c0* s   = FromNode(mSounds.anchor.next);
-        Sound_s00a2_c6c0* end = FromNode(&mSounds.anchor);
-        while (s != end) {
-            if (vcall<bool>(s, 0x38, handle))
-                vcall<void>(s, 0x34);
-            s = NextSound(s);
-        }
-        break;
-    }
-
-    case 0x437419c: {
-        u32 a = 0, b = 0, c = 0;
-        VisualEffectRef ref;
-        cmd->GetUint32(0x43741f1, &a);
-        cmd->GetUint32(0x43741ff, &b);
-        cmd->GetUint32(0x43743cb, &c);
-        if (a == 0 || b == 0 || c == 0)
-            break;
-        HashIter it = mStyleTable.find(b);
-        if (it.node == mStyleTable.mpBucketArray[mStyleTable.mnBucketCount])
-            break;
-        void* style = it.node->value;
-        if (vcall<bool>(this, 0xe4, a, ref.AsPPTypeParam()))
-            vcall<void>(style, 0x18, c, ref.p);
-        break;
-    }
-
-    case 0x43741d8: {
-        u32 a = 0, b = 0, c = 0;
-        VisualEffectRef ref;
-        cmd->GetUint32(0x43741f1, &a);
-        cmd->GetUint32(0x43741ff, &b);
-        cmd->GetUint32(0x43743cb, &c);
-        if (a == 0 || b == 0 || c == 0)
-            break;
-        HashIter it = mStyleTable.find(b);
-        if (it.node == mStyleTable.mpBucketArray[mStyleTable.mnBucketCount])
-            break;
-        void* style = it.node->value;
-        if (vcall<bool>(this, 0xe4, a, ref.AsPPTypeParam()))
-            vcall<void>(style, 0x1c, c, ref.p);
-        break;
-    }
-
-    case 0x44888b0: {
-        u32 flag = 0;
-        cmd->GetUint32(0x34753a0, &flag);
-        vcall<void>(this, 0x80, flag != 0);
-        break;
-    }
-
-    case 0x44888b5: {
-        SoundIter s = mSounds.begin();
-        SoundIter e = mSounds.end();
-        while (s.p != e.p) {
-            if (vcall<bool>(s.p, 0x20, -1, 0))
-                vcall<void>(s.p, 0x80, 3, 0);
-            s.p = NextSound(s.p);
-        }
-        break;
-    }
-
     case 0x44f2b21: {
         u32 id, b;
         u32 c = 0, d = 1;
@@ -12168,33 +12198,61 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         cmd->GetUint32(0x47fc2fa, &d);
         bool bB = b != 0;
         bool bD = d != 0;
-        SoundIter s = mSounds.begin();
-        SoundIter e = mSounds.end();
-        while (s.p != e.p) {
-            if (vcall<bool>(s.p, 0x3c, id))
-                vcall<void>(s.p, 0x1c, bB, c, 2.0f, bD);
-            s.p = NextSound(s.p);
+        SoundIter first = mSounds.begin();
+        SoundIter last = mSounds.end();
+        for (Sound_s00a2_c6c0 *s = first.p, *end = last.p; s != end; s = static_cast<Sound_s00a2_c6c0*>(s->next)) {
+            if (s->IsInGroup(id))
+                s->Pause(bB, c, 2.0f, bD);
         }
         UIntVector& v = mUIntVector;
-        u32* p = v.mpBegin;
-        u32* last = v.mpEnd;
-        bool found = false;
-        for (; p != last; ++p) {
+        for (u32 *p = mUIntVector.mpBegin, *last = mUIntVector.mpEnd; p != last; ++p) {
             if (*p == id) {
                 if (b == 0) {
                     *p = last[-1];
                     --v.mpEnd;
                 }
-                found = true;
-                break;
+                return true;
             }
         }
-        if (!found) {
-            if (v.mpEnd < v.mpCapacity)
-                ::new (v.mpEnd++) u32(id);
-            else
-                v.DoInsertValue(v.mpEnd, id);
-        }
+        if (v.mpEnd < v.mpCapacity)
+            ::new (v.mpEnd++) u32(id);
+        else
+            v.DoInsertValue(v.mpEnd, id);
+        break;
+    }
+
+    case 0x566783b: {
+        u32 a, e = 0;
+        float f;
+        cmd->GetUint32(0x34753a7, &a);
+        if (cmd->SetT1(0x34753ad, 0, 0))
+            cmd->GetUint32(0x34753ad, &e);
+        cmd->GetFloat(0x34753aa, &f);
+        BroadcastProperty(a, f, e != 0);
+        break;
+    }
+
+    case 0x435b26d:
+        mbFlag3fc = 1;
+        break;
+
+    case 0x3475376: {
+        u32 a, b, e = 0;
+        float f;
+        cmd->GetUint32(0x3475385, &a);
+        cmd->GetUint32(0x34753a7, &b);
+        if (cmd->SetT1(0x34753ad, 0, 0))
+            cmd->GetUint32(0x34753ad, &e);
+        cmd->GetFloat(0x34753aa, &f);
+        SetSoundProperty(a, b, f, e != 0);
+        break;
+    }
+
+    case 0x3cdd1a9: {
+        u32 a; float v;
+        cmd->GetUint32(0x34753a7, &a);
+        cmd->GetFloat(0x34753aa, &v);
+        SetProperty(a, v);
         break;
     }
 
@@ -12207,14 +12265,83 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         cmd->GetUint32(0x4597e49, &c);
         cmd->GetVoidPtr(0x45705b8, &p);
         cmd->GetVoidPtr(0x45706c7, &q);
-        vcall<void>(this, 0x1f8, a, c, b, p, q);
+        StartSignalTapOnSubmix(a, c, b, p, q);
         break;
     }
 
-    case 0x4503efa: {
-        u32 a;
-        cmd->GetUint32(0x4501144, &a);
-        vcall<void>(this, 0x1fc, a);
+    case 0x60c62f5: {
+        u32 size;
+        // The command itself is not needed any more; its storage holds the id cursor from here on.
+        u32*& ids = *(u32**)&cmd;
+        ids = (u32*)cmd->GetData(0x60c631d, (void**)&size);
+        if (ids) {
+            const u32 numIds = size >> 2;
+            for (u32 n = 0; n < numIds; ++n) {
+                u32 id = *ids++;
+                VisualEffectRef ref;
+                if (GetConfigurationInternal(id, ref.AsPPTypeParam(), 0x21407ee)) {
+                    u32 count;
+                    Key* keys;
+                    if (ref->GetKeys(0x701ed91e, &count, &keys)) {
+                        for (u32 i = 0; i < count; ++i) {
+                            Key k = *keys++;
+                            k.type = 0x1a527db;
+                            k.group = 0x21407ee;
+                            Preload(&k, 0, 0);
+                        }
+                    }
+                } else {
+                    Key k;
+                    k.instance = id;
+                    k.type = 0x1a527db;
+                    k.group = 0x21407ee;
+                    Preload(&k, 0, 0);
+                }
+            }
+        }
+        break;
+    }
+
+    case 0x407ab38: {
+        u32 a, b;
+        cmd->GetUint32(0x3475385, &a);
+        cmd->GetUint32(0x34753a7, &b);
+        SubscribeToOutput(a, b);
+        break;
+    }
+
+    case 0x44888b0: {
+        u32 flag = 0;
+        cmd->GetUint32(0x34753a0, &flag);
+        SetPaused(flag != 0);
+        break;
+    }
+
+    case 0x673a543: {
+        u32 a, b;
+        cmd->GetUint32(0x4362049, &a);
+        cmd->GetUint32(0x3475385, &b);
+        SubscribeToGroup(a, b);
+        break;
+    }
+
+    case 0x673a567: {
+        u32 a, b;
+        cmd->GetUint32(0x4362049, &a);
+        cmd->GetUint32(0x3475385, &b);
+        UnsubscribeFromGroup(a, b);
+        break;
+    }
+
+    case 0x42c8c77: {
+        u32 a, b, c = 0, d = 1;
+        cmd->GetUint32(0x3475385, &a);
+        cmd->GetUint32(0x42c8c8b, &b);
+        cmd->GetUint32(0x47fc2f4, &c);
+        cmd->GetUint32(0x47fc2fa, &d);
+        Sound_s00a2_c6c0* obj = FindSound(a);
+        if (obj)
+            obj->Pause(b != 0, c, -1.0f, d != 0);
         break;
     }
 
@@ -12229,100 +12356,33 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a0_f350* cmd)
         void* data = cmd->GetData(0x4501150, (void**)&size);
         if (data)
             n = size >> 2;
-        vcall<void>(this, 0x1f4, a, data, n, p, q);
+        AddSignalTapPacketsToSubmix(a, data, n, p, q);
         break;
     }
 
-    case 0x4fe2220: {
-        u32 a;
-        cmd->GetUint32(0x4362049, &a);
-        vcall<void>(this, 0x120, a);
+    case 0x347536b:
+    case 0x3a12a81: {
+        u32 handle, flag;
+        cmd->GetUint32(0x3475385, &handle);
+        cmd->GetUint32(0x34753a0, &flag);
+        StopSound(handle, flag != 0);
         break;
     }
 
-    case 0x566783b: {
-        u32 a, e = 0;
-        float f;
-        cmd->GetUint32(0x34753a7, &a);
-        if (cmd->SetT1(0x34753ad, 0, 0))
-            cmd->GetUint32(0x34753ad, &e);
-        cmd->GetFloat(0x34753aa, &f);
-        vcall<void>(this, 0xb0, a, f, e != 0);
-        break;
-    }
-
-    case 0x60c62f5: {
-        u32 size;
-        u32* ids = (u32*)cmd->GetData(0x60c631d, (void**)&size);
-        if (ids) {
-            for (u32 remaining = size >> 2; remaining != 0; --remaining) {
-                u32 id = *ids++;
-                VisualEffectRef ref;
-                if (vcall<bool>(this, 0x138, id, ref.AsPPTypeParam(), 0x21407ee)) {
-                    u32 count;
-                    Key* keys;
-                    if (vcall<bool>(ref.p, 0x4c, 0x701ed91e, &count, &keys) && count != 0) {
-                        for (u32 i = 0; i < count; ++i) {
-                            Key k = *keys++;
-                            k.type = 0x1a527db;
-                            k.group = 0x21407ee;
-                            vcall<void>(this, 0x194, &k, 0, 0);
-                        }
-                    }
-                } else {
-                    Key k;
-                    k.instance = id;
-                    k.type = 0x1a527db;
-                    k.group = 0x21407ee;
-                    vcall<void>(this, 0x194, &k, 0, 0);
-                }
-            }
+    case 0x44888b5: {
+        SoundIter first = mSounds.begin();
+        SoundIter last = mSounds.end();
+        for (Sound_s00a2_c6c0 *s = first.p, *end = last.p; s != end; s = static_cast<Sound_s00a2_c6c0*>(s->next)) {
+            if (s->IsPlaying(-1, 0))
+                s->Finish(3, 0);
         }
         break;
     }
 
-    case 0x673a543: {
-        u32 a, b;
-        cmd->GetUint32(0x4362049, &a);
-        cmd->GetUint32(0x3475385, &b);
-        vcall<void>(this, 0x104, a, b);
-        break;
-    }
-
-    case 0x673a567: {
-        u32 a, b;
-        cmd->GetUint32(0x4362049, &a);
-        cmd->GetUint32(0x3475385, &b);
-        vcall<void>(this, 0x10c, a, b);
-        break;
-    }
-
-    case 0x7ead55c: {
-        u32 a;
-        if (cmd->GetUint32(0x4362049, &a)) {
-            SoundIter s = mSounds.begin();
-            SoundIter e = mSounds.end();
-            while (s.p != e.p) {
-                if (vcall<bool>(s.p, 0x3c, a))
-                    vcall<void>(s.p, 0x80, 3, 0);
-                s.p = NextSound(s.p);
-            }
-        }
-        break;
-    }
-
-    case 0x7f43dc0:
-        cmd->GetVector3(0x39e41ea, &mVec15bbe4.x);
-        mbHasVec15bbe4 = 1;
-        break;
-
-    case 0x7f43dd0:
-        mbHasVec15bbe4 = 0;
-        break;
     }
     return true;
 }
-}}  // namespace EA::Audio
+}}
 
 // A primitive the system plays from, the map of them by id, and the system's own message calls.
 namespace Primitives_00a2d790 {
@@ -14815,12 +14875,19 @@ bool cSystem::ShutdownAT()
     HookDC();
     Hook80(1);
 
-    if (mPromptList.mpNext != (ListNode_s00a3_1170*)&mPromptList) {
-        for (mpPromptIter = mPromptList.mpNext; mpPromptIter != (ListNode_s00a3_1170*)&mPromptList; )
-        {
-            ListNode_s00a3_1170* node = mpPromptIter;
-            ((IPrompt*)node->mpData)->Release(kPromptReleaseTime, kPromptReleaseTime);
-            mpPromptIter = node->mpNext;
+    {
+        EaList* plist = &mPromptList;
+        if (plist->mpNext != (ListNode_s00a3_1170*)plist) {
+            _ReadWriteBarrier();
+            for (mpPromptIter = plist->mpNext; mpPromptIter != (ListNode_s00a3_1170*)plist; )
+            {
+                ListNode_s00a3_1170* node = mpPromptIter;
+                ((IPrompt*)node->mpData)->Release(kPromptReleaseTime, kPromptReleaseTime);
+                if (mpPromptIter == node) {
+                    _ReadWriteBarrier();
+                    mpPromptIter = mpPromptIter->mpNext;
+                }
+            }
         }
     }
 
@@ -14843,97 +14910,120 @@ bool cSystem::ShutdownAT()
     }
 
     if (mpRWAC) {
-        unsigned int ctrl = _controlfp(0, 0);
-        bool restore = (ctrl & 0x30000) != 0x10000;
-        if (restore)
-            _controlfp(0x10000, 0x30000);
-        ((System*)mpRWAC)->shutdown();
-        mpRWAC = 0;
-        if (restore)
-            _controlfp(ctrl, 0x30000);
+        struct AutoControlFP {
+            unsigned int mOld;
+            __forceinline AutoControlFP()
+                : mOld(_controlfp(0, 0))
+            {
+                if ((mOld & 0x30000) != 0x10000)
+                    _controlfp(0x10000, 0x30000);
+            }
+            __forceinline ~AutoControlFP()
+            {
+                if ((mOld & 0x30000) != 0x10000)
+                    _controlfp(mOld, 0x30000);
+            }
+        };
+        {
+            AutoControlFP fp;
+            ((System*)mpRWAC)->shutdown();
+            mpRWAC = 0;
+        }
     }
 
     FUN_011e5d30();
 
-    if (mPromptList.mpNext != (ListNode_s00a3_1170*)&mPromptList) {
-        for (mpPromptIter = mPromptList.mpNext; mpPromptIter != (ListNode_s00a3_1170*)&mPromptList; )
-        {
-            ListNode_s00a3_1170* node = mpPromptIter;
-            Hook74(node->mpData);
-            mpPromptIter = node->mpNext;
+    {
+        EaList* plist = &mPromptList;
+        if (plist->mpNext != (ListNode_s00a3_1170*)plist) {
+            _ReadWriteBarrier();
+            for (mpPromptIter = plist->mpNext; mpPromptIter != (ListNode_s00a3_1170*)plist; )
+            {
+                ListNode_s00a3_1170* node = mpPromptIter;
+                Hook74(node->mpData);
+                if (mpPromptIter == node) {
+                    _ReadWriteBarrier();
+                    mpPromptIter = mpPromptIter->mpNext;
+                }
+            }
+            ((PoolList*)plist)->FreeNodes();
+            plist->mpNext = (ListNode_s00a3_1170*)plist;
+            plist->mpPrev = (ListNode_s00a3_1170*)plist;
         }
-        ((PoolList*)&mPromptList)->FreeNodes();
-        mPromptList.mpNext = (ListNode_s00a3_1170*)&mPromptList;
-        mPromptList.mpPrev = (ListNode_s00a3_1170*)&mPromptList;
     }
 
-    mHash404.DoFreeNodes(mHash404.mpBegin, mHash404.mpEnd);
-    mHash404.mCount = 0;
-    mHash13f4.FreeBuckets((void**)mHash13f4.mpBegin, (uint32_t)(intptr_t)mHash13f4.mpEnd);
-    mHash13f4.mCount = 0;
-    mHash23e4.DoFreeNodes(mHash23e4.mpBegin, mHash23e4.mpEnd);
-    mHash23e4.mCount = 0;
-    mHash33d4.DoFreeNodes(mHash33d4.mpBegin, mHash33d4.mpEnd);
-    mHash33d4.mCount = 0;
-    mHash80424.FreeSubNodes((void**)mHash80424.mpBegin, (uint32_t)(intptr_t)mHash80424.mpEnd);
-    mHash80424.mCount = 0;
-    mFdf1189fc.FreeFdfNodes(mFdf1189fc.mpBegin, mFdf1189fc.mpEnd);
-    mFdf1189fc.mCount = 0;
-    mIdTable.FreeFdfNodes(mIdTable.mpBegin, mIdTable.mpEnd);
-    mIdTable.mCount = 0;
+    { EaTable* t = &mHash404; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash13f4; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash23e4; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash33d4; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash80424; t->FreeSubNodes((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mFdf1189fc; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mIdTable; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
     mTree118a5c.Clear();
-    mEmitterMap.FreeNodes(mEmitterMap.mpBegin, mEmitterMap.mpEnd);
-    mEmitterMap.mCount = 0;
-    ((ResTable*)&mRes118b90)->DoFreeNodes((ResNode**)((void**)mRes118b90.mpBegin), (uint32_t)(intptr_t)mRes118b90.mpEnd);
-    mRes118b90.mCount = 0;
-    mHash118bb0.DoFreeNodes(mHash118bb0.mpBegin, mHash118bb0.mpEnd);
-    mHash118bb0.mCount = 0;
+    { EmitterMap* t = &mEmitterMap; t->FreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mRes118b90; ((ResTable*)t)->DoFreeNodes((ResNode**)((void**)t->mpBegin), (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash118bb0; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
 
-    if (mpLogReporterList) {
-        mpLogReporterList->Destroy();
-        operator delete[](mpLogReporterList);
+    {
+        LogReporterList* logList = mpLogReporterList;
+        if (logList) {
+            logList->Destroy();
+            operator delete[](logList);
+        }
+        mpLogReporterList = 0;
     }
-    mpLogReporterList = 0;
-    mReporterVec.erase(mReporterVec.mpBegin, mReporterVec.mpEnd);
+    { EaVec* rvec = &mReporterVec; rvec->erase(rvec->mpBegin, rvec->mpEnd); }
 
-    mHash119bb8.FreeBuckets((void**)mHash119bb8.mpBegin, (uint32_t)(intptr_t)mHash119bb8.mpEnd);
-    mHash119bb8.mCount = 0;
-    mHash11a3d8.DoFreeNodes(mHash11a3d8.mpBegin, mHash11a3d8.mpEnd);
-    mHash11a3d8.mCount = 0;
-    mFloat11b3c8.FreeFloatNodes(mFloat11b3c8.mpBegin, mFloat11b3c8.mpEnd);
-    mFloat11b3c8.mCount = 0;
-    mMisc1277b4.FreeMiscNodes(mMisc1277b4.mpBegin, mMisc1277b4.mpEnd);
-    mMisc1277b4.mCount = 0;
-    mProf128ae0.FreeProfBuckets(mProf128ae0.mpBegin, (uint32_t)(intptr_t)mProf128ae0.mpEnd);
-    mProf128ae0.mCount = 0;
+    { EaTable* t = &mHash119bb8; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash11a3d8; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mFloat11b3c8; t->FreeFloatNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mMisc1277b4; t->FreeMiscNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mProf128ae0; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing12d968.mpBegin = mpProfPool;
     mRing12d968.mpEnd = mpProfPool;
     mRing12d968.mpCapacity = 0;
-    mProf12d974.FreeProfBuckets(mProf12d974.mpBegin, (uint32_t)(intptr_t)mProf12d974.mpEnd);
-    mProf12d974.mCount = 0;
+    { EaTable* t = &mProf12d974; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing1327fc.mpBegin = mIdRing.mpBegin;
     mRing1327fc.mpEnd = mIdRing.mpBegin;
     mRing1327fc.mpCapacity = 0;
-    mProf132808.FreeProfBuckets(mProf132808.mpBegin, (uint32_t)(intptr_t)mProf132808.mpEnd);
-    mProf132808.mCount = 0;
+    { EaTable* t = &mProf132808; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing137690.mpBegin = mpProfPool2;
     mRing137690.mpEnd = mpProfPool2;
     mRing137690.mpCapacity = 0;
-    mBits13769c.EraseAll();
+    _ReadWriteBarrier();
+    {
+        uint32_t* first = mBits13769c.mpBegin;
+        uint32_t* last = mBits13769c.mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mBits13769c.mpEnd - (char*)last));
+        mBits13769c.mpEnd -= (last - first);
+    }
 
-    mList157438.Clear();
-    mProf157440.FreeProfBuckets(mProf157440.mpBegin, (uint32_t)(intptr_t)mProf157440.mpEnd);
-    mProf157440.mCount = 0;
+    {
+        EaList* list = &mList157438;
+        ListNode_s00a3_1170* node = list->mpNext;
+        while (node != (ListNode_s00a3_1170*)list) {
+            ListNode_s00a3_1170* next = node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            node = next;
+        }
+        list->mpPrev = (ListNode_s00a3_1170*)list;
+        list->mpNext = (ListNode_s00a3_1170*)list;
+    }
+    { EaTable* t = &mProf157440; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
-    mBits15bb7c.EraseAll();
+    {
+        uint32_t* first = mBits15bb7c.mpBegin;
+        uint32_t* last = mBits15bb7c.mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mBits15bb7c.mpEnd - (char*)last));
+        mBits15bb7c.mpEnd -= (last - first);
+    }
 
-    mFdf118a3c.FreeFdfNodes(mFdf118a3c.mpBegin, mFdf118a3c.mpEnd);
-    mFdf118a3c.mCount = 0;
-    mHash13777c.DoFreeNodes(mHash13777c.mpBegin, mHash13777c.mpEnd);
-    mHash13777c.mCount = 0;
+    { EaTable* t = &mFdf118a3c; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash13777c; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
 
     if (mpFactoryB) {
         IFactory* old = mpFactoryB;
@@ -14941,8 +15031,7 @@ bool cSystem::ShutdownAT()
         old->Release();
     }
 
-    mPolyphonyMap.FreeNodes(mPolyphonyMap.mpBucketArray, (void*)(intptr_t)mPolyphonyMap.mnBucketCount);
-    mPolyphonyMap.mnNodeCount = 0;
+    { PolyphonyMap* t = &mPolyphonyMap; t->FreeNodes(t->mpBucketArray, (void*)(intptr_t)t->mnBucketCount); t->mnNodeCount = 0; }
 
     g_tid2 = 0;
     return true;
