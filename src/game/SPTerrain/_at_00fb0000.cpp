@@ -1619,69 +1619,99 @@ struct cMaskCell {
 };
 
 } }
+static __forceinline float Square(float v) { return v * v; }
+// A point of a cube face.
+struct FacePoint { float u, v; };
+
+static inline int ClampCell(int value) { return value < 0 ? 0 : value > 8 ? 8 : value; }
+template <typename T> static inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+template <typename T> static inline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+
+// Direction from the middle of the cube through a point of one of its faces.
+static __forceinline void DirectionOnFace(float* direction, int face, float qu, float qv)
+{
+    const unsigned char* const axes = s00fb1c10::SP::g_cubeAxes[face >> 1];
+    const float a = qu * 2.0f - 1.0f;
+    const float b = qv * 2.0f - 1.0f;
+    const float inverse = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const float side = (face & 1) ? -inverse : inverse;
+    direction[axes[0]] = side * a;
+    direction[axes[1]] = inverse * b;
+    direction[axes[2]] = side;
+}
+
+static inline void SetFacePoint(FacePoint* point, float u, float v) { point->u = u; point->v = v; }
+// A copy of the point, taken as whole words.
+static __forceinline FacePoint CopyFacePoint(const FacePoint& point)
+{
+    const int words[2] = { *(const int*)&point.u, *(const int*)&point.v };
+    return *(const FacePoint*)words;
+}
+
+// Where the middle of a cell lands on the plane of cube face `to`, in [-1, 1].
+static __forceinline FacePoint ProjectToFace(const s00fb1c10::SP::cMaskCell* cell, int to)
+{
+    float d[3];
+    *(FacePoint*)d = *(const FacePoint*)&cell->mU;
+    FacePoint point;
+    if (cell->mFace != to) {
+        DirectionOnFace(d, cell->mFace, cell->mU, cell->mV);
+        if (to != 0 && to != 1) {
+            if (to != 4 && to != 5)
+                SetFacePoint(&point, d[1] / d[0], d[2] / fabsf(d[0]));
+            else
+                SetFacePoint(&point, d[2] / d[1], d[0] / fabsf(d[1]));
+        } else
+            SetFacePoint(&point, d[0] / d[2], d[1] / fabsf(d[2]));
+    } else
+        SetFacePoint(&point, d[0] * 2.0f - 1.0f, d[1] * 2.0f - 1.0f);
+    return point;
+}
+
 // @ 0x00fb2550  fill the 8 span-mask bytes (+8 .. +15) of the record from the cell's projected quad row
 void SP::cTerrainSphereQuad_s00fb_39b0::BuildSpanMask(QuadDecal* pQuadDecal)
 {
     using namespace s00fb1c10::SP;
-    cMaskCell* cell = (cMaskCell*)pQuadDecal->mpDecal;
-    unsigned char* const mask = (unsigned char*)&pQuadDecal->mCells;
-    float s2 = mFaceScale * 2.0f;
-    float ox2 = mFaceMin.u * 2.0f - 1.0f;
-    float oy2 = mFaceMin.v * 2.0f - 1.0f;
+    const float size = mFaceScale * 2.0f;
+    const cMaskCell* const cell = (const cMaskCell*)pQuadDecal->mpDecal;
+    const float cornerU = mFaceMin.u * 2.0f - 1.0f;
+    const float cornerV = mFaceMin.v * 2.0f - 1.0f;
+    const FacePoint projected = ProjectToFace(cell, mFace);
+    const FacePoint center = CopyFacePoint(projected);
 
-    float px, py;
-    if (cell->mFace == mFace) {
-        px = cell->mU * 2.0f - 1.0f;
-        py = cell->mV * 2.0f - 1.0f;
-    } else {
-        float d[3];
-        CubeToSphere(d, cell->mFace, cell->mU, cell->mV, 1.0f);
-        if (mFace == 0 || mFace == 1) {
-            px = d[0] / d[2];
-            py = d[1] / fabsf(d[2]);
-        } else if (mFace == 4 || mFace == 5) {
-            px = d[2] / d[1];
-            py = d[0] / fabsf(d[1]);
-        } else {
-            px = d[1] / d[0];
-            py = d[2] / fabsf(d[0]);
-        }
-    }
+    const float r = cell->mRadius / sqrtf(Square(cell->mA) + Square(cell->mB)) * cell->mB * 0.5f;
+    const float rr = Square(r);
+    const float om = 1.0f - rr;
+    const float a = center.u * center.u * rr - (center.v * center.v + 1.0f) * om;
+    const float b = center.v * center.u * 2.0f;
+    const float inverse = 1.0f / (a * 2.0f);
+    const float q2 = b * b - (center.v * center.v * rr - (center.u * center.u + 1.0f) * om) * a * 4.0f;
+    const float q1 = 4.0f * (center.u * b - 2.0f * center.v * a);
+    const float q0 = center.u * center.u * 4.0f - (rr - (center.v * center.v + center.u * center.u) * om) * a * 4.0f;
 
-    float r = cell->mRadius / sqrtf(cell->mB * cell->mB + cell->mA * cell->mA) * cell->mB * 0.5f;
-    float rr = r * r;
-    float om = 1.0f - rr;
-    float A = px * px * rr - (py * py + 1.0f) * om;
-    float inv = 1.0f / (2.0f * A);
-    float B = 2.0f * px * py;
-    float Q = B * B - 4.0f * A * (py * rr - (px * px + 1.0f) * om);
-    float L = 4.0f * (px * B - 2.0f * py * A);
-    float C = px * px * 4.0f - 4.0f * A * (rr - (py + px * px) * om);
-    float invS2 = 1.0f / s2;
-    float step = s2 * 0.125f;
-
-    int prevX = 0, prevY = 0;
+    int previousHigh, previousLow;
     for (int i = 0; i <= 8; ++i) {
-        float t = (float)i * step + oy2;
-        float lin = t * B + 2.0f * px;
-        float disc = t * t * Q + t * L + C;
-        if (disc < 0.0f) {
-            prevX = 8;
-            prevY = 0;
-            continue;
+        const float t = i * (size * 0.125f) + cornerV;
+        const float tt = t * t;
+        const float linear = t * b + center.u * 2.0f;
+        const float discriminant = tt * q2 + t * q1 + q0;
+        if (discriminant >= 0.0f) {
+            const float root = sqrtf(discriminant);
+            const int low = SseCeilToInt((inverse * (root - linear) - cornerU) * (1.0f / size) * 8.0f);
+            const int high = SseFloorToInt(((-linear - root) * inverse - cornerU) * (1.0f / size) * 8.0f);
+            if (i > 0) {
+                const int largest = Larger(previousLow, low);
+                const int smallest = Smaller(previousHigh, high);
+                const int first = ClampCell(largest);
+                const int last = ClampCell(smallest);
+                ((unsigned char*)&pQuadDecal->mCells)[i - 1] = (unsigned char)(~((1 << first) - 1) & ((1 << last) - 1));
+            }
+            previousLow = low;
+            previousHigh = high;
+        } else {
+            previousLow = 8;
+            previousHigh = 0;
         }
-        float s = sqrtf(disc);
-        int x = SseCeilToInt((((s - lin) * inv) - ox2) * invS2 * 8.0f);
-        int y = SseFloorToInt((((-s - lin) * inv) - ox2) * invS2 * 8.0f);
-        if (i > 0) {
-            int mx = prevX < x ? x : prevX;
-            int my = prevY < y ? y : prevY;
-            if (mx < 0) mx = 0; else if (mx > 8) mx = 8;
-            if (my < 0) my = 0; else if (my > 8) my = 8;
-            mask[i - 1] = (unsigned char)(~((1u << mx) - 1u) & ((1u << my) - 1u));
-        }
-        prevX = x;
-        prevY = y;
     }
 }
 
