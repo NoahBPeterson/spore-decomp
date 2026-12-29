@@ -12,6 +12,8 @@
 #include "hkFpuVector4.h"
 #include "sse_helpers.h"
 #include "x87_helpers.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" void* const kRefCountBaseVtbl[];
 class hkConvexShape_s0110_e510;
 class hkTransform_s0110_e510;
@@ -2121,14 +2123,17 @@ void hkAgent3ProcessInput_setFlipped(const hkAgent3ProcessInput* src, hkAgent3Pr
 // @ 0x01103b50
 void* __cdecl hkAgent1nMachine_UpdateShapeCollectionFilterVisitor(hkAgent1nMachine_VisitorInput& vin, hkAgent1nMachineKeyedEntry* entry, void* agentData)
 {
-    const hkCollisionInput_s0110_2fc0* input = vin.m_input;
-    hkBool_s0110_2fc0 enabled = input->m_filter->isCollisionEnabled(*input, *vin.m_bodyA, *vin.m_collectionBodyB, vin.m_containerShapeB, entry->m_shapeKeyB);
-    if (enabled == 0 && entry->m_streamCommand != 0) {
-        // the filter now rejects this pair: destroy the agent in place; the next entry slides into this slot
-        input->m_dispatcher->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, vin.m_constraintOwner);
-        return entry;
+    const unsigned key = entry->m_shapeKeyB;
+    if (vin.m_input->m_filter->isCollisionEnabled(*vin.m_input, *vin.m_bodyA, *vin.m_collectionBodyB, vin.m_containerShapeB, key)) {
+        _ReadWriteBarrier();
+        return (uint8_t*)entry + entry->m_size;
     }
-    return (uint8_t*)entry + entry->m_size;
+    unsigned char cmd = entry->m_streamCommand;
+    _ReadWriteBarrier();
+    if (cmd == 0)
+        return (uint8_t*)entry + entry->m_size;
+    vin.m_input->m_dispatcher->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, vin.m_constraintOwner);
+    return entry;
 }
 
 // @ 0x01103af0

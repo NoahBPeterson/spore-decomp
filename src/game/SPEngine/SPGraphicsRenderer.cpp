@@ -525,7 +525,6 @@ struct RendererBase1 {
     int               mPreJobAlloc;      // +0x338
     void*       mFrameViewers[4];        // +0x33c
     SP::LayerVector mFrameLayers;        // +0x34c
-    void* DbgPtr1() { return (char*)this + (0x648 - 0x20); }
 };
 struct RendererBase2 {
     char        mFrameLayerStorage[0x5e8 - 0x358]; // +0x358..+0x5e7
@@ -2202,11 +2201,13 @@ void RendererImpl::Render(unsigned int flags)
             return;
         struct V4 { void* v[4]; };
         *(V4*)mFrameViewers = *(V4*)mViewers;
-        fl = &static_cast<RendererBase1&>(*this).mFrameLayers;
-        SP::LayerVector& ml = static_cast<RendererBase1&>(*this).mLayers;
+        fl = &mFrameLayers;
+        SP::LayerVector& ml = mLayers;
         if (fl != &ml) {
             fl->erase(fl->mpBegin, fl->mpEnd);
-            fl->DoAssignFromIterator(ml.mpBegin, ml.mpEnd, flags);
+            cLayerInfo* last = ml.mpEnd;
+            cLayerInfo* first = ml.mpBegin;
+            fl->DoAssignFromIterator(first, last, flags);
         }
         SP::ListUnlink((int*)&preJobs, (int*)&mPreRenderJobs);
         SP::ListUnlink((int*)&postJobs, (int*)&mPostRenderJobs);
@@ -2220,7 +2221,8 @@ void RendererImpl::Render(unsigned int flags)
                 budget = def;
         }
     }
-    bool onRenderThread = (SP::g_renderThreadId == __readfsdword(0x18));
+    unsigned long threadId = __readfsdword(0x18);
+    bool onRenderThread = (SP::g_renderThreadId == threadId);
     cRenderStats stats;
     stats.mJobsQueued = preJobs.size() + postJobs.size();
     if (mShaderStateDirty) {
@@ -2237,14 +2239,12 @@ void RendererImpl::Render(unsigned int flags)
             done += job->mCost;
             preJobs.pop_front();
         }
-        if (onRenderThread)
-            SP::ResetGlobalState();
-        else
-            SP::ResetGlobalState();
+        SP::ResetGlobalState();
         memset(SP::g_shaderActiveState, 0, 0x40);
         memset(SP::g_shaderDirtyBits, 0, 0x57);
         memset(SP::g_shaderStack, 0, 0x40);
-        FUN_00777ae0(0x24e, static_cast<RendererBase1&>(*this).DbgPtr1(), 0);
+        void* debugData = mDebugData;
+        FUN_00777ae0(0x24e, debugData, 0);
         unsigned int mask = 0x10001, want = 1;
         if (!onRenderThread) {
             mask = 0x10005;
@@ -2268,7 +2268,12 @@ void RendererImpl::Render(unsigned int flags)
                 ++p;
             }
         }
-        SP::ResetRenderPassState(static_cast<RendererBase2&>(*this).mDebugData);
+        SP::ResetGlobalState();
+        memset(SP::g_shaderActiveState, 0, 0x40);
+        memset(SP::g_shaderDirtyBits, 0, 0x57);
+        memset(SP::g_shaderStack, 0, 0x40);
+        void* debugData2 = mDebugData;
+        FUN_00777ae0(0x24e, debugData2, 0);
         done = 0;
         while (postJobs.mpNext != (SP::RenderJobNode*)&postJobs && done < budget) {
             SP::RenderJobEntry* job = &postJobs.mpNext->mValue;
@@ -2276,11 +2281,10 @@ void RendererImpl::Render(unsigned int flags)
             done += job->mCost;
             postJobs.pop_front();
         }
-        void* fn = (*(void***)this)[0x8c / 4];
         mDumpShaderData = false;
-        ((void(__thiscall*)(void*))fn)(this);
+        ((SP::cRenderer*)this)->slot_35();
     }
-    Stopwatch& timer = static_cast<RendererBase2&>(*this).mTimer;
+    Stopwatch& timer = mTimer;
     mLastFrameMS = (float)timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
     mSmoothedLastFrameMS = mLastFrameMS * 0.1f + mSmoothedLastFrameMS * 0.9f;
     RestartStopwatch(timer);

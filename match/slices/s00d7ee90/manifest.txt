@@ -1,0 +1,1 @@
+slices/s00d7ee90/s00d7ee90.cpp  ?PICK_UP_OBJECT_Tick@SP@@YA_NPAUCreature@Pickup@1@HHIHPAUState@31@@Z  00d7ee90  /O2 /MD /Gy /TP /arch:SSE /fp:fast

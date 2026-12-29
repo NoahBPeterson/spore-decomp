@@ -68,13 +68,20 @@ public:
 class __declspec(align(16)) hkVector4 {
 public:
     hkReal x, y, z, w;
+    hkVector4() {}
+    __forceinline hkVector4(hkReal a, hkReal b, hkReal c, hkReal d) : x(a), y(b), z(c), w(d) {}
+    hkVector4& operator=(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
     void set(hkReal a, hkReal b, hkReal c, hkReal d = 0.0f) { x = a; y = b; z = c; w = d; }
     void setZero4() { x = y = z = w = 0.0f; }
 };
 
+
+struct Quaternion { float x, y, z, w; };
 class hkQuaternion {
 public:
     hkVector4 m_vec;
+    hkQuaternion() {}
+    __forceinline hkQuaternion(const Quaternion& q) { m_vec.x = q.x; m_vec.y = q.y; m_vec.z = q.z; m_vec.w = q.w; }
 };
 
 class hkMatrix3 {
@@ -126,19 +133,18 @@ public:
     virtual void getAabb(const hkTransform& localToWorld, hkReal tolerance, hkAabb& out) const;  // vtable +0xc
 };
 
-#pragma pack(push, 8)
 struct hkPropertyValue {
-    uint64_t m_data;
+    unsigned __int64 m_data;
     hkPropertyValue(int i) { m_data = i; }
     hkPropertyValue(void* p) { m_data = (uint32_t)p; }
 };
-#pragma pack(pop)
+
 
 class hkWorldObject : public hkReferencedObject {
 public:
     class hkWorld* m_world;                     // +0x8
     void* m_userData;                           // +0xc
-    void addProperty(unsigned int key, hkPropertyValue value);       // 0x010825A0
+    void addProperty(unsigned int key, hkPropertyValue value);
     void removeReference();                                          // 0x0109AE60 (out of line)
 };
 
@@ -179,6 +185,7 @@ public:
 
 class hkPhantom : public hkWorldObject {
 public:
+    uint32_t pad10[(0xa0 - 0x10) / 4];
     void addPhantomOverlapListener(void* listener);                 // 0x0108E4A0
 };
 
@@ -190,6 +197,7 @@ public:
 
 class hkSimpleShapePhantom : public hkPhantom {
 public:
+    uint32_t padA0[(0x130 - 0xa0) / 4];
     HK_DECLARE_CLASS_ALLOCATOR(0x2e)
     hkSimpleShapePhantom(const hkShape* shape, const hkTransform& transform, unsigned int collisionFilterInfo);  // 0x0108C750
 };
@@ -210,8 +218,20 @@ namespace EA { namespace Hash {
     uint32_t FNV1_String8(const char* s, uint32_t seed, int charCase);  // 0x00932E80
 } }
 
-struct Vector3 { float x, y, z; };
-struct BoundingBox { Vector3 lower, upper; };
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+__forceinline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
+struct BoundingBox {
+    Vector3 lower, upper;
+    Vector3 GetSize() const { return upper - lower; }
+    Vector3 GetCenter() const { return (lower + upper) * 0.5f; }
+};
 
 namespace App {
 class PropertyList {
@@ -255,7 +275,7 @@ public:
     virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
     virtual void _v20(); virtual void _v24(); virtual void _v28();
     virtual const Vector3& GetPosition();                            // +0x2c
-    virtual const hkQuaternion& GetOrientation();                    // +0x30
+    virtual const Quaternion& GetOrientation();                    // +0x30
     virtual void _v34(); virtual void _v38(); virtual void _v3c(); virtual void _v40();
     virtual void _v44(); virtual void _v48(); virtual void _v4c(); virtual void _v50();
     virtual void _v54(); virtual void _v58(); virtual void _v5c(); virtual void _v60();
@@ -341,7 +361,7 @@ public:
 namespace Havok {
 
 App::PropertyList* GetPhysicsPropList(void* pGameData, const cPhysicsNounTuning* pTuning);   // 0x00B41EE0
-hkShape* CreateShape(cSpatialObject* pObject, App::PropertyList* pProps, hkMassProperties* pMassProps,
+__declspec(noalias) hkShape* CreateShape(cSpatialObject* pObject, App::PropertyList* pProps, hkMassProperties* pMassProps,
                      int filterType, int* pLayer, bool bGameplayPhantom);                    // 0x00B55020
 void SetupRigidBodyInfo(hkRigidBodyCinfo* pInfo, hkMassProperties* pMassProps, App::PropertyList* pProps);  // 0x00B4FC80
 hkRigidBody* CreateRigidBody(hkRigidBodyCinfo* pInfo);                                       // 0x00B4D880
@@ -361,30 +381,58 @@ void CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject* pObject,
 // eastl::hash_map<cSpatialObject*, T*> (find / operator[] are shared out-of-line instances)
 // ---------------------------------------------------------------------------
 namespace eastl {
-template <class V> struct hash_node {
-    V mValue;
-    hash_node* mpNext;
+template <class T1, class T2> struct pair {
+    typedef T1 first_type;
+    typedef T2 second_type;
+    T1 first;
+    T2 second;
+    pair(const T1& x, const T2& y) : first(x), second(y) {}
 };
-
-struct hashtable_iterator_base {
-    void* mpNode;
-    void** mpBucket;
-    hashtable_iterator_base(void** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
-    hashtable_iterator_base(const hashtable_iterator_base& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+template <class V> struct hash_node { V mValue; hash_node* mpNext; };
+template <class Node> struct hashtable_iterator_base {
+    Node* mpNode;
+    Node** mpBucket;
+    hashtable_iterator_base(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
 };
-inline bool operator==(const hashtable_iterator_base& a, const hashtable_iterator_base& b) { return a.mpNode == b.mpNode; }
-inline bool operator!=(const hashtable_iterator_base& a, const hashtable_iterator_base& b) { return a.mpNode != b.mpNode; }
-
-template <typename K, typename V> class hash_map {
+template <class Node> struct hashtable_iterator : public hashtable_iterator_base<Node> {
+    hashtable_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
+    hashtable_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
+    hashtable_iterator(const hashtable_iterator& x) : hashtable_iterator_base<Node>(x.mpNode, x.mpBucket) {}
+};
+template <class Node> inline bool operator==(const hashtable_iterator_base<Node>& a, const hashtable_iterator_base<Node>& b) { return a.mpNode == b.mpNode; }
+template <class Node> inline bool operator!=(const hashtable_iterator_base<Node>& a, const hashtable_iterator_base<Node>& b) { return a.mpNode != b.mpNode; }
+template <class Node> struct insert_return_type { hashtable_iterator<Node> first; bool second; };
+struct true_type {};
+template <class K, class T> class hash_map {
 public:
-    typedef hashtable_iterator_base iterator;
-    uint32_t mRehashBase;
-    void** mpBucketArray;                       // +0x4
+    typedef pair<const K, T> value_type;
+    typedef hash_node<value_type> node_type;
+    typedef hashtable_iterator<node_type> iterator;
+    char mFunctors[4];
+    node_type** mpBucketArray;                  // +0x4
     uint32_t mnBucketCount;                     // +0x8
     uint32_t mnElementCount;                    // +0xc
-    iterator find(const K& k);                                       // 0x00645ED0
-    V& operator[](const K& k);                                       // 0x00B54750
     iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const K& k, uint32_t c) const {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
+        }
+        return 0;
+    }
+    __declspec(noinline) iterator find(const K& k) {
+        const uint32_t c = (uint32_t)k;
+        const uint32_t n = c % mnBucketCount;
+        node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
+        return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    insert_return_type<node_type> DoInsertValue(const value_type& value, true_type);
+    __declspec(noinline) T& operator[](const K& key) {
+        iterator itHashtable(find(key));
+        if (itHashtable != end())
+            return itHashtable.mpNode->mValue.second;
+        return DoInsertValue(value_type(key, T()), true_type()).first.mpNode->mValue.second;
+    }
 };
 }
 
@@ -414,6 +462,27 @@ extern char g_PhantomOverlapListener;                                // 0x01569C
 
 using namespace SP;
 
+__forceinline hkVector4 ToHavok(const Vector3& v) { return hkVector4(v.x, v.y, v.z, 0.0f); }
+
+__forceinline void SetToCenter(hkVector4& translation, const BoundingBox& box)
+{
+    const Vector3& center = box.GetCenter();
+    translation.set(center.x, center.y, center.z);
+}
+
+__forceinline void AddProperty(hkWorldObject* pObject, unsigned int key, hkPropertyValue value)
+{
+    pObject->addProperty(key, value);
+}
+
+__forceinline bool ReadBoolProperty(const App::PropertyList* pList, uint32_t id)
+{
+    bool value = false;
+    GetBoolProperty(pList, id, value);
+    return value;
+}
+
+// @ 0x00b56090
 void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject* pObject,
                                            cLocomotiveObject* pLocomotive, const cPhysicsNounTuning* pTuning)
 {
@@ -429,14 +498,10 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
 
     EA::AutoRefCount<App::PropertyList> pProps(GetPhysicsPropList(pObject->Cast(0x17f243b), pTuning));
 
-    bool bIsPhantom = false;
-    GetBoolProperty(pProps, 0xfce2ced5, bIsPhantom);
+    bool bIsPhantom = ReadBoolProperty(pProps, 0xfce2ced5);
 
     const BoundingBox& extents = pObject->GetLocalExtents();
-    Vector3 size;
-    size.x = extents.upper.x - extents.lower.x;
-    size.y = extents.upper.y - extents.lower.y;
-    size.z = extents.upper.z - extents.lower.z;
+    Vector3 size = extents.GetSize();
 
     hkTransform transform;
     int filterType = 0;
@@ -455,17 +520,14 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
             return;
 
         hkQuaternion orientation = pObject->GetOrientation();
-        const BoundingBox& box = pObject->GetWorldExtents();
-        transform.m_translation.set((box.lower.x + box.upper.x) * 0.5f,
-                                    (box.upper.y + box.lower.y) * 0.5f,
-                                    (box.upper.z + box.lower.z) * 0.5f, 0.0f);
+        SetToCenter(transform.m_translation, pObject->GetWorldExtents());
         transform.m_rotation.set(orientation);
 
         cGameplayPhantom* pPhantom = new cGameplayPhantom(pShape, transform, 10);
         pShape->removeReference();
         pPhantom->m_userData = pGameData;
-        pPhantom->addProperty(0, 3);
-        pPhantom->addProperty(6, layer == 2);
+        AddProperty(pPhantom, 0, 3);
+        AddProperty(pPhantom, 6, layer == 2);
         g_HavokGameplayPhantoms[pObject] = pPhantom;
         g_pHavokWorld->addPhantom(pPhantom);
         bool bLastRef = pPhantom->getReferenceCount() == 1;
@@ -498,9 +560,9 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
         hkRigidBodyCinfo info;
         info.m_shape = pShape;
         const Vector3& pos = pLocomotive->GetPosition();
-        info.m_position.set(pos.x, pos.y, pos.z, 0.0f);
+        info.m_position = ToHavok(pos);
         const Vector3& vel = pLocomotive->GetVelocity();
-        info.m_linearVelocity.set(vel.x, vel.y, vel.z, 0.0f);
+        info.m_linearVelocity = ToHavok(vel);
         info.m_linearDamping = 10.0f;
         info.m_angularDamping = 10.0f;
         info.m_restitution = 0.1f;
@@ -518,15 +580,17 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
 
         float scale = GetFloatPropertyDefault(pProps, 0x5c74d18b, 1.0f);
         float maxScale = g_kMaxScale * 0.9f;
-        float s;
+        float bodyScale;
         if (scale < 0.1f)
-            s = 0.1f;
-        else if (scale > maxScale)
-            s = maxScale;
+            bodyScale = 0.1f;
         else
-            s = scale;
-        info.m_mass = s * info.m_mass;
-        info.m_inertiaTensor.mul(s * g_kInertiaScale);
+        {
+            bodyScale = scale;
+            if (bodyScale > maxScale)
+                bodyScale = maxScale;
+        }
+        info.m_mass = bodyScale * info.m_mass;
+        info.m_inertiaTensor.mul(bodyScale * g_kInertiaScale);
 
         if (pPhysics->mbAllowInstantaneousAngleVelocityChange)
             info.m_rigidBodyDeactivatorType = 1;
@@ -542,21 +606,22 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
 
         pBody = CreateRigidBody(&info);
         pBody->m_userData = pGameData;
-        pBody->addProperty(6, layer == 2);
-        pBody->addProperty(0, 3);
-        pBody->addProperty(1, pGameData);
-        pBody->addProperty(7, 0);
+        AddProperty(pBody, 6, layer == 2);
+        AddProperty(pBody, 0, 3);
+        AddProperty(pBody, 1, pGameData);
+        AddProperty(pBody, 7, 0);
         pBody->addProperty(9, bUseGameplayPhantom);
         FUN_00b4d7a0(pBody, massProps.m_mass, bKeepActive);
 
         cHavokLocomotiveController* pController = new("Simulator", 0, 0, 0, 0) cHavokLocomotiveController(pBody);
         pBody->removeReference();
         pController->field_118 = size.z * 0.3f;
+        float drop = g_kGravity * g_kMaxLinearVelocity;
+        drop *= 2.0f;
         pController->field_128 = size.z * 0.5f;
-        pController->field_12c = -(g_kGravity * g_kMaxLinearVelocity * 2.0f);
+        pController->field_12c = -drop;
         pController->SetPosition(info.m_position);
-        hkQuaternion orientation = pLocomotive->GetOrientation();
-        pController->SetOrientation(orientation, true);
+        pController->SetOrientation(hkQuaternion(pLocomotive->GetOrientation()), true);
         pController->field_20 = pPhysics->field_27;
         pController->FUN_00aef750(pPhysics->mbAllowInstantaneousAngleVelocityChange);
         pController->field_c0 = PlanetModel()->FUN_00b7e490();
@@ -570,7 +635,7 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
         }
         pController->field_28 = GetBoolPropertyDefault(pProps, 0x2265da65, true);
         pController->field_2c = GetIntPropertyDefault(pProps, 0xe6ab7b3e, 0);
-        pBody->addProperty(4, pController);
+        AddProperty(pBody, 4, pController);
         g_HavokControllers[pObject] = pController;
         pController->AddToWorld(g_pHavokWorld, PlanetModel());
         if (pObject->mbSupported)
@@ -579,15 +644,12 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
     else if (bIsPhantom)
     {
         hkQuaternion orientation = pObject->GetOrientation();
-        const BoundingBox& box = pObject->GetWorldExtents();
-        transform.m_translation.set((box.lower.x + box.upper.x) * 0.5f,
-                                    (box.upper.y + box.lower.y) * 0.5f,
-                                    (box.upper.z + box.lower.z) * 0.5f, 0.0f);
+        SetToCenter(transform.m_translation, pObject->GetWorldExtents());
         transform.m_rotation.set(orientation);
 
         hkSimpleShapePhantom* pPhantom = new hkSimpleShapePhantom(pShape, transform, 10);
         pPhantom->m_userData = pGameData;
-        pPhantom->addProperty(0, 3);
+        AddProperty(pPhantom, 0, 3);
         g_pHavokWorld->addPhantom(pPhantom);
         pPhantom->removeReference();
         pShape->removeReference();
@@ -602,11 +664,11 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
         info.m_centerOfMass = massProps.m_centerOfMass;
         info.m_mass = massProps.m_mass;
         info.m_angularDamping = 0.3f;
+        info.m_collisionFilterInfo = 4;
         info.m_linearDamping = 0.3f;
+        info.m_restitution = 0.1f;
         info.m_friction = 0.3f;
         info.m_maxLinearVelocity = g_kMaxLinearVelocity;
-        info.m_collisionFilterInfo = 4;
-        info.m_restitution = 0.1f;
         info.m_shape = pShape;
         info.m_maxAngularVelocity = g_kMaxAngularVelocity;
         SetupRigidBodyInfo(&info, &massProps, pProps);
@@ -630,10 +692,10 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
         pBody = CreateRigidBody(&info);
         pShape->removeReference();
         pBody->m_userData = pGameData;
-        pBody->addProperty(6, layer == 2);
-        pBody->addProperty(0, 3);
-        pBody->addProperty(1, pGameData);
-        pBody->addProperty(7, 0);
+        AddProperty(pBody, 6, layer == 2);
+        AddProperty(pBody, 0, 3);
+        AddProperty(pBody, 1, pGameData);
+        AddProperty(pBody, 7, 0);
         FUN_00b4d7a0(pBody, massProps.m_mass, bKeepActive);
         FUN_00b523e0(pObject, pBody);
         g_HavokRigidBodies[pObject] = pBody;
@@ -659,17 +721,14 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
     if (bTutorial)
     {
         hkQuaternion orientation = pObject->GetOrientation();
-        const BoundingBox& box = pObject->GetWorldExtents();
-        transform.m_translation.set((box.upper.x + box.lower.x) * 0.5f,
-                                    (box.upper.y + box.lower.y) * 0.5f,
-                                    (box.upper.z + box.lower.z) * 0.5f, 0.0f);
+        SetToCenter(transform.m_translation, pObject->GetWorldExtents());
         transform.m_rotation.set(orientation);
         hkAabb aabb;
         pShape->getAabb(transform, g_kAabbTolerance, aabb);
 
         hkAabbPhantom* pAabbPhantom = new hkAabbPhantom(aabb, 0xb);
         pAabbPhantom->m_userData = pBody;
-        pAabbPhantom->addProperty(0, 5);
+        AddProperty(pAabbPhantom, 0, 5);
         pAabbPhantom->addPhantomOverlapListener(&g_PhantomOverlapListener);
         g_pHavokWorld->addPhantom(pAabbPhantom);
         pAabbPhantom->removeReference();
@@ -677,9 +736,4 @@ void SP::Havok::CreateHavokEntityForObject(cGameData* pGameData, cSpatialObject*
         if (g_bTrackAabbPhantoms)
             FUN_00b54000(pObject, pAabbPhantom);
     }
-}
-// --- equivalence checker address annotations
-
-// --- equivalence checker address annotations (dummy declarations) ---
-namespace __equiv_ann {
 }

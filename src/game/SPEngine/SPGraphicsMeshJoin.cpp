@@ -1449,42 +1449,40 @@ inline void SP::cHeap::Delete(SP::cHeapEntry* e)
 }
 
 // @ 0x00720f40
-void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
+void cMeshClusterer::MergeEdgeLists(int kept, int merged)
 {
-    cFaceCluster* fa = &mFaceClusters.mpBegin[param_2];
-    cFaceCluster* fb = &mFaceClusters.mpBegin[param_3];
+    cFaceCluster* fa = &mFaceClusters[kept];
+    cFaceCluster* fb = &mFaceClusters[merged];
 
     int e = fb->mFirstEdge;
     while (e >= 0) {
-        unsigned n1 = mDualEdges.size();
-        unsigned r;
-        if (n1 & 0x10) r = (unsigned)e % n1;
-        else if (n1 & 0x20) r = (unsigned)e % n1;
-        else r = (unsigned)e % n1;
-        cDualEdge* de = &mDualEdges[r];
-        unsigned n2 = mDualEdges.size();
-        unsigned q;
-        if (n2 & 0x10) q = (unsigned)e / n2;
-        else if (n2 & 0x20) q = (unsigned)e / n2;
-        else q = (unsigned)e / n2;
+        unsigned count = mDualEdges.size();
+        unsigned index;
+        if (count & 0x10) index = (unsigned)e % count;
+        else index = (unsigned)e % count;
+        cDualEdge* de = &mDualEdges[index];
+        unsigned q = (unsigned)e / mDualEdges.size();
         e = de->mNextEdges[q];
-        mFaceClusters.mpBegin[de->mClusters[q ^ 1]].mPreviousDE = 0;
+        int other = de->mClusters[q ^ 1];
+        mFaceClusters[other].mPreviousDE = 0;
     }
 
     int* plink = &fa->mFirstEdge;
+    int next;
 
-    for (e = *plink; e >= 0; e = param_3) {
+    for (e = *plink; e >= 0; e = next) {
         cDualEdge* de = &mDualEdges[(unsigned)e % mDualEdges.size()];
         unsigned q = (unsigned)e / mDualEdges.size();
         int* pe = &de->mNextEdges[q];
-        param_3 = *pe;
+        next = *pe;
         if (de->mHeapIndex < 0) {
-            if ((size_t)plink & 0x100) *plink = param_3;
-            else *plink = param_3;
+            if ((size_t)plink & 0x100) *plink = next;
+            else if ((size_t)plink & 0x200) *plink = next;
+            else *plink = next;
         } else {
             int other = de->mClusters[q ^ 1];
-            mFaceClusters.mpBegin[other].mPreviousDE = de;
-            UpdateDualEdge(*fa, mFaceClusters.mpBegin[other], de);
+            mFaceClusters[other].mPreviousDE = de;
+            UpdateDualEdge(*fa, mFaceClusters[other], de);
             mEdgeHeap.Update(de);
             plink = pe;
         }
@@ -1492,25 +1490,23 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
 
     e = fb->mFirstEdge;
     *plink = e;
-    for (; e >= 0; e = param_3) {
+    for (; e >= 0; e = next) {
         cDualEdge* de = &mDualEdges[(unsigned)e % mDualEdges.size()];
         unsigned q = (unsigned)e / mDualEdges.size();
         int* pe = &de->mNextEdges[q];
-        param_3 = *pe;
+        next = *pe;
         if (de->mHeapIndex < 0) {
-            *plink = param_3;
+            *plink = next;
         } else {
             int other = de->mClusters[q ^ 1];
-            if (mFaceClusters.mpBegin[other].mPreviousDE != 0) {
+            if (mFaceClusters[other].mPreviousDE != 0) {
                 mEdgeHeap.Delete(de);
-                *plink = param_3;
+                *plink = next;
             } else {
-                de->mClusters[q] = param_2;
-                UpdateDualEdge(*fa, mFaceClusters.mpBegin[other], de);
+                de->mClusters[q] = kept;
+                UpdateDualEdge(*fa, mFaceClusters[other], de);
                 mEdgeHeap.Update(de);
-                if ((size_t)pe & 0x100) plink = pe;
-                else if ((size_t)pe & 0x200) plink = pe;
-                else plink = pe;
+                plink = pe;
             }
         }
     }

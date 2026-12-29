@@ -2,5 +2,4 @@
 00768650  0  other: moved from match/slices/s00767ee0/s00767ee0.cpp
 0076c660  0  other: moved from match/slices/s0076bc50/s0076bc50.cpp
 0076bc50 1 regalloc: complete, same instructions; c2force-equivalent (see equivalent.txt). Stock c2 keeps the renderer in ebx and the old raster in ebp, retail the other way round.
-0076c210 688 HandleCaptureMessage: complete body (two-ctor job path, type dispatch, message send); difftest WEAK 273 valid/0 mismatches, 9.9% coverage (34/344); flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0076ce50 regalloc: recorded as c2force-equivalent: three choices differ, the register of mTiles * width (retail ebx, ours edx) and two scratch picks where mJob is read again; about 250 spellings of the size maths and of the job setup leave them. Flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast

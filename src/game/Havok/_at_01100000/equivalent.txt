@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/Havok/_at_01100000.cpp  ?hkAgent1nMachine_UpdateShapeCollectionFilterVisitor@@YAPAXAAUhkAgent1nMachine_VisitorInput@@PAUhkAgent1nMachineKeyedEntry@@PAX@Z  01103b50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

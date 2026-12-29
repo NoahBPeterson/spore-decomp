@@ -187,7 +187,7 @@ static __declspec(noinline) void Dct32(float* columnA, float* columnB, const flo
 }
 
 // ===========================================================================
-// 0x0116b1c0  synthesis-filter transform: 18 blocks x (17 complex legs + 1 real leg).
+// 0x0116b1c0  Synthesize 32 samples from the two history banks.
 // ===========================================================================
 // @ 0x0116b1c0
 void Reader::FilterTransform(unsigned int ch, float* out, const float* in)
@@ -201,12 +201,13 @@ void Reader::FilterTransform(unsigned int ch, float* out, const float* in)
     float* hist = pHistory + ch * 576;
     float* base = hist + odd * 0x120;
     float* src  = base;
-    float* dst  = out;
-    float* coef = g_14d96f0 - off;
 
     Dct32(hist + (((n + even) & 0xf) + even * 0x120), base + off, in);   // fills the 16 coefficient windows
 
-    for (int k = 0; k < 16; k++, coef += 0x20, src += 0x10, dst++) {
+    float* dst = out;
+    float* coef = g_14d96f0 - off;
+    int k = 16;
+    do {
         float acc = coef[0] * src[0];
         acc -= coef[1] * src[1];
         acc += coef[2] * src[2];
@@ -224,22 +225,28 @@ void Reader::FilterTransform(unsigned int ch, float* out, const float* in)
         acc += coef[14] * src[14];
         acc -= coef[15] * src[15];
         *dst = acc;
+        --k;
+        src += 16;
+        coef += 32;
+        ++dst;
+    } while (k);
+
+    {   // The centre sample uses only the even taps.
+        float acc = coef[2] * src[2] + coef[0] * src[0];
+        acc += coef[4] * src[4];
+        acc += coef[6] * src[6];
+        acc += coef[8] * src[8];
+        acc += coef[10] * src[10];
+        acc += coef[12] * src[12];
+        acc += coef[14] * src[14];
+        *dst = acc;
+        src -= 16;
+        coef += off * 2 - 32;
+        dst++;
     }
 
-    {   // last (real) leg of the first 16
-        float acc = coef[0x22] * src[0x12] + coef[0x20] * src[0x10];
-        acc += coef[0x24] * src[0x14];
-        acc += coef[0x26] * src[0x16];
-        acc += coef[0x28] * src[0x18];
-        acc += coef[0x2a] * src[0x1a];
-        acc += coef[0x2c] * src[0x1c];
-        acc += coef[0x2e] * src[0x1e];
-        dst[1] = acc;
-        coef += off * 2;
-        dst  += 2;
-    }
-
-    for (int k = 0; k < 15; k++, coef -= 0x20, src -= 0x10, dst++) {
+    k = 15;
+    do {
         float acc = -(coef[-1] * src[0]);
         acc -= coef[-2]  * src[1];
         acc -= coef[-3]  * src[2];
@@ -257,5 +264,9 @@ void Reader::FilterTransform(unsigned int ch, float* out, const float* in)
         acc -= coef[-15] * src[14];
         acc -= src[15] * coef[0];
         *dst = acc;
-    }
+        --k;
+        src -= 16;
+        coef -= 32;
+        ++dst;
+    } while (k);
 }
