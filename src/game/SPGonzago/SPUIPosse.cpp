@@ -865,7 +865,6 @@ void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
 extern "C" void  FUN_004c0530(void*, const wchar_t*, ...);   // 0x004c0530  swprintf-style helper
 template <> eastl::fixed_string<wchar_t, 16, true>::~fixed_string();  // 0x0057cb80
-#define SPUIHelpers_AnchorWindowToWindow ((void (__cdecl*)(void*, void*))&AnchorWindowToWindow_00807340)  // 0x00807340
 void  FUN_00e26530(EaPair*, EaPair*, EaPair*, void*);   // 0x00e26530  insertion sort
 void* __cdecl FUN_00e23ee0(void*, void*, u32*); // 0x00e23ee0  lower_bound on cControlValue map
 double   g_randMul;              // 0x01480fe8  = 29.0
@@ -4277,94 +4276,118 @@ __declspec(noinline) void PartialSort_e26530(PossePair* first, PossePair* middle
     SortHeap_e26530(first, middle, compare);
 }
 
+// ---- what 0x00e26680 uses ----
+// The text interface of a window (type 0x0f15f4bd): only the slots used here have a real name.
+struct IPosseText {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Slot2();
+    virtual void* AsInterface(uint32_t type);
+    virtual EA::UTFWin::IWindow* ToWindow();                                            // +0x10
+    virtual void FitToText(int mode);                                                   // +0x14
+    virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void SetFont(uint32_t fontID);                                              // +0x28
+};
+// The button interface of a window (type 0x8ed27e7a): its object is a window that starts 0x20c bytes before it.
+struct IPosseButton {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void GetTextMargins(float* pLeft, float* pTop, float* pRight, float* pBottom);   // +0x50
+    virtual void Slot21();
+    virtual void GetIconMargins(float* pX, float* pY);                                  // +0x58
+};
+struct cPosseButtonWindow {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23(); virtual void Slot24();
+    virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28(); virtual void Slot29();
+    virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34();
+    virtual uint32_t GetFont();                                                         // +0x8c
+};
+struct CaptionRect {
+    float mLeft, mTop, mRight, mBottom;
+    CaptionRect() {}
+    CaptionRect(const CaptionRect& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+    float GetWidth() const { return mRight - mLeft; }
+    float GetHeight() const { return mBottom - mTop; }
+};
+// A wide string with room for 256 characters in place.
+struct PosseCountText {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    wchar_t* mpPoolBegin;
+    wchar_t  mBuffer[256];
+    __forceinline PosseCountText()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 256;
+        *mBuffer = 0;
+    }
+    __forceinline ~PosseCountText() { ((eastl::fixed_string<wchar_t, 16, true>*)this)->~fixed_string(); }
+};
+template <class T> __forceinline T* PosseWindowAs(EA::UTFWin::IWindow* pWindow, uint32_t type) { return pWindow ? (T*)pWindow->AsInterface((EA::COM::InterfaceId)type) : 0; }
+static __forceinline const CaptionRect& GetPosseArea(EA::UTFWin::IWindow* pWindow) { return (const CaptionRect&)pWindow->GetPhysicalArea(); }
+
 // @ 0x00e26680
+// Lay out the button that selects the whole posse: its width follows the caption and the "count/total" text in it.
 void cSPUIPosse::UpdateCaption()
 {
-    void* w1 = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x064a90a0, 1));
-    if (w1 != 0)
-        w1 = (void*)((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)w1)[0xc / 4])(w1, 0x0f15f4bd);
-    else
-        w1 = 0;
-
-    void* w2 = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x0649a840, 1));
-    if (w2 != 0)
-        w2 = (void*)((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)w2)[0xc / 4])(w2, 0x0f15f4bd);
-    else
-        w2 = 0;
-
-    if (w1 == 0 || w2 == 0)
+    cSPUILayout* const layout = (cSPUILayout*)&mLayout;
+    IPosseText* const caption = PosseWindowAs<IPosseText>(layout->FindWindowByID(0x64a90a0, true), 0xf15f4bd);
+    IPosseText* const counter = PosseWindowAs<IPosseText>(layout->FindWindowByID(0x649a840, true), 0xf15f4bd);
+    if (!caption || !counter)
         return;
 
-    float textH = gPosseBarMinSelectAllButtonWidth;
-    if ((int)(((char*)mp1fc - (char*)mp1f8) >> 1) != 0) {
-        void* o = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
-        ((void(__thiscall*)(void*, void*)) (*(void***)o)[0x80 / 4])(o, mp1f8);
-        ((void(__thiscall*)(void*, int)) (*(void***)w1)[0x14 / 4])(w1, 0);
-        o = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
-        float* r = (float*)((uint32_t(__thiscall*)(void*)) (*(void***)o)[0x38 / 4])(o);
-        textH = r[2] - r[0];
+    float captionWidth = gPosseBarMinSelectAllButtonWidth;
+    if ((uint32_t)((const wchar_t*)mp1fc - (const wchar_t*)mp1f8) > 0) {
+        caption->ToWindow()->SetText((const wchar_t*)mp1f8);
+        caption->FitToText(0);
+        captionWidth = GetPosseArea(caption->ToWindow()).GetWidth();
     }
-
-    int cur = m1f4;
-    int tot = m1f0;
-    if (tot > 0 && cur >= 0) {
-        wchar_t buf[128];
-        buf[0] = 0;
-        FUN_004c0530(buf, L"%i/%i", cur, tot);
-
-        void* o = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w2)[0x10 / 4])(w2);
-        ((void(__thiscall*)(void*, void*)) (*(void***)o)[0x80 / 4])(o, buf);
-        ((void(__thiscall*)(void*, int)) (*(void***)w2)[0x14 / 4])(w2, 0);
-
-        void* o3 = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
-        ((void(__thiscall*)(void*)) (*(void***)o3)[0x38 / 4])(o3);
-        ((eastl::fixed_string<wchar_t, 16, true>*)buf)->~fixed_string();      // scratch eastl::fixed_string<wchar_t,16,1> destroyed
+    float counterWidth = 0.0f;
+    if (m1f0 > 0 && m1f4 >= 0) {
+        PosseCountText text;
+        FUN_004c0530(&text, L"%i/%i", m1f4, m1f0);
+        counter->ToWindow()->SetText(text.mpBegin);
+        counter->FitToText(0);
+        counterWidth = GetPosseArea(caption->ToWindow()).GetWidth();   // retail measures the caption here, not the counter
     }
+    caption->ToWindow()->SetFlag(1, captionWidth > 0.0f);
+    counter->ToWindow()->SetFlag(1, counterWidth > 0.0f);
 
-    float on  = (textH <= 0.0f) ? 0.0f : 1.0f;
-    void* o4 = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
-    ((void(__thiscall*)(void*, int, float)) (*(void***)o4)[0x7c / 4])(o4, 1, on);
+    if (counterWidth + captionWidth > 0.0f) {
+        EA::UTFWin::IWindow* const window = layout->FindWindowByID(0x3dae412, true);
+        IPosseButton* const button = PosseWindowAs<IPosseButton>(window, 0x8ed27e7a);
+        const CaptionRect area = GetPosseArea(window);
+        CaptionRect margins;
+        float iconMargins[2];
+        button->GetTextMargins(&margins.mLeft, &margins.mTop, &margins.mRight, &margins.mBottom);
+        button->GetIconMargins(&iconMargins[0], &iconMargins[1]);
+        float width = margins.mLeft + margins.mRight + counterWidth + captionWidth;
+        if (gPosseBarMinSelectAllButtonWidth > width)
+            width = gPosseBarMinSelectAllButtonWidth;
+        window->SetPhysicalPosition(area.mLeft - (width - area.GetWidth()), area.mTop);
+        window->SetPhysicalSize(width, area.GetHeight());
 
-    float on2 = (textH <= 0.0f) ? 0.0f : 1.0f;
-    void* o5 = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w2)[0x10 / 4])(w2);
-    ((void(__thiscall*)(void*, int, float)) (*(void***)o5)[0x7c / 4])(o5, 1, on2);
-
-    // Vertical stacking: when the total height of the two label rows exceeds the
-    // available height the counter row is folded away and re-anchored above the
-    // caption row.
-    float rowH = m1f4 >= 0 ? textH : textH;
-    if (0.0f < rowH + textH) {
-        void* w3 = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x03dae412, 1));
-        void* b3 = (w3 == 0) ? 0
-                 : (void*)((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)w3)[0xc / 4])(w3, 0x8ed27e7a);
-        float* pr = (float*)((uint32_t(__thiscall*)(void*)) (*(void***)w3)[0x38 / 4])(w3);
-        float f12 = pr[1];
-
-        float qa, qb, qc, qd;
-        ((void(__thiscall*)(void*, float*, float*, float*, void*)) (*(void***)b3)[0x50 / 4])(b3, &qa, &qb, &qc, &qd);
-        ((void(__thiscall*)(void*, float*, float*)) (*(void***)b3)[0x58 / 4])(b3, &qa, &qb);
-
-        f12 = ((f12 + rowH) + on) + qc;
-        if (f12 < gPosseBarMinSelectAllButtonWidth)
-            f12 = gPosseBarMinSelectAllButtonWidth;
-
-        float hh = textH - (f12 - (on2 - textH));
-        ((void(__thiscall*)(void*, float, float)) (*(void***)w3)[0x70 / 4])(w3, hh, on2);
-        ((void(__thiscall*)(void*, float*, float)) (*(void***)w3)[0x74 / 4])(w3, &qa, on2 - on);
-
-        if (0.0f < qa) {
-            void* o = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
-            ((void(__thiscall*)(void*, void*)) (*(void***)o)[0x28 / 4])(o, w3);
-            void* o2 = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
-            ((void(__thiscall*)(void*, void*, int)) (*(void***)o2)[0x70 / 4])(o2, w3, 0);
-            SPUIHelpers_AnchorWindowToWindow(w3, w1);
+        float x = margins.mLeft;
+        if (captionWidth > 0.0f) {
+            cPosseButtonWindow* const base = (cPosseButtonWindow*)((char*)button - 0x20c);
+            caption->SetFont(base->GetFont());
+            caption->ToWindow()->SetPhysicalPosition(margins.mLeft, 0.0f);
+            x += captionWidth;
+            AnchorWindowToWindow_00807340((UIWindowInterface*)window, (UIWindowInterface*)caption->ToWindow(), 0x600, 0);
         }
-        if (0.0f < qb) {
-            void* o = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w2)[0x10 / 4])(w2);
-            ((void(__thiscall*)(void*, void*)) (*(void***)o)[0x28 / 4])(o, w3);
-            void* o2 = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w2)[0x10 / 4])(w2);
-            ((void(__thiscall*)(void*, void*, int)) (*(void***)o2)[0x70 / 4])(o2, w3, 0);
-            SPUIHelpers_AnchorWindowToWindow(w3, w2);
+        if (counterWidth > 0.0f) {
+            counter->SetFont(((cPosseButtonWindow*)((char*)button - 0x20c))->GetFont());
+            counter->ToWindow()->SetPhysicalPosition(x, 0.0f);
+            AnchorWindowToWindow_00807340((UIWindowInterface*)window, (UIWindowInterface*)counter->ToWindow(), 0x600, 0);
         }
     }
 }

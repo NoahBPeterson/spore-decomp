@@ -490,12 +490,21 @@ public:
 }  // namespace UTFWinControls
 }  // namespace EA
 
-void BltTiled(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*,
-              float, float, float, float);     // 0x0095c5f0
-void BltEdgeStretch(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*,
-                    const float*, float, float);
-void BltEdgeTiled(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*,
-                  const float*, float, float); // 0x0095ca40
+// A scale or an offset passed by value.
+struct BltPair {
+    float x, y;
+    BltPair(float ax, float ay) : x(ax), y(ay) {}
+    BltPair(const BltPair& other) : x(other.x), y(other.y) {}
+};
+extern "C" void FUN_0095c5f0(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*, BltPair scale, BltPair offset) throw(...);
+namespace EA { namespace UTFWin { struct Canvas; struct Image_s0095_d000; namespace Drawing {
+void __cdecl BltEdgeStretch(Canvas*, const float*, const float*, Image_s0095_d000*, const float*, float, float);   // 0x0095d000
+} } }
+// Its definition takes the scale as two floats; here it is one object passed by value.
+typedef void(__cdecl* BltEdgeStretchFn)(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*, const EA::RectF* slices, BltPair scale);
+extern "C" void FUN_0095ca40(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*, const EA::RectF* slices, BltPair scale) throw(...);
+
+static __forceinline int ImageWidth(EA::UTFWin::Image* image) { return *(const int*)image->mSize; }
 
 using namespace EA::UTFWin;
 using namespace EA::UTFWinControls;
@@ -1369,83 +1378,51 @@ void WinDialog::GetMaxSize(float& w, float& h)
 // @ 0x0096d6d0
 void DialogDrawable::CreateRenderables(DialogRenderContext* rc, const EA::RectF* area, const DrawParam* p)
 {
-    Batch2D* b = ((Batch2D*)((RenderCtx*)rc)->Begin2D(0));
+    Batch2D* const b = ((Batch2D*)((RenderCtx*)rc)->Begin2D(0));
     b->SetColor(0xffffffffu);
 
-    Image* img = mComponentImage[p->index];
+    Image* const img = mComponentImage[p->index];
     switch (p->index) {
     case kComponentClient:
         if (img) {
             switch (mnBackImageBlitMode) {
-            case 0: {
-                EA::RectF uv(0.0f, 0.0f, 1.0f, 1.0f);
-                b->DrawImage(area, img, &uv);
-                return;
-            }
-            case 1: {
-                EA::RectF rect(1.0f, 1.0f, 0.0f, 0.0f);
-                BltTiled(b, area, &rect, img, 1.0f, 1.0f, 0.0f, 0.0f);
-                return;
-            }
-            case 2: {
-                EA::RectF rect(0.0f, 0.0f, 1.0f, 1.0f);
-                float uv[4] = { 0.33333334f, 0.33333334f, 0.66666669f, 0.66666669f };
-                BltEdgeStretch(b, area, &rect, img, uv, 1.0f, 1.0f);
-                return;
-            }
-            case 3: {
-                EA::RectF rect(0.0f, 0.0f, 1.0f, 1.0f);
-                float uv[4] = { 0.33333334f, 0.33333334f, 0.66666669f, 0.66666669f };
-                BltEdgeTiled(b, area, &rect, img, uv, 1.0f, 1.0f);
-                return;
-            }
+            case 0:
+                b->DrawImage(area, img, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f));
+                break;
+            case 1:
+                FUN_0095c5f0(b, area, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f), img, BltPair(1.0f, 1.0f), BltPair(0.0f, 0.0f));
+                break;
+            case 2:
+                ((BltEdgeStretchFn)&EA::UTFWin::Drawing::BltEdgeStretch)(b, area, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f), img, &EA::RectF(0.33333334f, 0.33333334f, 0.66666669f, 0.66666669f), BltPair(1.0f, 1.0f));
+                break;
+            case 3:
+                FUN_0095ca40(b, area, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f), img, &EA::RectF(0.33333334f, 0.33333334f, 0.66666669f, 0.66666669f), BltPair(1.0f, 1.0f));
+                break;
             }
         } else {
             b->SetColor(mnBackgroundFillColor);
             b->DrawRect(area->x1, area->y1, area->x2, area->y2);
-            return;
         }
         break;
 
     case kComponentTitle:
-        if (!img) {
-            b->SetColor(0xffefebd6u);
-            EA::Vec2 p0(area->x1, area->y1), p1(area->x2, area->y1);
-            EA::Vec2 p2(area->x1, area->y2), p3(area->x2, area->y2);
-            b->DrawQuad(&p0, &p1, &p2, &p3);
-            return;
+        if (img) {
+            // The image holds the left end, the stretched middle (half its width) and the right end.
+            b->DrawImage(&EA::RectF(area->x1, area->y1, area->x1 + (float)(ImageWidth(img) / 4), area->y2), img, &EA::RectF(0.0f, 0.0f, 0.25f, 1.0f));
+            b->DrawImage(&EA::RectF(area->x2 - (float)(ImageWidth(img) / 4), area->y1, area->x2, area->y2), img, &EA::RectF(0.75f, 0.0f, 1.0f, 1.0f));
+            b->DrawImage(&EA::RectF(area->x1 + (float)(ImageWidth(img) / 4), area->y1, area->x2 - (float)(ImageWidth(img) / 4), area->y2), img, &EA::RectF(0.25f, 0.0f, 0.75f, 1.0f));
         } else {
-            const int imgW = *(const int*)img->mSize;
-            const int halfW = imgW / 4;
-            const float w = (float)halfW;
-
-            EA::RectF uv(0.0f, 0.0f, 0.25f, 1.0f);
-            EA::RectF r0(area->x1, area->y1, area->x1 + w, area->y2);
-            b->DrawImage(&r0, img, &uv);
-
-            uv = EA::RectF(0.75f, 0.0f, 1.0f, 1.0f);
-            r0 = EA::RectF(area->x2 - w, area->y1, area->x2, area->y2);
-            b->DrawImage(&r0, img, &uv);
-
-            uv = EA::RectF(0.25f, 0.0f, 0.75f, 1.0f);
-            r0 = EA::RectF(area->x1 + w, area->y1, area->x2 - w, area->y2);
-            b->DrawImage(&r0, img, &uv);
-            return;
+            b->SetColor(0xffefebd6u);
+            b->DrawQuad(&EA::Vec2(area->x1, area->y1), &EA::Vec2(area->x2, area->y1), &EA::Vec2(area->x2, area->y2), &EA::Vec2(area->x1, area->y2));
         }
+        break;
 
     case kComponentLeft:
     case kComponentRight:
     case kComponentTop:
     case kComponentBottom:
         b->SetColor(0xffaca899u);
-        {
-            EA::Vec2 p0(area->x1, area->y1), p1(area->x2, area->y1);
-            EA::Vec2 p2(area->x2, area->y2), p3(area->x1, area->y2);
-            b->DrawQuad(&p0, &p1, &p2, &p3);
-        }
-        break;
-
-    default:
+        b->DrawQuad(&EA::Vec2(area->x1, area->y1), &EA::Vec2(area->x2, area->y1), &EA::Vec2(area->x2, area->y2), &EA::Vec2(area->x1, area->y2));
         break;
     }
 }

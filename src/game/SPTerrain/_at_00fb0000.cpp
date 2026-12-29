@@ -1722,84 +1722,124 @@ class cTerrainSphereQuad { public: void FUN_00faf890(); };            // SPTerra
 namespace SP { void InitTerrainAtmosphereMesh(); }                     // 0x00faef90
 
 namespace s00fb43b0 {
-// @ 0x00fb4e10
-void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
-                           int* p5, int* p6, int arg7)
-{
-    int* self = (int*)this;
-    int iVar2 = owner[0x75];
-    self[7] = arg4;
-    self[0] = (int)owner;
-    self[1] = arg3;
-    self[8] = p5[0];
-    self[9] = p5[1];
-    self[10] = p6[0];
-    self[0xb] = p6[1];
-    float* fs = (float*)self;
-    float fVar7 = ((fs[9] + fs[0xb]) * 0.5f) * 2.0f - 1.0f;
-    float fVar5 = ((fs[8] + fs[10]) * 0.5f) * 2.0f - 1.0f;
-    const unsigned char* axes = (const unsigned char*)s00fb1c10::SP::g_cubeAxes + ((int)arg4 >> 1) * 4;
-    float fVar6 = 1.0f / sqrtf((fVar5 * fVar5 + fVar7 * fVar7) + 1.0f);
-    float fVar8 = fVar6;
-    if ((arg4 & 1) != 0)
-        fVar8 = -fVar6;
-    float local_c[3];
-    local_c[axes[0]] = fVar8 * fVar5;
-    local_c[axes[1]] = fVar6 * fVar7;
-    local_c[axes[2]] = fVar8;
-    fVar6 = 1.0f / sqrtf((local_c[0] * local_c[0] + (local_c[1] * local_c[1] + local_c[2] * local_c[2])) + 1e-08f);
-    local_c[0] = fVar6 * local_c[0];
-    fs[0xd] = local_c[0];
-    local_c[1] = local_c[1] * fVar6;
-    fs[0xe] = local_c[1];
-    local_c[2] = local_c[2] * fVar6;
-    fs[0xf] = local_c[2];
-    *(unsigned char*)(self + 0x1b) = (unsigned char)(arg7 == 2);
-    self[0x5f] = p5[0];
-    self[0x60] = p5[1];
-    self[0x61] = p6[0];
-    int p6y = p6[1];
-    self[6] = iVar2;
-    self[0x62] = p6y;
-    ((void (__thiscall*)(int*))((int*)*owner)[3])(owner);
-    ((void (__thiscall*)(int))((int*)*self)[4])(*self);
-    if (arg3 == 0)
-        fVar6 = 1.0f;
-    else
-        fVar6 = *(float*)(arg3 + 0x30) * 0.5f;
-    fs[0xc] = fVar6;
-    int* piVar1 = *(int**)(*self + 0xa4c);
-    int iVar2b = *piVar1;
-    int iVar3 = *(int*)(iVar2b + 8);
-    if (iVar3 == piVar1[1]) {
-        iVar2b = 0;
-    } else {
-        *piVar1 = iVar3;
-        *(int*)(iVar3 + 0xc) = 0;
-        *(int*)(iVar2b + 8) = 0;
-        *(int*)(iVar2b + 0xc) = 0;
-        piVar1[2] = piVar1[2] + 1;
-        iVar3 = piVar1[2];
-        if (piVar1[2] < piVar1[3])
-            iVar3 = piVar1[3];
-        piVar1[3] = iVar3;
+// The vertex and index buffers of a quad, kept in a list by their pool.
+struct QuadBuffers {
+    void*        mpVertices;                // +0x00
+    void*        mpIndices;                 // +0x04
+    QuadBuffers* mpNext;                    // +0x08
+    QuadBuffers* mpPrevious;                // +0x0c
+};
+struct QuadBuffersPool {
+    QuadBuffers* mpFirst;                   // +0x00
+    QuadBuffers* mpLast;                    // +0x04
+    int          mUsed;                     // +0x08
+    int          mPeak;                     // +0x0c
+
+    // The first free buffers; none when only the last ones are left.
+    __forceinline QuadBuffers* Allocate()
+    {
+        QuadBuffers* const buffers = mpFirst;
+        QuadBuffers* const next = buffers->mpNext;
+        if (next == mpLast)
+            return 0;
+        mpFirst = next;
+        next->mpPrevious = 0;
+        buffers->mpNext = 0;
+        buffers->mpPrevious = 0;
+        ++mUsed;
+        mPeak = mPeak > mUsed ? mPeak : mUsed;
+        return buffers;
     }
-    self[0x25] = iVar2b;
+};
+struct QuadSphere : s00fb1c10::SP::cTerrainSphere {
+    char             pad04[0x1d4 - 0x04];
+    int              mChunkRes;             // +0x1d4
+    char             pad1d8[0xa4c - 0x1d8];
+    QuadBuffersPool* mpQuadPool;            // +0xa4c
+};
+// A quad while it is set up.
+struct NewQuad {
+    QuadSphere*   mpSphere;                 // +0x00
+    NewQuad*      mpParent;                 // +0x04
+    NewQuad*      mpChildren[4];            // +0x08
+    int           mChunkRes;                // +0x18
+    int           mFace;                    // +0x1c
+    s00fb1c10::SP::FaceUV mFaceMin;         // +0x20
+    s00fb1c10::SP::FaceUV mFaceMax;         // +0x28
+    float         mFaceScale;               // +0x30
+    cSPVector3    mDirection;               // +0x34
+    char          pad40[0x6c - 0x40];
+    bool          mAtmosphereQuad;          // +0x6c
+    char          pad6d[0x90 - 0x6d];
+    bool          mDirtyVertices;           // +0x90
+    bool          mDirtyIndices;            // +0x91
+    char          pad92[0x94 - 0x92];
+    QuadBuffers*  mpBuffers;                // +0x94
+    char          pad98[0x154 - 0x98];
+    QuadDecalList mDecals;                  // +0x154
+    char          pad168[0x17c - 0x168];
+    s00fb1c10::SP::FaceUV mRibbonMin;       // +0x17c
+    s00fb1c10::SP::FaceUV mRibbonMax;       // +0x184
+};
+
+// The direction of a point of a cube face; u and v run from 0 to 1.
+static __forceinline void FaceDirection(cSPVector3& out, int face, float u, float v)
+{
+    const float a = u * 2.0f - 1.0f;
+    const float b = v * 2.0f - 1.0f;
+    const unsigned char* const axes = s00fb1c10::SP::g_cubeAxes[face >> 1];
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const float side = (face & 1) ? -scale : scale;
+    (&out.x)[axes[0]] = side * a;
+    (&out.x)[axes[1]] = scale * b;
+    (&out.x)[axes[2]] = side;
+}
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+// The small constant keeps a zero vector from dividing by zero.
+static __forceinline float LengthOf(const Vector3Base& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f); }
+static __forceinline cSPVector3 Scaled(const Vector3Base& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline Vector3Base Normalized(const Vector3Base& v) { return Scaled(v, 1.0f / LengthOf(v)); }
+
+// @ 0x00fb4e10
+// Sets the quad up for its part of a cube face: bounds, direction, buffers and the decals of its parent.
+void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4, int* p5, int* p6, int arg7)
+{
+    NewQuad* const quad = (NewQuad*)this;
+    QuadSphere* const sphere = (QuadSphere*)owner;
+    NewQuad* const parent = (NewQuad*)arg3;
+    const int face = (int)arg4;
+    const s00fb1c10::SP::FaceUV& minimum = *(const s00fb1c10::SP::FaceUV*)p5;
+    const s00fb1c10::SP::FaceUV& maximum = *(const s00fb1c10::SP::FaceUV*)p6;
+
+    const int chunkRes = sphere->mChunkRes;
+    quad->mpSphere = sphere;
+    quad->mpParent = parent;
+    quad->mFace = face;
+    quad->mFaceMin = minimum;
+    quad->mFaceMax = maximum;
+    cSPVector3 direction;
+    const s00fb1c10::SP::FaceUV center = 0.5f * (quad->mFaceMin + quad->mFaceMax);
+    FaceDirection(direction, face, center.u, center.v);
+    const cSPVector3 unit(Normalized(direction));
+    quad->mDirection = unit;
+    quad->mAtmosphereQuad = arg7 == 2;
+    quad->mRibbonMin = minimum;
+    quad->mRibbonMax = maximum;
+    quad->mChunkRes = chunkRes;
+    sphere->GetMapSet();
+    quad->mpSphere->GetInfo();
+    quad->mFaceScale = parent ? parent->mFaceScale * 0.5f : 1.0f;
+    quad->mpBuffers = quad->mpSphere->mpQuadPool->Allocate();
     ((cTerrainSphereQuad*)this)->FUN_00faf890();
     ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->ApplyFaceAxes();
     SP::InitTerrainAtmosphereMesh();
     ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->UpdateBoundsAndDraw(1);
-    *(unsigned char*)(self + 0x24) = 1;
-    *(unsigned char*)((char*)self + 0x91) = 1;
-    if (arg3 != 0) {
-        int n = (*(int*)(arg3 + 0x158) - *(int*)(arg3 + 0x154)) >> 4;
-        int off = 0;
-        if (n > 0) {
-            do {
-                ((FaceQuad*)this)->AddDecal((void*)*(int*)(off + *(int*)(arg3 + 0x154)));
-                off += 0x10;
-            } while (--n != 0);
-        }
+    quad->mDirtyVertices = true;
+    quad->mDirtyIndices = true;
+    if (parent) {
+        const int count = parent->mDecals.size();
+        for (int i = 0; i < count; ++i)
+            ((FaceQuad*)this)->AddDecal(parent->mDecals[i].mpDecal);
     }
 }
 } // namespace s00fb43b0

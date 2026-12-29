@@ -577,7 +577,7 @@ struct cScatterRefVec
     cSlotObject** mBegin; cSlotObject** mEnd; char mBody[0x58 - 8];
     inline ~cScatterRefVec()                                         // 0x00ae6970
     {
-        for (cSlotObject** pp = mBegin; pp < mEnd; ++pp) {
+        for (cSlotObject** ppEnd = mEnd, **pp = mBegin; pp < ppEnd; ++pp) {
             if (*pp != 0)
                 (*pp)->Release();
         }
@@ -590,7 +590,7 @@ struct cScatterBlockVec
     cPlanetBlock* mBegin; cPlanetBlock* mEnd; char mBody[0x818 - 8];
     inline ~cScatterBlockVec()                                       // 0x00b00560
     {
-        for (cPlanetBlock* p = mBegin; p < mEnd; ++p)
+        for (cPlanetBlock* pEnd = mEnd, *p = mBegin; p < pEnd; ++p)
             p->~cPlanetBlock();
         if (mBegin != 0 && ((int*)mBegin)[-1] != 0)
             operator delete[](mBegin);
@@ -641,31 +641,37 @@ void LoadPlanetRecords(IObjectPipe* pPipe, cPlanetRecordTable* pTable)
     cPlanetRecord_s00b0c190* pLast = pTable->mEnd;
     cPlanetRecord_s00b0c190* pNewEnd = CopyRecords(pLast, pLast, pFirst);
     ((cRecordDestroyer*)pTable)->DestroyRange(pNewEnd, pTable->mEnd);
-    pTable->mEnd += pLast - pFirst;
+    pTable->mEnd -= pLast - pFirst;
     u32 nCount = 0;
-    EA::IO::ReadInt32(pPipe->Stream()->GetBytes(), (int*)&nCount, 1, 0);
+    EA::IO::IStream* pStream = pPipe->Stream()->GetBytes();
+    EA::IO::ReadInt32(pStream, (int*)&nCount, 1, 0);
     for (u32 i = 0; i < nCount; ++i) {
         cScatter reader;
         int nKey;
-        EA::IO::ReadInt32(pPipe->Stream()->GetBytes(), &nKey, 1, 0);
+        EA::IO::IStream* pStream2 = pPipe->Stream()->GetBytes();
+        EA::IO::ReadInt32(pStream2, &nKey, 1, 0);
         pPipe->BeginRecord();
         reader.ReadFrom(pPipe);
         pPipe->BeginRecord();
-        cPlanetRecord_s00b0c190* pFound;
-        bool bInserted;
+        struct Pair {
+            cPlanetRecord_s00b0c190* first;
+            bool second;
+        };
+        Pair res;
         {
             cScatterRecord record((u32)nKey, reader);
             cPlanetRecord_s00b0c190* pEnd = pTable->mEnd;
-            pFound = LowerBoundRecords(pTable->mBegin, pEnd, &record.mKey, pTable->mbSorted);
-            if (pFound != pEnd && record.mKey >= pFound->mKey) {
-                bInserted = false;
+            cPlanetRecord_s00b0c190* pFound = LowerBoundRecords(pTable->mBegin, pEnd, &record.mKey, pTable->mbSorted);
+            if (pFound != pEnd && !(record.mKey < pFound->mKey)) {
+                res.first = pFound;
+                res.second = false;
             } else {
-                pFound = pTable->InsertRecord(pFound, &record.mKey);
-                bInserted = true;
+                res.first = pTable->InsertRecord(pFound, &record.mKey);
+                res.second = true;
             }
         }
-        if (!bInserted)
-            ((cScatter*)&pFound->mData)->AssignFrom(reader);
+        if (!res.second)
+            ((cScatter*)&res.first->mData)->AssignFrom(reader);
     }
     pPipe->BeginRecord();
 }

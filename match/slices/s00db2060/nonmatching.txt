@@ -4,4 +4,3 @@
 # run it (unresolved externals). None FAILed.
 # NOTE: these are unnamed/Ghidra-named game functions whose real caller-pushed arity is wider than the
 # card's guessed symbol; ctx is the 6th caller-pushed dword and pTask the 7th. Declared accordingly.
-00db2c00  750  FUN_00db2c00(pThis): walks [pThis+0x14, pThis+0x18); per element maps pObj+0x58 species key to an effect id (0x29c388a/0x3a8be428/0x6d60a1cc -> 0x159d564/568/56c), calls EffectsManager vcall 0x2c(effectId,0,&ref); on hit builds the 0x88-byte descriptor (position @0x54, 1.0 @0x60, 0x24-byte direction block @0x24 from the 0x169f414.. constants, flags/count @0x50), computes the outward point via FUN_00b02b90 + sqrt, copies pObj+0x20 (0x24 bytes) to +0x64, or's the flag word with 4 then 2, calls the ref's vcall 0x18(&flags) and 8(0); releases the ref. Complete; difftest UNSUPPORTED (unresolved _sqrtf). The descriptor struct and the sqrt/scale sequence differ.

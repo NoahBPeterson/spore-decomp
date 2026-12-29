@@ -297,3 +297,5 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8e8d0@@YA_NPAUcCreature_s00d8_e8d0@@IIIIPAUTickStatePlay@@@Z  00d8e8d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FindPartner@LOUNGE_memory_block@@QAEHPAVtFindTable@@H@Z  00d7bcb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?LOUNGE_Tick@SP@@YA_NPAUcSPCreatureBase_s00d8_dcc0@@IIIIPAULOUNGE_memory_block_s00d8_dcc0@@@Z  00d8dcc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?BuildPlanetFlags@@YGPAIPAIPAUcEmpire@@1PAUcPlanetRef@@PAUcSPMission@@@Z  00aed700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Decide@@YAMPAUcCreature_s00d8_bd30@@HHI@Z  00d8bd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

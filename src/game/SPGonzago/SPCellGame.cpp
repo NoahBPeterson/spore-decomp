@@ -7428,23 +7428,27 @@ static __forceinline SP::cSPFluidParticles* GameFluid() { return (SP::cSPFluidPa
 void SP_sUpdateFluidParticles(float dt)
 {
     FluidParticlesUpdate(GameFluid(), dt);
-    int offset = 0;
-    for (int i = 0; i < 1500; ++i, offset += sizeof(cSPVector3)) {
-        FluidParticleRow& particle = *(FluidParticleRow*)((char*)GameFluid() + offset);
-        cSPVector3& position = particle.position;
-        cSPVector3& velocity = particle.velocity;
-        cSPVector3& acceleration = particle.acceleration;
-        cSPVector3& goalDelta = particle.goalDelta;
+    struct VOps {
+        static __forceinline cSPVector3 Scale(float s, const cSPVector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+        static __forceinline cSPVector3 ScaleRV(const float& s, cSPVector3 v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+        static __forceinline cSPVector3 Add(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline cSPVector3 AddRV(cSPVector3 a, cSPVector3 b) { float bx = b.x, by = b.y, bz = b.z; return cSPVector3(a.x + bx, a.y + by, a.z + bz); }
+        static __forceinline void Set(cSPVector3& dst, const cSPVector3& src) { dst.x = src.x; dst.y = src.y; dst.z = src.z; }
+    };
+    for (int i = 0; i < 1500; ++i) {
+        cSPVector3& position = GameFluid()->position[i];
+        cSPVector3& velocity = GameFluid()->velocity[i];
+        cSPVector3& acceleration = GameFluid()->acceleration[i];
+        cSPVector3& goalDelta = GameFluid()->goal_position_delta[i];
         position.z = 0.0f;
         velocity.z = 0.0f;
         acceleration.z = 0.0f;
         goalDelta.z = 0.0f;
-        FluidSet(velocity, FluidSum(velocity, FluidScaled(dt, acceleration)));
-        FluidSet(position, FluidSum(position, FluidOffset(FluidScaled(dt, velocity), goalDelta)));
+        VOps::Set(velocity, VOps::Add(velocity, VOps::Scale(dt, acceleration)));
+        VOps::Set(position, VOps::Add(position, VOps::AddRV(VOps::ScaleRV(dt, velocity), goalDelta)));
         const cSPBoundingBox_s0137_d820& extents = gCellGameExtents;
         if ((position.x < extents.min.x || position.x > extents.max.x ||
              position.y < extents.min.y || position.y > extents.max.y) && GameFluid()->data[i] == 0) {
-            // A free particle that left the area comes back in on the other side.
             if (position.x < extents.min.x) position.x += extents.max.x - extents.min.x;
             else if (position.x > extents.max.x) position.x -= extents.max.x - extents.min.x;
             if (position.y < extents.min.y) position.y += extents.max.y - extents.min.y;
@@ -7453,8 +7457,7 @@ void SP_sUpdateFluidParticles(float dt)
         }
     }
     memset(GameFluid()->acceleration, 0, sizeof(GameFluid()->acceleration));
-    memset(GameFluid()->goal_position_delta, 0, sizeof(GameFluid()->goal_position_delta));
-}
+    memset(GameFluid()->goal_position_delta, 0, sizeof(GameFluid()->goal_position_delta));}
 
 // @ 0x00e5a1a0
 static void FUN_00e5a1a0(char* cell)

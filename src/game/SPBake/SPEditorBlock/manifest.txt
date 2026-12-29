@@ -32,7 +32,7 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?F_43ca10@EditorPart@SP@@QAE_NXZ  0043ca10  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?GetSlot@EditorBlock@SP@@QAEPAUcSPEditorBlockPart@2@H@Z  0043ce00  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetMorphHandleWeight@SnapBlock@SP@@QAE_NHMH_N0@Z  0043d690  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/SPEditorBlock.cpp  ?F3e080@cSPEditorBlockStub@SP@@QAEPAUVec3@2@PAU32@@Z  0043e080  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetSocketConnectorPosition@cSPEditorBlockStub@SP@@QAEPAUVec3@2@PAU32@@Z  0043e080  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F_43e760@cSPEditorBlock_s004a_c610@SP@@QAEXI@Z  0043e760  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F_43e7e0@cSPEditorBlock_s004a_c610@SP@@QAEXI_N@Z  0043e7e0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?IsAnimating@cSPEditorBlock_s004a_c610@SP@@QAE_NH@Z  0043e8d0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

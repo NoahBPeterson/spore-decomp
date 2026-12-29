@@ -4155,170 +4155,202 @@ void __cdecl FUN_00572660(void* self);                              // 0x0057266
 int __cdecl FUN_00bca0c0(int, int, int, int);                       // 0x00bca0c0
 __forceinline void* COMInterfaceCast(void* p) { return FUN_00ac8960(p); }  // 0x00ac8960
 
+struct AgentOrders_00ba48b0 { int FindSlot(int a, int b, int c, int d); };   // 0x00bca0c0
+class RefCount_00ba48b0 { public: virtual int AddRef(); virtual int Release(); };
+struct RefPtr_00ba48b0 {
+    RefCount_00ba48b0* mpObject;
+    RefPtr_00ba48b0(RefCount_00ba48b0* object);   // 0x00572660
+    ~RefPtr_00ba48b0() { if (mpObject) mpObject->Release(); }
+};
+struct SpeciesRecord_00ba48b0 {
+    int mRelationship;
+    int mMet;       // +0x04
+    int mField08;
+    int mEvents;    // +0x0c
+};
+class Creature_00ba48b0 {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool IsGone();        // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
+    virtual bool IsEpic();        // +0xd0
+    char mPad004[0xb48 - 4];
+    AgentOrders_00ba48b0* mpOrders;   // +0xb48
+    char mPadb4c[0xb5e - 0xb4c];
+    bool mbIgnored;               // +0xb5e
+};
+class Missions_00ba48b0 {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09();
+    virtual void Refresh(int reason);   // +0x28
+};
+static __forceinline SpeciesRecord_00ba48b0* SpeciesOf_00ba48b0(CModeObj* self, uint key) { return (SpeciesRecord_00ba48b0*)((Ht*)&self->mStates)->GetOrAdd1((const void*)key); }
+static __forceinline const uint* ArchetypeOf_00ba48b0(void* creature) { return (const uint*)((SP::cSPCreatureBase*)creature)->GetArchetype(); }
+static __forceinline void ForgetNest_00ba48b0(void* creature)
+{
+    COps_s00c0_4590* const noun = (COps_s00c0_4590*)COMInterfaceCast(creature);
+    if (noun)
+        ((char*)noun->FUN_00c04590())[0x85] = 0;
+}
+static __forceinline void Store_00ba48b0(CModeObj* self, uint key, void* creature, int relationship, bool silent)
+{
+    switch (relationship) {
+    case 3:
+        SpeciesOf_00ba48b0(self, key)->mEvents = 0;
+        break;
+    case 4:
+        ++SpeciesOf_00ba48b0(self, key)->mMet;
+        break;
+    }
+    SpeciesOf_00ba48b0(self, key)->mRelationship = relationship;
+    if (creature && !silent)
+        FUN_00ba5e10(creature, 5);
+}
+
 // @ 0x00ba48b0
+// An event between the player and a creature: works out how the creature's species feels about the player from now on, stores it,
+// and refreshes the missions that depend on it.
 void CModeObj::Method(int a, uint b, void* c)
 {
-    void* self = this;
-    int st = FUN_00ba3f90(b, (int*)c, 0);
-    void* mode = SP_GetCurrentGameMode();
-    if (mode == &g_1654c10) {
-        if (c) {
-            if (((char(__thiscall*)(void*))((void**)*(void**)c)[0xb])(c))
-                return;
-            if (*((char*)c + 0xb5e))
-                return;
-        }
-        if (a != 3)
+    Creature_00ba48b0* const creature = (Creature_00ba48b0*)c;
+    Goal* const goal = (Goal*)this;
+    int now = goal->Resolve((const void*)b, c, 0);
+    const int before = now;
+    if ((int)SP::GetCurrentGameMode() == 0x1654c10) {
+        if (creature && (creature->IsGone() || creature->mbIgnored))
             return;
-        int nx = st == 3 ? 6 : st;
-        if (!c)
-            return;
-        if (nx == st)
-            return;
-        FUN_00572660(c);
-        int* slot = ((GoalVecOwner_s00ba48b0*)self)->GetSlot((int*)&a);
-        *slot = nx;
-        if (!a)
-            return;
-        ((void(__thiscall*)(void*))((void**)*(void**)a)[1])((void*)a);
-        return;
-    }
-    uint flag2 = 0;
-    uint flag3 = 0;
-    if (c) {
-        if (((char(__thiscall*)(void*))((void**)*(void**)c)[0x34])(c)) {
-            if (a != 4)
-                return;
-            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
-            *st2 = st;
-            FUN_00ba5e10(c, 7);
-            return;
-        }
-        if (!((SP::cSPCreatureBase*)c)->GetArchetype())
-            return;
-    }
-    int nx = st;
-    int path = 0;          // 0: run the state change, 1: only the state store, 2: skip to the mode tail
-    bool clearAvatar = false;
-    switch (a) {
-    case 0:
-        ((CModeObj*)self)->Update((int*)&b);
-        if (!c) {
-            path = 2;
-            break;
-        }
-        if (((C_s00c0_bd70*)c)->Flag388() && SP_GetCurrentGameMode() == &Simulator::gGameModeByte)
-            ((ContObj*)SP_AchievementsController())->AutoTest(0x343100cc, 1);
-        {
-            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
-            st2[3]++;
-            const void* cm = ((SP::cSPCreatureBase*)c)->GetArchetype();
-            if ((uint)st2[3] < *(uint*)((char*)cm + 0x400)) {
-                const void* cm2 = ((SP::cSPCreatureBase*)c)->GetArchetype();
-                if (*(uint*)((char*)cm2 + 0x3fc) <= (uint)st2[3] &&
-                    (FUN_00ba4270(b) > 1 || (nx = 1, st == 5)))
-                    nx = 5;
-            } else {
-                FUN_00ba4600(c);
-                flag3 = 1;
-                nx = 5;
+        if (a == 3) {
+            if (now == 3)
+                now = 6;
+            if (creature && now != before) {
+                RefPtr_00ba48b0 key((RefCount_00ba48b0*)c);
+                int* const __restrict relationship = (int*)goal->map2.GetOrAdd2(&key);
+                *relationship = now;
             }
         }
-        clearAvatar = true;
-        break;
-    case 1:
-        ((CModeObj*)self)->Update((int*)&b);
-        if (FUN_00ba4270(b) > 1 || st == 5)
-            nx = 5;
-        else
-            nx = 2;
-        break;
-    case 2:
-        ((CModeObj*)self)->Update((int*)&b);
-        if (st != 4 && st != 6)
-            path = 2;
-        else
-            nx = 3;
-        break;
-    case 3: {
-        void* avatar = COMInterfaceCast(c);
-        if (avatar) {
-            void* s = ((COps_s00c0_4590*)avatar)->FUN_00c04590();
-            *((char*)s + 0x85) = 0;
-        }
-        int r = FUN_00bca0c0(2, 1, 0, 0);
-        if (st == 5 && r == -1)
-            break;
-        FUN_00ba4330(b);
-        nx = FUN_00ba4290(b, c);
-        flag2 = 1;
-        break;
+        return;
     }
-    case 4:
-        path = 1;
-        break;
-    case 5: {
-        int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
-        st2[3]++;
-        const void* cm = ((SP::cSPCreatureBase*)c)->GetArchetype();
-        if (*(uint*)((char*)cm + 0x400) <= (uint)st2[3]) {
-            FUN_00ba4600(c);
-            flag3 = 1;
+
+    bool isAttack = false;
+    bool isExtinct = false;
+    if (creature) {
+        if (creature->IsEpic()) {
+            if (a == 4) {
+                SpeciesOf_00ba48b0(this, b)->mRelationship = now;
+                FUN_00ba5e10(c, 7);
+            }
+            return;
         }
-        ((CModeObj*)self)->Update((int*)&b);
-        nx = 5;
-        clearAvatar = true;
+        if (!ArchetypeOf_00ba48b0(c))
+            return;
+    }
+
+    bool changes = false;
+    bool stores = false;
+    switch (a) {
+    case 3: {
+        ForgetNest_00ba48b0(c);
+        const bool busy = creature->mpOrders->FindSlot(2, 1, 0, 0) != -1;
+        if (now != 5 || busy) {
+            goal->Clear0c((const void*)b);
+            now = goal->AddCount((const void*)b, c);
+            isAttack = true;
+        }
+        changes = true;
         break;
     }
     case 6:
-        ((CModeObj*)self)->Update((int*)&b);
-        if (st == 5)
-            path = 2;
+        Update((int*)b);
+        if (now != 5) {
+            now = 2;
+            changes = true;
+        }
+        break;
+    case 1:
+        Update((int*)b);
+        if ((uint)goal->Field4((const void*)b) > 1 || now == 5)
+            now = 5;
         else
-            nx = 2;
+            now = 2;
+        changes = true;
         break;
+    case 0:
+        Update((int*)b);
+        if (creature) {
+            if (((C_s00c0_bd70*)c)->Flag388() && (int)SP::GetCurrentGameMode() == 0x1654c01)
+                ((ContObj*)SP_AchievementsController())->AutoTest(0x343100cc, 1);
+            SpeciesRecord_00ba48b0* const species = SpeciesOf_00ba48b0(this, b);
+            ++species->mEvents;
+            if ((uint)species->mEvents >= ArchetypeOf_00ba48b0(c)[0x400 / 4]) {
+                now = 5;
+                FUN_00ba4600(c);
+                isExtinct = true;
+            } else if ((uint)species->mEvents >= ArchetypeOf_00ba48b0(c)[0x3fc / 4]) {
+                if ((uint)goal->Field4((const void*)b) > 1 || now == 5)
+                    now = 5;
+                else
+                    now = 1;
+            }
+            ForgetNest_00ba48b0(c);
+            changes = true;
+        }
+        break;
+    case 2:
+        Update((int*)b);
+        switch (now) {
+        case 4:
+        case 6:
+            now = 3;
+            changes = true;
+            break;
+        }
+        break;
+    case 5: {
+        SpeciesRecord_00ba48b0* const species = SpeciesOf_00ba48b0(this, b);
+        ++species->mEvents;
+        if ((uint)species->mEvents >= ArchetypeOf_00ba48b0(c)[0x400 / 4]) {
+            FUN_00ba4600(c);
+            isExtinct = true;
+        }
+        Update((int*)b);
+        now = 5;
+        ForgetNest_00ba48b0(c);
+        changes = true;
+        break;
+    }
     case 7:
-        ((CModeObj*)self)->Update((int*)&b);
-        nx = 5;
+        Update((int*)b);
+        now = 5;
+        changes = true;
         break;
-    default:
-        path = 2;
+    case 4:
+        stores = true;
         break;
     }
-    if (clearAvatar) {
-        void* avatar = COMInterfaceCast(c);
-        if (avatar) {
-            void* s = ((COps_s00c0_4590*)avatar)->FUN_00c04590();
-            *((char*)s + 0x85) = 0;
-        }
+
+    if (changes && now != before) {
+        ((void (__cdecl*)(void*, bool))FUN_00ba46f0)(c, now == 6);
+        if (isAttack)
+            ((void (__thiscall*)(CModeObj*, void*))FUN_00ba3860)(this, c);
+        stores = true;
     }
-    if (path == 0 && nx != st) {
-        FUN_00ba46f0(c, nx == 6);
-        if ((char)flag2)
-            FUN_00ba3860(c);
-        path = 1;
-    }
-    if (path == 1) {
-        if (nx == 3) {
-            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
-            st2[3] = 0;
-        } else if (nx == 4) {
-            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
-            st2[1]++;
-        }
-        int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
-        *st2 = nx;
-        if (c && (char)flag3 == 0)
-            FUN_00ba5e10(c, 5);
-    }
-    mode = SP_GetCurrentGameMode();
-    if (mode == &Simulator::gGameModeByte) {
-        void* p = GetCreatureMissionManager();
-        ((void(__thiscall*)(void*, int))((void**)*(void**)p)[0xa])(p, 0);
-    } else if (mode == &g_01654c02) {
-        void* p = TribeMissionManager();
-        ((void(__thiscall*)(void*, int))((void**)*(void**)p)[0xa])(p, 0);
-        return;
+    if (stores)
+        Store_00ba48b0(this, b, c, now, isExtinct);
+
+    switch ((int)SP::GetCurrentGameMode()) {
+    case 0x1654c01:
+        ((Missions_00ba48b0*)GetCreatureMissionManager())->Refresh(0);
+        break;
+    case 0x1654c02:
+        ((Missions_00ba48b0*)TribeMissionManager())->Refresh(0);
+        break;
     }
 }
 

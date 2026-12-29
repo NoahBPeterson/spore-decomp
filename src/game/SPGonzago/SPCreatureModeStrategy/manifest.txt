@@ -141,4 +141,5 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3fcf0@Scenario@@QAEXXZ  00d3fcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateEvent@Scenario@@QAE_NM@Z  00d40230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SignalCreatureEvent@cCreatureModeStrategy_s00d3_c970@SP@@QAEXI@Z  00d3cdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateEvent@cCreatureCollectableItemsScenario@@QAE_NIPAUScenarioEvent@@@Z  00d48010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateTrigger@cCreatureTriggerSystem@@QAE_NPAUcTriggerRec@@PAX1@Z  00d46c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

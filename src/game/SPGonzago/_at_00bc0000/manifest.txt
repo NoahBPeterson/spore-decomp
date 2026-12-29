@@ -177,3 +177,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?bcc010@cTribeTool@@QAEXXZ  00bcc010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc0180@SimSelf@@QAEX_N@Z  00bc0180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  @FUN_00bc1b10@12  00bc1b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?ReadPropRecord@@YA_NIIPAUPropRecord_s00bc_5730@@@Z  00bc5730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

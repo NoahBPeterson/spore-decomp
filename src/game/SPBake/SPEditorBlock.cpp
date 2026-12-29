@@ -775,7 +775,7 @@ struct cSPEditorBlockStub {
     uint32_t flags1;        // +0xDCC
 
     int  F3d690(int idx, int a3, int a4, char a5, char a6);  // 0043D690
-    Vec3* F3e080(Vec3* out);                                 // 0043E080
+    Vec3* GetSocketConnectorPosition(Vec3* out);             // 0043E080
     bool FindUnusedAnimIndex(int* out);                                   // 0043E0F0
     void F3e2b0();                                           // 0043E2B0
 };
@@ -6912,7 +6912,7 @@ extern "C" int __cdecl FUN_0041daf0(...);
 extern "C" int __cdecl FUN_0041dca0(...);
 // @ 0x0043e080
 namespace SP {
-Vec3* cSPEditorBlockStub::F3e080(Vec3* out)
+Vec3* cSPEditorBlockStub::GetSocketConnectorPosition(Vec3* out)
 {
     int v_l16_i[3];
     int v_l28[3];
