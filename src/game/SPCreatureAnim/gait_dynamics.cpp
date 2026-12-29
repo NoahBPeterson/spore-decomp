@@ -604,6 +604,10 @@ const float kLargeNeg = -1e+06f;       // 0x013ef654 (-1000000.0f)
 float kBlendFilterAlpha = 0.8f;     // 0x015514a0 (0.8f)
 float kHalfScale = 0.5f;            // 0x015514a4 (0.5f)
 float kTurnReduction = 0.9f;        // 0x015514a8 (0.9f)
+float kSolverFilter = 0.8f;         // 0x015514ac (0.8f)
+float kSolverFadeBias = -2.0f;      // 0x015514b0 (-2.0f)
+float kSolverFadeEnd = 10.0f;       // 0x015514b4 (10.0f)
+float kSolverFadeStart = 2.5f;      // 0x015514b8 (2.5f)
 extern const float kSpinMax_01447a30 = 1.3962635f; // 0x01447a30
 extern const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 
@@ -2829,135 +2833,178 @@ struct BN_s009cfd40 {
     char pad5c[0xc8 - 0x5c];
     void* fC8;                  // +0xc8
 };
-struct BP_s009cfd40 {
-    char pad[0x350];
-    float f350, f354, f358;     // +0x350
-    char pad35c[0x434 - 0x35c];
-    float f434;                 // +0x434
+
+// The approach/depart solver's vector: every member copies component by component.
+struct SolverVector {
+    float x, y, z;
+    __forceinline SolverVector() {}
+    __forceinline SolverVector(const SolverVector& o) { x = o.x; y = o.y; z = o.z; }
+    __forceinline SolverVector(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    __forceinline SolverVector& operator=(const SolverVector& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-struct Inner70_s009cfd40 { char pad[0x70]; float c; };
-struct TgtVec_s009cfd40 { char pad[0x10c]; float f10c, f110, f114; };
+static __forceinline SolverVector operator-(const SolverVector& a, const SolverVector& b) { return SolverVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline SolverVector operator+(const SolverVector& a, const SolverVector& b) { return SolverVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline SolverVector operator*(const SolverVector& v, float s) { return SolverVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline SolverVector operator*(float s, const SolverVector& v) { return SolverVector(s * v.x, s * v.y, s * v.z); }
+// Components by value, as in DotXYZ above: x stays where it is, y and z are copied first.
+static inline float GetX(const SolverVector& v) { return v.x; }
+static inline float GetY(const SolverVector& v) { return v.y; }
+static inline float GetZ(const SolverVector& v) { return v.z; }
+static __forceinline float DotXYZ(const SolverVector& a, const SolverVector& b)
+{
+    return GetX(a) * GetX(b) + GetY(a) * GetY(b) + GetZ(a) * GetZ(b);
+}
+static __forceinline float LengthXYZ(const SolverVector& v) { return sqrtf(DotXYZ(v, v)); }
+// The same sum, z first.
+static __forceinline float LengthSquaredZYX(const SolverVector& v)
+{
+    double sum = GetZ(v) * GetZ(v);
+    sum += GetY(v) * GetY(v);
+    sum += GetX(v) * GetX(v);
+    return static_cast<float>(sum);
+}
+static __forceinline float DotXZY(SolverVector a, SolverVector b)
+{
+    double sum = a.x * b.x;
+    sum += a.z * b.z;
+    sum += a.y * b.y;
+    return static_cast<float>(sum);
+}
+static __forceinline float NormalizeVector(SolverVector& v)
+{
+    const float length = LengthXYZ(v);
+    if (length != 0.0f) {
+        const float scale = 1.0f / length;
+        v.x *= scale;
+        v.y *= scale;
+        v.z *= scale;
+    }
+    return length;
+}
+static __forceinline const float& GreaterOfTwo(const float& a, const float& b) { return a > b ? a : b; }
+// Law of cosines: the cosine of the angle between the sides a and c of a triangle, b opposite it.
+static __forceinline float CosineOfAngle(float a, float b, float c) { return (a * a - b * b + c * c) / (c * a * 2.0f); }
+static __forceinline float FractionBetween(float value, float lo, float hi) { return ClampFloat((value - lo) / (hi - lo), 0.0f, 1.0f); }
+
+struct SolverBone {
+    char pad000[0x350];
+    SolverVector offset;        // +0x350
+    char pad35c[0x434 - 0x35c];
+    float length;               // +0x434
+};
+struct SolverLimb {             // 0x2bc bytes
+    SolverBone* upper;          // +0x00
+    int field04;
+    SolverBone** lower;         // +0x08
+    char pad0c[0x2bc - 0x0c];
+};
+struct SolverRig {
+    char pad000[0x2e4];
+    SolverLimb* limbs;          // +0x2e4
+};
+struct SolverNode {
+    SolverVector position;      // +0x00
+    char pad0c[0x58 - 0x0c];
+    int limbIndex;              // +0x58
+    char pad5c[0xc8 - 0x5c];
+    SolverRig* rig;             // +0xc8
+    __forceinline const SolverLimb& GetLimb() const { return rig->limbs[limbIndex]; }
+};
+struct SolverScale { char pad00[0x70]; float scale; };
+struct SolverRest { char pad000[0x10c]; SolverVector position; };
+struct WeightedPosition {
+    SolverVector sum;
+    float weight;
+    __forceinline bool HasWeight() const { return weight > kEpsilonSmall; }
+    __forceinline SolverVector Average() const { return (1.0f / weight) * sum; }
+};
+struct SolverGoal {
+    SolverRest* rest;           // +0x00
+    SolverScale* scale;         // +0x04
+    char pad08[0x7c - 0x08];
+    WeightedPosition blended;   // +0x7c
+    __forceinline SolverVector GetPosition() const { return blended.HasWeight() ? blended.Average() : rest->position * scale->scale; }
+};
 struct HostE {
-    SA_s009cfd40* f0;           // +0x00
-    BN_s009cfd40** f4;          // +0x04
+    SolverGoal* goal;           // +0x00
+    SolverNode** nodes;         // +0x04
     char pad08[0x18 - 0x08];
-    float f18, f1c, f20;        // +0x18
+    SolverVector offset;        // +0x18, the filtered result
     char pad24[0x28 - 0x24];
-    float f28, f2c, f30;        // +0x28
+    float restDistance;         // +0x28
+    float reachScale;           // +0x2c
+    float slack;                // +0x30
     void FUN_009d0460(float* out, float dt);
 };
 
 // @ 0x009d0460
+// Two bone lengths and the distance between the two nodes give a circle around the line from one
+// node to the other; the goal is moved onto it, and the correction is faded in and filtered.
 void HostE::FUN_009d0460(float* out, float dt)
 {
-    BN_s009cfd40** v = f4;
-    BN_s009cfd40* a = v[0];
-    BN_s009cfd40* b = v[1];
-    SA_s009cfd40* a0 = f0;
-    int offA = *(int*)((char*)a->fC8 + 0x2e4) + a->f58 * 700;
-    int offB = *(int*)((char*)b->fC8 + 0x2e4) + b->f58 * 700;
-    BP_s009cfd40* X = (BP_s009cfd40*)*(int*)(*(int*)(offA + 8));
-    BP_s009cfd40* Y = (BP_s009cfd40*)*(int*)(*(int*)(offB + 8));
-    float la = ((BP_s009cfd40*)*(int*)offA)->f434
-             - sqrtf(X->f350 * X->f350 + X->f354 * X->f354 + X->f358 * X->f358);
-    float lb = ((BP_s009cfd40*)*(int*)offB)->f434
-             - sqrtf(Y->f350 * Y->f350 + Y->f354 * Y->f354 + Y->f358 * Y->f358);
-    float ax = a->f0, ay = a->f4, az = a->f8;
-    float dirx = b->f0 - ax;
-    float diry = b->f4 - ay;
-    float dirz = b->f8 - az;
-    float d = sqrtf((diry * diry + dirz * dirz) + dirx * dirx);
-    if (d != 0.0f) {
-        float s = 1.0f / d;
-        dirx *= s;
-        diry *= s;
-        dirz *= s;
-    }
-    float want = f28;
-    if (d <= want)
-        d = want - d;
+    const SolverNode* const first = nodes[0];
+    const SolverNode* const second = nodes[1];
+    const SolverLimb& firstLimb = first->GetLimb();
+    const SolverLimb& secondLimb = second->GetLimb();
+    const float firstLength = firstLimb.upper->length - LengthXYZ((*firstLimb.lower)->offset);
+    const float secondLength = secondLimb.upper->length - LengthXYZ((*secondLimb.lower)->offset);
+
+    SolverVector axis = second->position - first->position;
+    float distance = NormalizeVector(axis);
+    if (distance > restDistance)
+        distance = distance - restDistance;
     else
-        d = d - want;
-    float sinA, cosA;
-    if (d <= kEpsilonSmall) {
-        d = 0.0f;
-        sinA = DAT_01485720;
-        cosA = 0.0f;
+        distance = restDistance - distance;
+
+    float cosine, sine;
+    if (distance > kEpsilonSmall) {
+        cosine = ClampFloat(CosineOfAngle(firstLength, secondLength, distance), -1.0f, 1.0f);
+        const float zero = 0.0f;
+        const float rest = 1.0f - cosine * cosine;
+        sine = sqrtf(GreaterOfTwo(zero, rest));
     } else {
-        float c = ((la * la - lb * lb) + d * d) / ((d * la) * 2.0f);
-        if (c > kNegOneFloat) {
-            if (c > DAT_01485720)
-                c = DAT_01485720;
-        } else {
-            c = kNegOneFloat;
+        cosine = 0.0f;
+        sine = 1.0f;
+    }
+    const float radius = sine * firstLength - slack;
+    const float along = reachScale * restDistance + cosine * firstLength;
+    const SolverVector center = first->position + axis * along;
+
+    SolverVector target;
+    target = goal->GetPosition();
+    SolverVector toTarget(target.x - center.x, target.y - center.y, target.z - center.z);
+    {
+        const float projection = DotXZY(toTarget, axis);
+        axis = axis * projection;
+    }
+    SolverVector radial = toTarget - axis;
+
+    SolverVector position;
+    const float radialSquared = LengthSquaredZYX(radial);
+    const float radiusSquared = radius * radius;
+    if (radiusSquared > radialSquared) {
+        position.x = radial.x + center.x;
+        position.y = radial.y + center.y;
+        const float heightSquared = radiusSquared - radial.x * radial.x - radial.y * radial.y;
+        position.z = sqrtf(GreaterOfTwo(heightSquared, 0.0f)) + center.z;
+    } else {
+        const float length = sqrtf(radialSquared);
+        if (length != 0.0f) {
+            const float scale = 1.0f / length;
+            radial.x = scale * radial.x;
+            radial.y = scale * radial.y;
+            radial.z = radial.z * scale;
         }
-        float t = DAT_01485720 - c * c;
-        float z = 0.0f;
-        float* pv = &z;
-        if (0.0f <= t)
-            pv = &t;
-        cosA = c;
-        sinA = sqrtf(*pv);
+        position = center + radial * radius;
     }
-    float off = sinA * la - f30;
-    float s2 = f2c * f28 + cosA * la;
-    float px = ax + dirx * s2;
-    float py = ay + diry * s2;
-    float pz = az + dirz * s2;
-    float tgtx, tgty, tgtz, sc;
-    if (a0->f88 <= kEpsilonSmall) {
-        TgtVec_s009cfd40* q = (TgtVec_s009cfd40*)a0->q0_0;
-        sc = ((Inner70_s009cfd40*)a0->p04)->c;
-        tgtx = q->f10c * sc;
-        tgty = q->f110 * sc;
-        tgtz = q->f114;
-    } else {
-        sc = DAT_01485720 / a0->f88;
-        tgtx = a0->f7c * sc;
-        tgty = a0->f80 * sc;
-        tgtz = a0->f84;
-    }
-    tgtz = tgtz * sc;
-    float bx = tgtx - px, by = tgty - py, bz = tgtz - pz;
-    float dot = bx * dirx + bz * dirz + by * diry;
-    float nx = bx - dirx * dot;
-    float nz = bz - dirz * dot;
-    float ny = by - diry * dot;
-    float r2 = (nz * nz + ny * ny) + nx * nx;
-    float qx, qy, qz;
-    if (off * off <= r2) {
-        r2 = sqrtf(r2);
-        if (r2 != 0.0f) {
-            float s = 1.0f / r2;
-            nx *= s; nz *= s; ny *= s;
-        }
-        qx = nx * off + px;
-        qy = ny * off + py;
-        qz = nz * off + pz;
-    } else {
-        r2 = off * off - nx * nx - ny * ny;
-        float z = 0.0f;
-        float* pv = &r2;
-        if (r2 <= 0.0f)
-            pv = &z;
-        qx = nx + px;
-        qy = ny + py;
-        qz = sqrtf(*pv) + pz;
-    }
-    float amp = SmoothStep5(dt, 0.0f, 2.5f, 0.0f, DAT_01485720);
-    float u = (dt - 2.5f) / (10.0f - 2.5f);
-    if (u < 0.0f) u = 0.0f;
-    else if (u > DAT_01485720) u = DAT_01485720;
-    float t2 = Bias(u, -2.0f);
-    float w = SmoothStep5(t2, 0.0f, DAT_01485720, DAT_01485720, 0.5f) * amp;
-    float k = 0.8f;
-    float c2 = DAT_01485720 - k;
-    f18 = f18 * k + ((qx - tgtx) * w) * c2;
-    f1c = f1c * k + ((qy - tgty) * w) * c2;
-    f20 = f20 * k + ((qz - tgtz) * w) * c2;
-    out[0] = f18;
-    out[1] = f1c;
-    out[2] = f20;
+
+    const float fadeIn = SmoothStep5(dt, 0.0f, kSolverFadeStart, 0.0f, 1.0f);
+    const float amount = SmoothStep5(Bias(FractionBetween(dt, kSolverFadeStart, kSolverFadeEnd), kSolverFadeBias), 0.0f, 1.0f, 1.0f, 0.5f) * fadeIn;
+    const SolverVector correction = (position - target) * amount;
+    offset = offset * kSolverFilter + correction * (1.0f - kSolverFilter);
+    out[0] = offset.x;
+    out[1] = offset.y;
+    out[2] = offset.z;
 }
 
 // @ 0x009d0a40
