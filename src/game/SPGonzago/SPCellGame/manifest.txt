@@ -539,3 +539,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sOnGetHitAI@SP@@YAXPADH@Z  00e576f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?SP_sUpdateFluidParticles@@YAXM@Z  00e59ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e59c10@@YA_NPAUCbRec@@M@Z  00e59c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?BuildQuadPlane@@YGXPAUQuadOwner_s00a7d8a0@@PAUcTransform@Swarm@EA@@PBU234@PAUQuadPlane_s00a7d8a0@@@Z  00a7d8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
