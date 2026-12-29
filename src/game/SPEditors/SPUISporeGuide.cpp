@@ -208,6 +208,7 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     const char** mpEnd;
     const char** mpCap;
     int          mAlloc[2];
+    const char*& operator[](unsigned i) { return *(mpBegin + i); }
     ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct TString {                     // SP::cString, 0x14 bytes
@@ -1456,6 +1457,9 @@ __declspec(noinline) void EStrVec::push_back(const EStr& v)
     DoInsertValue(e, &v);
 }
 
+// The case-insensitive hash that names a variable.
+inline unsigned int HashName(const char* name) { return EA::Hash::FNV1_String8(name, 0x811c9dc5, 1); }
+
 // @ 0x00674640
 bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
 {
@@ -1526,10 +1530,9 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
             }
             tmp.Destroy();
             TVar* v = vars.mpEnd - 1;
-            const char** pOpt = (const char**)((char*)list.mpBegin + idx * 4);
-            v->id = EA::Hash::FNV1_String8(*pOpt, 0x811c9dc5, 1);
+            v->id = HashName(list[idx]);
             int count;
-            const char* const* vals = ((EA::ArgScript::cArguments*)&args)->OptionArguments(*(const char**)((char*)list.mpBegin + idx * 4), &count, 0, 0x7fffffff);
+            const char* const* vals = ((EA::ArgScript::cArguments*)&args)->OptionArguments(list[idx], &count, 0, 0x7fffffff);
             for (int j = 0; j < count; ++j) {
                 if (j == 0) {
                     TWStrLocal w;

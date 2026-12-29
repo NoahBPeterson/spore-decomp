@@ -18,31 +18,6 @@ struct Vector3 {
     Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
 };
 
-// Retail computes the point distance for outDist in x87, in z/y/x square
-// order, and the radius threshold separately in SSE.
-static inline float PointDistX87(float pcx, float pcy, float pcz,
-                                 float ptx, float pty, float ptz, float rad)
-{
-    float d;
-    __asm {
-        fld dword ptr [pcz]
-        fsub dword ptr [ptz]
-        fmul st(0), st(0)
-        fld dword ptr [pcy]
-        fsub dword ptr [pty]
-        fmul st(0), st(0)
-        faddp st(1), st(0)
-        fld dword ptr [pcx]
-        fsub dword ptr [ptx]
-        fmul st(0), st(0)
-        faddp st(1), st(0)
-        fsqrt
-        fsub dword ptr [rad]
-        fstp dword ptr [d]
-    }
-    return d;
-}
-
 // ------------------------------------------------------------------ game objects
 struct LevelInfo {
     char pad0[0x1c];
@@ -69,8 +44,8 @@ struct CellRecord {
 struct CellInfo {
     int mCount;              // +0x00
     int mF04;                // +0x04
-    // CellRecord array at +0x08, stride 0x48
-    char  pad08[0x1214 - 0x08];
+    CellRecord mRecords[64];
+    char  pad1208[0x1214 - 0x1208];
     int   mF1214;            // +0x1214
     int   mF1218;            // +0x1218
     char  pad121c[0x124c - 0x121c];
@@ -120,7 +95,9 @@ struct cCell {
     char     mFlag17c;       // +0x17c
     char     pad17d[0x189 - 0x17d];
     char     mFlag189;       // +0x189
-    char     pad18a[0x2fc - 0x18a];
+    char     pad18a[0x248 - 0x18a];
+    int      mGfxID;         // +0x248
+    char     pad24c[0x2fc - 0x24c];
     int      mF2fc;          // +0x2fc
     char     mFlag300;       // +0x300
     char     mFlag301;       // +0x301
@@ -203,60 +180,69 @@ __forceinline cCell* PoolGet(int handle)
 
 bool FUN_00e68cd0(cCell* c);                              // 0x00e68cd0
 
-// @ 0x00e68d20
-#pragma float_control(precise, off)
-bool FUN_00e68d20(cCell* c, const float* pt, float extra, int* outIdx, float* outDist)
+// A vector whose copies keep the components apart; the point tests of 0x00e68d20 build all their results in it.
+struct PointVector {
+    float x, y, z;
+    PointVector() {}
+    PointVector(const PointVector& v) : x(v.x), y(v.y), z(v.z) {}
+    PointVector(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    PointVector(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+__forceinline float LengthSquared(const PointVector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline float Length(const PointVector& v) { return (float)sqrt((double)LengthSquared(v)); }
+__forceinline PointVector Difference(const PointVector& a, const PointVector& b) { return PointVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline PointVector Scaled(const float& s, const PointVector& v) { return PointVector(s * v.x, s * v.y, s * v.z); }
+__forceinline PointVector Sum(const PointVector& a, const PointVector& b)
 {
-    if (c->mKeyA == 0 || c->mKeyB == 0 || c->mKeyC == 0) {
-    }
-    if (c->mKeyA == 0 || *(int*)((char*)c + 0x248) == 0) {
-        *outIdx = -1;
-        float dx = c->mPosition.x - pt[0];
-        float dy = c->mPosition.y - pt[1];
-        float dz = c->mPosition.z - pt[2];
-        float d2 = dx * dx + dy * dy + dz * dz;
-        float d = (float)sqrt((double)d2) - c->mRadius;
-        float val = 0.0f;
-        if (d > 0.0f)
-            val = d;
-        *outDist = val;
-        float thr = c->mRadius + extra;
-        return d2 < thr * thr;
-    }
-    CellInfo* info = FUN_00e679e0(*(CellKey*)&c->mKeyA);
-    int n = info->mCount;
-    CellRecord* rec = (CellRecord*)((char*)info + 8);
-    for (int i = 0; i < n; i++, rec = (CellRecord*)((char*)rec + 0x48)) {
-        if (rec->mType != 0xc &&
-            !(rec->mType == 2 && c->mHandle != gspCellGame->midPlayerCell))
-            continue;
-        float vx = rec->mVec.x, vy = rec->mVec.y, vz = rec->mVec.z;
-        if (c->mFlags & 2) {
-            float nx = c->mOrient[0] * vx + c->mOrient[3] * vy + c->mOrient[6] * vz;
-            float ny = c->mOrient[1] * vx + c->mOrient[4] * vy + c->mOrient[7] * vz;
-            float nz = c->mOrient[2] * vx + c->mOrient[5] * vy + c->mOrient[8] * vz;
-            vx = nx; vy = ny; vz = nz;
+    PointVector r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+__forceinline PointVector Rotated(PointVector v, const float* m)
+{
+    return PointVector(v.x * m[0] + v.y * m[3] + v.z * m[6], v.x * m[1] + v.y * m[4] + v.z * m[7], v.x * m[2] + v.y * m[5] + v.z * m[8]);
+}
+__forceinline bool IsWithin(const PointVector& a, const PointVector& b, float distance)
+{
+    return LengthSquared(Difference(a, b)) < distance * distance;
+}
+inline const float& Max(const float& a, const float& b) { return a < b ? b : a; }
+
+// Whether a point lies within a distance of a cell: of one of its solid parts (outIdx is that part), or, without a
+// model, of its sphere (outIdx -1). outDist is the distance to that surface, 0 inside.
+// @ 0x00e68d20
+bool FUN_00e68d20(cCell* c, const Vector3& pt, float extra, int* outIdx, float* outDist)
+{
+    if (c->mKeyA != 0 && c->mGfxID != 0) {
+        const CellInfo* info = FUN_00e679e0(*(CellKey*)&c->mKeyA);
+        const int count = info->mCount;
+        for (int i = 0; i < count; ++i) {
+            if (info->mRecords[i].mType == 0xc || (info->mRecords[i].mType == 2 && c->mHandle != gspCellGame->midPlayerCell)) {
+                PointVector offset(info->mRecords[i].mVec);
+                if (c->mFlags & 2) {
+                    const PointVector r = Rotated(offset, c->mOrient);
+                    offset.x = r.x;
+                    offset.y = r.y;
+                    offset.z = r.z;
+                }
+                const PointVector center = Sum(*(const PointVector*)&c->mPosition, Scaled(c->mRadius, offset));
+                const float radius = info->mRecords[i].mRadius * c->mRadius;
+                if (IsWithin(center, *(const PointVector*)&pt, radius + extra)) {
+                    *outIdx = i;
+                    *outDist = Max(0.0f, Length(Difference(center, *(const PointVector*)&pt)) - radius);
+                    return true;
+                }
+            }
         }
-        float cx = c->mRadius * vx + c->mPosition.x;
-        float cy = c->mRadius * vy + c->mPosition.y;
-        float cz = c->mRadius * vz + c->mPosition.z;
-        float recR = rec->mRadius * c->mRadius;
-        float thr = recR + extra;
-        float dx = cx - pt[0];
-        float dy = cy - pt[1];
-        float dz = cz - pt[2];
-        float d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < thr * thr) {
-            *outIdx = i;
-            float d = (float)sqrt((double)d2) - recR;
-            float val = 0.0f;
-            if (d > 0.0f)
-                val = d;
-            *outDist = val;
-            return true;
-        }
+        return false;
     }
-    return false;
+    *outIdx = -1;
+    *outDist = Max(0.0f, Length(Difference(*(const PointVector*)&c->mPosition, *(const PointVector*)&pt)) - c->mRadius);
+    const PointVector difference = Difference(*(const PointVector*)&c->mPosition, *(const PointVector*)&pt);
+    const float reach = c->mRadius + extra;
+    return LengthSquared(difference) < reach * reach;
 }
 
 // @ 0x00e69000
@@ -292,7 +278,7 @@ void FUN_00e69000(cCell* ref, const void* pt, float extra, int* outHandle, int* 
             continue;
         int oi;
         float od;
-        if (!FUN_00e68d20(obj, (const float*)pt, extra, &oi, &od))
+        if (!FUN_00e68d20(obj, *(const Vector3*)pt, extra, &oi, &od))
             continue;
         if (*outDist > od) {
             *outHandle = buf[i];

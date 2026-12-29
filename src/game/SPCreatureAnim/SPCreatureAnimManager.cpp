@@ -3367,6 +3367,12 @@ struct ItemVec_s00a0_bcf0 {                        // eastl::vector<Rec, sp_vect
     void DoInsertValue(Rec_s00a0_bcf0* position, const Rec_s00a0_bcf0& value);                     // 0x00a0bcf0
     void DoInsertValues(Rec_s00a0_bcf0* position, uint n, const Rec_s00a0_bcf0& value);   // 0x00a0be60
     // 0x00a0b110 is saKeyVector::operator=.
+
+    const Rec_s00a0_bcf0* begin() const { return mpBegin; }
+    const Rec_s00a0_bcf0* end() const { return mpEnd; }
+    bool empty() const { return begin() == end(); }
+    uint size() const { return (uint)(end() - begin()); }
+    const Rec_s00a0_bcf0& operator[](uint i) const { return *(begin() + i); }
 };
 struct Sub_s00a0_bcf0 {                            // 0x18
     ItemVec_s00a0_bcf0 items;                      // +0x00
@@ -3377,13 +3383,61 @@ struct SubItemVec {                     // eastl::vector<Sub, sp_vector_allocato
     Sub_s00a0_bcf0* mpEnd;                         // +0x04
     Sub_s00a0_bcf0* mpCapacity;                    // +0x08
     int  mAllocator;                    // +0x0c
+
+    const Sub_s00a0_bcf0* begin() const { return mpBegin; }
+    const Sub_s00a0_bcf0* end() const { return mpEnd; }
+    bool empty() const { return begin() == end(); }
+    uint size() const { return (uint)(end() - begin()); }
+    const Sub_s00a0_bcf0& operator[](uint i) const { return *(begin() + i); }
 };
 Sub_s00a0_bcf0* __cdecl ReverseCopySubs(Sub_s00a0_bcf0* first, Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* dst);                                          // 0x00a0c230
-struct AnimRefVecSmall {                // fixed-buffer eastl::vector<AnimReference, 16>
-    AnimReference* mpBegin;
-    AnimReference* mpEnd;
-    AnimReference* mpCapacity;
-    void  resize(uint n);               // 0x00a0ac10
+struct TrivialType {};
+__forceinline void destruct_impl(AnimReference*, AnimReference*, TrivialType) {}
+__forceinline void destruct(AnimReference* first, AnimReference* last) { destruct_impl(first, last, TrivialType()); }
+struct AnimRefOverflowAllocator {       // eastl's allocator behind the fixed buffer
+    uint32_t mpName;                    // +0x00
+    __forceinline void deallocate(void* p, uint) { operator delete[](p); }
+};
+struct AnimRefAllocator {               // eastl::fixed_vector_allocator
+    AnimRefOverflowAllocator mOverflowAllocator;  // +0x00
+    AnimReference* mpPoolBegin;         // +0x04
+    __forceinline AnimRefAllocator(AnimReference* pool) : mpPoolBegin(pool) {}
+    __forceinline void deallocate(void* p, uint n)
+    {
+        if (p != mpPoolBegin)
+            mOverflowAllocator.deallocate(p, n);
+    }
+};
+__forceinline void EASTLFree(AnimRefAllocator& allocator, void* p, uint n) { allocator.deallocate(p, n); }
+struct AnimRefVecBase {                 // eastl::VectorBase
+    AnimReference* mpBegin;             // +0x00
+    AnimReference* mpEnd;               // +0x04
+    AnimReference* mpCapacity;          // +0x08
+    AnimRefAllocator mAllocator;        // +0x0c
+    __forceinline AnimRefVecBase(AnimReference* pool) : mAllocator(pool) {}
+    __forceinline ~AnimRefVecBase() { DoFree(mpBegin, (uint)(mpCapacity - mpBegin)); }
+    __forceinline void DoFree(AnimReference* p, uint n)
+    {
+        if (p)
+            EASTLFree(mAllocator, p, n * sizeof(AnimReference));
+    }
+};
+struct AnimRefVec : AnimRefVecBase {    // eastl::vector
+    __forceinline AnimRefVec(AnimReference* pool) : AnimRefVecBase(pool) {}
+    __forceinline ~AnimRefVec() { destruct(mpBegin, mpEnd); }
+    AnimReference* begin() { return mpBegin; }
+    AnimReference& operator[](uint i) { return *(begin() + i); }
+    __forceinline void resize(uint n) { ((SL71*)this)->v0ac10(n); }   // 0x00a0ac10
+};
+struct AnimRefVecSmall : AnimRefVec {   // eastl::fixed_vector<AnimReference, 16>
+    uint32_t      mPad14;               // +0x14
+    AnimReference mBuffer[16];          // +0x18
+    __forceinline AnimRefVecSmall() : AnimRefVec(mBuffer)
+    {
+        mpEnd = mBuffer;
+        mpBegin = mpEnd;
+        mpCapacity = mBuffer + 16;
+    }
 };
 struct FBNode {                         // rbtree node holding a cFeedbackEvent value
     void*    l;                         // +0x00
@@ -3405,13 +3459,7 @@ struct FBNode {                         // rbtree node holding a cFeedbackEvent 
     uint32_t pad34;                     // +0x34
     uint32_t pad38;                     // +0x38
     int      i3c;                       // +0x3c
-    Sub_s00a0_bcf0*     subsBegin;                 // +0x40
-    Sub_s00a0_bcf0*     subsEnd;                   // +0x44
-};
-struct FBMap {                          // rbtree<unsigned, pair<const unsigned, AutoRefCountLocal<cFeedbackEvent>>>
-    uint32_t pad0;                      // +0x00
-    void*    anchor;                    // +0x04
-    FBNode* find(FBNode** out, const uint32_t* key);  // 0x00e5c780
+    SubItemVec subs;                    // +0x40
 };
 struct QueuedBlender_s009f_fa00;
 int __cdecl SetGoalFieldA0(QueuedBlender_s009f_fa00* b, uint32_t handle, float v);
@@ -3427,11 +3475,21 @@ extern "C" bool __cdecl SetGoalFieldE8(QueuedBlender_s009f_fa00* b, uint32_t han
 
 class anim_qb;
 bool  __cdecl qb_enable(anim_qb* qb, int animID);                                // 0x00a01b50
+struct AnimDef_s00a0_c270 {
+    uint8_t pad00[0x14];
+    int     mID;                        // +0x14
+};
+struct AnimDefHolder_s00a0_c270 {
+    uint8_t pad00[0x1c];
+    AnimDef_s00a0_c270* mpDef;          // +0x1c
+};
 struct AnimFbOwner {                    // `this` for the feedback dispatch
     uint32_t pad000[0x184 / 4];         // +0x000
     void*    mpQB;                      // +0x184
     void*    mpFbTarget;                // +0x188 (unused here)
-    char*    mpAnimDefHolder;           // +0x18c (holder whose +0x1c -> +0x14 is the def)
+    uint32_t f18c;                      // +0x18c
+    AnimDefHolder_s00a0_c270* mpAnimDefHolder;   // +0x190
+    QueuedBlender_s009f_fa00* Blender() const { return (QueuedBlender_s009f_fa00*)mpQB; }
     uint32_t c640(uint32_t id, uint32_t* outIndex);   // 0x00a0c640
     void     c670(uint32_t id, uint32_t* outIndex);   // 0x00a0c670
 };
@@ -10408,77 +10466,68 @@ Sub_s00a0_bcf0* __cdecl ReverseCopySubs(Sub_s00a0_bcf0* first, Sub_s00a0_bcf0* l
 // @ 0x00a0c270
 uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex)
 {
+    int query = 0;
     FBNode* node;
-    ((FBMap*)&gEntryMap)->find(&node, &id);
-    if (node == (FBNode*)&gEntryMap.anchor)
-        return 0;
-    if (node->subsBegin == node->subsEnd)
-        return 0;
-
-    uint32_t subCount = (uint32_t)(((char*)node->subsEnd - (char*)node->subsBegin) / 0x18);
-    uint32_t idx = 0;
-    if (subCount > 1) {
-        if (outIndex != 0 && *outIndex != 0xffffffffu && *outIndex < subCount) {
-            idx = *outIndex;
-        } else {
-            double r = ((EA::Random::RandomMersenneTwister_s0093_6090*)&g_rng)->GenerateDouble();
-            Sub_s00a0_bcf0* subs = node->subsBegin;
-            for (uint32_t i = 0; i < subCount; ++i) {
-                if (subs[i].f14 > r) {
-                    idx = i;
-                    break;
+    ((JobTreeNoAlias*)&gEntryMap)->find((void**)&node, &id);
+    if (node != (FBNode*)&gEntryMap.anchor && !node->subs.empty()) {
+        // the caller's choice of a variation, or a random one
+        uint32_t subCount = node->subs.size();
+        uint32_t idx = 0;
+        if (subCount > 1) {
+            if (outIndex != 0 && *outIndex != 0xffffffffu && *outIndex < subCount) {
+                idx = *outIndex;
+            } else {
+                double r = ((EA::Random::RandomMersenneTwister_s0093_6090*)&g_rng)->GenerateDouble();
+                for (uint32_t i = 0; i < subCount; ++i) {
+                    if (r < node->subs[i].f14) {
+                        idx = i;
+                        break;
+                    }
                 }
             }
         }
+        if (outIndex != 0)
+            *outIndex = idx;
+
+        const Sub_s00a0_bcf0& chosen = node->subs[idx];
+        if (!chosen.items.empty()) {
+            uint32_t n = chosen.items.size();
+            AnimRefVecSmall refs;
+            refs.resize(n);
+            for (uint32_t i = 0; i < n; ++i) {
+                refs[i].animID = chosen.items[i].f8;
+                refs[i].duration = chosen.items[i].f4;
+                refs[i].durationScale = chosen.items[i].f0;
+            }
+
+            const int def = self->mpAnimDefHolder->mpDef->mID;
+            query = qb_add_query((anim_qb*)self->mpQB, def, refs.begin(), n);
+            SetGoalField80(self->Blender(), query, 0);
+            SetGoalField84(self->Blender(), query, node->b30);
+            float f2c = node->f2c;
+            if (f2c >= 0.0f)
+                SetGoalField88(self->Blender(), query, f2c);
+            SetGoalFieldD8(self->Blender(), query, id);
+
+            switch (node->i3c) {
+            case 1:
+                SetGoalFlagD4(self->Blender(), query, 1);
+                SetGoalFieldA0(self->Blender(), query, g_kNegOne_13eb1bc);
+                if (node->b32 != 0 && node->subs.size() > 1)
+                    SetGoalFieldE8(self->Blender(), query, (int)&GetFeedbackRecords, id);
+                break;
+            case 2:
+                SetGoalFlagD4(self->Blender(), query, 0);
+                SetGoalFieldA0(self->Blender(), query, g_kNegOne_13eb1bc);
+                break;
+            default:
+                SetGoalFlagD4(self->Blender(), query, 0);
+                SetGoalFieldA0(self->Blender(), query, 1.0f);
+                break;
+            }
+        }
     }
-    if (outIndex != 0)
-        *outIndex = idx;
-
-    Sub_s00a0_bcf0* chosen = (Sub_s00a0_bcf0*)((char*)node->subsBegin + idx * 0x18);
-    if (chosen->items.mpBegin == chosen->items.mpEnd)
-        return 0;
-
-    uint32_t n = (uint32_t)(((char*)chosen->items.mpEnd - (char*)chosen->items.mpBegin) / 0x1c);
-    AnimReference buf[16];
-    AnimRefVecSmall tmp;
-    tmp.mpBegin = buf;
-    tmp.mpEnd = buf;
-    tmp.mpCapacity = buf + 16;
-    ((SL71*)&tmp)->v0ac10(n);
-
-    for (uint32_t i = 0; i < n; ++i) {
-        tmp.mpBegin[i].animID = chosen->items.mpBegin[i].f8;
-        tmp.mpBegin[i].duration = chosen->items.mpBegin[i].f4;
-        tmp.mpBegin[i].durationScale = chosen->items.mpBegin[i].f0;
-    }
-
-    char* holder = self->mpAnimDefHolder;
-    int def = *(int*)(*(char**)holder + 0x14);
-    void* qb = self->mpQB;
-    int h = qb_add_query((anim_qb*)qb, def, tmp.mpBegin, n);
-    SetGoalField80((QueuedBlender_s009f_fa00*)qb, h, 0);
-    SetGoalField84((QueuedBlender_s009f_fa00*)qb, h, node->b30);
-    float f2c = node->f2c;
-    if (f2c >= 0.0f)
-        SetGoalField88((QueuedBlender_s009f_fa00*)qb, h, f2c);
-    SetGoalFieldD8((QueuedBlender_s009f_fa00*)qb, h, id);
-
-    if (node->i3c == 1) {
-        SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 1);
-        SetGoalFieldA0((QueuedBlender_s009f_fa00*)qb, h, g_kNegOne_13eb1bc);
-        if (node->b32 != 0 && subCount > 1)
-            SetGoalFieldE8((QueuedBlender_s009f_fa00*)qb, h, (int)&GetFeedbackRecords, id);
-    } else if (node->i3c == 2) {
-        SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 0);
-        SetGoalFieldA0((QueuedBlender_s009f_fa00*)qb, h, g_kNegOne_13eb1bc);
-    } else {
-        SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 0);
-        SetGoalFieldA0((QueuedBlender_s009f_fa00*)qb, h, 1.0f);
-    }
-
-    if (tmp.mpBegin != 0 && tmp.mpBegin != buf)
-        operator delete[](tmp.mpBegin);
-    return (uint32_t)h;
+    return query;
 }
 
 // @ 0x00a0c640

@@ -3960,7 +3960,7 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
 // @ 0x00b36bb0
 void HashHolder::Drive(unsigned int id)
 {
-    struct Iterator { void* volatile item; void* bucket; } it;
+    struct Iterator { void* item; void* bucket; } it;
     HashOps* h = (HashOps*)((char*)this + 0x8c);
     h->Find(&it, &id);
     void* node = it.item;
@@ -3977,36 +3977,6 @@ void HashHolder::Drive(unsigned int id)
     bool ok = mgr->Fn2c(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &obj);
     if (ok) ((Thiscall1)((void**)*(void**)obj)[8/4])(obj, 0);
     if (obj) ((Thiscall0)((void**)*(void**)obj)[4/4])(obj);
-}
-
-// @ 0x00b36c40
-void HashHolder_PushOrientation(HashHolder* self, void* p1, void* p2, void* out)
-{
-    void* node;
-    HashOps* h = (HashOps*)((char*)self + 0x8c);
-    h->Find(&node, &p1);
-    if (node == (void*)((char*)h->buckets + h->mask * 4)) return;
-
-    void* obj = 0;
-    EffectsManager2* mgr = (EffectsManager2*)SP::EffectsManager();
-    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
-    bool ok = mgr->Fn2c(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &obj);
-    if (!ok) {
-        if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
-        return;
-    }
-
-    float* a = (float*)p1;
-    float* b = (float*)p2;
-    float dx = a[0] - b[0];
-    float dy = a[1] - b[1];
-    float dz = a[2] - b[2];
-    float len = dz * dz + dy * dy + dx * dx;
-    (void)len;
-
-    void* pm = SP::PlanetModel();
-    (void)pm;
-    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
 
 #include "SPGonzago/StandInCallees.h"
@@ -4067,6 +4037,7 @@ struct tEffectOwner_00b36f30 {
     char mPad00[0x8c];
     tTable_00b36f30 mEffects;                         // +0x8c
     void PlaceEffect(uint32_t id, const tPos_00b36f30& position);   // 0x00b36f30
+    void PlaceEffectFacing(uint32_t id, const tPos_00b36f30& position, const tPos_00b36f30& target);   // 0x00b36c40
 };
 
 // @ 0x00b36f30
@@ -7339,6 +7310,67 @@ void __cdecl RebuildStaticCollision_s00b3dfa0();             // 0x00b5a750
 struct S1_00b3e620;
 struct S4_00b3e620;
 struct il2c_so3_s00b3e620 { int m0; int m1; int m2; };
+
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
+#include "SP/MathUtilities.h"
+// The vector helpers of 0x00b36c40.
+extern const float kVectorEpsilon;                   // 0x013ec4b8  1e-8f
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Difference_00b36c40(const tPos_00b36f30& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Scaled_00b36c40(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline cSPVector3 Cross_00b36c40(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static __forceinline float Length_00b36c40(const cSPVector3& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + kVectorEpsilon); }
+static __forceinline float Square_00b36c40(const float& a) { return a * a; }
+// The same for a position, whose components are read in place.
+static __forceinline float LengthFrom_00b36c40(const cSPVector3& v)
+{
+    const float& y = v.y;
+    const float& z = v.z;
+    return sqrtf(z * z + y * y + Square_00b36c40(v.x) + kVectorEpsilon);
+}
+static __forceinline cSPVector3 Unit_00b36c40(const cSPVector3& v) { return Scaled_00b36c40(v, 1.0f / Length_00b36c40(v)); }
+static __forceinline cSPVector3 UnitFrom_00b36c40(const cSPVector3& v) { return Scaled_00b36c40(v, 1.0f / LengthFrom_00b36c40(v)); }
+
+// @ 0x00b36c40
+// Starts the effect kept for an id at a place on the planet, turned toward a target and drawn to it.
+void tEffectOwner_00b36f30::PlaceEffectFacing(uint32_t id, const tPos_00b36f30& position, const tPos_00b36f30& target)
+{
+    typedef EA::Swarm::cIVisualEffect cIVisualEffect;
+    const tNode_00b36f30* const node = mEffects.find(id);
+    if (node != mEffects.end()) {
+        EA::AutoRefCount<cIVisualEffect> effect;
+        if (SP::EffectsManager()->CreateVisualEffect(node->mInstance, node->mGroup, effect.AsPPTypeParam())) {
+            tTransform_00b36f30 transform;
+            const cSPVector3 toward = Unit_00b36c40(Difference_00b36c40(target, (const cSPVector3&)position));
+            const cSPVector3 up = UnitFrom_00b36c40((const cSPVector3&)position);
+            transform.SetOffset(position);
+            const rw::math::fpu::Vector3Template<float, 0> direction = Cross_00b36c40(up, Cross_00b36c40(toward, up));
+            {
+                rw::math::fpu::QuaternionTemplate<float, 0> facing;
+                tMat_00b36f30 rotation;
+                SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                    *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&facing, (const Vec3*)&position, (const Vec3*)&direction));
+                transform.SetRotation(rotation);
+            }
+            effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+            {
+                const float intensity = 1.0f;
+                effect->SetVectorParams(cIVisualEffect::kParamAttractorLocation, (const cSPVector3*)&target, 1);
+                effect->SetFloatParams(cIVisualEffect::kParamAttractorIntensity, &intensity, 1);
+            }
+            effect->Start(cIVisualEffect::kSoftTransition);
+        }
+    }
+}
+
 extern "C" unsigned char g_015696a4[];
 extern "C" float g_0167eb8c;
 extern "C" float g_0167eb90;
