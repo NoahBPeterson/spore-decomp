@@ -8649,340 +8649,129 @@ __forceinline int* Vec::insertL(int* a, int* b) { return ((s00735350::Vec*)this)
 __forceinline void InlineBuf::Assign(unsigned count, const int& value) { ((s00735350::Vec*)this)->fill(count, (int*)&value); }  // 0x00736090
 
 namespace s007361e0 {
-typedef unsigned int size_t_;
-
-// ---------------------------------------------------------------------------
-// Allocation (EASTL sp_vector_allocator / raw operator new-delete)
-// ---------------------------------------------------------------------------
-void* EAAlloc(size_t_ n, const char* name, int flags, unsigned debugFlags,
-              const char* file, int line);              // 0x00f473a0
-static __forceinline void EAFree(void* p) { ::operator delete[](p); }
-inline void* operator new(size_t_, void* p) { return p; }
-// ---------------------------------------------------------------------------
-// Ref-counted buffer (EA::RefCountTemplate<EA::Thread::AtomicInt<int>>)
-// ---------------------------------------------------------------------------
-struct IRefObj {
-    virtual int AddRef();       // vtable slot 0
-    virtual int Release();      // vtable slot 1
+// The subsets met so far: (material id, subset id) -> new subset number, an eastl::vector_map.
+struct SubsetKey {
+    int mMaterial;
+    int mSubset;
+    SubsetKey(int material, int subset) : mMaterial(material), mSubset(subset) {}
 };
-
-// SP::cEltArrayRef_s007361e0 / SP::cIndexArrayRef_s007361e0 (0x10)
-struct cEltArrayRef_s007361e0 {
-    int            mNumElts;    // +0x00
-    unsigned char* mData;       // +0x04
-    unsigned short mEltSize;    // +0x08
-    unsigned short mEltStride;  // +0x0a
-    IRefObj*       mDataRC;     // +0x0c
-    __forceinline void Assign(const cEltArrayRef_s007361e0* src) { ((::Handle&)*this).Assign(&(const ::Handle&)*src); }   // 0x00424f70 Handle::Assign
-};
-
-// The refcount copy is inlined at nearly every site in the retail code (only the
-// empty-element-list branch calls 0x00424f70 out of line).
-__forceinline void AssignElt(cEltArrayRef_s007361e0* dst, const cEltArrayRef_s007361e0* src)
+inline bool IsLess(int material, int subset, const SubsetKey& b)
 {
-    dst->mNumElts = src->mNumElts;
-    dst->mData = src->mData;
-    dst->mEltSize = src->mEltSize;
-    dst->mEltStride = src->mEltStride;
-    if (src->mDataRC != dst->mDataRC) {
-        IRefObj* old = dst->mDataRC;
-        if (src->mDataRC)
-            src->mDataRC->AddRef();
-        dst->mDataRC = src->mDataRC;
-        if (old)
-            old->Release();
+    return (material < b.mMaterial) || (!(b.mMaterial < material) && (subset < b.mSubset));
+}
+struct SubsetEntry {
+    SubsetKey first;
+    int       second;
+};
+struct SubsetCompare {
+    char mUnused;
+};
+SubsetEntry* LowerBound(SubsetEntry* first, SubsetEntry* last, const SubsetKey& key, SubsetCompare compare);   // 0x007330d0
+
+struct SubsetRange {
+    SubsetEntry* first;
+    SubsetEntry* second;
+    SubsetRange(SubsetEntry* a, SubsetEntry* b) : first(a), second(b) {}
+};
+struct SubsetMap {
+    SubsetEntry*  mpBegin;       // +0x00
+    SubsetEntry*  mpEnd;         // +0x04
+    SubsetEntry*  mpCapacity;    // +0x08
+    int           mAllocator[2]; // +0x0c
+    SubsetCompare mCompare;      // +0x14
+
+    SubsetMap() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SubsetMap()
+    {
+        if (mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
     }
+    SubsetEntry* end() { return mpEnd; }
+    SubsetRange equal_range(const SubsetKey& key)
+    {
+        const int material = key.mMaterial;
+        const int subset = key.mSubset;
+        SubsetEntry* const lower = LowerBound(mpBegin, mpEnd, key, mCompare);
+        if (lower == end() || IsLess(material, subset, lower->first))
+            return SubsetRange(lower, lower);
+        SubsetEntry* upper = lower;
+        return SubsetRange(lower, ++upper);
+    }
+    int& operator[](const SubsetKey& key);   // 0x00735ec0   // 0x00735ec0
+};
+
+struct SubsetOrder : public SpFixedVector<int, 64> {
+    void push_back(const int& value)
+    {
+        if (this->mpEnd < this->mpCapacity)
+            ::new (this->mpEnd++) int(value);
+        else
+            ((::IntVec*)this)->DoPushBackAux((uint32_t*)this->mpEnd, *(const uint32_t*)&value);   // 0x004281d0
+    }
+};
+
+static __forceinline void AssignEltArray(SP::cEltArrayRef& to, const SP::cEltArrayRef& from)
+{
+    to.mNumElts = from.mNumElts;
+    to.mData = from.mData;
+    to.mEltSize = from.mEltSize;
+    to.mEltStride = from.mEltStride;
+    to.mDataRC = from.mDataRC;
 }
 
-// ---------------------------------------------------------------------------
-// Model (the stream list at +0x08 and the 0x14-byte section list at +0x30)
-// ---------------------------------------------------------------------------
-struct ModelStream {            // 0x10
-    int            mNumElts;    // +0x00
-    unsigned char* mData;       // +0x04
-    unsigned short mEltSize;    // +0x08
-    unsigned short mEltStride;  // +0x0a
-    IRefObj*       mDataRC;     // +0x0c
-};
-struct ModelStreamEntry {       // 0x20
-    int         mSemantic;      // +0x00
-    int         mUsageIdx;      // +0x04
-    int         mNumber;        // +0x08
-    int         mType;          // +0x0c
-    ModelStream mStream;        // +0x10
-};
-struct Sec14 {                  // 0x14
-    int mType;                  // +0x00
-    int mIdx;                   // +0x04
-    int mF8;                    // +0x08
-    int mFC;                    // +0x0c
-    int mF10;                   // +0x10
-};
-struct Model {
-    char              pad_00[0x08];
-    ModelStreamEntry* mStreamsBegin;    // +0x08
-    ModelStreamEntry* mStreamsEnd;      // +0x0c
-    char              pad_10[0x20];
-    Sec14*            mSecBegin;        // +0x30
-    Sec14*            mSecEnd;          // +0x34
-};
-
-// ---------------------------------------------------------------------------
-// Helpers used by the reconstruction routines.
-// ---------------------------------------------------------------------------
-struct Key3 { int a, b, v; };
-
-Key3* LowerBound(Key3* begin, Key3* end, const Key3* key, char flag); // 0x007330d0
-
-struct KeyVec {                 // sorted vector of 0xc-byte keys (0x18)
-    Key3* mpBegin;              // +0x00
-    Key3* mpEnd;                // +0x04
-    Key3* mpCap;                // +0x08
-    int   mPad0;                // +0x0c
-    int   mPad1;                // +0x10
-    char  mFlag;                // +0x14
-    __forceinline Key3* findLower(const Key3* key) { return (Key3*)((::Vec*)this)->findLower((int*)key); }   // 0x00735ec0
-};
-
-static __forceinline void Obj15_Init(cEltArrayRef_s007361e0* p) { ::Obj15_20070(p); }   // 0x00720070
-static __forceinline void Obj15_ctor(int count, unsigned short eltSize, cEltArrayRef_s007361e0* out) { ::Obj15_ctor(count, eltSize, &(::Obj15&)*out); }  // 0x00720190
-
-// cEltArrayRefT<4-byte element> accessor over the ref-counted IntVecObj.
-struct ContV {
-    virtual void Init(int);
-    char          pad[8];
-    int           mC;           // +0x0c
-    int           m10;          // +0x10
-    cEltArrayRef_s007361e0* Make4(cEltArrayRef_s007361e0* out);     // 0x00732ff0
-};
-
-// Ref-counted int-vector object (0x24).
-struct IntVecObj {
-    char pad_00[0x0c];
-    int* mBegin;        // +0x0c
-    int* mEnd;          // +0x10
-    int* mCap;          // +0x14
-    char pad_18[8];
-    int  mField20;      // +0x20
-    IntVecObj(int n);   // 0x00723680
-};
-
-// eastl::fixed_vector<int,64> (0x18 header + inline buffer).
-template <int N>
-struct FixedIntVec {
-    int* mpBegin;       // +0x00
-    int* mpEnd;         // +0x04
-    int* mpCap;         // +0x08
-    int  mOverflow;     // +0x0c
-    int* mpPoolBegin;   // +0x10
-    int  mUnused;       // +0x14
-    int  mBuffer[N];    // +0x18
-    FixedIntVec()
-    {
-        mpBegin = mpEnd = mBuffer;
-        mpPoolBegin = mBuffer;
-        mpCap = mBuffer + N;
-        mOverflow = 0;
-        mUnused = 0;
-    }
-    __forceinline void DoInsertValue(int* pos, const int& value) { ((::IntVec*)this)->DoPushBackAux((uint32_t*)pos, *(const uint32_t*)&value); }     // 0x004281d0
-    void push_back(int value)
-    {
-        if (mpEnd != mpCap)
-            *mpEnd++ = value;
-        else
-            DoInsertValue(mpEnd, value);
-    }
-};
-typedef FixedIntVec<64> IntFixedVec;
-
-// ---------------------------------------------------------------------------
-// SP::cMDSection_s007361e0 (retail 0x8c) and the owning mesh-data container.
-// ---------------------------------------------------------------------------
-struct cMDFormatEntry_s007361e0 { short mElts; short mIndices; };
-
-struct FormatVec {              // fixed_vector<cMDFormatEntry_s007361e0,6>, only the head is used here
-    cMDFormatEntry_s007361e0* mpBegin;    // +0x00
-    cMDFormatEntry_s007361e0* mpEnd;      // +0x04
-    cMDFormatEntry_s007361e0* mpCap;      // +0x08
-};
-struct RefVec {                 // eastl::vector<cEltArrayRef_s007361e0> head
-    cEltArrayRef_s007361e0* mpBegin;      // +0x00
-    cEltArrayRef_s007361e0* mpEnd;        // +0x04
-    cEltArrayRef_s007361e0* mpCap;        // +0x08
-    void resize(int n);         // 0x004751a0
-};
-struct Section {                // 0x8c
-    cEltArrayRef_s007361e0 mVertIndices;  // +0x00
-    int          mNumVertices;  // +0x10
-    FormatVec    mFormat;       // +0x14
-    char         pad_20[0x24];  // +0x20 .. +0x44
-    RefVec       mEltIndices;   // +0x44
-    char         pad_50[0x3c];  // +0x50 .. +0x8c
-};
-struct MeshData {
-    char     pad_00[0x1c];
-    Section* mpSectionsBegin;   // +0x1c
-    Section* mpSectionsEnd;     // +0x20
-};
-
-// Mask table indexed by element width (0x0140d4e0).
-extern const uint32_t g_d4e0[];     // 0x0140d4e0
-
-void FUN_004751a0(int);
-void FUN_00424f70(int*);
-int* FUN_00732ff0(void*);
-void* FUN_00723680(int);
-
-// ---------------------------------------------------------------------------
-// 0x20-byte element (four words + a 0x10-byte ref-counted handle) and the
-// begin/end/capacity vector that holds it.
-// ---------------------------------------------------------------------------
-struct Elem32
-{
-    int w0, w1, w2, w3;     // +0x00
-    int h0, h1, h2, h3;     // +0x10 ref-counted payload
-    Elem32(const Elem32& src);              // 0x00423080
-};
-
-struct Vec41
-{
-    Elem32* mpBegin;        // +0x00
-    Elem32* mpEnd;          // +0x04
-    Elem32* mpCapacity;     // +0x08
-    void DoInsertValue(Elem32* pos, const Elem32* val);   // 0x00424cf0
-    Elem32* insert(Elem32* pos, const Elem32* val);       // 0x00736660
-};
-
-// ---------------------------------------------------------------------------
-// Stream lookup (0x0071ddc0): same filter used by the mesh loader.
-// ---------------------------------------------------------------------------
-static __forceinline int FindStreamEntry(const Model* m, int semantic, int usageIdx, int number, int type) { return ::SP::FindEltArrayIndex(&(const ::SP::cMeshData&)*m, (::SP::tMDSemantic)semantic, usageIdx, (::SP::tMDDataType)number, (::SP::tMDElementClass)type); }  // 0x0071ddc0
-
+// Gives every (material, subset) pair used by the primitives its own subset number, and reorders the
+// per-subset arrays to match.  Returns the number of subsets, or -1 without material ids.
 // @ 0x007361e0
-int FUN_007361e0(int param_1)
+int FUN_007361e0(SP::cMeshData& meshData)
 {
-    Model* model = (Model*)param_1;
-    int result = 0;
+    SP::cMeshData* const mesh = &meshData;
+    int numSubsets = 0;
+    const int materialArray = SP::FindEltArrayIndex((const SP::cMeshData*)mesh, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
+    const int subsetArray = SP::FindEltArrayIndex((const SP::cMeshData*)mesh, SP::kMDSubsetID, 0, SP::kMDInt32, SP::kMDElementClassNA);
+    if (materialArray >= 0) {
+        SP::cEltArrayRef materials(mesh->EltArrayElts(materialArray));
+        SP::cEltArrayRef subsets;
+        if (subsetArray >= 0)
+            AssignEltArray(subsets, mesh->EltArrayElts(subsetArray));
 
-    int i15 = FindStreamEntry(model, 0x15, 0, 6, 0xe);
-    int i14 = FindStreamEntry(model, 0x14, 0, 6, 0xe);
-    if (i15 < 0)
-        return -1;
+        SubsetMap map;
+        SubsetOrder order;
 
-    // The position stream (semantic 0x15) owns the ordering used by the section list.
-    cEltArrayRef_s007361e0 pos;
-    {
-        ModelStream* s = &model->mStreamsBegin[i15].mStream;
-        pos.mNumElts = s->mNumElts;
-        pos.mData = s->mData;
-        pos.mEltSize = s->mEltSize;
-        pos.mEltStride = s->mEltStride;
-        pos.mDataRC = s->mDataRC;
-        if (pos.mDataRC)
-            pos.mDataRC->AddRef();
-    }
-
-    // Optional second stream (semantic 0x14) provides the tie-break key.
-    cEltArrayRef_s007361e0 key;
-    key.mNumElts = 0;
-    key.mData = 0;
-    key.mEltSize = 4;
-    key.mEltStride = 4;
-    key.mDataRC = 0;
-    if (i14 >= 0) {
-        ModelStream* s = &model->mStreamsBegin[i14].mStream;
-        key.mNumElts = s->mNumElts;
-        key.mData = s->mData;
-        key.mEltSize = s->mEltSize;
-        key.mEltStride = s->mEltStride;
-        key.mDataRC = s->mDataRC;
-        if (key.mDataRC)
-            key.mDataRC->AddRef();
-    }
-
-    KeyVec keys;
-    keys.mpBegin = 0;
-    keys.mpEnd = 0;
-    keys.mpCap = 0;
-    keys.mPad0 = 0;
-    keys.mPad1 = 0;
-    keys.mFlag = 0;
-    IntFixedVec seq;
-
-    // Assign each section a compact ordinal: sections sharing a (pos,key) pair share one.
-    int nSec = (int)(model->mSecEnd - model->mSecBegin) / 0x14;
-    if (nSec > 0) {
-        Sec14* sec = model->mSecBegin;
-        for (int i = 0; i < nSec; ++i, ++sec) {
-            int idx = sec->mF10;
-            int a = *(int*)(pos.mData + pos.mEltStride * idx);
-            int b = (i14 < 0) ? -1 : *(int*)(key.mData + key.mEltStride * idx);
-            Key3 k;
-            k.a = a;
-            k.b = b;
-            k.v = 0;
-            Key3* pos3 = LowerBound(keys.mpBegin, keys.mpEnd, &k, keys.mFlag);
-            if (pos3 == keys.mpEnd || pos3->a > a || (pos3->a == a && b < pos3->b)) {
-                seq.push_back(idx);
-                sec->mF10 = result;
-                Key3* slot = keys.findLower(&k);
-                slot->v = result;
-                ++result;
+        const int numPrimitives = (int)(mesh->mPrimitives.mpEnd - mesh->mPrimitives.mpBegin);
+        for (int i = 0; i < numPrimitives; ++i) {
+            SP::cMDPrimitive& primitive = mesh->mPrimitives[i];
+            int& subset = primitive.mSubset;
+            const int index = subset;
+            const int materialId = SP::EltAt<int>(materials, index);
+            const int subsetId = (subsetArray < 0) ? -1 : SP::EltAt<int>(subsets, index);
+            const SubsetKey key(materialId, subsetId);
+            const SubsetRange range(map.equal_range(key));
+            if (range.first != range.second) {
+                subset = range.first->second;
             } else {
-                sec->mF10 = pos3->v;
+                order.push_back(subset);
+                subset = numSubsets;
+                map[key] = numSubsets;
+                ++numSubsets;
             }
         }
-    }
 
-    // Rebuild every position stream from the ordinal order.
-    int nStreams = (int)(model->mStreamsEnd - model->mStreamsBegin);
-    if (nStreams > 0) {
-        ModelStreamEntry* e = model->mStreamsBegin;
-        for (int i = 0; i < nStreams; ++i, ++e) {
-            if (e->mType != 8)
-                continue;
-            cEltArrayRef_s007361e0 src;
-            src.mNumElts = e->mStream.mNumElts;
-            src.mData = e->mStream.mData;
-            src.mEltSize = e->mStream.mEltSize;
-            src.mEltStride = e->mStream.mEltStride;
-            src.mDataRC = e->mStream.mDataRC;
-            if (src.mDataRC)
-                src.mDataRC->AddRef();
-
-            cEltArrayRef_s007361e0 dst;
-            dst.mNumElts = 0;
-            dst.mData = 0;
-            dst.mEltSize = 0;
-            dst.mEltStride = 0;
-            dst.mDataRC = 0;
-            Obj15_ctor(result, src.mEltSize, &dst);
-
-            int count = (int)(seq.mpEnd - seq.mpBegin);
-            for (int j = 0; j < count; ++j) {
-                int si = seq.mpBegin[j];
-                memcpy(dst.mData + dst.mEltStride * j,
-                       src.mData + src.mEltStride * si, src.mEltSize);
+        const int numArrays = (int)(mesh->mEltArrays.mpEnd - mesh->mEltArrays.mpBegin);
+        for (int i = 0; i < numArrays; ++i) {
+            if (mesh->mEltArrays[i].mClass == SP::kMDSubsetClass) {
+                SP::cEltArrayRef source(mesh->mEltArrays[i].mArray);
+                SP::cEltArrayRef sorted(0, 0, 0, 0, 0, false);
+                const int eltSize = source.mEltSize;
+                ::Obj15_ctor(numSubsets, eltSize, (::Obj15*)&sorted);
+                const int count = order.size();
+                for (int j = 0; j < count; ++j)
+                    memcpy(&SP::EltAt<unsigned char>(sorted, j), &SP::EltAt<unsigned char>(source, order[j]), eltSize);
+                AssignEltArray(mesh->mEltArrays[i].mArray, sorted);
             }
-
-            AssignElt((cEltArrayRef_s007361e0*)&e->mStream, &dst);
-            if (dst.mDataRC)
-                dst.mDataRC->Release();
-            if (src.mDataRC)
-                src.mDataRC->Release();
         }
+        return numSubsets;
     }
-
-    if (seq.mpBegin && seq.mpBegin != seq.mBuffer)
-        EAFree(seq.mpBegin);
-    if (keys.mpBegin)
-        EAFree(keys.mpBegin);
-    if (key.mDataRC)
-        key.mDataRC->Release();
-    if (pos.mDataRC)
-        pos.mDataRC->Release();
-    return result;
+    return -1;
 }
 
 }  // namespace s007361e0
