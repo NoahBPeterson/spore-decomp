@@ -1,2 +1,1 @@
-# slice s00aa9050: two functions, both logged in nonmatching.txt. The reconstruction is complete
-# and compiles; the residual is register-allocation/scheduling/instruction-selection only.
+# slice s00aa9050: both functions are built from src/game/Swarm/_at_00aa0000.cpp.

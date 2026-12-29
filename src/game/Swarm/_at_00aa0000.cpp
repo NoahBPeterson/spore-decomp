@@ -2981,6 +2981,7 @@ struct Vec3 {
     float x, y, z;
     Vec3() {}
     Vec3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Vec3(const Vec3& other) { x = other.x; y = other.y; z = other.z; }
 };
 
 struct Xform {                                       // 0x38-byte transform
@@ -3012,6 +3013,24 @@ struct Xform {                                       // 0x38-byte transform
     {
         if (mFlags & 2)
             v = RotateVector(v);
+        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
+        v.x = mPosition.x + scaled.x;
+        v.y = mPosition.y + scaled.y;
+        v.z = mPosition.z + scaled.z;
+    }
+    // same rotation as RotateVector, summed in one expression
+    Vec3 RotatedByValue(Vec3 v) const
+    {
+        Vec3 r;
+        r.x = mMatrix[0] * v.x + mMatrix[3] * v.y + mMatrix[6] * v.z;
+        r.y = mMatrix[1] * v.x + mMatrix[4] * v.y + mMatrix[7] * v.z;
+        r.z = mMatrix[2] * v.x + mMatrix[5] * v.y + mMatrix[8] * v.z;
+        return r;
+    }
+    __forceinline void TransformCopy(Vec3& v) const
+    {
+        if (mFlags & 2)
+            v = RotatedByValue(v);
         const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
         v.x = mPosition.x + scaled.x;
         v.y = mPosition.y + scaled.y;
@@ -3066,15 +3085,35 @@ struct BeamAttachUpdater {
     }
 };
 
-static inline bool ColliderBit(uint32_t value, int bit) { return (value >> bit) & 1; }
+static __forceinline Vec3 operator*(const Vec3& a, const float& s) { return Vec3(a.x * s, a.y * s, a.z * s); }
+static __forceinline Vec3& operator*=(Vec3& a, const float& s)
+{
+    const float scale = s;
+    a.x *= scale;
+    a.y *= scale;
+    a.z *= scale;
+    return a;
+}
+static __forceinline Vec3& operator+=(Vec3& a, Vec3 b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static __forceinline Vec3& operator-=(Vec3& a, Vec3 b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+static __forceinline float Length(const Vec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float Square(float value) { return value * value; }
+static __forceinline float Dot(const Vec3& a, const Vec3& b)
+{
+    float sum = a.x * b.x;
+    sum += a.z * b.z;
+    sum += a.y * b.y;
+    return sum;
+}
+
 struct Surface {
     virtual void t00(); virtual void t04(); virtual void t08(); virtual void t0c();
     virtual void t10(); virtual void t14();
-    virtual bool  Contains(Vec3* point);             // +0x18
+    virtual bool  Contains(const Vec3& point);       // +0x18
     virtual void  t1cdummy();
-    virtual float HeightAt(Vec3* point);             // +0x20
-    virtual void  NormalAt(Vec3* out, Vec3* point);  // +0x24
-    virtual void  DirectionAt(Vec3* out, Vec3* point); // +0x28
+    virtual float HeightAt(const Vec3& point);       // +0x20
+    virtual Vec3  NormalAt(const Vec3& point);       // +0x24
+    virtual Vec3  DirectionAt(const Vec3& point);    // +0x28
 };
 struct ParticleDesc {
     char     pad00[8];
@@ -3089,11 +3128,13 @@ struct ParticleDesc {
     float    mKillChance;                            // +0x1d8
 };
 struct ColliderParticle { char pad00[0x10]; Vec3 mPos; Vec3 mVel; };
-struct Collider {
+struct ColliderBase {                                // state shared with the other particle effects; name guessed
     char           pad00[0x24];
     ParticleDesc*  mpDesc;                           // +0x24
     char           pad28[0x100 - 0x28];
     Xform          mXform;                           // +0x100
+};
+struct Collider : ColliderBase {
     char           pad138[0x180 - 0x138];
     float          mDamping;                         // +0x180
     char           pad184[0x1b0 - 0x184];
@@ -3101,6 +3142,7 @@ struct Collider {
     char           pad1b4[0x1bc - 0x1b4];
     bool           mbLocal;                         // +0x1bc
     bool Collide(ColliderParticle* p, float dt);     // 0x00aa9050
+    __forceinline bool TestFlag(int bit) const { return (mpDesc->mFlags >> bit) & 1; }
 };
 
 } // namespace s00aa9050_ns
@@ -3113,200 +3155,97 @@ namespace s00aa9050_ns {
 // @ 0x00aa9050
 bool Collider::Collide(ColliderParticle* p, float dt)
 {
-    Vec3 normal;
-    Vec3 scratch;
-    Vec3 point;
-    scratch.x = -1.07374176e8f;
-    scratch.y = -1.07374176e8f;
-    scratch.z = -1.07374176e8f;
-    point.x = p->mPos.x;
-    point.y = p->mPos.y;
-    point.z = p->mPos.z;
-    if (mbLocal) {
-        if (mXform.mFlags & 2) {
-            float px = point.x, py = point.y, pz = point.z;
-            float* m = mXform.mMatrix;
-            float t = m[6] * pz;
-            float u = m[3] * py;
-            t = t + u;
-            u = m[0] * px;
-            float x = t + u;
-            t = m[7] * pz;
-            u = m[4] * py;
-            t = t + u;
-            u = m[1] * px;
-            float y = t + u;
-            t = m[8] * pz;
-            u = m[5] * py;
-            t = t + u;
-            u = m[2] * px;
-            float z = t + u;
-            point.x = x; point.y = y; point.z = z;
-            scratch.x = x; scratch.y = y; scratch.z = z;
-        }
-        float t = mXform.mScale * point.x;
-        point.x = mXform.mPosition.x + t;
-        t = mXform.mScale * point.y;
-        point.y = mXform.mPosition.y + t;
-        t = mXform.mScale * point.z;
-        point.z = mXform.mPosition.z + t;
-    }
-    if (!mpSurface->Contains(&point))
-        return !ColliderBit(mpDesc->mFlags, 17);
+    Vec3& position = p->mPos;
+    Vec3 point(position.x, position.y, position.z);
+    if (mbLocal)
+        mXform.TransformCopy(point);
+    if (!mpSurface->Contains(point))
+        return TestFlag(17) ? false : true;
 
-    ParticleDesc* desc = mpDesc;
-    unsigned flags = desc->mFlags;
-    if (ColliderBit(flags, 15)) {
-        mpSurface->DirectionAt(&scratch, &point);
+    if (TestFlag(15)) {
+        // the surface sets the velocity
+        Vec3 direction = mpSurface->DirectionAt(point);
         if (mbLocal)
-            mXform.InverseTransformDir(&scratch);
-        float strength = desc->mStrength;
-        float damping = mDamping;
-        float sx = scratch.x * strength;
-        float sy = scratch.y * strength;
-        float sz = scratch.z * strength;
-        p->mVel.x = sx * damping;
-        p->mVel.y = sy * damping;
-        p->mVel.z = sz * damping;
+            mXform.InverseTransformDir(&direction);
+        p->mVel = direction * mpDesc->mStrength * mDamping;
         return true;
     }
-    if (ColliderBit(flags, 16)) {
-        mpSurface->DirectionAt(&scratch, &point);
+    if (TestFlag(16)) {
+        // the surface accelerates the particle
+        Vec3 direction = mpSurface->DirectionAt(point);
         if (mbLocal)
-            mXform.InverseTransformDir(&scratch);
-        float strength = desc->mStrength;
-        float damping = mDamping;
-        float sx = scratch.x * strength;
-        float sy = scratch.y * strength;
-        float sz = scratch.z * strength;
-        float tx = sx * dt;
-        float ty = sy * dt;
-        float tz = sz * dt;
-        float px = tx * damping;
-        float py = ty * damping;
-        float pz = tz * damping;
-        p->mVel.x = p->mVel.x + px;
-        p->mVel.y = p->mVel.y + py;
-        p->mVel.z = p->mVel.z + pz;
+            mXform.InverseTransformDir(&direction);
+        const Vec3 change = direction * mpDesc->mStrength * dt * mDamping;
+        p->mVel.x += change.x;
+        p->mVel.y += change.y;
+        p->mVel.z += change.z;
         return true;
     }
-    if (ColliderBit(flags, 14)) {
-        float lookAhead = desc->mLookAhead;
-        float vx = p->mVel.x;
-        float vy = p->mVel.y;
-        float vz = p->mVel.z;
-        double sum = ((double)vx * vx + (double)vy * vy) + (double)vz * vz;
-        double root = _mm_cvtsd_f64(_mm_sqrt_sd(_mm_set_sd(sum), _mm_set_sd(sum)));
-        float len = (float)root;
-        float xs = vx * lookAhead;
-        float ys = vy * lookAhead;
-        float zs = vz * lookAhead;
-        if (len > 10.0f) {
-            float inv = 1.0f / len;
-            scratch.x = inv * xs;
-            scratch.y = inv * ys;
-            scratch.z = inv * zs;
-        } else {
-            scratch.x = xs * 0.1f;
-            scratch.y = ys * 0.1f;
-            scratch.z = zs * 0.1f;
-        }
+    if (TestFlag(14)) {
+        // look ahead and push the particle away before it reaches the surface
+        const float speed = Length(p->mVel);
+        Vec3 ahead = p->mVel * mpDesc->mLookAhead;
+        if (speed > 10.0f)
+            ahead *= 1.0f / speed;
+        else
+            ahead *= 0.1f;
         if (mbLocal)
-            mXform.Transform(&scratch);
-        scratch.x = scratch.x + point.x;
-        scratch.y = scratch.y + point.y;
-        scratch.z = scratch.z + point.z;
-        if (mpSurface->Contains(&scratch)) {
-            float height = mpSurface->HeightAt(&scratch);
-            float depth = scratch.z - height;
-            ParticleDesc* pd = mpDesc;
-            if (depth < pd->mKillBelow)
+            mXform.Transform(&ahead);
+        ahead.x += point.x;
+        ahead.y += point.y;
+        ahead.z += point.z;
+        if (mpSurface->Contains(ahead)) {
+            float depth = mpSurface->HeightAt(ahead);
+            depth = ahead.z - depth;
+            if (depth < mpDesc->mKillBelow)
                 return false;
-            if (depth < pd->mFloorMin) {
-                mpSurface->NormalAt(&normal, &scratch);
+            if (depth < mpDesc->mFloorMin) {
+                Vec3 normal = mpSurface->NormalAt(ahead);
                 if (mbLocal)
                     mXform.InverseRotate(&normal);
-                pd = mpDesc;
-                float t = pd->mFloorMin - depth;
-                float tt = t * t;
-                float nx = normal.x * tt;
-                float ny = normal.y * tt;
-                float nz = normal.z * tt;
-                float k = pd->mStrength * mDamping;
-                k = k * dt;
-                float ax = nx * k;
-                float ay = ny * k;
-                float az = pd->mScaleZ * nz;
-                az = az * k;
-                p->mVel.x = p->mVel.x + ax;
-                p->mVel.y = p->mVel.y + ay;
-                p->mVel.z = p->mVel.z + az;
-                return true;
+                const float weight = Square(mpDesc->mFloorMin - depth);
+                const Vec3 push = normal * weight;
+                p->mVel += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
             }
         }
         return true;
     }
 
-    if (desc->mBounce == 0.0f) {
-        float height = mpSurface->HeightAt(&point);
-        if (!ColliderBit(mpDesc->mFlags, 18) && !(height > point.z))
-            return true;
-        p->mPos.x = point.x;
-        p->mPos.y = point.y;
-        p->mPos.z = height;
-        mpSurface->NormalAt(&normal, &point);
-        if (mbLocal) {
-            mXform.InverseTransformPoint(&p->mPos);
-            mXform.InverseRotate(&normal);
+    if (mpDesc->mBounce == 0.0f) {
+        // slide along the surface
+        const float height = mpSurface->HeightAt(point);
+        if (TestFlag(18) || height > point.z) {
+            position = point;
+            position.z = height;
+            Vec3 normal = mpSurface->NormalAt(point);
+            if (mbLocal) {
+                reinterpret_cast<EA::Swarm::cTransform&>(mXform).BackTransformPoint(
+                    reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(position));
+                mXform.InverseRotate(&normal);
+            }
+            const float speed = -Dot(p->mVel, normal);
+            if (speed > 0.0f)
+                p->mVel += normal * speed;
         }
-        float a = p->mVel.x * normal.x;
-        float b = p->mVel.z * normal.z;
-        a = a + b;
-        b = p->mVel.y * normal.y;
-        a = a + b;
-        float d = -a;
-        if (d > 0.0f) {
-            float t = normal.x * d;
-            p->mVel.x = p->mVel.x + t;
-            t = normal.y * d;
-            p->mVel.y = p->mVel.y + t;
-            t = normal.z * d;
-            p->mVel.z = p->mVel.z + t;
+    } else {
+        const float height = mpSurface->HeightAt(point);
+        if (height > point.z) {
+            if (mpDesc->mKillChance != 0.0f &&
+                (mpDesc->mKillChance == 1.0f || sRandom.RandomDoubleUniform() <= mpDesc->mKillChance))
+                return false;
+            position = point;
+            position.z = height;
+            Vec3 normal = mpSurface->NormalAt(point);
+            if (mbLocal) {
+                reinterpret_cast<EA::Swarm::cTransform&>(mXform).BackTransformPoint(
+                    reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(position));
+                mXform.InverseRotate(&normal);
+            }
+            const float speed = Dot(p->mVel, normal) * (mpDesc->mBounce + 1.0f);
+            const Vec3 change = normal * speed;
+            p->mVel -= change;
         }
-        return true;
     }
-
-    float height = mpSurface->HeightAt(&point);
-    if (!(height > point.z))
-        return true;
-    float chance = mpDesc->mKillChance;
-    if (chance != 0.0f) {
-        if (chance == 1.0f)
-            return false;
-        if (!(mpDesc->mKillChance < sRandom.RandomDoubleUniform()))
-            return false;
-    }
-    p->mPos.x = point.x;
-    p->mPos.y = point.y;
-    p->mPos.z = height;
-    mpSurface->NormalAt(&normal, &point);
-    if (mbLocal) {
-        mXform.InverseTransformPoint(&p->mPos);
-        mXform.InverseRotate(&normal);
-    }
-    float a = p->mVel.x * normal.x;
-    float b = p->mVel.z * normal.z;
-    a = a + b;
-    b = p->mVel.y * normal.y;
-    a = a + b;
-    float bounce = mpDesc->mBounce + 1.0f;
-    a = a * bounce;
-    float t = normal.x * a;
-    p->mVel.x = p->mVel.x - t;
-    t = normal.y * a;
-    p->mVel.y = p->mVel.y - t;
-    t = normal.z * a;
-    p->mVel.z = p->mVel.z - t;
     return true;
 }
 
