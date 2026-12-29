@@ -64,6 +64,7 @@ using EA::Stopwatch;
 #include "eastl/string.h"
 #include "EA/Hash/HashString.h"
 #include "EA/AutoRefCount.h"
+#include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/IWindow.h"
 #include "eastl/map.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -1167,7 +1168,6 @@ struct HintPosition { float x, y, z; };                    // the hint's resourc
 struct HintObject;
 struct HMAdd { void add(HintPosition position, int d, HintObject* p6, float f7, float f8, float f9, int i10, HintObject* p11); };   // 0x0067aaf0
 }
-float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
 void  SP_cTelemetry_Reset(void*);                           // 0x007ebb60
 void  eastl_rbtree_DoNukeSubtree(unsigned int);             // 0x009a9600
 void  FUN_00e37840(unsigned int, ...);                      // 0x00e37840
@@ -1197,9 +1197,8 @@ struct cUIManager
                        float f, float g, float h, float i, char p8);
     void  FUN_00e3c000();
     float FUN_00e3c100(float x);
-    char  FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, float* p5,
-                       unsigned int p6, unsigned int p7, char p8, float p9);
-    char  FUN_00e38020(Vector2* a, Vector2* b, Vector2* c, Vector2* d, int flag) { return ((Timeline_s00e3_7f90*)this)->ClipTracks(a, b, c, d, flag != 0); }   // 0x00e38020
+    bool  FUN_00e3c1a0(const EA::Point2DT<float>& p0, const EA::Point2DT<float>& p1, const EA::Point2DT<float>& p2, const EA::Point2DT<float>& p3,
+                       struct Batch2D* pBatch, bool bFlip, bool bSelected, float width);
 };
 // ---- items of slice s00e3b9e0 end
 
@@ -5584,107 +5583,89 @@ float cUIManager::FUN_00e3c100(float x)
     return r;
 }
 
-// @ 0x00e3c1a0
-char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, float* p5, unsigned int p6, unsigned int p7, char p8, float p9)
+// What drawing one stretch of the timeline's curve (0x00e3c1a0) reads and writes.
+struct TimelineCurveState {
+    uint8_t mPad000[0x58];
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpGraph;       // +0x058
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpMarker;      // +0x05c
+    uint8_t mPad060[0x88 - 0x60];
+    float mMarkerX, mMarkerY;                            // +0x088
+    uint8_t mPad090[0x249 - 0x90];
+    bool mbMarkerMoved;                                  // +0x249
+    uint8_t mPad24a[2];
+    float mSegmentStartY;                                // +0x24c, in the graph's window
+    uint8_t mPad250[0x280 - 0x250];
+    int mTime;                                           // +0x280
+};
+typedef void (cUIManager::*DrawCurveSegment)(Batch2D* pBatch, Vector2Value a, Vector2Value b, Vector2Value c, Vector2Value d, float opacity, bool bSelected);
+typedef Vector2Value (*ClampPoint)(Vector2Value p, const Vector2Value* c, float r1, const Vector2Value* d, float r2, float sign);
+static inline Vector2Value Difference_s00e3_c1a0(const Vector2Value& a, const Vector2Value& b)
 {
-    Vector2Value p2c, p3c, p4c, p5c;
-    p2c.x = ((float*)p2)[0]; p2c.y = ((float*)p2)[1];
-    p3c.x = p3[0];           p3c.y = p3[1];
-    p4c.x = ((float*)p4)[0]; p4c.y = ((float*)p4)[1];
-    p5c.x = p5[0];           p5c.y = p5[1];
+    return Vector2Value(a.x - b.x, a.y - b.y);
+}
+static inline Vector2Value Scaled_s00e3_c1a0(const Vector2Value& v, float scale)
+{
+    return Vector2Value(v.x * scale, v.y * scale);
+}
+static inline EA::Point2DT<float> Sum_s00e3_c1a0(const Vector2Value& a, const Vector2Value& b)
+{
+    return EA::Point2DT<float>(a.x + b.x, a.y + b.y);
+}
 
-    int iVar8 = 0x1e;
-    float local_54 = (float)MEM(int, 0x280) / (float)gLineIntroTimeMS;
-    int local_90 = 0x1e;
-    char cVar4 = 0;
+// @ 0x00e3c1a0
+bool cUIManager::FUN_00e3c1a0(const EA::Point2DT<float>& p0, const EA::Point2DT<float>& p1, const EA::Point2DT<float>& p2, const EA::Point2DT<float>& p3,
+                              Batch2D* pBatch, bool bFlip, bool bSelected, float width)
+{
+    TimelineCurveState* const state = (TimelineCurveState*)this;
+    Vector2Value a((const Vector2Value&)p0), b((const Vector2Value&)p1), c((const Vector2Value&)p2), d((const Vector2Value&)p3);
+    int steps = 30;
+    bool bClipped = false;
+    const float shown = (float)state->mTime / (float)gLineIntroTimeMS;
+    if (bSelected) {
+        bClipped = ((Timeline_s00e3_7f90*)this)->ClipTracks(&a, &b, &c, &d, bFlip);
+        if (bClipped) steps = 15;
+    }
 
-    if (p8 != 0)
-    {
-        cVar4 = FUN_00e38020(&p2c, &p3c, &p4c, &p5c, p7);
-        if (cVar4 != 0)
-        {
-            local_90 = 0xf;
-            iVar8 = 0xf;
+    Vector2Value previous(b);
+    for (int i = 1; i <= steps; ++i) {
+        Vector2Value point;
+        point = EvalCatmullRom2D(a, b, c, d, (float)((double)i / (double)(float)steps));
+        if (state->mpGraph && state->mpMarker) {
+            // The marker rides on the curve: it moves on once this segment passes its place.
+            const float part = point.x != previous.x ? (state->mMarkerX - previous.x) / (point.x - previous.x) : 0.0f;
+            const EA::Point2DT<float> at = Sum_s00e3_c1a0(Scaled_s00e3_c1a0(Difference_s00e3_c1a0(point, previous), part), previous);
+            const EA::Point2DT<float> inGraph = state->mpGraph->ScreenToWindow(at);
+            const EA::Point2DT<float> start = state->mpGraph->ScreenToWindow((const EA::Point2DT<float>&)previous);
+            state->mSegmentStartY = start.y;
+            if (at.x >= previous.x && point.x >= at.x) {
+                EA::UTFWin::IWindow* const pMarker = state->mpMarker;
+                pMarker->SetPhysicalPosition(pMarker->GetPhysicalArea().mLeft, inGraph.y);
+                state->mMarkerX = at.x;
+                state->mMarkerY = at.y;
+                state->mbMarkerMoved = true;
+            }
         }
+
+        // The line keeps its width where the curve is steep.
+        float half = gLineThickness * width;
+        if (point.x != previous.x)
+            half = half / sinf(gHalfPi - atanf(fabsf((point.y - previous.y) / (point.x - previous.x))));
+        Vector2Value q0(previous), q1(previous), q2(point), q3(point);
+        q0.y -= half;
+        q1.y += half;
+        q2.y -= half;
+        q3.y += half;
+        q0 = ((ClampPoint)&ClampToCirclePair)(q0, &b, gLineEventCircleRadius, &c, gLineEventCircleRadius, -1.0f);
+        q1 = ((ClampPoint)&ClampToCirclePair)(q1, &b, gLineEventCircleRadius, &c, gLineEventCircleRadius, 1.0f);
+        q2 = ((ClampPoint)&ClampToCirclePair)(q2, &b, gLineEventCircleRadius, &c, gLineEventCircleRadius, -1.0f);
+        q3 = ((ClampPoint)&ClampToCirclePair)(q3, &b, gLineEventCircleRadius, &c, gLineEventCircleRadius, 1.0f);
+        const float opacity = half / gLineThickness;
+        const EA::RectT<float>& screen = SP::WindowManager()->GetMainWindow()->GetPhysicalArea();
+        if ((screen.mRight - screen.mLeft) * shown > q0.x)
+            (this->*(DrawCurveSegment)&cUIManager::FUN_00e3be20)(pBatch, q0, q1, q2, q3, opacity, bSelected);
+        previous = point;
     }
-    float local_a8 = p3c.x, local_a4 = p3c.y;
-    int local_8c = 1;
-
-    if (iVar8 != 0)
-    {
-        float local_60 = (float)iVar8;
-        do
-        {
-            Vector2Value point = EvalCatmullRom2D(p2c, p3c, p4c, p5c, (float)((double)local_8c / (double)local_60));
-            float fVar1 = point.x;
-            float fVar2 = point.y;
-            if (MEM(unsigned int, 0x58) != 0 && MEM(unsigned int, 0x5c) != 0)
-            {
-                float fVar10;
-                if (fVar1 == local_a8)
-                    fVar10 = 0.0f;
-                else
-                    fVar10 = (MEM(float, 0x88) - local_a8) / (fVar1 - local_a8);
-                float local_7c = (fVar1 - local_a8) * fVar10 + local_a8;
-                float local_50 = (fVar2 - local_a4) * fVar10 + local_a4;
-
-                void* o = (void*)MEM(unsigned int, 0x58);
-                void* (__thiscall* vc4)(void*, float, float) =
-                    (void*(__thiscall*)(void*, float, float))(*(unsigned int**)(char*)o)[0xc4 / 4];
-                unsigned int tmp[2];
-                vc4(o, local_7c, local_50);
-                vc4(o, fVar1, fVar2);
-
-                MEM(unsigned int, 0x24c) = tmp[0];
-                if (local_a8 <= local_7c && local_7c <= fVar1)
-                {
-                    void* o2 = (void*)MEM(unsigned int, 0x5c);
-                    unsigned int vtf = *(unsigned int*)o2;
-                    float* puV = (float*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)o2)[0x38 / 4])(o2);
-                    ((void(__thiscall*)(void*, float, unsigned int))(*(unsigned int**)(char*)vtf)[0x70 / 4])(o2, puV[0], tmp[1]);
-                    MEM(float, 0x88) = local_7c;
-                    MEM(float, 0x8c) = local_50;
-                    MEM(char, 0x249) = 1;
-                    iVar8 = local_90;
-                }
-            }
-
-            float fVar10b = gLineThickness * p9;
-            if (fVar1 != local_a8)
-            {
-                double ang = gHalfPi - atan(fabs((fVar2 - local_a4) / (fVar1 - local_a8)));
-                fVar10b = fVar10b / (float)sin(ang);
-            }
-            float fStack_80 = local_a4 + fVar10b;
-            float fStack_74 = fVar2 - fVar10b;
-            float fStack_6c = fVar2 + fVar10b;
-
-            Vector2 t1, t2, t3, t4;
-            float* r;
-            r = FUN_00e3a570(&t1, local_a8, local_a4 - fVar10b, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, -1.0f);
-            float fStack_48 = r[0], fStack_44 = r[1];
-            r = FUN_00e3a570(&t2, local_a8, fStack_80, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, 1.0f);
-            float uStack_84 = r[0], fStack_80b = r[1];
-            r = FUN_00e3a570(&t3, fVar1, fStack_74, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, -1.0f);
-            float uStack_78 = r[0], fStack_74b = r[1];
-            r = FUN_00e3a570(&t4, fVar1, fStack_6c, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, 1.0f);
-            float uStack_70 = r[0], fStack_6cb = r[1];
-            float fStack_4c = fVar10b / gLineThickness;
-
-            void* wm = SP::WindowManager();
-            wm = (void*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)wm)[4 / 4])(wm);
-            float* pf2 = (float*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)wm)[0x38 / 4])(wm);
-            if (fStack_48 < (pf2[2] - pf2[0]) * local_54)
-            {
-                FUN_00e3be20(p6, fStack_48, fStack_44, uStack_84, fStack_80b, uStack_78,
-                             fStack_74b, uStack_70, fStack_6cb, fStack_4c, p8);
-            }
-            local_8c = local_8c + 1;
-            local_a8 = fVar1;
-            local_a4 = fVar2;
-        } while (local_8c <= iVar8);
-    }
-    return cVar4;
+    return bClipped;
 }
 
 extern "C" char vtbl_UI_BehaviorMessage[];   // ??_7RefBaseA22@@6B@
@@ -8296,30 +8277,37 @@ void cUITimelineSubsystem::Reset()
     }
 }
 
-// @ 0x00e434a0
-void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
+__forceinline void AddOtherProfileKeys_00e4(KeyVector_s00e4_3270* keys, GameDataList& list)
 {
-    cGameNounManager_s00e4_3270* pManager = (cGameNounManager_s00e4_3270*)SP::NounManager();
-    GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
-    keys->reserve(nouns->count() + keys->size());
+    GameDataList* const pList = &list;
+    keys->reserve(pList->size() + keys->size());
     cSpeciesProfile_s00e4_3270* avatarProfile = ((cSPEditorSpeciesManager_s00e4_3270*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-    for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
-         ++pNoun) {
-        cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
-        if (profile != 0 && profile != avatarProfile)
-            keys->push_back(profile->mModelKey);
+    for (cGameNoun** pNoun = list.mpBegin, ** pNounEnd = list.mpEnd; pNoun != pNounEnd; ++pNoun) {
+        cGameNoun* noun = *pNoun;
+        if (noun->mpProfile != 0 && noun->mpProfile != avatarProfile)
+            keys->push_back(noun->mpProfile->mModelKey);
     }
-    SortKeys(keys->mpBegin, keys->mpEnd);
-    ResourceKey_s00e4_3270* pNewEnd = (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)keys->mpBegin, (EA::ResourceMan::Key*)keys->mpEnd);
-    keys->erase(pNewEnd, keys->mpEnd);
 }
-
+__forceinline ResourceKey_s00e4_3270* UniqueKeys_00e4(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
+{
+    return (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last);
+}
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
 extern "C" void Fn_00d3d420();                         // 0x00d3d420
 struct Owner; struct Src; void FUN_00accc30(Owner*, Src*);   // 0x00accc30
 extern "C" void FUN_00b1e500();                        // 0x00b1e500
+// @ 0x00e434a0
+void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
+{
+    cGameNounManager_s00e4_3270* pManager = (cGameNounManager_s00e4_3270*)SP::NounManager();
+    GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00accc30, (void*)FUN_00b1e500, (void*)0x01be418e));
+    AddOtherProfileKeys_00e4(keys, nouns->mList);
+    SortKeys(keys->mpBegin, keys->mpEnd);
+    keys->erase(UniqueKeys_00e4(keys->mpBegin, keys->mpEnd), keys->mpEnd);
+}
+
 void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);   // 0x004f6b70 (eastl::sort)
 __forceinline void AddProfileKeys_00e4(KeyVector_s00e4_3270* keys, GameDataList& list)
 {
@@ -8329,10 +8317,6 @@ __forceinline void AddProfileKeys_00e4(KeyVector_s00e4_3270* keys, GameDataList&
         if (noun->mpProfile != 0)
             keys->push_back(noun->mpProfile->mModelKey);
     }
-}
-__forceinline ResourceKey_s00e4_3270* UniqueKeys_00e4(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
-{
-    return (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last);
 }
 // @ 0x00e435c0
 void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)

@@ -110,14 +110,10 @@ public:
 	hkVector4_s0109_2e10 m_col[3];
 };
 class hkQuaternion_s0109_2e10;
-class hkRotation_s0109_2e10 : public hkMatrix3_s0109_2e10 {
-public:
-	void set(const hkQuaternion_s0109_2e10& q);                  // 0x010824a0
-};
 class hkTransform_s0109_2e10
 {
 public:
-	hkRotation_s0109_2e10 m_rotation;     // +0x00
+	hkMatrix3_s0109_2e10 m_rotation;     // +0x00
 	hkVector4_s0109_2e10 m_translation;   // +0x30
 };
 class hkSolverResults
@@ -204,7 +200,7 @@ class hkQuaternion_s0109_2e10
 {
 public:
 	float x, y, z, w;
-	void set(const hkRotation_s0109_2e10& r); // 0x01082490
+	void set(const hkMatrix3_s0109_2e10& r); // 0x01082490
 	void setMul(const hkQuaternion_s0109_2e10& a, const hkQuaternion_s0109_2e10& b); // 0x01082210
 	float lengthSquared() const { return x * x + w * w + z * z + y * y; }
 };
@@ -2586,40 +2582,6 @@ void hkPoweredChainData::getRuntimeInfo(hkBool_s0109_2e10, hkConstraintData_s010
 	info.m_sizeOfExternalRuntime = ((n + 3) & ~3) + (numSolverResults + n * 2) * 8;
 }
 
-// @ 0x010936c0
-void quaternionError(const hkQuaternion_s0109_2e10& b, const hkQuaternion_s0109_2e10& a, hkVector4_s0109_2e10& out)
-{
-	const float nx = b.y * a.z - b.z * a.y;
-	const float ny = b.z * a.x - b.x * a.z;
-	const float nz = b.x * a.y - b.y * a.x;
-	out.x = nx;
-	out.y = ny;
-	out.z = nz;
-	out.w = 0.0f;
-	const float aw = a.w;
-	out.x += aw * b.x;
-	out.y += aw * b.y;
-	out.z += aw * b.z;
-	out.w += aw * b.w;
-	const float bw = b.w;
-	out.x -= bw * a.x;
-	out.y -= bw * a.y;
-	out.z -= bw * a.z;
-	out.w -= bw * a.w;
-	out.x = out.x + out.x;
-	out.y = out.y + out.y;
-	out.z = out.z + out.z;
-	out.w = out.w + out.w;
-	const float dxyw = a.x * b.x + a.y * b.y + a.w * b.w;
-	const float dot = dxyw + a.z * b.z;
-	if (dot < kZero) {
-		out.x = -out.x;
-		out.y = -out.y;
-		out.z = -out.z;
-		out.w = -out.w;
-	}
-}
-
 // @ 0x010937e0
 int SP::cSPToolStrategy::AdjustCost(int cost)
 {
@@ -2638,214 +2600,6 @@ hkPoweredChainData::~hkPoweredChainData()
 				motor->removeReference();
 		}
 	}
-}
-
-// ---- support for hkPoweredChainData::buildJacobian (0x010938e0) ----
-extern void hkBeginConstraints(const hkConstraintQueryIn_s0109_2e10& in,
-                               hkConstraintQueryOut_s0109_2e10& out, void* sr, int stride);   // 0x010aa080
-template <typename T> struct hkArrayRaw_s0109_38e0 {
-    enum { CAPACITY_MASK = 0x3fffffff, DONT_DEALLOCATE_FLAG = (int)0x80000000 };
-    T* m_data; int m_size; int m_capacityAndFlags;
-    int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
-    void pushBackUnchecked(const T& t) { m_data[m_size++] = t; }
-    void pushBack(const T& t)
-    {
-        if (m_size == getCapacity())
-            hkArrayUtil_s0107::_reserveMore(this, sizeof(T));
-        m_data[m_size++] = t;
-    }
-    ~hkArrayRaw_s0109_38e0()
-    {
-        if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-        {
-            hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
-            mem->deallocateChunk(m_data, getCapacity() * sizeof(T), 0x14);
-        }
-    }
-};
-template <typename T, int N> struct hkInplaceArray_s0109_38e0 : hkArrayRaw_s0109_38e0<T> {
-    T m_storage[N];
-    hkInplaceArray_s0109_38e0()
-    {
-        this->m_size = 0; this->m_data = m_storage;
-        this->m_capacityAndFlags = N | hkArrayRaw_s0109_38e0<T>::DONT_DEALLOCATE_FLAG;
-    }
-    void setSizeAndReserve(int n)
-    {
-        if (n > N)
-            hkArrayUtil_s0107::_reserveExactly(this, n < 2 * N ? 2 * N : n, sizeof(T));
-        this->m_size = n;
-    }
-};
-struct hkMotionView_s0109_38e0 { char pad00[8]; int m_solverOffset; char pad0c[4]; hkTransform_s0109_2e10 m_transform; };
-struct hkEntityView_s0109_38e0 { char pad00[0x58]; hkMotionView_s0109_38e0* m_motion; };
-struct hkConstraintChainInternal_s0109_38e0 { char pad00[0x18]; void* m_runtime; };
-class hkSolverResultsProvider_s0109_38e0 {
-public:
-    virtual void s38e0_v0(); virtual void s38e0_v1(); virtual void s38e0_v2(); virtual void s38e0_v3(); virtual void s38e0_v4();
-    virtual hkSolverResults* getSolverResults(void* runtime);   // slot 5 (+0x14)
-};
-struct hkConstraintChainInstanceView_s0109_38e0 {
-    char pad00[0x10];
-    hkEntityView_s0109_38e0* m_entities[2];   // +0x10
-    char pad18[0x0c];
-    hkConstraintChainInternal_s0109_38e0* m_internal;   // +0x24
-    hkArrayRaw_s0109_38e0<hkEntityView_s0109_38e0*> m_chainedEntities;   // +0x28
-};
-struct hkMotorInfo_s0109_38e0 { int m_data[6]; };
-struct hkChainLinkMotor_s0109_38e0 { unsigned char m_flags; hkMotorInfo_s0109_38e0 m_motors[3]; };   // 0x4c
-struct hkPoweredChainBuildParams_s0109_38e0 {
-    int m_numConstraints;   // +0
-    float m_tau, m_damping, m_cfmLinAdd, m_cfmLinMul, m_cfmAngAdd, m_cfmAngMul;   // +4 .. +0x18
-    unsigned int* m_bodyOffsets;   // +0x1c
-    int m_baseOffset;              // +0x20
-    hkChainLinkMotor_s0109_38e0* m_links;   // +0x24
-    int m_unused28;                // +0x28
-    unsigned char* m_flags;        // +0x2c
-    void* m_jacobiansStart;        // +0x30
-};
-extern "C" void hkQueryInCheck_s0109_38e0(const hkConstraintQueryIn_s0109_2e10& in);                        // 0x00C2E4E0
-extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const hkVector4_s0109_2e10& a, const hkVector4_s0109_2e10& b, float maxErr, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out);   // 0x010ACBF0
-extern "C" void hkPoweredChainBuildJacobian(hkPoweredChainBuildParams_s0109_38e0* params, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out);   // 0x010B1BF0
-extern "C" void hk1dAngularVelocityMotorCommitJacobianInMotorInfo_s0109_38e0(const hkConstraintMotorOutput& info, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out, void* motorInfoOut);   // 0x010aa130
-inline void hkQuatSet_s0109_38e0(hkQuaternion_s0109_2e10& q, const hkRotation_s0109_2e10& r)
-{
-    const hkVector4_s0109_2e10* c = r.m_col;
-    float tr = c[0].x + c[1].y + c[2].z;
-    if (tr > 0.0f) { float s = sqrtf(tr + 1.0f) * 2.0f; q.w = 0.25f * s; q.x = (c[2].y - c[1].z) / s; q.y = (c[0].z - c[2].x) / s; q.z = (c[1].x - c[0].y) / s; }
-    else { q.x = 0; q.y = 0; q.z = 0; q.w = 1; }
-}
-inline void hkQuatSetMul_s0109_38e0(hkQuaternion_s0109_2e10& out, const hkQuaternion_s0109_2e10& a, const hkQuaternion_s0109_2e10& b)
-{
-    out.x = a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y;
-    out.y = a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x;
-    out.z = a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w;
-    out.w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z;
-}
-inline float hkQuatLenSq_s0109_38e0(const hkQuaternion_s0109_2e10& q) { return q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w; }
-inline void hkRotationSet_s0109_38e0(hkRotation_s0109_2e10& r, const hkQuaternion_s0109_2e10& q)
-{
-    float x2 = q.x+q.x, y2 = q.y+q.y, z2 = q.z+q.z;
-    r.m_col[0].x = 1.0f - (q.y*y2 + q.z*z2); r.m_col[0].y = q.x*y2 + q.w*z2; r.m_col[0].z = q.x*z2 - q.w*y2;
-    r.m_col[1].x = q.x*y2 - q.w*z2; r.m_col[1].y = 1.0f - (q.x*x2 + q.z*z2); r.m_col[1].z = q.y*z2 + q.w*x2;
-    r.m_col[2].x = q.x*z2 + q.w*y2; r.m_col[2].y = q.y*z2 - q.w*x2; r.m_col[2].z = 1.0f - (q.x*x2 + q.y*y2);
-}
-inline void hkSetTransformedPos_s0109_38e0(hkVector4_s0109_2e10& d, const hkTransform_s0109_2e10& t, const hkVector4_s0109_2e10& p)
-{
-    const hkRotation_s0109_2e10& r = t.m_rotation;
-    d.x = (p.z * r.m_col[2].x + p.y * r.m_col[1].x) + p.x * r.m_col[0].x + t.m_translation.x;
-    d.y = (p.z * r.m_col[2].y + p.y * r.m_col[1].y) + p.x * r.m_col[0].y + t.m_translation.y;
-    d.z = (p.z * r.m_col[2].z + p.y * r.m_col[1].z) + p.x * r.m_col[0].z + t.m_translation.z;
-    d.w = 0.0f;
-}
-// ---- end support for 010938e0 ----
-
-// @ 0x010938e0
-void hkPoweredChainData::buildJacobian(const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out)
-{
-    hkBeginConstraints(in, out, (void*)in.m_constraintRuntime, 8);
-    void* const savedSchemas = out.m_jacobianSchemas;
-
-    hkConstraintQueryIn_s0109_2e10 inCopy = in;
-    inCopy.m_constraintInstance = 0;
-    inCopy.m_constraintRuntime = 0;
-    hkInplaceArray_s0109_38e0<unsigned int, 32> bodyOffsets;
-    void* const jacobiansStart = out.m_jacobians;
-
-    hkConstraintChainInstanceView_s0109_38e0* instance = (hkConstraintChainInstanceView_s0109_38e0*)in.m_constraintInstance;
-    const int base = (int)in.m_bodyA - instance->m_entities[0]->m_motion->m_solverOffset;
-    const int n = instance->m_chainedEntities.m_size - 1;
-    hkInplaceArray_s0109_38e0<hkChainLinkMotor_s0109_38e0, 32> links;
-    links.setSizeAndReserve(n);
-
-    hkMotionView_s0109_38e0* motion = instance->m_chainedEntities.m_data[0]->m_motion;
-    inCopy.m_bodyB = (void*)(motion->m_solverOffset + base);
-    bodyOffsets.pushBackUnchecked((unsigned int)((int)inCopy.m_bodyB - base));
-    inCopy.m_transformB = &motion->m_transform;
-    inCopy.m_rhsFactor = inCopy.m_substepInvDeltaTime;
-    inCopy.m_dampingFactor = 1.0f;
-
-    hkConstraintQueryOut_s0109_2e10 localOut;
-    localOut.m_jacobians = (char*)out.m_jacobians + n * 0x90;
-    localOut.m_jacobianSchemas = out.m_jacobianSchemas;
-
-    for (int i = 0; i < n; i++) {
-        inCopy.m_bodyA = inCopy.m_bodyB;
-        inCopy.m_transformA = inCopy.m_transformB;
-        hkMotionView_s0109_38e0* nextMotion = instance->m_chainedEntities.m_data[i + 1]->m_motion;
-        inCopy.m_bodyB = (void*)(nextMotion->m_solverOffset + base);
-        bodyOffsets.pushBack((unsigned int)((int)inCopy.m_bodyB - base));
-        inCopy.m_transformB = &nextMotion->m_transform;
-
-        const hkPoweredChainDataConstraintInfo& info = m_infos.m_data[i];
-        hkVector4_s0109_2e10 pivotAW, pivotBW;
-        hkSetTransformedPos_s0109_38e0(pivotAW, *inCopy.m_transformA, info.m_pivotInA);
-        hkSetTransformedPos_s0109_38e0(pivotBW, *inCopy.m_transformB, info.m_pivotInB);
-
-        hkQueryInCheck_s0109_38e0(inCopy);
-        hkStabilizedBallSocketConstraintBuildJacobian(pivotAW, pivotBW, m_maxErrorDistance, inCopy, out);
-        out.m_jacobianSchemas = savedSchemas;
-
-        hkQuaternion_s0109_2e10 qA, qB;
-        qA.set(inCopy.m_transformA->m_rotation);
-        qB.set(inCopy.m_transformB->m_rotation);
-        if (info.m_switchBodies) { hkQuaternion_s0109_2e10 t = qA; qA = qB; qB = t; }
-        hkQuaternion_s0109_2e10 bTcInWorld;
-        bTcInWorld.setMul(qB, info.m_bTc);
-        qB = bTcInWorld;
-
-        const int size = m_infos.m_size;
-        hkQuaternion_s0109_2e10* runtimeQ = (hkQuaternion_s0109_2e10*)((char*)in.m_constraintRuntime + (size * 3 + i) * 16 + ((size + 3) & ~3));
-        hkQuaternion_s0109_2e10 prevTarget = *runtimeQ;
-        if (prevTarget.lengthSquared() == kZero) prevTarget = info.m_aTc;
-        hkQuaternion_s0109_2e10 qTarget, qPrevTarget;
-        qTarget.setMul(qA, info.m_aTc);
-        qPrevTarget.setMul(qA, prevTarget);
-        *runtimeQ = info.m_aTc;
-
-        hkVector4_s0109_2e10 err, errPrev;
-        quaternionError(qTarget, qB, err);
-        quaternionError(qPrevTarget, qB, errPrev);
-        err.x -= errPrev.x; err.y -= errPrev.y; err.z -= errPrev.z; err.w -= errPrev.w;
-        if (info.m_switchBodies) {
-            err.x = -err.x; err.y = -err.y; err.z = -err.z;
-            errPrev.x = -errPrev.x; errPrev.y = -errPrev.y; errPrev.z = -errPrev.z;
-        }
-
-        hkRotation_s0109_2e10 motorAxes;
-        motorAxes.set(qB);
-        const float* errs = &err.x;
-        const float* errsPrev = &errPrev.x;
-        for (int j = 0; j < 3; j++) {
-            hkVector4_s0109_2e10 axis = motorAxes.m_col[j];
-            hkSolverResults* results = ((hkSolverResultsProvider_s0109_38e0*)this)->getSolverResults(((hkConstraintChainInstanceView_s0109_38e0*)in.m_constraintInstance)->m_internal->m_runtime);
-            hkConstraintMotorInput motorInput;
-            hk1dAngularVelocityMotorBeginJacobian(*(const hkVector4*)&axis, *(const hkConstraintQueryIn_s0109_38e0__motors*)&inCopy, localOut.m_jacobians, (hkConstraintMotorInput_s0109_38e0__motors*)&motorInput);
-            motorInput.m_deltaTarget = errs[j];
-            motorInput.m_lastResults = results[i * 6 + 3 + j];
-            motorInput.m_positionError = errsPrev[j];
-            motorInput.m_stepInfo = &inCopy;
-            hkConstraintMotorOutput motorOutput;
-            info.m_motors[j]->motor(motorInput, motorOutput);
-            hk1dAngularVelocityMotorCommitJacobianInMotorInfo_s0109_38e0(motorOutput, inCopy, localOut, &links.m_data[i].m_motors[j]);
-            localOut.m_jacobianSchemas = savedSchemas;
-        }
-    }
-    out.m_jacobians = localOut.m_jacobians;
-
-    const unsigned char* flags = (const unsigned char*)((hkConstraintChainInstanceView_s0109_38e0*)in.m_constraintInstance)->m_internal->m_runtime + m_infos.m_size * 0x30;
-    for (int k = 0; k < n; k++)
-        links.m_data[k].m_flags = flags[k];
-
-    hkPoweredChainBuildParams_s0109_38e0 params;
-    params.m_tau = m_tau; params.m_damping = m_damping;
-    params.m_cfmLinAdd = m_cfmLinAdd; params.m_cfmLinMul = m_cfmLinMul;
-    params.m_cfmAngAdd = m_cfmAngAdd; params.m_cfmAngMul = m_cfmAngMul;
-    params.m_bodyOffsets = bodyOffsets.m_data; params.m_baseOffset = base;
-    params.m_links = links.m_data; params.m_unused28 = 0;
-    params.m_flags = (unsigned char*)flags; params.m_jacobiansStart = jacobiansStart;
-    params.m_numConstraints = n;
-    hkPoweredChainBuildJacobian(&params, in, out);
 }
 
 // @ 0x01094210

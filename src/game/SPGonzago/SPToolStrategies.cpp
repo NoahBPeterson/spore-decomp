@@ -259,6 +259,7 @@ struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x0059c190
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -526,7 +527,6 @@ extern "C" void   FUN_00bebb10(void) throw(...);                     // 0xbebb10
 extern "C" void*  SP_GetGameTerrainCursor(void) throw(...);          // 0xb30d70
 namespace SP { void __cdecl FUN_00bed920(uint32_t prop, uint32_t value); }  // 0xbed920
 extern cSPUICursorManager*  FUN_0067cab0(void);                    // 0x67cab0
-extern void*  FUN_011e0810(void);                     // 0x11e0810
 namespace SP { class cObstacleManager; cObstacleManager* ObstacleManager(void); }  // 0xb3d3c0
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -614,9 +614,6 @@ struct SpaceTool {
     char  Get08();                                // 0x104cd90
     float Get0a();                                // 0x104be50
 };
-struct ChargeTool {
-    float Spread(float x);                        // 0xce6940
-};
 struct Projectile_s00cb_3d00 { void SetA(bool); };
 struct Projectile_s00cb_3ce0 { void SetB(bool); };
 struct Projectile {
@@ -654,8 +651,6 @@ struct PlaceColonyTool {
 struct ToolStrategy2 {
     void StopTool(void* param_2, void* param_3);   // @ 0x01054350
 };
-extern void   FUN_00cb7c20(float* v, int a);          // 0xcb7c20
-extern void   FUN_00cc0870(float f, void* a, void* b); // 0xcc0870
 // ---- items of slice s01054110 end
 
 // ---- items of slice s01056f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4059,55 +4054,6 @@ __declspec(noinline) void ToolStrategy2::StopTool(void* param_2, void* param_3)
     }
 }
 
-// @ 0x010543e0
-namespace SP {
-void LaunchProjectile(cSPSpaceToolData * param_1, cDefaultToolProjectile * param_2, cSPVector3 const & a3, cSPVector3 const & a4)
-{
-    Obj* tool = (Obj*)param_1;
-
-    // 1. projectile-motion hash -> discrete kind 0..0x10
-    int kind = 0;
-    {
-        int h = ((SpaceTool*)tool)->Get07();
-        switch (h) {
-        case 0x1d128dd5:      kind = 4;   break;
-        case (int)0xd1ed94c1: kind = 0xb; break;
-        case (int)0x87fbadc9: kind = 0xd; break;
-        case (int)0xcb738c11: kind = 10;  break;
-        case 0x188b10a2:      kind = 0xf; break;
-        case 0x229300a9:      kind = 0xe; break;
-        case 0x543f8e29:      kind = 0xc; break;
-        case 0x732ed233:      kind = 0x10; break;
-        default:              kind = 0;   break;
-        }
-    }
-
-    // 2. spread / jitter scalars fed to the charge object.
-    float base = ((::SpaceTool_s0104_bdd0*)tool)->Get01();
-    float spread = (base - 1.0f) * tool->mF14c + 1.0f;
-    float jitter = ((SpaceTool*)tool)->Get02(spread);
-    ((::SpaceTool_s0104_bdc0*)tool)->Get0b();
-    ((ChargeTool*)tool)->Spread(jitter);
-    void* vfx = FUN_011e0810();
-    (void)vfx;
-
-    // 3. projectile angle (degrees -> radians -> half-angle) feeds the
-    //    orientation-frame / quaternion build that the original then reduces
-    //    to a modified push vector.
-    float angle = ((::SpaceTool_s0104_bee0*)tool)->Get09() * 0.017453292f * 0.5f;
-    (void)angle;
-
-    float push[3];
-    push[0] = tool->mVec154.x;
-    push[1] = tool->mVec154.y;
-    push[2] = tool->mVec154.z;
-    if (((SpaceTool*)tool)->Get06() && param_2)
-        FUN_00cc0870(push[0], param_2, push);
-    else
-        FUN_00cb7c20(push, 0);
-}
-}  // namespace SP
-
 // The space tool as its strategies use it. SP::cSPSpaceToolData has these members, 8 bytes and more too low.
 struct cStrategyTool {
     uint8_t mPad000[0x114];
@@ -4124,6 +4070,155 @@ struct cStrategyTool {
     Vector3 mDragEnd;                               // +0x160
     EA::AutoRefCount<EA::Swarm::cIVisualEffect> mDragEffect;  // +0x16c
 };
+
+// A projectile as the tools launch it.
+class cLaunchedProjectile : public SP::cGameData, public SP::cSpatialObject {
+public:
+    virtual void Init(cStrategyTool* pTool, int nMinDamage, int nMaxDamage, float fDamageArea, int nDamageType, float fScale);  // slot 21
+};
+struct FlakProjectile {                                                 // defined in SPGonzago/SPWeapons.cpp
+    void SetVerticalRocket(const uint32_t* pVelocity, float height);    // 0x00cb7ba0
+    void SetStraightLine(const uint32_t* pVelocity, char bLobbed);      // 0x00cb7c20
+};
+namespace N_cc0870 {                                                    // defined in SPGonzago/SPWeapons.cpp
+struct cSpatialObject;
+struct V3;
+class cToolProjectile {
+public:
+    void SetupPathFollowing(float fSpeed, cSpatialObject* pTarget, const V3& position);  // 0x00cc0870
+};
+}
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };           // 0x00ce6950, folded with the tool's damage type getter
+struct Ctx_s0104_be50 { float GetSpeed(); };                            // 0x0104be50
+
+// Vector helpers of LaunchProjectile.
+static inline void Assign_s0105_43e0(Vector3& destination, const Vector3& source)
+{
+    destination.x = source.x;
+    destination.y = source.y;
+    destination.z = source.z;
+}
+static inline Vector3 Scaled_s0105_43e0(const Vector3& v, float scale)
+{
+    Vector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+static inline float Dot_s0105_43e0(const Vector3& a, const Vector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline float Length_s0105_43e0(const Vector3& v)
+{
+    return sqrtf(Dot_s0105_43e0(v, v));
+}
+static inline cSPVector3 Normalized_s0105_43e0(const Vector3& v)
+{
+    return Scaled_s0105_43e0(v, 1.0f / Length_s0105_43e0(v));
+}
+static inline void Normalize_s0105_43e0(cSPVector3& v)
+{
+    const float zz = v.z * v.z;
+    const float yy = v.y * v.y;
+    const float lengthSquared = zz + yy + v.x * v.x;
+    Assign_s0105_43e0(v, Scaled_s0105_43e0(v, 1.0f / sqrtf(lengthSquared)));
+}
+static inline cSPVector3 Difference_s0105_43e0(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline cSPVector3 Cross_s0105_43e0(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline void SetRotationAbout_s0105_43e0(Quaternion& rotation, const Vector3& axis, const float& angle)
+{
+    const float half = angle * 0.5f;
+    const float sine = sinf(half);
+    const Vector3 v = Scaled_s0105_43e0(axis, sine);
+    rotation.x = v.x;
+    rotation.y = v.y;
+    rotation.z = v.z;
+    rotation.w = cosf(half);
+}
+static inline cSPVector3 Rotated_s0105_43e0(const Vector3& v, const Matrix33& m)
+{
+    cSPVector3 rotated;
+    rotated.x = v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x;
+    rotated.y = v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y;
+    rotated.z = v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z;
+    return rotated;
+}
+static inline float GrownBy_s0105_43e0(float growth, float amount)
+{
+    float scale = amount;
+    scale *= growth;
+    scale += 1.0f;
+    return scale;
+}
+
+// @ 0x010543e0
+namespace SP {
+void LaunchProjectile(cSPSpaceToolData* pToolData, cDefaultToolProjectile* pDefaultProjectile, cSPVector3 const& origin, cSPVector3 const& target)
+{
+    cStrategyTool* pTool = (cStrategyTool*)pToolData;
+    cLaunchedProjectile* pProjectile = (cLaunchedProjectile*)pDefaultProjectile;
+
+    int nDamageType;
+    switch ((int)((cStarRecordRef_s00ce_6950*)pTool)->GetCommContext()) {
+    case 0xcb738c11: nDamageType = 10; break;
+    case 0x87fbadc9: nDamageType = 13; break;
+    case 0xfd1ed941: nDamageType = 11; break;
+    case 0x188b10a2: nDamageType = 15; break;
+    case 0x1d128dd5: nDamageType = 4; break;
+    default: nDamageType = 0; break;
+    case 0x732ed233: nDamageType = 16; break;
+    case 0x543f8e29: nDamageType = 12; break;
+    case 0x229300a9: nDamageType = 14; break;
+    }
+
+    const float fScale = GrownBy_s0105_43e0(((::SpaceTool_s0104_bdd0*)pTool)->Get01() - 1.0f, pTool->mProjectileScale);
+    pProjectile->Init(pTool, (int)(((Strategy_s00ce_6940*)pTool)->GetRate() * pTool->mDamageMultiplier),
+                      (int)(((::SpaceTool_s0104_bdc0*)pTool)->Get0b() * pTool->mDamageMultiplier),
+                      ((::SpaceTool_s0104_bdb0*)pTool)->Get02(), nDamageType, fScale);
+    pProjectile->SetPosition(origin);
+    cSPVector3 direction = Difference_s0105_43e0(target, origin);
+    Normalize_s0105_43e0(direction);
+
+    // These three motions follow a path to the target, and so does any homing tool that has one.
+    const bool bFollowsPath = pToolData->GetProjectileMotion() == cSPSpaceToolData::kMotionICBM
+        || pToolData->GetProjectileMotion() == cSPSpaceToolData::kMotionCruise
+        || pToolData->GetProjectileMotion() == cSPSpaceToolData::kMotionStrikeDown;
+    if ((((::SpaceTool_s0104_cd30*)pTool)->Get06() && pTool->mpToolTarget) || bFollowsPath) {
+        SP::cSpatialObject* const pTarget = pTool->mpToolTarget;
+        ((N_cc0870::cToolProjectile*)pProjectile)->SetupPathFollowing(((Ctx_s0104_be50*)pTool)->GetSpeed(), (N_cc0870::cSpatialObject*)pTarget, (const N_cc0870::V3&)target);
+        return;
+    }
+    if (((SpaceTool*)pTool)->Get08()) {
+        // Lobbed: the launch direction is turned upwards by the tool's angle, about the axis across the shot.
+        const float fAngle = ((::SpaceTool_s0104_bee0*)pTool)->Get09();
+        Normalize_s0105_43e0(direction);
+        const cSPVector3 axis = Normalized_s0105_43e0(Cross_s0105_43e0(Normalized_s0105_43e0(origin), direction));
+        cSPVector3 forward;
+        Matrix33 matrix;
+        {
+            Quaternion rotation;
+            SetRotationAbout_s0105_43e0(rotation, axis, fAngle * 0.017453292f);
+            Assign_s0105_43e0(forward, Normalized_s0105_43e0(Cross_s0105_43e0(axis, Normalized_s0105_43e0(origin))));
+            Matrix3FromQuaternion(&matrix, rotation);
+        }
+        const float fSpeed = ((Ctx_s0104_be50*)pTool)->GetSpeed();
+        const cSPVector3 velocity = Scaled_s0105_43e0(Rotated_s0105_43e0(forward, matrix), fSpeed);
+        ((FlakProjectile*)pProjectile)->SetStraightLine((const uint32_t*)&velocity, 1);
+    } else {
+        const float fSpeed = ((Ctx_s0104_be50*)pTool)->GetSpeed();
+        const cSPVector3 velocity = Scaled_s0105_43e0(direction, fSpeed);
+        ((FlakProjectile*)pProjectile)->SetStraightLine((const uint32_t*)&velocity, 0);
+    }
+}
+}  // namespace SP
 
 // The beam noun (SP::cDefaultBeamProjectile) with retail's base classes.
 class cToolBeam : public SP::cGameData, public SP::cSpatialObject {
@@ -4800,7 +4895,6 @@ public:
     virtual void Initialize(void* pTool);                              // slot 21
     void FUN_00cb8760(const Vector3* pDirection, IVtblObject* pTarget); // 0x00cb8760, sets direction and target
 };
-struct Ctx_s0104_be50 { float GetSpeed(); };                           // 0x0104be50
 
 // Vector helpers of the turret tools.
 static __forceinline cSPVector3 Normalized_s0105_7210(const Vector3& v)
@@ -4857,7 +4951,6 @@ class cFlakProjectile : public SP::cGameData, public SP::cSpatialObject {
 public:
     virtual void Initialize(void* pTool);                                // slot 21
 };
-struct FlakProjectile { void SetVerticalRocket(const uint32_t* pVelocity, float height); };   // 0x00cb7ba0
 class C_00e21850 { public: float Get(); };                              // 0x00e21850, lowest shell height above ground
 struct C_00c41f20 { float Get(); };                                     // 0x00c41f20, highest shell height above ground
 struct cUfo { uint8_t mPad000[0x74c]; bool mbHasAimPoint; cSPVector3 mAimPoint; };
@@ -5125,7 +5218,6 @@ struct V_cb46f0 {                                       // as in SPGonzago/SPWea
     V_cb46f0() {}
 };
 bool __cdecl CalculateFiringVelocity_cb46f0(V_cb46f0 from, V_cb46f0 to, float speed, V_cb46f0& velocity, V_cb46f0 targetVelocity);  // 0x00cb46f0
-struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };            // 0x00ce6950, here the tool's strategy id
 struct GameObject { void SetBallistic(const uint32_t* velocity); };      // 0x00cb7040
 // The projectile noun (SP::cArtilleryProjectile) with retail's base classes.
 class cArtilleryShell : public SP::cGameData, public SP::cSpatialObject {

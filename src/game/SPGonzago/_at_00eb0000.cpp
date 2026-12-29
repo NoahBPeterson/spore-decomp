@@ -5180,17 +5180,12 @@ struct EffectsManager_s00ebd220 {
     virtual void v8(); virtual void v9(); virtual void v10();
     virtual bool PlayEffect(unsigned id, int flags, EffectHandle_s00ebd220** out);
 };
-__forceinline EffectsManager_s00ebd220* GetEffectsManager_s00ebd220() { return (EffectsManager_s00ebd220*)SP::EffectsManager(); }   // 0x0067ddd0
-struct PlanetRecord_s00ebd220 { unsigned char pad[0xb0]; float humidity; float temperature; };
-__forceinline PlanetRecord_s00ebd220* GetActivePlanetRecord_s00ebd220() { return (PlanetRecord_s00ebd220*)SP::GetActivePlanetRecord(); }  // 0x010212a0
 struct EffectDef_s00ebd220 {
     unsigned effectId; unsigned pad04[3]; unsigned mask; int type;
     float nounRadius; float radiusOffset; float scale; float period; float focusScale;
-    float maxHeight; unsigned pad30[7]; float speed; unsigned pad4c[2];
+    float maxHeight; unsigned pad30[6]; float speed; unsigned pad4c[2];
 };
-struct EffectDefTable_s00ebd220 { unsigned pad[6]; EffectDef_s00ebd220* begin; EffectDef_s00ebd220* end; };
 void* GetEffectRegistry();
-__forceinline EffectDefTable_s00ebd220* GetEffectDefTable_s00ebd220() { return (EffectDefTable_s00ebd220*)GetEffectRegistry(); } // 0x010408b0
 
 // The slice's EntryVec is two pointers; the shared one has a third (mpCap) field that would shift
 // cPlanetHelper68_s00ff9800's member offsets, so use a slice-specific two-pointer vector here.
@@ -5202,167 +5197,216 @@ struct EntryVec_s00ebd220 {
     void DestroyRange(Entry_s00ebc2f0* b, Entry_s00ebc2f0* e); // 0x00ebb820
 };
 
-struct PlanetModel_s00ebd220 {
-    Vec3_s00b82470* MakeRandomWorldPosition(Vec3_s00b82470* out, const Vec3_s00b82470* in, float minHeight, float maxHeight); // 0x00b81780
-    Vec3_s00b82470* SnapToSurface(Vec3_s00b82470* out, const Vec3_s00b82470* in);       // 0x00b81630
-    bool IsUnderWater(float *pos) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0(pos); }                        // 0x00b7e3e0
-    Vec3_s00b82470* GetUp(Vec3_s00b82470* out, const Vec3_s00b82470* pos) { return (Vec3_s00b82470*)((cPlanetModel*)this)->GetNormalAt((Vec3*)out, (const Vec3*)pos); }              // 0x00b7e3b0
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3_s00b82470* pos) { return (Quat*)((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const Vec3*)pos); } // 0x00b7f190
-};
-__forceinline PlanetModel_s00ebd220* GetPlanetModel_s00ebd220() { return (PlanetModel_s00ebd220*)SP::PlanetModel(); }        // 0x00b3d350
 struct Noun_s00ebd220 { bool IsNear(const Vec3_s00b82470* pos, float radius); };
 struct NounList_s00ebd220 { Noun_s00ebd220** mpBegin; Noun_s00ebd220** mpEnd; };
-struct NounManager_s00ebd220 { NounList_s00ebd220* GetNouns(); };
-__forceinline NounManager_s00ebd220* GetNounManager_s00ebd220() { return (NounManager_s00ebd220*)SP::NounManager(); }        // 0x00b3d300
 unsigned GetCurrentGameMode_s00ebd220();                  // 0x00b5b800
-struct ObjectFinder_s00ebd220 {
-    void Find(const Vec3_s00b82470* pos, void* outVec, int types, float radius, int a, int b); // 0x00b79c30
-};
-__forceinline ObjectFinder_s00ebd220* GetObjectFinder_s00ebd220() { return (ObjectFinder_s00ebd220*)SP::ObstacleManager(); } // 0x00b3d3c0
-struct FoundVec_s00ebd220 {
-    void** mpBegin; void** mpEnd; void** mpCapacity;
-    FoundVec_s00ebd220() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~FoundVec_s00ebd220() { if (mpBegin) { if (((int*)mpBegin)[-1]) operator delete[](mpBegin); } }
-};
-__forceinline bool AreEffectsActive_s00ebd220() { return AreEffectsActive(); }   // 0x00ebb8b0
-__forceinline void GetFocusPoint_s00ebd220(Vec3_s00b82470* a, Vec3_s00b82470* b) { GetFocusPoint((int*)a, (float*)b); }   // 0x00ebb980
-__forceinline void RandomDiskPoint_s00ebd220(float* out) { FUN_00ebbb40(out); }   // 0x00ebbb40
-const Vec3_s00b82470* OrthogonalVector_s00ebd220(Vec3_s00b82470* out, const Vec3_s00b82470* in); // 0x006985b0
-__forceinline Matrix3* Matrix3FromQuaternion_s00ebd220(Matrix3* out, const Quat* q) { return (Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q); } // 0x0059c190
 
 struct Effects_s00ebd220 {
-    unsigned pad00[2]; EntryVec mEntries; unsigned pad10[3]; SP::cSPTimer* mTimers;
+    unsigned pad00[2]; EntryVec mEntries; unsigned pad14[2]; SP::cSPTimer* mTimers;
     void PreUpdate(float dt);
 };
 
+#include "SP/cObstacleManager.h"
+#include "SP/MathUtilities.h"
+extern "C" int FUN_00ace2c0() throw(...);   // 0x00ace2c0
+extern float DAT_015a9608;      //                    0x15a9608
+struct EffectDefs_s00ebd220 {
+    EffectDef_s00ebd220* mpBegin; EffectDef_s00ebd220* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const EffectDef_s00ebd220& operator[](int i) const { return mpBegin[i]; }
+};
+struct EffectRef_s00ebd220 {
+    EffectHandle_s00ebd220* mpObject;
+    EffectHandle_s00ebd220** AsPPTypeParam()
+    {
+        if (mpObject) {
+            EffectHandle_s00ebd220* const previous = mpObject;
+            mpObject = 0;
+            previous->Release();
+        }
+        return &mpObject;
+    }
+    EffectHandle_s00ebd220* operator->() const { return mpObject; }
+};
+struct SpawnedEffect_s00ebd220 {
+    const EffectDef_s00ebd220* def; int state; float radius; cSPVector3 pos; cSPVector3 velocity; unsigned pad24;
+    SP::cSPTimer timer; EffectRef_s00ebd220 effect1; EffectRef_s00ebd220 effect2;
+};
+struct SpawnedEffects_s00ebd220 {
+    SpawnedEffect_s00ebd220* mpBegin; SpawnedEffect_s00ebd220* mpEnd;
+    SpawnedEffect_s00ebd220& back() { return *(mpEnd - 1); }
+};
+struct FoundObstacles_s00ebd220 : PointerVec {      // an eastl vector with an 8-byte allocator
+    int mAllocator[2];
+    FoundObstacles_s00ebd220() { begin = 0; end = 0; cap = 0; }
+    __forceinline ~FoundObstacles_s00ebd220() { if (begin && ((int*)begin)[-1]) operator delete[](begin); }
+};
+struct RotationMatrix_s00ebd220 : rw::math::fpu::Matrix33Template<float, 0> { RotationMatrix_s00ebd220() {} };
+struct DiskPoint_s00ebd220 { float x, y; };
+struct SpawnMessage_s00ebd220 {
+    unsigned short flags; unsigned short count; cSPVector3 pos; float scale; Matrix3 rot;
+    SpawnMessage_s00ebd220();                         // 0x00434040
+    void SetPos(const cSPVector3& v) { pos = v; flags |= 4; ++count; }
+    void SetScale(float s) { scale = s; ++count; }
+    void SetRot(const Matrix3& m) { rot = m; flags |= 2; ++count; }
+};
+static __forceinline SP::cSPTimer& TimerAt(Effects_s00ebd220* effects, int i) { return effects->mTimers[i]; }
+
+// Vector helpers that differ in how they take and return their vectors, which decides the order of the operands.
+static __forceinline float LengthOfCopy(cSPVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline RwVector3 ScaledFields(const RwVector3& v, const float& s)
+{
+    RwVector3 out;
+    out.x = v.x * s;
+    out.y = v.y * s;
+    out.z = v.z * s;
+    return out;
+}
+static __forceinline RwVector3 ScaledVector(const float& s, const RwVector3& v)
+{
+    RwVector3 out;
+    out.x = v.x * s;
+    out.y = v.y * s;
+    out.z = v.z * s;
+    return out;
+}
+static __forceinline RwVector3 SumFields(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 out;
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    return out;
+}
+static __forceinline cSPVector3 SumAsVector(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float DotOf(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.x * b.x + a.y * b.y; }
+static __forceinline cSPVector3 CrossOf(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline cSPVector3 UnitByCall(const cSPVector3& v) { return Product(v, 1.0f / LengthOf(v)); }
+static __forceinline cSPVector3 UnitOfCopyByCall(const cSPVector3& v) { return Product(v, 1.0f / LengthOfCopy(v)); }
+static __forceinline cSPVector3 UnitByFields(const cSPVector3& v)
+{
+    const float s = 1.0f / LengthOf(v);
+    RwVector3 out;
+    out.x = v.x * s;
+    out.y = v.y * s;
+    out.z = v.z * s;
+    return cSPVector3(out);
+}
+static __forceinline float LengthRightToLeft(cSPVector3 v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+static __forceinline cSPVector3 ScaledByValue(const cSPVector3& v, float s)
+{
+    RwVector3 out;
+    out.x = v.x * s;
+    out.y = v.y * s;
+    out.z = v.z * s;
+    return cSPVector3(out);
+}
+static __forceinline cSPVector3 UnitOfCopy(const cSPVector3& v) { return ScaledByValue(v, 1.0f / LengthRightToLeft(v)); }
+static __forceinline cSPVector3 ProductOf(float s, const cSPVector3& v) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float SafeLengthOfCopy(cSPVector3 v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f); }
+static __forceinline cSPVector3 SafeUnitOfCopy(const cSPVector3& v) { return ProductOf(1.0f / SafeLengthOfCopy(v), v); }
+
+static __forceinline bool IsNearCity(const cSPVector3& place, const float& radius)
+{
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        const NounList_s00ebd220& cities = *((NounList_s00ebd220* (__thiscall*)(void*))FUN_00ace2c0)(SP::NounManager());
+        for (Noun_s00ebd220** it = cities.mpBegin; it != cities.mpEnd; ++it) {
+            Noun_s00ebd220* const city = *it;
+            if (city->IsNear((const Vec3_s00b82470*)&place, radius))
+                return true;
+        }
+    }
+    return false;
+}
+
+// Starts the effects that fit the climate of the planet, one at a time, at random places near the player.
 // @ 0x00ebd420
 void Effects_s00ebd220::PreUpdate(float dt)
 {
-    if (!AreEffectsActive_s00ebd220())
+    if (!AreEffectsActive())
         return;
-    PlanetRecord_s00ebd220* planet = GetActivePlanetRecord_s00ebd220();
-    unsigned flags = planet->temperature > 0.8f ? 1 : (0.2f > planet->temperature ? 4 : 2);
-    flags |= planet->humidity > 0.8f ? 0x20 : (0.2f > planet->humidity ? 0x80 : 0x40);
-    EffectDefTable_s00ebd220* table = GetEffectDefTable_s00ebd220();
-    EffectDef_s00ebd220** defs = &table->begin;
-    int count = (int)(table->end - table->begin);
-    int timerOffset = 0;
-    for (int i = 0; i < count; i++, timerOffset += sizeof(SP::cSPTimer))
-    {
-        EffectDef_s00ebd220* def = &(*defs)[i];
-        if (def->type == 0 || (flags & def->mask) != flags)
-            continue;
-        SP::cSPTimer* timer = (SP::cSPTimer*)((char*)mTimers + timerOffset);
-        if (!(def->period < (float)timer->GetElapsedTime() * 0.001f))
-            continue;
-        timer->Restart();
-        Vec3_s00b82470 focus;
-        Vec3_s00b82470 axis;
-        GetFocusPoint_s00ebd220(&focus, &axis);
-        Vec3_s00b82470 p;
-        p.x = focus.x + def->focusScale * axis.x;
-        p.y = focus.y + axis.y * def->focusScale;
-        p.z = focus.z + axis.z * def->focusScale;
-        Vec3_s00b82470 tmp;
-        const Vec3_s00b82470* r = GetPlanetModel_s00ebd220()->MakeRandomWorldPosition(&tmp, &p, 0.0f, def->maxHeight);
-        p = *r;
-        r = GetPlanetModel_s00ebd220()->SnapToSurface(&tmp, &p);
-        p = *r;
-        bool water = GetPlanetModel_s00ebd220()->IsUnderWater((float *)&p);
-        unsigned flags2 = flags | (water ? 0x10 : 8);
-        if ((flags2 & def->mask) != flags2)
-            continue;
-        bool ok = true;
-        if (!water && (def->type == 2 || def->type == 3))
-        {
-            if (GetCurrentGameMode_s00ebd220() == 0x1654c05)
-            {
-                NounList_s00ebd220* nouns = GetNounManager_s00ebd220()->GetNouns();
-                bool foundNear = false;
-                for (Noun_s00ebd220** n = nouns->mpBegin; n != nouns->mpEnd; n++)
+    PlanetRecord_s00ebc2f0* const planet = (PlanetRecord_s00ebc2f0*)SP::GetActivePlanetRecord();
+    unsigned climate = 0;
+    if (planet->temperature > DAT_015a95ec)
+        climate |= 1;
+    else if (DAT_015a95e8 > planet->temperature)
+        climate |= 4;
+    else
+        climate |= 2;
+    if (planet->humidity > DAT_015a95ec)
+        climate |= 0x20;
+    else if (DAT_015a95e8 > planet->humidity)
+        climate |= 0x80;
+    else
+        climate |= 0x40;
+    const EffectDefs_s00ebd220& defs = *(const EffectDefs_s00ebd220*)&((EffectDefTable_s00ebc2f0*)GetEffectRegistry())->begin;
+    const int count = defs.size();
+    for (int i = 0; i < count; ++i) {
+        const EffectDef_s00ebd220& def = defs[i];
+        if (def.type != 0 && (def.mask & climate) == climate && TimerAt(this, i).GetElapsedTime() * 0.001f > def.period) {
+            TimerAt(this, i).Restart();
+            cSPVector3 focus, axis;
+            GetFocusPoint((int*)&focus, (float*)&axis);
+            cSPVector3 place = SumFields(focus, ScaledFields(axis, def.focusScale));
+            place = SP::PlanetModel()->MakeRandomWorldPosition(place, 0.0f, def.maxHeight);
+            place = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(place);
+            const bool water = ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)&place);
+            const unsigned all = climate | (water ? 0x10 : 8);
+            if ((def.mask & all) != all)
+                continue;
+            bool isFree = true;
+            if (!water && (def.type == 2 || def.type == 3)) {
+                if (IsNearCity(place, def.nounRadius))
+                    continue;
                 {
-                    if ((*n)->IsNear(&p, def->nounRadius))
-                    { foundNear = true; break; }
+                    FoundObstacles_s00ebd220 found;
+                    SP::ObstacleManager()->Query((ObstaclePoint*)&place, &found, 0x18, DAT_015a9608, 0, 0);
+                    if (found.begin != found.end)
+                        isFree = false;
                 }
-                if (foundNear)
+                if (!isFree)
+                    continue;
+                const cSPVector3 up = UnitOfCopyByCall(place);
+                cSPVector3 normal;
+                ((cPlanetModel*)SP::PlanetModel())->GetNormalAt((Vec3*)&normal, (const Vec3*)&place);
+                if (DotOf(up, normal) < 0.707f)
                     continue;
             }
-            {
-                FoundVec_s00ebd220 found;
-                GetObjectFinder_s00ebd220()->Find(&p, &found, 0x18, 10.0f, 0, 0);
-                if (found.mpBegin != found.mpEnd)
-                    ok = false;
+            mEntries.Append();
+            SpawnedEffect_s00ebd220& entry = ((SpawnedEffects_s00ebd220*)&mEntries)->back();
+            entry.def = &def;
+            const cSPVector3 up = UnitByFields(place);
+            cSPVector3 ortho;
+            const cSPVector3 side = UnitByCall((const cSPVector3&)*SP::FindOrthoVector(&ortho, up));
+            const cSPVector3 front = UnitOfCopy(CrossOf(up, side));
+            DiskPoint_s00ebd220 disk;
+            FUN_00ebbb40(&disk.x);
+            const cSPVector3 frontPart = ScaledVector(disk.y, front);
+            const cSPVector3 heading = SumAsVector(ScaledFields(side, disk.x), frontPart);
+            const cSPVector3 velocity(ScaledFields(SafeUnitOfCopy(heading), def.speed));
+            entry.state = 0;
+            entry.radius = LengthOf(place) + def.radiusOffset;
+            entry.pos = place;
+            entry.velocity = velocity;
+            entry.timer.Start();
+            if (((EffectsManager_s00ebd220*)SP::EffectsManager())->PlayEffect(def.effectId, 0, entry.effect1.AsPPTypeParam())) {
+                SpawnMessage_s00ebd220 transform;
+                transform.SetPos(place);
+                transform.SetScale(def.scale);
+                {
+                    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+                    RotationMatrix_s00ebd220 rotation;
+                    transform.SetRot((const Matrix3&)*SP::Matrix3FromQuaternion(&rotation,
+                        *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&place)));
+                }
+                entry.effect1->SetTransform((const Transform_s00ebd220*)&transform);
+                entry.effect1->Stop(0);
+            } else {
+                mEntries.PopBack();
             }
-            if (!ok)
-                continue;
-            float inv = 1.0f / sqrtf(p.z * p.z + p.y * p.y + p.x * p.x);
-            Vec3_s00b82470 n;
-            n.x = inv * p.x; n.y = p.y * inv; n.z = p.z * inv;
-            Vec3_s00b82470 up;
-            GetPlanetModel_s00ebd220()->GetUp(&up, &p);
-            if (0.707f > up.z * n.z + up.y * n.y + up.x * n.x)
-                continue;
-        }
-        mEntries.Append();
-        Entry_s00ebc2f0* e = mEntries.mpEnd - 1;
-        e->def = (EffectDef_s00ebc2f0*)def;
-        float inv = 1.0f / sqrtf(p.z * p.z + p.y * p.y + p.x * p.x);
-        Vec3_s00b82470 n;
-        n.x = inv * p.x; n.y = p.y * inv; n.z = p.z * inv;
-        Vec3_s00b82470 otmp;
-        const Vec3_s00b82470* o = OrthogonalVector_s00ebd220(&otmp, &n);
-        float inv1 = 1.0f / sqrtf(o->x * o->x + o->y * o->y + o->z * o->z);
-        Vec3_s00b82470 t;
-        t.x = o->x * inv1; t.y = inv1 * o->y; t.z = inv1 * o->z;
-        Vec3_s00b82470 c;
-        c.x = t.z * n.y - t.y * n.z;
-        c.y = n.z * t.x - t.z * n.x;
-        c.z = t.y * n.x - n.y * t.x;
-        float inv2 = 1.0f / sqrtf(c.x * c.x + c.y * c.y + c.z * c.z);
-        Vec3_s00b82470 b;
-        b.x = inv2 * c.x; b.y = c.y * inv2; b.z = c.z * inv2;
-        float disk[2];
-        RandomDiskPoint_s00ebd220(disk);
-        Vec3_s00b82470 v;
-        v.z = t.z * disk[0] + disk[1] * b.z;
-        v.y = t.y * disk[0] + disk[1] * b.y;
-        v.x = disk[0] * t.x + disk[1] * b.x;
-        float inv3 = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
-        float speed = def->speed;
-        e->state = 0;
-        e->vel.x = speed * (inv3 * v.x);
-        e->vel.y = (v.y * inv3) * speed;
-        e->vel.z = (v.z * inv3) * speed;
-        e->radius = sqrtf(p.x * p.x + p.y * p.y + p.z * p.z) + def->radiusOffset;
-        e->pos = p;
-        ((SP::cSPTimer*)&e->timer)->Start();
-        EffectsManager_s00ebd220* mgr = GetEffectsManager_s00ebd220();
-        EffectHandle_s00ebd220** slot = (EffectHandle_s00ebd220**)&e->effect1;
-        if (*slot)
-        {
-            EffectHandle_s00ebd220* old = *slot;
-            *slot = 0;
-            old->Release();
-        }
-        if (!mgr->PlayEffect(def->effectId, 0, slot))
-        {
-            mEntries.PopBack();
-        }
-        else
-        {
-            Transform_s00ebd220 xf;
-            xf.mfScale = def->scale;
-            xf.mnFlags |= 4;
-            xf.mOffset = p;
-            xf.mnCount += 2;
-            Quat qtmp;
-            Quat* q = GetPlanetModel_s00ebd220()->BuildSurfaceOrientation(&qtmp, &p);
-            Matrix3 mtmp;
-            xf.mRotation = *Matrix3FromQuaternion_s00ebd220(&mtmp, q);
-            xf.mnFlags |= 2;
-            xf.mnCount++;
-            (*slot)->SetTransform(&xf);
-            (*slot)->Stop(0);
         }
     }
 }
@@ -5476,25 +5520,10 @@ void cPlanetHelper68_s00ff9800::FUN_00ebd340()
 }
 
 // ---- s00ebdc20: per-frame effect update ------------------------------------------------------
-struct TransformPod_s00ebdc20 {
-    unsigned short mnFlags; unsigned short mnCount; Vec3_s00b82470 mOffset; float mfScale; Matrix3 mRotation;
-};
 struct EffectHandle_s00ebdc20 {
     virtual void v0(); virtual void Release(); virtual void v2(int); virtual void Stop(int);
     virtual bool IsValid(); virtual void v5(); virtual void SetTransform(const void*);
 };
-struct EffectsManager_s00ebdc20 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10();
-    virtual void PlayEffect(unsigned id, int flags, EffectHandle_s00ebdc20** out);
-};
-__forceinline EffectsManager_s00ebdc20* GetEffectsManager_s00ebdc20() { return (EffectsManager_s00ebdc20*)SP::EffectsManager(); }   // 0x0067ddd0
-struct PlanetModel_s00ebdc20 {
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3_s00b82470* pos) { return (Quat*)((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const Vec3*)pos); }  // 0x00b7f190
-    const Vec3_s00b82470* SnapToSurface(Vec3_s00b82470* out, const Vec3_s00b82470* in);       // 0x00b81630
-};
-PlanetModel_s00ebdc20* GetPlanetModel_s00ebdc20();
 struct EffectDef_s00ebdc20 {
     unsigned pad00; unsigned effectIdA; unsigned effectIdB; unsigned animId; unsigned pad10;
     int type; float radius; float segLen; float scale; unsigned pad24[3];
@@ -5513,21 +5542,6 @@ struct Entry_s00ebdc20 {
 struct Mover_s00ebdc20 {
     unsigned pad[0x1c5]; int state;
     float Radius(); void Push(const Vec3_s00b82470* v, float dt);
-};
-struct Creature_s00ebdc20 {
-    unsigned pad[0x2d6]; unsigned flags;
-    void PlayAnim(int, int, int, int, float, int, int, unsigned, int, int, int);
-};
-struct Spatial_s00ebdc20 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25();
-    virtual const float* GetBounds();
-    virtual const float* GetBoundingBox(void* buf);
 };
 struct GameObj_s00ebdc20 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -5558,7 +5572,6 @@ struct WorldMap_s00ebdc20 {
         reset();
     }
 };
-__forceinline float SegmentDistance_s00ebdc20(const Vec3_s00b82470* p, const Vec3_s00b82470* a, const Vec3_s00b82470* b) { return SP::DistanceToLine(*(const rw::math::fpu::Vector3Template<float, 0>*)p, *(const rw::math::fpu::Vector3Template<float, 0>*)a, *(const rw::math::fpu::Vector3Template<float, 0>*)b); } // 0x00698b30
 __forceinline bool AreEffectsActive_s00ebdc20() { return AreEffectsActive(); }   // 0x00ebb8b0
 __forceinline void GetFocusPoint_s00ebdc20(Vec3_s00b82470* a, Vec3_s00b82470* b) { GetFocusPoint((int*)a, (float*)b); }   // 0x00ebb980
 const Vec3_s00b82470* OrthogonalVector_s00ebdc20(Vec3_s00b82470* out, const Vec3_s00b82470* in); // 0x006985b0
@@ -5575,120 +5588,123 @@ struct Effects_s00ebdc20 {
     void Tick(float dt);
 };
 
+// An entry of the list below, seen with the effects as counted references.
+struct ToolEffect_s00ebdc20 {
+    EffectDef_s00ebc2f0* def; int state; float radius; cSPVector3 pos; cSPVector3 vel; unsigned pad24;
+    SP::cSPTimer timer; FeedbackEventRef effect1; FeedbackEventRef effect2;
+};
+template <class T> static __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+static __forceinline float Remaining(const float& total, const float& elapsed) { return total - elapsed; }
+static __forceinline float ElapsedSeconds(SP::cSPTimer& timer)
+{
+    float seconds[1];
+    seconds[0] = timer.GetElapsedTime() * 0.001f;
+    return seconds[0];
+}
+static __forceinline cSPVector3 Translated(cSPVector3 v, const cSPVector3& by)
+{
+    v.x += by.x;
+    v.y += by.y;
+    v.z += by.z;
+    return v;
+}
+static __forceinline cSPVector3 OffsetBetween(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 out;
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    return cSPVector3(out);
+}
+
 // @ 0x00ebdc20
 void Effects_s00ebdc20::Update(GameObj_s00ebdc20* obj, float dt)
 {
-    Spatial_s00ebdc20* sp; Mover_s00ebdc20* mover; Creature_s00ebdc20* cr;
-    if (!obj) { sp = 0; mover = 0; cr = 0; }
-    else {
-        obj->Cast(0x1186577);
-        mover = (Mover_s00ebdc20*)obj->Cast(0xb033b403);
-        cr = (Creature_s00ebdc20*)obj->Cast(0xce9f6639);
-        sp = (Spatial_s00ebdc20*)obj->Cast(0x1186577);
+    ICombatant_s00ebc2f0* const target = (ICombatant_s00ebc2f0*)obj;
+    GetComponentAs<IEffectSource_s00ebc2f0>(target, 0x1186577);
+    cSPGameDataUFO_s00c3_ae70* const ufo = GetComponentAs<cSPGameDataUFO_s00c3_ae70>(target, 0xb033b403);
+    Creature_s00ebc2f0* const creature = GetComponentAs<Creature_s00ebc2f0>(target, 0xce9f6639);
+    IEffectSource_s00ebc2f0* const source = GetComponentAs<IEffectSource_s00ebc2f0>(target, 0x1186577);
+
+    cSPVector3 center;
+    center = source->GetBox().GetCenter();
+    const Box_s00ebc2f0& capsule = source->GetCapsule();
+    float radius = (capsule.max.z - capsule.min.z) * 0.5f;
+    bool isIdle = false;
+    bool isParked = false;
+    if (ufo) {
+        isIdle = ufo->state == 0;
+        isParked = ufo->state == 0 || ufo->state == 3;
+        radius = ufo->GetScaleRadius();
     }
-    char buf[0x30];
-    const float* bb = sp->GetBoundingBox(buf);
-    Vec3_s00b82470 dir;
-    dir.x = (bb[3] + bb[0]) * 0.5f;
-    dir.y = (bb[4] + bb[1]) * 0.5f;
-    dir.z = (bb[5] + bb[2]) * 0.5f;
-    Vec3_s00b82470 c = dir;
-    const float* b2 = sp->GetBounds();
-    float radius = (b2[5] - b2[2]) * 0.5f;
-    bool flagA = false; bool flagB = false;
-    if (mover) {
-        flagA = mover->state == 0;
-        flagB = (mover->state == 0 || mover->state == 3);
-        radius = mover->Radius();
+    if (creature) {
+        isIdle = creature->GetFlag(9);
+        isParked = isIdle || creature->GetFlag(8);
     }
-    if (cr) {
-        flagA = (cr->flags >> 9) & 1;
-        flagB = flagA || ((cr->flags >> 8) & 1);
-    }
-    for (Entry_s00ebdc20* e = mpBegin; e != mpEnd; e++) {
-        if (e->state == 0) continue;
-        EffectDef_s00ebdc20* d = e->def;
-        switch (d->type) {
+    for (ToolEffect_s00ebdc20* entry = (ToolEffect_s00ebdc20*)mpBegin; entry != (ToolEffect_s00ebdc20*)mpEnd; ++entry) {
+        if (entry->state == 0)
+            continue;
+        switch (entry->def->type) {
         case 1: {
-            float dx = e->pos.x - c.x, dy = e->pos.y - c.y, dz = e->pos.z - c.z;
-            if (!(sqrtf((dx * dx + dy * dy) + dz * dz) < d->radius + radius)) continue;
+            if (!(LengthOfCopy(OffsetBetween(entry->pos, center)) < entry->def->radius + radius)) continue;
             break;
         }
         case 2: {
-            float px = e->pos.x, py = e->pos.y, pz = e->pos.z;
-            float inv = 1.0f / sqrtf((px * px + py * py) + pz * pz);
-            Vec3_s00b82470 q;
-            q.x = inv * px * d->segLen + px;
-            q.y = inv * py * d->segLen + py;
-            q.z = inv * pz * d->segLen + pz;
-            if (!(SegmentDistance_s00ebdc20(&c, &e->pos, &q) < d->radius + radius)) continue;
+            const cSPVector3 end(Translated(cSPVector3(ScaledVector(entry->def->radiusOffset, UnitVector(entry->pos))), entry->pos));
+            const float distance = SP::DistanceToLine(center, entry->pos, end);
+            if (!(entry->def->radius + radius > distance))
+                continue;
             break;
         }
-        default: continue;
+        default:
+            continue;
         }
-        float ddx = e->pos.x - c.x, ddy = e->pos.y - c.y, ddz = e->pos.z - c.z;
-        float dist = sqrtf((ddx * ddx + ddy * ddy) + ddz * ddz);
-        if (dist > 1.5258789e-05f) {
-            float inv = 1.0f / dist;
-            dir.x = inv * ddx; dir.y = ddy * inv; dir.z = ddz * inv;
-        } else {
-            float inv = 1.0f / sqrtf((c.x * c.x + c.y * c.y) + c.z * c.z);
-            dir.x = -(inv * c.x); dir.y = -(c.y * inv); dir.z = -(c.z * inv);
-        }
-        float objScale = obj->GetScale();
-        float mag = d->magnitude;
-        if (d->scaleByObj) mag = mag * objScale;
-        if (!flagB) mag = d->mulNoFlagB * mag;
-        if (cr) mag = d->mulWithAnim * mag;
-        if (mag != 0.0f) {
-            if (e->state == 1) {
-                if (!d->continuous) obj->ApplyImpulse(mag, -1, 8, &dir, 0);
-                e->state = 2;
-                if (cr && d->animId != 0) {
-                    unsigned long long t = e->timer.GetElapsedTime();
-                    float el = (float)t * 0.001f;
-                    float one = 1.0f;
-                    float v = d->lifetime - el;
-                    const float* pick = &v;
-                    if (!(v > one)) pick = &one;
-                    cr->PlayAnim(0, 0x20000, 0x1000, 0, *pick, 0, 0x4000000, d->animId, 0, 0, 0);
+        const cSPVector3 delta = Difference(entry->pos, center);
+        const float distance = LengthOf(delta);
+        const cSPVector3 direction = distance > 1.52587890625e-05f ? Quotient(delta, distance) : Negative(Normalized(center));
+        const float size = target->GetScale();
+        float amount = entry->def->magnitude;
+        if (entry->def->scaleByObj)
+            amount *= size;
+        if (!isParked)
+            amount *= entry->def->mulNoFlagB;
+        if (creature)
+            amount *= entry->def->mulWithAnim;
+        if (amount != 0.0f) {
+            if (entry->state == 1) {
+                if (!entry->def->continuous)
+                    target->ApplyImpulse(amount, -1, 8, (const Vec3_s00b82470*)&direction, 0);
+                entry->state = 2;
+                if (creature && entry->def->animId) {
+                    creature->SpawnEffects(0, 0x20000, 0x1000, 0, LargerOf(1.0f, Remaining(entry->def->lifetime, ElapsedSeconds(entry->timer))), 0, 0x4000000, (void*)entry->def->animId, 0, 0, 0);
                 }
             }
-            if (d->continuous) obj->ApplyImpulse(mag * dt, -1, 8, &dir, 0);
+            if (entry->def->continuous)
+                target->ApplyImpulse(amount * dt, -1, 8, (const Vec3_s00b82470*)&direction, 0);
         }
-        if (mover && d->moverScale != 0.0f) {
-            float ns = -d->moverScale;
-            Vec3_s00b82470 pv;
-            pv.x = dir.x * ns; pv.y = dir.y * ns; pv.z = dir.z * ns;
-            mover->Push(&pv, dt);
-        }
-        unsigned id = flagA ? d->effectIdA : d->effectIdB;
-        if (id != 0 && e->effect2 == 0) {
-            EffectsManager_s00ebdc20* mgr = GetEffectsManager_s00ebdc20();
-            if (e->effect2) {
-                EffectHandle_s00ebdc20* old = e->effect2;
-                e->effect2 = 0;
-                old->Release();
-            }
-            mgr->PlayEffect(id, 0, &e->effect2);
-        }
-        if (e->effect2) {
-            if (!e->effect2->IsValid()) e->effect2->v2(0);
-            TransformPod_s00ebdc20 xf;
-            xf.mnFlags |= 4; xf.mnCount++;
-            xf.mOffset = c;
-            Quat qtmp;
-            Quat* q = GetPlanetModel_s00ebdc20()->BuildSurfaceOrientation(&qtmp, &e->pos);
-            Matrix3 mtmp;
-            xf.mRotation = *Matrix3FromQuaternion_s00ebc2f0(&mtmp, q);
-            xf.mnFlags |= 2; xf.mnCount++;
-            e->effect2->SetTransform(&xf);
+        if (ufo && entry->def->moverScale != 0.0f)
+            ufo->ApplyVelocity((const Vec3_s00b82470&)cSPVector3(ScaledBy(direction, -entry->def->moverScale)), dt);
+        const unsigned effect = isIdle ? entry->def->effectIdA : entry->def->effectIdB;
+        if (effect && !entry->effect2)
+            ((EffectsManager_s00ebc2f0*)SP::EffectsManager())->PlayEffect(effect, 0, entry->effect2.AsPPTypeParam());
+        if (entry->effect2) {
+            if (!entry->effect2->IsValid())
+                entry->effect2->Stop(0);
+            XformMessage_s00ebc2f0 transform;
+            transform.SetPos(center);
+            rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+            rw::math::fpu::Matrix33Template<float, 0> rotation;
+            transform.SetRot((const Matrix3&)*SP::Matrix3FromQuaternion(&rotation,
+                *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&entry->pos)));
+            entry->effect2->SetTransform(&transform);
         }
     }
     mWorlds.clear();
-    Bake(obj, dt);
-    if (mover) PostUpdate(mover, dt);
-    Finish(obj);
+    ((Effects_s00ebc2f0*)this)->CreateToolEffect(target, dt);
+    if (ufo)
+        ((Effects_s00ebc2f0*)this)->PostUpdate(ufo, dt);
+    WpObjArg_s00ebbfb0 who = { (int*)obj };
+    ((WpCuller*)this)->cull(who);
 }
 
 // ---- s00ebebc0: badge / tutorial window placement --------------------------------------------
