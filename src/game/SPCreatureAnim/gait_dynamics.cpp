@@ -152,6 +152,9 @@ EditorVec3 kSPEditorRightAxis;    // 0x015e9330
 EditorVec3 kSPEditorForwardAxis;  // 0x015e9384
 bool IntersectRayPlane(const EditorVec3* origin, const EditorVec3* direction, const EditorPlane* plane, float* t);  // 0x0044e640
 
+#define EASTL_FILE                                                            \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+
 struct EditorVectorAllocator {
   uint32_t mData[2];
   void deallocate(void* p, uint32_t) {
@@ -161,6 +164,11 @@ struct EditorVectorAllocator {
 };
 
 template <typename T>
+__forceinline T* CopyFloats(const T* first, const T* last, T* dest) {
+  return static_cast<T*>(memcpy(dest, first, (size_t)((uintptr_t)last - (uintptr_t)first))) + (last - first);
+}
+
+template <typename T>
 class EditorVector {
  public:
   T* mpBegin;
@@ -168,6 +176,13 @@ class EditorVector {
   T* mpCapacity;
   EditorVectorAllocator mAllocator;
   EditorVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  __forceinline EditorVector(const EditorVector& x) {
+    const uint32_t n = uint32_t(x.mpEnd - x.mpBegin);
+    mpBegin = n ? static_cast<T*>(operator new(n * sizeof(T), "Editor", 0, 0, EASTL_FILE, 0xd1)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+    mpEnd = CopyFloats(x.mpBegin, x.mpEnd, mpBegin);
+  }
   ~EditorVector() {
     if (mpBegin)
       mAllocator.deallocate(mpBegin, uint32_t(mpCapacity - mpBegin));
@@ -393,7 +408,9 @@ class cISPEditorBadnessCalculator {
  public:
   virtual void AddRef();
   virtual void Release();
-  PV(2) PV(3) PV(4) PV(5)
+  PV(2) PV(3)
+  virtual float CalculateBadness(EditorLimbJoint* joint, cSPVector3 position, cSPVector3 rayStart, cSPVector3 rayDirection);  // +0x10
+  PV(5)
   virtual bool IsEnabled();  // +0x18
 };
 
@@ -454,6 +471,8 @@ struct cSPEditortLimbTry {
   EditorVec3 mLoc;                      // +0x00
   float mBadness;                       // +0x0c
   EditorVector<float> mDebugVals;       // +0x10
+  cSPEditortLimbTry() {}
+  __forceinline cSPEditortLimbTry(const cSPEditortLimbTry& x) : mLoc(static_cast<const Vec3f&>(x.mLoc)), mBadness(x.mBadness), mDebugVals(x.mDebugVals) {}
   cSPEditortLimbTry& operator=(const cSPEditortLimbTry& x);
 };
 
@@ -845,8 +864,6 @@ struct Ent
 extern const float g_1447a38;    // 1.6651092f
 static float g_166c7d4 = -13.81551075f;  // exp clamp threshold (0x0166c7d4 = logf(1e-6f))
 extern int         g_15509f0;
-#define EASTL_FILE                                                            \
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define GAIT_NAME "Anim/gait/untagged"
 #define GAIT_ALLOC(n) operator new((n), GAIT_NAME, 0, 0, EASTL_FILE, 0xd1)
 struct SA_s009d_63e0 {
@@ -972,6 +989,10 @@ template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) 
 // ============================================================================
 // Function definitions
 // ============================================================================
+
+__forceinline cSPVector3 ScaleBy(const Vec3f& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+__forceinline cSPVector3 Plus(Vec3f a, Vec3f b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline cSPVector3 Minus(Vec3f a, Vec3f b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 
 // @ 0x005adb00
 namespace SP {
@@ -1269,6 +1290,50 @@ cSPEditortLimbTry& cSPEditortLimbTry::operator=(const cSPEditortLimbTry& x)
   mBadness = x.mBadness;
   *(FloatVec*)&mDebugVals = *(const FloatVec*)&x.mDebugVals;
   return *this;
+}
+
+// @ 0x005aed80
+cSPEditortLimbTry cSPEditorManipulationLimb::PickOptimalPointOnLine(EditorLimbJoint* joint, EditorVec3 lineStart, EditorVec3 lineEnd,
+                                                                    int numTries, cSPEditortLimbTry* tries, cSPEditortLimbTry* worstTry,
+                                                                    int* bestIndex)
+{
+  int best = -1;
+  int worst = -1;
+  if (mBadnessCalculator) {
+    cSPVector3 rayStart, rayDirection;
+    ((EditorApp*)App())->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &rayStart, &rayDirection);
+
+    int start = 0;
+    const float startSide = lineStart.x < 0.0f ? -1.0f : 1.0f;
+    const float endSide = lineEnd.x < 0.0f ? -1.0f : 1.0f;
+    const bool crosses = startSide != endSide ? true : joint->mJointBlock->mFlags.test(15);
+    if (crosses) {
+      // The line crosses the symmetry plane: try the crossing first.
+      const cSPVector3 line = Minus(lineEnd, lineStart);
+      const float length = Sqrt(line.z * line.z + line.y * line.y + line.x * line.x);
+      const cSPVector3 unit = ScaleBy(line, 1.0f / length);
+      const float t = -(lineStart.x / unit.x);
+      tries[0].mLoc = Plus(lineStart, ScaleBy(unit, t));
+      tries[0].mBadness = mBadnessCalculator->CalculateBadness(joint, tries[0].mLoc, rayStart, (const cSPVector3&)unit);
+      best = 0;
+      worst = 0;
+      start = 1;
+    }
+    for (int i = start; i < numTries; ++i) {
+      const float t = float(i - start) / float(numTries - start - 1);
+      cSPEditortLimbTry& current = tries[i];
+      current.mLoc = Plus(lineEnd, ScaleBy(Minus(lineStart, lineEnd), t));
+      const float badness = mBadnessCalculator->CalculateBadness(joint, current.mLoc, rayStart, rayDirection);
+      current.mBadness = badness;
+      if (best == -1 || tries[best].mBadness > badness)
+        best = i;
+      if (worst == -1 || badness > tries[worst].mBadness)
+        worst = i;
+    }
+  }
+  *bestIndex = best;
+  *worstTry = tries[worst];
+  return tries[best];
 }
 }  // namespace SP
 
