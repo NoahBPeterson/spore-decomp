@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Load@CardView@@QAEXXZ  00e31670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?StartFill@cSPUISocialRainbow_s00e3_3270@@QAEXHHMMMIPAX@Z  00e33ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?DoMessage@cSPUISocialRainbow_s00e3_3270@@UAE_NPAVIWindow@UTFWin@EA@@PAX@Z  00e33270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?FUN_00e32580@@YAXPAXPAVcSPUILayout@@_N@Z  00e32580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

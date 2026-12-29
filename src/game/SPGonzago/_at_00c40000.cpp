@@ -53,15 +53,6 @@ struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
 struct cB3d3d0Obj_s0103_dcc0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void FUN_0103dcc0();  // 0x0103dcc0
 };
-struct cSPMissionMultiDelivery_s00c4_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
-    float ReadMinRange();  // 0x00c45b80
-};
-struct cSPMissionMultiDelivery_s00c4_5bd0 {  // defined in SPGonzago/SmallFunctions.cpp
-    float ReadMaxRange();  // 0x00c45bd0
-};
-struct H_00c45c20 {  // defined in SPGonzago/SmallFunctions.cpp
-    unsigned int f();  // 0x00c45c20
-};
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80
     void UnregisterIds_c44bd0();  // 0x00c44bd0
@@ -505,9 +496,6 @@ struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
-struct FnFfbfc0 {
-    float f();   // 0x00ffbfc0 cSPSimulatorPlayerUFO::GetMaxTravelDistance, thiscall
-};
 struct FnAe6970 {
     void f();   // 0x00ae6970 RefVector::Destroy, thiscall
 };
@@ -519,12 +507,7 @@ extern "C" void  __cdecl FUN_00c4db30(void* self, int a);
 struct FnCe6950 {
     int f();   // 0x00ce6950 cStarRecordRef::GetCommContext, thiscall
 };
-extern "C" int   __fastcall FUN_00bb9ae0x(int p);
 extern "C" int   __fastcall FUN_00801920(int p);
-extern "C" int   __fastcall FUN_00b8dab0x(int p);
-extern "C" char  __fastcall FUN_00fefe90x(int a, int b, int c);
-extern "C" void* __fastcall FUN_00b3d430x(int p);
-extern "C" char  __fastcall FUN_00bbe5c0x(int p);
 extern "C" int   __cdecl FUN_00c5c5e0x(int p);                        // cCivData::GetCities -> float[3]
 extern "C" void  __cdecl FUN_00b3d2a0x(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00bb1080x(void* a, void* b, void* c);
@@ -540,11 +523,6 @@ extern "C" int   __cdecl FUN_00c487d0(void* self, int key, void* out);
 extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
 extern "C" float DAT_01485720;   // 0x01485720   1.0f
-extern float gZeroF;     // 0x01485378   0.0f
-float gHugeF = 3.402823466e+38f;     // 0x0146dfa0   3.4028235e+38f
-struct FnA68fb0 {
-    u32 f(int n);   // 0x00a68fb0 RandomUint32Uniform, thiscall ret 4
-};
 extern "C" void  __cdecl FUN_00ba6310x(void* self, u32 a, int b);
 namespace SP {
 class ThisStubs
@@ -988,125 +966,6 @@ float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
     if (mbInvert1f4 != 0)
         return c ? DAT_01485720 : gNegOneF;
     return !c ? DAT_01485720 : gNegOneF;
-}
-
-// @ 0x00c4e570
-void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
-{
-    SP::ThisStubs* self = (SP::ThisStubs*)ecx_this;
-    u32* p = a;
-    void* chosen = 0;
-    if (*(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu) {
-        float minR = ((cSPMissionMultiDelivery_s00c4_5b80*)self)->ReadMinRange();
-        float maxR = ((cSPMissionMultiDelivery_s00c4_5bd0*)self)->ReadMaxRange();
-        int numJumps = ((H_00c45c20*)self)->f();
-        u32 r1 = p[1];
-
-        // query block (0x1ff1 / r1 / 4 / -1,-1,-1 / jumps)
-        int   q0 = 0x1ff1;
-        u32   q1 = r1;
-        int   q2 = 4;
-        float qmin = gNegOneF, qmax = gNegOneF, qtravel = gNegOneF;
-        int   qjumps = 0;
-        (void)qjumps;
-        if (0.0f <= minR)
-            qmin = minR;
-        if (maxR > gZeroF)
-            qmax = maxR;
-        qtravel = ((FnFfbfc0*)SP::GetUFOSimulator())->f();
-        qjumps = numJumps;
-
-        float hostPos[3];      // esp+0x30/34/38
-        void* civ = (void*)((SP::cSPMission_s00c4_6ab0*)self)->GetPlanetRecordFromTargetType(0);      // esp+0x54
-        (void)civ;
-        float* cp = (float*)FUN_00c5c5e0x((int)p);     // GetCities -> float[3]
-        hostPos[0] = cp[0];
-        hostPos[1] = cp[1];
-        hostPos[2] = cp[2];
-
-        // build the star-record vector
-        struct Vec { void* b; void* e; void* c; };
-        Vec planetVec;
-        planetVec.b = 0; planetVec.e = 0; planetVec.c = 0;
-        FUN_00b3d2a0x(hostPos, &q0, &planetVec);
-        FUN_00bb1080x(hostPos, &q0, &planetVec);
-
-        void** pv = (void**)planetVec.b;
-        void** endv = (void**)planetVec.e;
-        int n = (int)((char*)endv - (char*)pv) / 4;
-        float bestTravel = gHugeF;
-        float bestDist = gNegOneF;
-        void* bestStar = 0;
-        for (int i = 0; i < n; ++i) {
-            void* star = pv[i];
-            if (FUN_00bb9af0x(1))
-                continue;
-            int bit = FUN_00bb9ae0x((int)star) & 0x1f;
-            if ((p[1] & (1u << bit)) == 0)
-                continue;
-            if (bestStar == star)
-                continue;
-            float* sp = (float*)FUN_00c5c5e0x((int)star);
-            float dx = hostPos[0] - sp[0];
-            float dy = hostPos[1] - sp[1];
-            float dz = hostPos[2] - sp[2];
-            float dist = dz * dz + dy * dy + dx * dx;
-            if (!FUN_00bb9c90x(star)) {
-                FUN_00b3d2a0y(star, p);
-                FUN_00bb4af0x(star, p);
-            }
-            void** pl = (void**)FUN_00bba790x((int)star);
-            int m = (int)((char*)pl[1] - (char*)pl[0]) / 4;
-            for (int j = 0; j < m; ++j) {
-                int planet = *(int*)((char*)pl[0] + j * 4);
-                int pb = (*(int*)(planet + 0x28)) & 0x1f;
-                if ((*p & (1u << pb)) == 0)
-                    continue;
-                int pb2 = FUN_00b8dab0x(planet) & 0x1f;
-                if ((p[2] & (1u << pb2)) == 0)
-                    continue;
-                int t1 = 0, t2 = 0;
-                float travel = (*(float(__thiscall**)(void*, int, void*))(*(char**)ecx_this + 0x184))(ecx_this, planet, &t1);
-                (void)t2;
-                if (travel <= 0.0f)
-                    continue;
-                bool better;
-                if (travel == bestDist)
-                    better = (dist < bestTravel);
-                else
-                    better = (bestDist < travel);
-                if (better) {
-                    bestTravel = dist;
-                    bestDist = travel;
-                    bestStar = star;
-                }
-            }
-        }
-
-        // tear down the vector
-        for (void** it = pv; it < endv; ++it) {
-            if (*it)
-                (*(void(__thiscall**)(void*))(*(char**)*it + 4))(*it);
-        }
-        if (planetVec.b && *((int*)planetVec.b - 1) != 0)
-            operator delete[](planetVec.b);
-
-        chosen = bestStar;
-    }
-    if (!chosen)
-        chosen = self->PickPlanet(a);
-    if (*(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu && chosen) {
-        u32 keys[13];
-        keys[0] = 0xb4fe6c1d; keys[1] = 0xef9a0e5d; keys[2] = 0x6c836e17; keys[3] = 0x6fbf28c4;
-        keys[4] = 0x09f1a11b; keys[5] = 0x7fb9baf3; keys[6] = 0xcb3c5ecb; keys[7] = 0x524a8dc4;
-        keys[8] = 0xd84910a0; keys[9] = 0xdf5be6d5; keys[10] = 0x4c7c77a7; keys[11] = 0x618e762a;
-        keys[12] = 0x1b917be2;
-        u32 idx = ((FnA68fb0*)&SP::sMathRandom)->f(13);
-        u32 key = keys[idx];
-        FUN_00b3d2a0y(chosen, (void*)key);
-        FUN_00ba6310x(chosen, key, 0xa6);
-    }
-    return chosen;
 }
 
 // @ 0x00c4e9a0

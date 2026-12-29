@@ -51,6 +51,7 @@ extern "C" char g_147ffc8[];
 #include "Spui/SPUIHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/sort.h"
+#include "SP/EditorBaseHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPMission;
 void FUN_00c485d0();  // 0x00c485d0
@@ -104,6 +105,8 @@ struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     FeedItem* FUN_006646c0(int);  // 0x006646c0
     FeedItem* AddFeed(unsigned int configID, int sortOrder);  // 0x00665410
+    void FUN_006644e0(bool);  // 0x006644e0
+    void FUN_00664580(bool);  // 0x00664580
 };
 struct CW { void SetImg(void* img, int b, int c); };   // 0x006668e0 (defined in SPEditors/SPUIFeedListItem.cpp)
 struct C_00666a40 { void m(int a0); };   // 0x00666a40
@@ -652,7 +655,10 @@ struct CIndexedArray
 
 // ---- items of slice s00e1d020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                // 0x01667bac
-uint32_t gDefaultCardColors[3] = { 0x43c19c67, 0x2f7d0004, 0x2e9a2ca };              // 0x015a50d4
+struct CardImage_00e1d020 { uint32_t mInstance, mType, mGroup; };
+static const CardImage_00e1d020 gMissionCardImage = { 0x43c19c67, 0x2f7d0004, 0x2e9a2ca };        // 0x015a50d4
+static const CardImage_00e1d020 gEventCardImage = { 0x97d3b418, 0x2f7d0004, 0x354663b };          // 0x015a50e0
+struct CPlanet { void* FUN_00c71e30(); };                                            // 0x00c71e30 the owner's empire
 class IWindow_s00e1_d020 {
 public:
     virtual void Slot000();             // +0x000
@@ -769,10 +775,6 @@ public:
     uint8_t mPad04[0x178];          // +0x004
     uint32_t mnFlags;               // +0x17c
 };
-struct MissionList {
-    cSPMission_s00e1_d020** mpBegin;           // +0x00
-    cSPMission_s00e1_d020** mpEnd;             // +0x04
-};
 class SlotVector {
 public:
     void** mpBegin;             // +0x00
@@ -816,54 +818,15 @@ extern "C" uint32_t __cdecl TribeMissionManager() throw(...);                   
 uint32_t __cdecl FUN_00d004b0();                    // 0x00d004b0
 struct P;
 struct W00e1c7f0 { void FUN_00e1c7f0(const P& v); };   // 0x00e1c7f0
-void __cdecl FUN_00e1c830(void** pSlots, void** pEnd, int32_t nSelected);   // 0x00e1c830
-void __cdecl FUN_00e1c930(void** pSlots, void** pEnd, int32_t nSelected);   // 0x00e1c930
-void __cdecl FUN_00e1c9b0(void** pSlots, void** pEnd, int32_t nSelected);   // 0x00e1c9b0
-namespace SP { void FUN_00e1cb80(void* pSlots, void* pEnd, void* nSelected); }
-__forceinline void FUN_00e1cb80(void** pSlots, void** pEnd, int32_t nSelected) { SP::FUN_00e1cb80(pSlots, pEnd, (void*)nSelected); }
-void __cdecl FUN_00aea5d0(void** ppSlotEnd, cSPMission_s00e1_d020** ppMission);        // 0x00aea5d0
+struct SortRef;
+struct SortCmp_e1cb80 { SortCmp_e1cb80() { } };
+namespace SP { void FUN_00e1cb80(SortRef* first, SortRef* last, SortCmp_e1cb80 compare); }   // 0x00e1cb80
 // 0x00665410 cSPUIFeedListCategory::AddFeed (declared above)
 // 0x006668e0 CW::SetImg
 // 0x00666a40 C_00666a40::m
 // 0x00668000 FeedItem::FUN_00668000
-uint32_t __cdecl FUN_00664600();                                            // 0x00664600
-void __cdecl FUN_006644e0(int32_t nValue);                                  // 0x006644e0
-void __cdecl FUN_00664580(int32_t nValue);                                  // 0x00664580
+struct S_00664600 { int Count() const; };                                   // 0x00664600
 // 0x00febf80 SP::cSPMissionManager::FUN_00febf80
-__forceinline void AppendMissions(SlotVector* pSlots, uint32_t (*pfnGet)(), bool bFilter)
-{
-    uint32_t nManager = pfnGet();
-    if (nManager == 0)
-        return;
-    MissionList* pList = (MissionList*)((Q0fd_s0098_92e0*)nManager)->GetArg();
-    cSPMission_s00e1_d020** ppEnd = pList->mpEnd;
-    for (cSPMission_s00e1_d020** pp = pList->mpBegin; pp != ppEnd; ++pp) {
-        cSPMission_s00e1_d020* pMission = *pp;
-        if (bFilter) {
-            if (pMission->mnFlags != 0)
-                continue;
-            if (!pMission->IsVisibleInUI())
-                continue;
-            if (!((SP::cSPMission*)pMission)->IsActive())
-                continue;
-            cSPMission_s00e1_d020* pRef = pMission;
-            ((W00e1c7f0*)pSlots)->FUN_00e1c7f0(*(const P*)&pRef);
-        } else {
-            cSPMission_s00e1_d020* pRef = pMission;
-            if (pRef != nullptr)
-                ((IWindow_s00e1_d020*)pRef)->GetOwner();
-            if (pSlots->mpEnd < pSlots->mpCapacity) {
-                *pSlots->mpEnd = pRef;
-                pSlots->mpEnd = pSlots->mpEnd + 1;
-                if (pRef != nullptr)
-                    ((IWindow_s00e1_d020*)pRef)->GetOwner();
-            } else {
-                FUN_00aea5d0(pSlots->mpEnd, &pRef);
-                pSlots->mpEnd = pSlots->mpEnd + 1;
-            }
-        }
-    }
-}
 struct MissionMessage;
 class cUIMissionsHandler {
 public:
@@ -2316,7 +2279,7 @@ virtual void m78();
     virtual void OnShown();                                         // 0x84
     virtual void OnDone();                                          // 0x88
     virtual void GetTitleText(string16* out);                       // 0x8c
-virtual void m90();
+    virtual void GetText90(string16* out);                          // 0x90
 virtual void m94();
     virtual void GetText98(string16* out);                          // 0x98
     virtual void m9c();
@@ -2988,7 +2951,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-void FUN_00e1c8b0(void* a, void* b, void* c);                                       // 0x00e1c8b0
+void FUN_00e1c8b0(SortRef* first, SortRef* last, SortCmp_e1cb80 compare);                                       // 0x00e1c8b0
 }
 namespace SP {
 extern const uint32_t g_missionMessageIds[5] = { 0x38cf2fe, 0x38cf2ff, 0x38cf2fd, 0xf46092d0, 0x51cf9f0 };                                       // 0x014802b0
@@ -7149,9 +7112,9 @@ void cUIMissionButton::Shutdown()
 
 // @ 0x00e1cb80
 namespace SP {
-__declspec(noinline) void FUN_00e1cb80(void* p1, void* p2, void* p3)
+__declspec(noinline) void FUN_00e1cb80(SortRef* first, SortRef* last, SortCmp_e1cb80 compare)
 {
-    FUN_00e1c8b0(p1, p2, p3);
+    FUN_00e1c8b0(first, last, compare);
     _ReadWriteBarrier();
 }
 }  // namespace SP
@@ -7350,94 +7313,205 @@ void cUIMissionButton::ShutdownList()
 }
 }  // namespace SP
 
+// The list's sort functions take their comparator as an empty class by value.
+void FUN_00e1c830(SortRef* first, SortRef* last, SortCmp_e1cb80 compare);   // 0x00e1c830
+void FUN_00e1c930(SortRef* first, SortRef* last, SortCmp_e1cb80 compare);   // 0x00e1c930
+void FUN_00e1c9b0(SortRef* first, SortRef* last, SortCmp_e1cb80 compare);   // 0x00e1c9b0
+
+struct MissionRef_00e1d020 {
+    SortObj* mpObject;
+    // tests the parameter, not the member: cl drops the test where the mission was already read through
+    MissionRef_00e1d020(SP::cSPMission* mission) : mpObject((SortObj*)mission)
+    {
+        if (mission)
+            ((SortObj*)mission)->AddRef();
+    }
+    MissionRef_00e1d020(SortObj* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    MissionRef_00e1d020(const MissionRef_00e1d020& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    static void* operator new(unsigned int, void* place) throw() { return place; }
+    ~MissionRef_00e1d020() { if (mpObject) mpObject->Release(); }
+    operator IMission*() const { return (IMission*)mpObject; }
+};
+// The panel's list of missions (+0x44).
+struct MissionRefVector_00e1d020 {
+    MissionRef_00e1d020* mpBegin;
+    MissionRef_00e1d020* mpEnd;
+    MissionRef_00e1d020* mpCapacity;
+    __declspec(noalias) void DoInsertValue(MissionRef_00e1d020* position, const MissionRef_00e1d020& value);   // 0x00aea5d0
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    MissionRef_00e1d020& operator[](uint32_t n) { return mpBegin[n]; }
+    __forceinline void push_back(const MissionRef_00e1d020& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) MissionRef_00e1d020(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct MissionList_00e1d020 {
+    SortObj** mpBegin;
+    SortObj** mpEnd;
+};
+// A game mode's mission manager: all its missions go to the list.
+static __forceinline void AppendMissions_00e1d020(MissionRefVector_00e1d020& missions, Q0fd_s0098_92e0* manager)
+{
+    if (manager) {
+        MissionList_00e1d020& list = *(MissionList_00e1d020*)manager->GetArg();
+        for (SortObj** it = list.mpBegin, ** const last = list.mpEnd; it != last; ++it) {
+            MissionRef_00e1d020 mission(*it);
+            missions.push_back(mission);
+        }
+    }
+}
+// interface_cast: the object's interface with this id, or null
+static __forceinline void* MissionCast_00e1d020(const MissionRef_00e1d020& ref, uint32_t id) { return ref.mpObject ? ((IMission*)ref.mpObject)->Cast(id) : 0; }
+
+// eastl::string16 with the constructor that copies a text
+struct Title_00e1d020 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    Title_00e1d020(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((::cWString*)this)->RangeInitialize(text); }
+    ~Title_00e1d020() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    __forceinline Title_00e1d020& operator=(const Title_00e1d020& x)
+    {
+        if (&x != this)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct FeedItemFields_00e1d020 {
+    uint8_t  mPad000[0x14c];
+    uint32_t mTemplateID;      // +0x14c
+    uint8_t  mPad150[0x188 - 0x150];
+    uint32_t mFeedID;          // +0x188
+};
+// The card's image, passed to CW::SetImg by value: 12 bytes built in the argument slot.
+struct CardImageArg_00e1d020 {
+    CardImage_00e1d020 mData;
+    __forceinline explicit CardImageArg_00e1d020(const SP::cSPMission* m)
+    {
+        if (m->mFlags & 1)
+            mData = gEventCardImage;
+        else
+            mData = gMissionCardImage;
+    }
+    CardImageArg_00e1d020(const CardImageArg_00e1d020& x) : mData(x.mData) { }
+};
+static __forceinline void ShowIfUsed_00e1d020(cSPUIFeedListCategory* category, bool open)
+{
+    if (open)
+        category->FUN_006644e0((uint32_t)((S_00664600*)category)->Count() > 0);
+    else
+        category->FUN_00664580((uint32_t)((S_00664600*)category)->Count() > 0);
+}
+
+// Called in both arms of Refresh's card setup; retail shares the code. The barrier keeps `text` a variable of its
+// own: without it, or with one call after the arms, cl puts item and mission in each other's register.
+static __forceinline void SetName_00e1d020(FeedItem* item, const Title_00e1d020& title)
+{
+    const wchar_t* const text = title.mpBegin;
+    _ReadWriteBarrier();
+    item->FUN_00668000(text);
+}
+
 // @ 0x00e1d020
 void cUIMissionCardPanel_s00e1_d020::Refresh()
 {
-    if (mpCategoryA != nullptr)
+    if (mpCategoryA)
         ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryA)->ShutdownChildren();
-    if (mpCategoryB != nullptr)
+    if (mpCategoryB)
         ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryB)->ShutdownChildren();
 
+    MissionRefVector_00e1d020& missions = (MissionRefVector_00e1d020&)mSlots;
     mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
     SetTracked();
 
     switch (mnMissionType) {
-    case 0x1654c01:
-        AppendMissions(&mSlots, GetCreatureMissionManager, false);
-        break;
-    case 0x1654c02:
-        AppendMissions(&mSlots, TribeMissionManager, false);
-        break;
-    case 0x1654c04:
-        AppendMissions(&mSlots, FUN_00d004b0, false);
-        break;
-    case 0x1654c05:
-        AppendMissions(&mSlots, GetCreatureMissionManager, true);
-        if (mMissionButtonId == 0x67a2be0)
-            FUN_00e1c9b0(mSlots.mpBegin, mSlots.mpEnd, mnSelected);
-        else if (mMissionButtonId == 0x67a2b48)
-            FUN_00e1c930(mSlots.mpBegin, mSlots.mpEnd, mnSelected);
-        else if (mMissionButtonId == 0x67a2ae0)
-            FUN_00e1cb80(mSlots.mpBegin, mSlots.mpEnd, mnSelected);
-        else if (mMissionButtonId == 0x67a2878)
-            FUN_00e1c830(mSlots.mpBegin, mSlots.mpEnd, mnSelected);
-        break;
-    default:
-        break;
-    }
-
-    int32_t nSlotCount = (int32_t)(mSlots.mpEnd - mSlots.mpBegin);
-    if (nSlotCount == 0)
-        mnSelected = -1;
-    else
-        mnSelected = (int32_t)((uint32_t)mnSelected % (uint32_t)nSlotCount);
-
-    if (mpFeedList != nullptr) {
-        for (int32_t i = 0; i < nSlotCount; ++i) {
-            IWindow_s00e1_d020* pSlot = (IWindow_s00e1_d020*)mSlots.mpBegin[i];
-            if (mnMissionType != 0x1654c05)
-                pSlot->GetCaption();
-
-            FeedItem* pNewItem = ((cSPUIFeedListCategory*)mpCategoryA)->AddFeed(0x81b50b35, -1);
-            if (pNewItem != nullptr) {
-                WString sText;
-                IWindow_s00e1_d020* pParent = (IWindow_s00e1_d020*)pSlot;
-                if (pParent != nullptr)
-                    pParent->GetObject(0x2aa5ada);
-                IWindow_s00e1_d020* pCard = pParent != nullptr
-                    ? (IWindow_s00e1_d020*)pParent->GetObject(0x14066ce5) : nullptr;
-                if (pCard != nullptr) {
-                    pCard->Slot084();
-                    pCard->Slot090();
-                    pCard->Slot088();
-                } else {
-                    cSPMission_s00e1_d020* pMission = (cSPMission_s00e1_d020*)pSlot->GetObject(0x14066ce5);
-                    if (pMission != nullptr) {
-                        void* pCities = ((SP::cSPMission*)pMission)->GetOwnerEmpire();
-                        if (pCities != nullptr)
-                            ((eastl::basic_string<wchar_t, eastl::allocator>*)&sText)->assign((const wchar_t*)pCities, (const wchar_t*)pCities);
-                    }
-                    ((CW*)pNewItem)->SetImg((void*)gDefaultCardColors[0], (int)gDefaultCardColors[1],
-                                 (int)gDefaultCardColors[2]);
-                    ((C_00666a40*)pNewItem)->m(((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf80(pMission));
-                }
-                ((FeedItem*)pNewItem)->FUN_00668000(sText.mpBegin);
+    case 0x1654c05: {
+        MissionList_00e1d020& list = *(MissionList_00e1d020*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
+        for (SortObj** it = list.mpBegin, ** const last = list.mpEnd; it != last; ++it) {
+            SP::cSPMission* const mission = (SP::cSPMission*)*it;
+            if (!mission->mpParentMission.mpObject && mission->IsVisibleInUI() && mission->IsActive()) {
+                MissionRef_00e1d020 ref(mission);
+                ((W00e1c7f0*)&missions)->FUN_00e1c7f0((const P&)ref);
             }
         }
-        if (mnMissionType == 0x1654c05) {
-            FUN_006644e0(FUN_00664600() != 0);
-        } else {
-            FUN_00664580(FUN_00664600() != 0);
+        switch (mMissionButtonId) {
+        case 0x67a2878: FUN_00e1c830((SortRef*)mSlots.mpBegin, (SortRef*)mSlots.mpEnd, SortCmp_e1cb80()); break;
+        case 0x67a2ae0: SP::FUN_00e1cb80((SortRef*)mSlots.mpBegin, (SortRef*)mSlots.mpEnd, SortCmp_e1cb80()); break;
+        case 0x67a2b48: FUN_00e1c930((SortRef*)mSlots.mpBegin, (SortRef*)mSlots.mpEnd, SortCmp_e1cb80()); break;
+        case 0x67a2be0: FUN_00e1c9b0((SortRef*)mSlots.mpBegin, (SortRef*)mSlots.mpEnd, SortCmp_e1cb80()); break;
         }
-        FUN_00664580(FUN_00664600() != 0);
+        break;
+    }
+    case 0x1654c01:
+        AppendMissions_00e1d020(missions, (Q0fd_s0098_92e0*)GetCreatureMissionManager());
+        FUN_00e1c830((SortRef*)mSlots.mpBegin, (SortRef*)mSlots.mpEnd, SortCmp_e1cb80());
+        break;
+    case 0x1654c02:
+        AppendMissions_00e1d020(missions, (Q0fd_s0098_92e0*)TribeMissionManager());
+        FUN_00e1c830((SortRef*)mSlots.mpBegin, (SortRef*)mSlots.mpEnd, SortCmp_e1cb80());
+        break;
+    case 0x1654c04:
+        AppendMissions_00e1d020(missions, (Q0fd_s0098_92e0*)FUN_00d004b0());
+        FUN_00e1c830((SortRef*)mSlots.mpBegin, (SortRef*)mSlots.mpEnd, SortCmp_e1cb80());
+        break;
     }
 
-    FeedItem* pItem = ((cSPUIFeedListCategory*)mpCategoryA)->FUN_006646c0(mnSelected + 0x6146391);
-    if (pItem == nullptr)
-        pItem = ((cSPUIFeedListCategory*)mpCategoryB)->FUN_006646c0(mnSelected + 0x6146391);
-    if (pItem != nullptr)
-        mpFeedList->FUN_00662c10(pItem);
+    SlotVector& slots = mSlots;
+    mnSelected = missions.size() > 0 ? (uint32_t)mnSelected % (uint32_t)(slots.mpEnd - slots.mpBegin) : -1;
 
+    if (mpCategoryB && mpCategoryA) {
+        const int count = (int)missions.size();
+        for (int i = 0; i < count; ++i) {
+            bool completed = false;
+            if (mnMissionType != 0x1654c05)
+                completed = ((IMission*)missions[i])->GetKind() == 5;
+            cSPUIFeedListCategory* const category = (cSPUIFeedListCategory*)(completed ? mpCategoryB : mpCategoryA);
+            FeedItem* const item = category->AddFeed(0x81b50b35, -1);
+            if (item) {
+                ((FeedItemFields_00e1d020*)item)->mTemplateID = 0x51cf9f0;
+                ((FeedItemFields_00e1d020*)item)->mFeedID = i + 0x6146391;
+                SP::cSPMission* const mission = (SP::cSPMission*)MissionCast_00e1d020(missions[i], 0x2aa5ada);
+                Title_00e1d020 title(kEmptyString16);
+                if (mission) {
+                    if (!(mission->mFlags & 1)) {
+                        if (mission->GetOwnerEmpire())
+                            title = *(Title_00e1d020*)FUN_005c65e0(mission->GetOwnerEmpire());
+                    } else if (mission->GetTargetPlanet()) {
+                        void* const empire = ((CPlanet*)mission->GetTargetPlanet())->FUN_00c71e30();
+                        if (empire)
+                            title = *(Title_00e1d020*)FUN_005c65e0(empire);
+                    }
+                    (((CW*)item)->*(void (CW::*)(CardImageArg_00e1d020))&CW::SetImg)(CardImageArg_00e1d020(mission));
+                    const int color = ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf80(mission);
+                    ((C_00666a40*)item)->m(color);
+                    SetName_00e1d020(item, title);
+                } else {
+                    IMission* const step = (IMission*)MissionCast_00e1d020(missions[i], 0x14066ce5);
+                    if (step) {
+                        step->OnShown();
+                        step->GetText90((string16*)&title);
+                        step->OnDone();
+                    }
+                    SetName_00e1d020(item, title);
+                }
+            }
+        }
+        if (mnMissionType == 0x1654c05)
+            ShowIfUsed_00e1d020((cSPUIFeedListCategory*)mpCategoryB, true);
+        else
+            ShowIfUsed_00e1d020((cSPUIFeedListCategory*)mpCategoryB, false);
+        ShowIfUsed_00e1d020((cSPUIFeedListCategory*)mpCategoryA, false);
+    }
+
+    FeedItem* selected = ((cSPUIFeedListCategory*)mpCategoryA)->FUN_006646c0(mnSelected + 0x6146391);
+    if (!selected)
+        selected = ((cSPUIFeedListCategory*)mpCategoryB)->FUN_006646c0(mnSelected + 0x6146391);
+    if (selected)
+        mpFeedList->FUN_00662c10(selected);
     SetTracked();
 }
 

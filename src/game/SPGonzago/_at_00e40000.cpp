@@ -515,7 +515,7 @@ struct cSPUITimeline_s00e4_5760 {
     ColorRGB_s00e4_61c0 GetItemColor(uint32_t idx);         // 0x00e461c0
     void  SetItemColor(uint32_t idx, unsigned char on);    // 0x00e46210
 };
-namespace SP { class cSPUITimeline { public: bool FUN_00e37750(); void BeginCloseTimeline(); double FUN_00e37d70(float v); }; }
+namespace SP { class cSPUITimeline { public: bool FUN_00e37750(); void BeginCloseTimeline(); double FUN_00e37d70(float v); double FUN_00e37f30(int idx); }; }   // 0x00e37f30
 static __forceinline SP::cSPUITimeline* Ui(void* self) { return (SP::cSPUITimeline*)self; }
 struct cTimelinePanel {
     EA::Point2DT<float> FUN_00e37f90(int idx, int which);   // 0x00e37f90
@@ -568,10 +568,6 @@ extern "C" void* PTR_FUN_01482360;      // 0x1482360
 extern "C" void* PTR_AddRef_014823a8;   // 0x14823a8
 extern "C" void* PTR_FUN_01482398;      // 0x1482398
 extern "C" char g_13ec458[];   // 0x13ec458
-extern "C" float DAT_013f4fd0 = 4.2949673e+09f;         // 0x13f4fd0
-extern "C" float DAT_013f6a30 = 0.008f;         // 0x13f6a30
-extern "C" float  DAT_01485720;         // 0x1485720
-extern "C" float DAT_01471064 = 0.5f;         // 0x1471064
 extern wchar_t gEmptyString16[];       // 0x1667bac
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char  u8;
@@ -599,9 +595,6 @@ struct Vec4_s00e3_f970;
 struct EntryPanel_s00e3_f970 {
     Vec2_s00e3_f970* GetAnimVec2(Vec2_s00e3_f970* out, IObj_s00e3_f970* child);   // 0x00e40010
     Vec4_s00e3_f970* GetAnimVec4(Vec4_s00e3_f970* out, IObj_s00e3_f970* child);   // 0x00e40080
-};
-struct GmeGlobal {                                                           // 0xe37f30 (thiscall, 1 arg, ret 4)
-    float FUN_00e37f30(void* arg);
 };
 struct CString {
     u32 a, b, c, d, e;
@@ -699,14 +692,13 @@ struct Timeline {
     u8  b109;       // +0x109
 
     void FUN_00e46600(void* p2, int p3, u32 p4, u32 p5);
-    void FUN_00e46880(int p2);
+    void FUN_00e46880(int dt);
     void SetPosition(Pair2f position, bool updateWindow, Pair2f offset, bool exact);   // 0x00e46d80
     Vec2 FUN_00e470a0();
     bool  FUN_00e47100(void* out);
     void  FUN_00e47460();
     float FUN_00e460d0();   // 0xe460d0
 };
-#define VTOBJ(o)  (*(void***)(o))
 // ---- items of slice s00e46600 end
 
 // ---- items of slice s00e47520 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2743,120 +2735,124 @@ void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
     return;
 }
 
-// @ 0x00e46880
-void Timeline::FUN_00e46880(int param_2)
-{
-    float fStack_34 = this->mPosition.x;
-    float fVar10 = this->mPosition.y;
-    if (this->p20 != 0) {
-        float* pf = (float*)((void* (*)(void*))VTOBJ(this->p20)[0x38 / 4])(this->p20);
-        fStack_34 = pf[0];
-        fVar10 = pf[1];
-    }
-    float fVar1 = (float)param_2;
-    if (param_2 < 0)
-        fVar1 = fVar1 + DAT_013f4fd0;
-    float local_10 = 0.0f;
-    if (0.0f <= fVar1 * DAT_013f6a30)
-        local_10 = fVar1 * DAT_013f6a30;
-    if (DAT_01485720 <= local_10)
-        local_10 = DAT_01485720;
-    fStack_34 = (this->mPosition.x - fStack_34) * local_10 + fStack_34;
-    ceil((double)((this->mPosition.y - fVar10) * local_10 + fVar10));
-    ceil((double)fStack_34);
-    float fStack_20 = this->mPosition.x;
-    float fStack_1c = this->mPosition.y;
-    if (this->p20 != 0) {
-        ((void (*)(void*, float, float))VTOBJ(this->p20)[0x70 / 4])(this->p20, fStack_20, fStack_1c);
-    }
-    if (this->p10 != 0) {
-        if (SP::Adjectives() != 0) {
-            void* piVar4 = this->p10->FindWindowByID(0x55541be1, 1);
-            if (this->p20 != 0) {
-                if (piVar4 != 0) {
-                    if (((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4) != 0) {
-                        void* piVar5 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
-                        ((void (*)(void*))VTOBJ(piVar5)[0xe8 / 4])(piVar5);
-                        piVar5 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
-                        int iVar3 = ((int (*)(void*))VTOBJ(piVar5)[0x38 / 4])(piVar5);
-                        fStack_20 = *(float*)(iVar3 + 4);
-                        float fStack_18 = *(float*)(iVar3 + 0xc);
-                        float* pf = (float*)((void* (*)(void*))VTOBJ(this->p20)[0x38 / 4])(this->p20);
-                        float unaff_EBX = pf[0];
-                        float fStack_30 = pf[2];
-                        pf = (float*)((void* (*)(void*))VTOBJ(piVar4)[0x38 / 4])(piVar4);
-                        fVar10 = pf[2];
-                        fVar1 = pf[0];
-                        local_10 = 0.0f;
-                        float fStack_8 = fStack_18 - fStack_20;
-                        float fStack_24 = (fStack_30 + unaff_EBX) * DAT_01471064;
-                        void* uVar6 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
-                        void* g = SP::Adjectives();
-                        float fVar9 = ((GmeGlobal*)g)->FUN_00e37f30(uVar6);
-                        float fStack_14 = fStack_24 - (fVar10 - fVar1) * DAT_01471064 + fVar9;
-                        float fStack_c = fStack_14 + (fVar10 - fVar1);
-                        ((void (*)(void*, float*))VTOBJ(piVar4)[0x6c / 4])(piVar4, &fStack_14);
-                        (void)fStack_c;
-                    }
-                }
-            }
-        }
-    }
-    if (this->p14 != 0) {
-        void* piVar4 = this->p14->FindWindowByID(0x355430a0, 1);
-        if (this->p20 != 0) {
-            if (((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20) != 0) {
-                if (piVar4 != 0) {
-                    if (((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4) != 0) {
-                        if (SP::Adjectives() != 0) {
-                            void* piVar5 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
-                            int iVar3 = ((int (*)(void*))VTOBJ(piVar5)[0x38 / 4])(piVar5);
-                            fStack_1c = *(float*)(iVar3 + 4);
-                            float* pf = (float*)((void* (*)(void*))VTOBJ(this->p20)[0x38 / 4])(this->p20);
-                            local_10 = pf[0];
-                            float fStack_8 = pf[2];
-                            pf = (float*)((void* (*)(void*))VTOBJ(piVar4)[0x38 / 4])(piVar4);
-                            fVar10 = pf[2];
-                            fVar1 = pf[0];
-                            iVar3 = ((int (*)(void*))VTOBJ(piVar4)[0x38 / 4])(piVar4);
-                            fStack_34 = *(float*)(iVar3 + 0xc) - *(float*)(iVar3 + 4);
-                            piVar5 = (void*)((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20);
-                            iVar3 = ((int (*)(void*))VTOBJ(piVar5)[0x38 / 4])(piVar5);
-                            float fStack_24 = fStack_1c - *(float*)(iVar3 + 4);
-                            fStack_20 = (fStack_8 + local_10) * DAT_01471064 - (fVar10 - fVar1) * DAT_01471064;
-                            fStack_34 = fStack_20 + (fVar10 - fVar1);
-                            piVar5 = (void*)((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20);
-                            u32* puVar7 = (u32*)((void* (*)(void*, float*, float, float))VTOBJ(piVar5)[0xc0 / 4])(piVar5, &local_10, fStack_20, fStack_24);
-                            u32 uStack_2c = puVar7[0];
-                            u32 uStack_28 = puVar7[1];
-                            piVar5 = (void*)((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20);
-                            ((void (*)(void*, float*, float, float))VTOBJ(piVar5)[0xc0 / 4])(piVar5, &fStack_1c, 0.0f, fStack_8);
-                            piVar5 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
-                            ((void (*)(void*, u32*, float, float))VTOBJ(piVar5)[0xc4 / 4])(piVar5, &uStack_28, 0.0f, fStack_34);
-                            piVar5 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
-                            iVar3 = ((int (*)(void*, float*, float, float))VTOBJ(piVar5)[0xc4 / 4])(piVar5, &fStack_34, 0.0f, fVar10);
-                            fStack_34 = *(float*)(iVar3 + 4);
-                            ((void (*)(void*, float*))VTOBJ(piVar4)[0x6c / 4])(piVar4, &fStack_34);
-                            (void)uStack_2c;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    {
-        int iVar3 = (*(int*)((char*)this + 0xc4) - *(int*)((char*)this + 0xc0)) >> 2;
-        for (int i = 0; i < iVar3; i++) {
-            Timeline* c = *(Timeline**)(*(int*)((char*)this + 0xc0) + i * 4);
-            c->FUN_00e46880(param_2);
-        }
-    }
-}
-
 // 0x00e45760 above calls the out-of-line SseClamp01 (0x005a6e00), so the header's inline copy gets another name here.
 #define SseClamp01 SseClamp01Inline
 #include "sse_helpers.h"
 #undef SseClamp01
+
+typedef EA::UTFWin::IWindow TimelineWindow;
+typedef EA::Point2DT<float> TimelinePoint;
+struct TimelineArea : EA::RectT<float> {
+    __forceinline TimelineArea() {}
+    __forceinline TimelineArea(const EA::RectT<float>& o)
+    {
+        mLeft = o.mLeft;
+        mTop = o.mTop;
+        mRight = o.mRight;
+        mBottom = o.mBottom;
+    }
+};
+
+static __forceinline TimelineArea AreaBetween(const TimelinePoint& upper, const TimelinePoint& lower)
+{
+    TimelineArea area;
+    area.mLeft = upper.x;
+    area.mTop = upper.y;
+    area.mRight = lower.x;
+    area.mBottom = lower.y;
+    return area;
+}
+
+static __forceinline float AreaWidth(TimelineWindow* window)
+{
+    const EA::RectT<float>& area = window->GetPhysicalArea();
+    return area.mRight - area.mLeft;
+}
+
+static __forceinline float AreaHeight(TimelineWindow* window)
+{
+    const EA::RectT<float>& area = window->GetPhysicalArea();
+    return area.mBottom - area.mTop;
+}
+
+static __forceinline float MiddleX(const TimelineArea& area) { return (area.mRight + area.mLeft) * 0.5f; }
+
+static __forceinline float Interpolate(float from, float to, float ratio) { return (to - from) * ratio + from; }
+
+static __forceinline TimelinePoint Interpolate(TimelinePoint from, TimelinePoint to, float ratio)
+{
+    const float x = Interpolate(from.x, to.x, ratio);
+    const float y = Interpolate(from.y, to.y, ratio);
+    return TimelinePoint(x, y);
+}
+
+static __forceinline float RoundUp(float value) { return (float)ceil(value); }
+static __forceinline TimelinePoint RoundUp(float x, float y) { return TimelinePoint(RoundUp(x), RoundUp(y)); }
+
+// @ 0x00e46880
+// Updates the timeline and its children: moves the window to its position and keeps the two label windows centered
+// over it, the first one at the top of its parent.
+void Timeline::FUN_00e46880(int dt)
+{
+    TimelineWindow* const own = (TimelineWindow*)p20;
+    TimelinePoint current((const TimelinePoint&)mPosition);
+    if (own) {
+        const EA::RectT<float>& area = own->GetPhysicalArea();
+        current.x = area.mLeft;
+        current.y = area.mTop;
+    }
+    // retail computes the next step of the movement but does not use it: the window goes straight to its position
+    const float ratio = SseClamp01Inline((float)(u32)dt * 0.008f);
+    const TimelinePoint next(Interpolate(current, (const TimelinePoint&)mPosition, ratio));
+    RoundUp(next.x, next.y);
+    struct Location { float x, y; };
+    const Location location = *(const Location*)&mPosition;
+    if (TimelineWindow* const moved = (TimelineWindow*)p20)
+        moved->SetPhysicalPosition(location.x, location.y);
+
+    cSPUILayout* const topLayout = p10;
+    if (topLayout && SP::Adjectives()) {
+        TimelineWindow* const window = p10->FindWindowByID(0x55541be1, true);
+        if (p20 && window && window->GetParent()) {
+            window->GetParent()->ChildToFront(window);
+            const TimelineArea parentArea(window->GetParent()->GetPhysicalArea());
+            const TimelineArea ownArea(((TimelineWindow*)p20)->GetPhysicalArea());
+            const float width = AreaWidth(window);
+            TimelineArea area;
+            area.mTop = 0.0f;
+            area.mBottom = parentArea.mBottom - parentArea.mTop;
+            TimelinePoint center;
+            center.x = MiddleX(ownArea);
+            area.mLeft = center.x - width * 0.5f + ((SP::cSPUITimeline*)SP::Adjectives())->FUN_00e37f30((int)window->GetParent());
+            area.mRight = area.mLeft + width;
+            window->SetPhysicalArea(area);
+        }
+    }
+
+    if (p14) {
+        TimelineWindow* const window = p14->FindWindowByID(0x355430a0, true);
+        TimelineWindow* const anchor = (TimelineWindow*)p20;
+        if (anchor && anchor->GetParent() && window && window->GetParent() && SP::Adjectives()) {
+            const TimelineArea parentArea(window->GetParent()->GetPhysicalArea());
+            const TimelineArea ownArea(((TimelineWindow*)p20)->GetPhysicalArea());
+            const float width = AreaWidth(window);
+            const float height = AreaHeight(window);
+            const float top = parentArea.mTop - ((TimelineWindow*)p20)->GetParent()->GetPhysicalArea().mTop;
+            TimelinePoint upper(MiddleX(ownArea) - width * 0.5f, top);
+            TimelinePoint lower(upper.x + width, upper.y + height);
+            upper = ((TimelineWindow*)p20)->GetParent()->WindowToScreen(upper);
+            lower = ((TimelineWindow*)p20)->GetParent()->WindowToScreen(lower);
+            upper = window->GetParent()->ScreenToWindow(upper);
+            lower = window->GetParent()->ScreenToWindow(lower);
+            window->SetPhysicalArea(AreaBetween(upper, lower));
+        }
+    }
+
+    const int count = pc4 - pc0;
+    for (int i = 0; i < count; ++i)
+        pc0[i]->FUN_00e46880(dt);
+}
+
 
 __forceinline float WindowHeight(EA::UTFWin::IWindow* window)
 {

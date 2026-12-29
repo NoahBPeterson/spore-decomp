@@ -76,6 +76,7 @@ struct cSPCreatureBase_s00c2_2fc0 {  // defined in SPGonzago/SPCreatureCitizen.c
     void PerformSocialAction(int, unsigned int);  // 0x00c23300
 };
 struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    bool TakeNewBundle(int kind);  // 0x00c25530
     bool FUN_00c25a50(void*);  // 0x00c25a50
     void FUN_00c25f80();  // 0x00c25f80
 };
@@ -442,7 +443,6 @@ class CCM : public cSPCreatureCitizen { public:
     void FUN_00c22870() { ((::cSPCreatureBase*)this)->FUN_00c22870(); }
     void    __thiscall FUN_00c227f0(Vec3 v);
     void    __thiscall FUN_00c234a0(Vec3 v);
-    bool    __thiscall FUN_00c25530(int a);
     void *__thiscall dfd0(int a);
     void    __thiscall FUN_00c15150(unsigned a, int b);
     void    __thiscall FUN_00c0d1e0(Vec3* v);
@@ -1271,7 +1271,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsi
         return true;
     }
     case 0xd:
-        if (c->FUN_00c25530(1)) {
+        if (((cSPCreatureCitizen_s00c2_5a50*)c)->TakeNewBundle(1)) {
             st->mState = 0xe;
             return true;
         }
