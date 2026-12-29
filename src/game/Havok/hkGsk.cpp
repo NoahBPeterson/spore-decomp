@@ -210,7 +210,6 @@ static const signed char s_triangleFeatureToIndex[16] = {
     -1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1 };
 static const signed char s_triNext[5] = { 2, 0, 1, 2, 0 };
 struct hkVector4_s0110c330;
-int hkGsk_checkTetrahedron(const hkVector4_s0110c330& point, const hkVector4_s0110c330* tetra, float sign);  // 0x0110d990, in Havok/_at_01100000.cpp
 struct hkGsk_s0110c330 {  // defined in Havok/_at_01100000.cpp
     int checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType);  // 0x0110c330
 };
@@ -418,6 +417,110 @@ void hkGsk::handlePenetration(const hkConvexShape* shapeA, const hkConvexShape* 
     m_featureChange = 1;
 }
 
+typedef __declspec(align(16)) hkVector4 hkGskAlignedVector;
+static __forceinline void swapDistances(float& a, float& b) { const float t = a; a = b; b = t; }
+extern const signed char g_triEdgeTable[];  // 0x014a5e70
+
+// @ 0x0110c160
+static __declspec(noinline) int hkGsk_findTetrahedronTriangle(const hkVector4* tetra, const hkVector4& point, hkVector4& dets)
+{
+    for (int i = 0; i < 3; i++)
+    {
+        const int a = g_triEdgeTable[i + 2];
+        const int b = g_triEdgeTable[i];
+        if (dets(a) >= 0.0f && dets(b) >= 0.0f)
+        {
+            hkGskAlignedVector edgeA, edgeB, toPoint, toTop;
+            const hkVector4& base = tetra[i];
+            edgeA.setSub4(tetra[a], base);
+            edgeB.setSub4(tetra[b], base);
+            toPoint.setSub4(point, base);
+            toTop.setSub4(tetra[3], base);
+            if (toTop.dot3(edgeB) * toPoint.dot3(edgeA) < toPoint.dot3(edgeB) * toTop.dot3(edgeA))
+                dets(b) = -1.0f;
+            else
+                dets(a) = -1.0f;
+        }
+    }
+    if (dets(0) > 0.0f)
+        return 0;
+    if (dets(1) > 0.0f)
+        return 1;
+    if (dets(2) > 0.0f)
+        return 2;
+    return -1;
+}
+
+// @ 0x0110d990
+static __declspec(noinline) int hkGsk_checkTetrahedron(const hkVector4& point, const hkVector4* tetra, float sign)
+{
+    hkGskAlignedVector edge12, edge20, edge01, top0, top1, top2;
+    edge12.setSub4(tetra[2], tetra[1]);
+    edge20.setSub4(tetra[0], tetra[2]);
+    edge01.setSub4(tetra[1], tetra[0]);
+    top0.setSub4(tetra[3], tetra[0]);
+    top1.setSub4(tetra[3], tetra[1]);
+    top2.setSub4(tetra[3], tetra[2]);
+    hkGskAlignedVector normal[3];
+    normal[0].setCross(edge12, top1);
+    normal[1].setCross(edge20, top2);
+    normal[2].setCross(edge01, top0);
+
+    hkGskAlignedVector toPoint;
+    toPoint.setSub4(point, tetra[3]);
+    toPoint.x *= sign; toPoint.y *= sign; toPoint.z *= sign;
+    hkGskAlignedVector dets;
+    dets.set(normal[0].dot3(toPoint), normal[1].dot3(toPoint), normal[2].dot3(toPoint), 0.0f);
+
+    // Preserve the sign of each plane distance when squaring it.
+    // The middle normal uses a different summation order on x87.
+    hkGskAlignedVector absDets, signedSquareDets;
+    absDets.set(fabsf(dets.x), fabsf(dets.y), fabsf(dets.z), fabsf(dets.w));
+    signedSquareDets.set(absDets.x * dets.x, absDets.y * dets.y, absDets.z * dets.z, absDets.w * dets.w);
+    hkGskAlignedVector distance;
+    {
+        const float lengthSquared = normal[0].z * normal[0].z + (normal[0].y * normal[0].y + normal[0].x * normal[0].x);
+        if (lengthSquared != 0.0f)
+            distance(0) = signedSquareDets(0) / lengthSquared;
+        else
+            distance(0) = 3.40282002e38f;
+    }
+    {
+        const float lengthSquared = normal[1].x * normal[1].x + (normal[1].z * normal[1].z + normal[1].y * normal[1].y);
+        if (lengthSquared != 0.0f)
+            distance(1) = signedSquareDets(1) / lengthSquared;
+        else
+            distance(1) = 3.40282002e38f;
+    }
+    {
+        const float lengthSquared = normal[2].z * normal[2].z + (normal[2].y * normal[2].y + normal[2].x * normal[2].x);
+        if (lengthSquared != 0.0f)
+            distance(2) = signedSquareDets(2) / lengthSquared;
+        else
+            distance(2) = 3.40282002e38f;
+    }
+    int farthest = 1;
+    if (distance(0) > distance(1))
+    {
+        swapDistances(distance(0), distance(1));
+        farthest = 0;
+    }
+    if (distance(1) > distance(2))
+    {
+        swapDistances(distance(1), distance(2));
+        if (distance(0) > distance(1))
+            distance(1) = distance(0);
+    }
+    else
+        farthest = 2;
+    if (distance(2) < 1.00000011e-06f)
+        return -1;
+    if (distance(2) > distance(1) * 1.1f)
+        return farthest;
+    hkGskAlignedVector candidates(dets);
+    return hkGsk_findTetrahedronTriangle(tetra, point, candidates);
+}
+
 // @ 0x0110e510
 int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB, const hkTransform_s0110_e510& aTb, hkVector4& separatingNormalOut)
 {
@@ -449,7 +552,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
     for (;;) {
         int state = (m_dimA << 3) | m_dimB;
         if (state == 0x0c) {  // point A - tetrahedron B
-            r = hkGsk_checkTetrahedron((const hkVector4_s0110c330&)*vA, (const hkVector4_s0110c330*)vB, 1.0f);
+            r = hkGsk_checkTetrahedron(*vA, vB, 1.0f);
             if (r < 0) { penetrating = true; break; }
             m_dimB--;
             vB[r] = vB[3];
@@ -517,7 +620,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
             state = 0x09;
         }
         if (state == 0x21) {  // tetrahedron A - point B
-            r = hkGsk_checkTetrahedron((const hkVector4_s0110c330&)*vB, (const hkVector4_s0110c330*)vA, -1.0f);
+            r = hkGsk_checkTetrahedron(*vB, vA, -1.0f);
             if (r < 0) { penetrating = true; break; }
             m_dimA--;
             vA[r] = vA[3];
