@@ -1,8 +1,6 @@
 # <va> <diff-bytes> <reason>
-00579e20 1769 complete member release cascade; macro-expanded helpers differ in reg alloc/ordering from original  ; difftest WEAK (--repairs 64: 904 valid of 2000, no mismatch, coverage 55.8%; mapped the cEditorResource/PaintSystem/cContentValidationSummarizer vtables) AutoRefCount (#995): this source was written against the old trivial EA::AutoRefCount (a bare pointer); with the retail class (AddRef in its constructors, Release in its destructor) it now emits Release calls and unwind states retail does not have here, so rewrite it with the real class's lifetimes.
 0057af00 3825 complete; same calls/vslots/constants in the same order, size 0.98x; stack-slot layout, register allocation and block order differ
 0057d710 2112 complete, not byte-exact (register allocation/stack layout of the camera-plane math and ray hit; needs /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0057f6c0 2217 complete SaveModel; same 112 calls/vcall slots/constants in order, size 3120 vs 3119; ebx/ebp const-register swap, refcount dec spelled sub, minor scheduling, frame 0x294 vs 0x29c
 00582250 2048 complete; /O2 register allocation and frame size (0xa0 vs 0xc0) differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00582fe0 1665 complete; /O2 register allocation (holder/skin swapped), frame 0xbc vs 0xa0, x87 fild/fidiv angle arithmetic and merged tail differ
 00583900 150 schedule: complete; 21 bytes smaller: the box shrink and midpoint float expressions are scheduled differently (same arithmetic), the box copy lands 4 bytes lower in the frame
