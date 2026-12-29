@@ -62,6 +62,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "SP/cGameTimeManager.h"
 #include "EA/Stopwatch.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cCombatant.h"
 #include "SP/cPlayerViews.h"
 #include "SP/EditorAccessors.h"
@@ -191,47 +192,24 @@ extern const float kHalf;      // 0x01471064 = 0.5f
 extern const float kMilli;     // 0x013f9428 = 0.001f
 extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 extern const Vector3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
-struct TerrainMapU16 {
-    float GetFloat(FaceUV* uv);                        // 0x00f8d620
+// An end point of a swept sphere: 16-byte aligned, copied by component.
+struct __declspec(align(16)) SweptPoint {
+    float x, y, z, w;
+    SweptPoint() {}
+    SweptPoint(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+    SweptPoint(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; w = 0.0f; }
+    SweptPoint(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+    SweptPoint& operator=(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
 };
-struct PlanetModel {
-    Vector3* __thiscall FUN_00b82060(const Vector3* b, const Vector3* a, const Vector3* dir);     // 0x00b82060
-    Vector3* __thiscall FUN_00b82110(const FaceUV* uv, const Vector3* a, const Vector3* dir);  // 0x00b82110
+// What the ray hit, as the collector takes it.
+struct RayHit {
+    SweptPoint mNormal;      // +0x00
+    int        mUnknown10;   // +0x10, never set here
+    float      mFraction;    // +0x14
 };
-static __forceinline void DirToCubeInto(FaceUV& r, const Vector3& v)
-{
-    float ax = fabsf(v.x);
-    float ay = fabsf(v.y);
-    float az = fabsf(v.z);
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            r.u = (v.y / v.x + kOne) * kHalf;
-            r.v = (v.z / ax + kOne) * kHalf;
-            if (v.x < 0.0f) r.face = 3; else r.face = 2;
-        } else {
-            r.u = (v.z / v.y + kOne) * kHalf;
-            r.v = (v.x / ay + kOne) * kHalf;
-            if (v.y < 0.0f) r.face = 5; else r.face = 4;
-        }
-    } else {
-        r.u = (v.x / v.z + kOne) * kHalf;
-        r.v = (v.y / az + kOne) * kHalf;
-        if (v.z < 0.0f) r.face = 1; else r.face = 0;
-    }
-}
-struct RayHitSink {
-    virtual void Hit(unsigned id, const Vec4* normal);   // +0x00
-    float mMaxT;                                         // +0x04
-};
-struct Obj501D0 {
-    char pad00[0x34];
-    PlanetModel*    mPlanet;   // +0x34
-    char pad38[4];
-    TerrainMapU16*  mMap;      // +0x3c
-    char pad40[0x0c];
-    float           mBase;     // +0x4c
-    float           mScale;    // +0x50
-    void F(const Vec4* seg, unsigned id, char checkHeight, float margin, RayHitSink* sink);
+struct RayHitCollector {
+    virtual void AddHit(unsigned id, const RayHit& hit);   // +0x00
+    float mMaxFraction;                                    // +0x04
 };
 struct SVec { float a, b, c, d; int e; float f; };
 struct Obj50780 {
@@ -259,13 +237,6 @@ struct InvokeFlagResult {
 };
 extern "C" char g_14613c0[];
 struct Obj507D0 { InvokeFlagResult F(unsigned key, Obj507D0Src* src); }; // 0x00b507d0
-// An end point of a swept sphere: 16-byte aligned, copied by component.
-struct __declspec(align(16)) SweptPoint {
-    float x, y, z, w;
-    SweptPoint() {}
-    SweptPoint(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
-    SweptPoint& operator=(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
-};
 struct SweptSegment {
     SweptPoint mStart;   // +0x00
     SweptPoint mEnd;     // +0x10
@@ -329,6 +300,12 @@ struct PlaneList {
     int    count;                                               // 4
     float  maxDist;                                             // 8
 };
+// The same three floats as a cSPVector3, but copied as a block instead of component by component.
+struct PlainVector3 : rw::math::fpu::Vector3Template<float, 0> {
+    PlainVector3() {}
+    PlainVector3(float px, float py, float pz) { x = px; y = py; z = pz; }
+    PlainVector3(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
 struct TerrainSampler {
     char pad0[0x34];
     PlanetModelT* planet;                                       // 0x34
@@ -338,6 +315,10 @@ struct TerrainSampler {
     float bias;                                                 // 0x4c
     float scale;                                                // 0x50
 
+    __forceinline float GetGroundRadius(const cSPVector3& direction);
+    __forceinline float GetSurfaceRadius(UV& uv);
+    __forceinline PlainVector3 GetGroundNormal(UV& uv);
+    void CastRay(const Vec4* segment, unsigned id, bool testStart, float margin, RayHitCollector* collector);   // 0xb501d0
     void ProjectPlanes(PlaneList* in, Plane* out);              // 0xb509b0
 };
 extern "C" Vector3 g_normalBias;                                       // 0x1569b1c
@@ -2382,73 +2363,105 @@ S24& __thiscall Obj501A0::operator=(const S24& src)
     return *(S24*)this;
 }
 
-// @ 0x00b501d0
-void __thiscall Obj501D0::F(const Vec4* seg, unsigned id, char checkHeight, float margin, RayHitSink* sink)
+// Cube face and position on it, 0 to 1, that a direction points at.
+static __forceinline void DirectionToUV(const rw::math::fpu::Vector3Template<float, 0>& dir, UV& uv)
 {
-    Vector3 a;
-    a.x = seg[0].x;
-    a.y = seg[0].y;
-    a.z = seg[0].z;
-    Vector3 b;
-    b.x = seg[1].x;
-    b.y = seg[1].y;
-    b.z = seg[1].z;
-    Vector3 delta;
-    delta.x = b.x - a.x;
-    delta.y = b.y - a.y;
-    delta.z = b.z - a.z;
-
-    FaceUV uv;
-    DirToCubeInto(uv, a);
-    float terrainA = (float)((double)mMap->GetFloat(&uv) * (double)mScale + (double)mBase);
-    DirToCubeInto(uv, b);
-    mMap->GetFloat(&uv);
-
-    Vector3 hit;
-    hit = kZeroVec;
-    float lenA = sqrtf(a.z * a.z + (a.y * a.y + a.x * a.x));
-    float t;
-    if (checkHeight != 0 && terrainA > lenA) {
-        if (lenA - margin < sqrtf(b.y * b.y + (b.z * b.z + b.x * b.x))) return;
-        t = 0.0f;
-        hit = a;
+    const float ax = fabsf(dir.x);
+    const float ay = fabsf(dir.y);
+    const float az = fabsf(dir.z);
+    if (az >= ax && az >= ay) {
+        uv.u = (dir.x / dir.z + 1.0f) * 0.5f;
+        uv.v = (dir.y / az + 1.0f) * 0.5f;
+        uv.face = dir.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        uv.u = (dir.z / dir.y + 1.0f) * 0.5f;
+        uv.v = (dir.x / ay + 1.0f) * 0.5f;
+        uv.face = dir.y >= 0.0f ? 4 : 5;
     } else {
-        float lenD = sqrtf(delta.y * delta.y + (delta.z * delta.z + delta.x * delta.x));
-        float dist;
-        if (lenD <= kMilli) {
-            hit = b;
-            dist = sqrtf(delta.z * delta.z + delta.y * delta.y + delta.x * delta.x);
-        } else {
-            float inv = kOne / lenD;
-            delta.x *= inv;
-            delta.y *= inv;
-            delta.z *= inv;
-            Vector3* r;
-            if (*(char*)((char*)mPlanet + 0xf0) == 0)
-                r = mPlanet->FUN_00b82060(&b, &a, &delta);
-            else
-                r = mPlanet->FUN_00b82110(&uv, &a, &delta);
-            hit = *r;
-            if (hit.x == kZeroVec.x && hit.y == kZeroVec.y && hit.z == kZeroVec.z) return;
-            float hx = hit.x - a.x;
-            float hy = hit.y - a.y;
-            float hz = hit.z - a.z;
-            dist = sqrtf(hz * hz + hy * hy + hx * hx);
-        }
-        if (lenD < dist) return;
-        t = dist / lenD;
-        if (t == kFloatMax) return;
-        if ((*(const unsigned*)&t & 0x7fffffffu) > 0x7f800000u) return;  // NaN: original's jbe takes
+        uv.u = (dir.y / dir.x + 1.0f) * 0.5f;
+        uv.v = (dir.z / ax + 1.0f) * 0.5f;
+        uv.face = dir.x >= 0.0f ? 2 : 3;
     }
-    if (t < sink->mMaxT) {
-        Vector3 normal;
-        ((::cPlanetModel*)mPlanet)->GetNormalAt((Vec3*)&normal, (const Vec3*)&hit);
-        Vec4 n;
-        n.x = normal.x;
-        n.y = normal.y;
-        n.z = normal.z;
-        n.w = 0.0f;
-        sink->Hit(id, &n);
+}
+
+__forceinline float TerrainSampler::GetGroundRadius(const cSPVector3& direction)
+{
+    UV uv;
+    DirectionToUV(direction, uv);
+    return heights->GetFloat(&uv) * scale + bias;
+}
+
+// The order each sum is written in is the order retail adds the squares in.
+static __forceinline float LengthXYZ(const cSPVector3& v)
+{
+    float square = v.x * v.x;
+    square += v.y * v.y;
+    square += v.z * v.z;
+    return sqrtf(square);
+}
+static __forceinline float LengthXZY(const cSPVector3& v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    return sqrtf(square);
+}
+static __forceinline float LengthZYX(const cSPVector3& v)
+{
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    return sqrtf(square);
+}
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline PlainVector3 ScaledPlain(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return PlainVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline bool IsSamePoint(const cSPVector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
+// @ 0x00b501d0
+// Finds where the segment meets the ground and reports the hit when it is nearer than the collector's best one.
+void TerrainSampler::CastRay(const Vec4* segment, unsigned id, bool testStart, float margin, RayHitCollector* collector)
+{
+    const cSPVector3 start(segment[0].x, segment[0].y, segment[0].z);
+    const cSPVector3 end(segment[1].x, segment[1].y, segment[1].z);
+    const cSPVector3 offset(end.x - start.x, end.y - start.y, end.z - start.z);
+    const float groundRadius = GetGroundRadius(start);
+    GetGroundRadius(end);
+    cSPVector3 hit(kZeroVec);
+    const float startRadius = LengthXYZ(start);
+    float fraction;
+    if (testStart && groundRadius > startRadius) {
+        // The start is under the ground already.
+        if (LengthXZY(end) > startRadius - margin)
+            return;
+        hit = start;
+        fraction = 0.0f;
+    } else {
+        float distance;
+        if (LengthXZY(offset) > 0.001f) {
+            const cSPVector3 direction(ScaledPlain(offset, 1.0f / LengthXZY(offset)));
+            const SP::cPlanetModel* const surface = (const SP::cPlanetModel*)planet;
+            hit = planet->hasWater ? surface->WorldRayToSurfaceOrWaterPosition(start, direction) : surface->WorldRayToSurfacePosition(start, direction);
+            if (IsSamePoint(hit, kZeroVec))
+                return;
+            distance = LengthZYX(Difference(hit, start));
+        } else {
+            hit = end;
+            distance = LengthZYX(Difference(end, start));
+        }
+        const float length = LengthXZY(offset);
+        if (!(length >= distance))
+            return;
+        fraction = distance / length;
+        if (fraction == 3.402823466e+38f)
+            return;
+    }
+    if (collector->mMaxFraction > fraction) {
+        RayHit result;
+        result.mFraction = fraction;
+        cSPVector3 buffer;
+        const cSPVector3& normal = *(cSPVector3*)((::cPlanetModel*)planet)->GetNormalAt((Vec3*)&buffer, (const Vec3*)&hit);
+        result.mNormal = SweptPoint(normal.x, normal.y, normal.z, 0.0f);
+        collector->AddHit(id, result);
     }
 }
 
@@ -2518,66 +2531,96 @@ void __thiscall Obj50820::F(const SweptSphere* in, unsigned id, unsigned extra)
     ((IHitInvoke*)this)->Invoke(&out, id, InvokeFlagResult(1), in->mParam, extra);
 }
 
+static __forceinline float SafeLengthYZX(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return sqrtf(square + 1e-08f);
+}
+static __forceinline float SafeLengthXZY(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    return sqrtf(square + 1e-08f);
+}
+static __forceinline float DotXZY(PlainVector3 a, PlainVector3 b)
+{
+    float dot = a.x * b.x;
+    dot += a.z * b.z;
+    dot += a.y * b.y;
+    return dot;
+}
+static __forceinline float DotYZX(PlainVector3 a, PlainVector3 b)
+{
+    float dot = a.y * b.y;
+    dot += a.z * b.z;
+    dot += a.x * b.x;
+    return dot;
+}
+static __forceinline cSPVector3 Scaled(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline PlainVector3 PlainDifference(const PlainVector3& a, const PlainVector3& b) { return PlainVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline PlainVector3 Normalized(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    PlainVector3 unit(v);
+    unit = Scaled(unit, 1.0f / SafeLengthXZY(unit));
+    return unit;
+}
+static __forceinline const float& HigherOf(const float& a, const float& b) { return a < b ? b : a; }
+// Radius of the ground, or of the water where that is higher.
+__forceinline float TerrainSampler::GetSurfaceRadius(UV& uv)
+{
+    const float ground = heights->GetFloat(&uv) * scale + bias;
+    if (planet->hasWater)
+        return HigherOf(ground, ((SP::cPlanetModel*)planet)->GetWaterHeight());
+    return ground;
+}
+
+__forceinline PlainVector3 TerrainSampler::GetGroundNormal(UV& uv)
+{
+    Vec4 packed;
+    normals->GetVector4(&packed, &uv);
+    return Normalized(PlainDifference(ScaledPlain(PlainVector3(packed.x, packed.y, packed.z), 2.0f), *(const PlainVector3*)&g_normalBias));
+}
+
 // @ 0x00b509b0
+// For each sphere (centre and radius) the plane of the ground or water below it: normal and distance, or no
+// distance at all when the sphere is further away than the limit.
 void TerrainSampler::ProjectPlanes(PlaneList* in, Plane* out)
 {
-    int count = in->count;   // read once (the original counts down a copy)
-    for (int i = 0; i < count; ++i) {
-        float maxd = in->maxDist;
-        Plane* p = &in->data[i];
-        float px = p->x, py = p->y, pz = p->z;
-        float inv = 1.0f / sqrtf(px * px + (py * py + pz * pz) + 1e-08f);
-        float uy = py * inv;
-        float ux = inv * px;
-        float uz = pz * inv;
-        float ax = fabsf(px), ay = fabsf(py), az = fabsf(pz);
+    const int count = in->count;
+    if (count <= 0)
+        return;
+    int left = count;
+    int i = 0;
+    do {
+        const Plane* const spheres = in->data;
+        const float maxDistance = in->maxDist;
+        const Plane& sphere = spheres[i];
+        const PlainVector3 centre(sphere.x, sphere.y, sphere.z);
+        const PlainVector3 direction = Scaled(centre, 1.0f / SafeLengthYZX(centre));
+        const PlainVector3 up(direction);
         UV uv;
-        if (az < ax || az < ay) {
-            if (ay < ax) {
-                uv.u = (py / px + 1.0f) * 0.5f;
-                uv.v = (pz / ax + 1.0f) * 0.5f;
-                uv.face = 2;
-                if (px < 0.0f) uv.face = 3;
-            } else {
-                uv.u = (pz / py + 1.0f) * 0.5f;
-                uv.v = (px / ay + 1.0f) * 0.5f;
-                if (py < 0.0f) uv.face = 5; else uv.face = 4;
-            }
+        DirectionToUV(centre, uv);
+        const float radius = GetSurfaceRadius(uv);
+        PlainVector3 normal;
+        if (planet->hasWater && ((SP::cPlanetModel*)planet)->GetWaterHeight() > radius)
+            normal = up;
+        else
+            normal = GetGroundNormal(uv);
+        const cSPVector3 surface = Scaled(direction, radius);
+        const float offset = -DotXZY(normal, surface);
+        const float distance = DotYZX(normal, centre) + offset - sphere.w;
+        SweptPoint* const planes = (SweptPoint*)out;
+        if (maxDistance > distance) {
+            planes[i] = SweptPoint(normal);
+            planes[i].w = distance;
         } else {
-            uv.u = (px / pz + 1.0f) * 0.5f;
-            uv.v = (py / az + 1.0f) * 0.5f;
-            if (pz < 0.0f) uv.face = 1; else uv.face = 0;
+            planes[i].w = 3.402823466e+38f;
         }
-        float h = heights->GetFloat(&uv) * scale + bias;
-        float h2 = h;
-        if (planet->hasWater) {
-            float wh = ((SP::cPlanetModel*)planet)->GetWaterHeight();
-            const float* pf = &h;
-            if (wh > h) pf = &wh;    // unordered keeps h, as the original's ja
-            h2 = *pf;
-        }
-        Vector3 n;
-        if (!planet->hasWater || !(((SP::cPlanetModel*)planet)->GetWaterHeight() > h2)) {   // unordered -> normal path (jbe)
-            Vec4 v;
-            normals->GetVector4(&v, &uv);
-            float nx = v.x * 2.0f - g_normalBias.x;
-            float ny = v.y * 2.0f - g_normalBias.y;
-            float nz = v.z * 2.0f - g_normalBias.z;
-            float ninv = 1.0f / sqrtf((nx * nx + nz * nz) + ny * ny + 1e-08f);
-            n.x = ninv * nx;
-            n.y = ny * ninv;
-            n.z = nz * ninv;
-        } else {
-            n.x = ux; n.y = uy; n.z = uz;
-        }
-        float d = ((n.y * py + n.z * pz) + n.x * px) + -((n.x * (ux * h2) + n.z * (uz * h2)) + n.y * (uy * h2)) - p->w;
-        if (d < maxd) {      // NaN d takes the FLT_MAX path, as in the original (comiss maxd,d; jbe)
-            out[i].x = n.x; out[i].y = n.y; out[i].z = n.z;
-        } else {
-            d = 3.40282e+38f;
-        }
-        out[i].w = d;
-    }
+        ++i;
+    } while (--left);
 }
 
 // @ 0x00b50de0
@@ -8867,201 +8910,149 @@ bool cGonzagoSubsystemContainer::AddToProfile(ProfileParent* parent)
 }
 
 // ---- migrated 0x00b5e3f0 declarations ----
-struct PropObj_s00b5e3f0 {
-    bool Query(unsigned key, void** out);        // vtable slot +0x24
-};
-struct AppObj_s00b5e3f0 {
-    void SetX100(int v);                         // vtable slot +0x100
-    void SetX108(int v);                         // vtable slot +0x108
-    void SetTime(float a, float b, float c, float d);   // vtable slot +0xf4
-};
 struct C_00b5e3f0_b5f040 { void FUN_00b5e3f0(unsigned int); };
-struct TimeMgr_s00b5e3f0 {                                 // eastl vector<float> at +0x10
-    void* mpBegin;                               // +0x10
-    void* mpEnd;                                 // +0x14
-};
 namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }   // 0x0067dd40
-struct PropValue_s00b5e3f0 { float* GetFloat(); };                             // 0x0041ea70
-extern "C" void* Instance();                                                  // 0x00bc30b0
-static __forceinline void* TimeOfDay_Instance_s00b5e3f0() { return Instance(); }
-struct cTimeOfDay { void SetDayLength(float len); };                          // 0x00bc2830
-struct C101 { float M_cf00(); };                                              // 0x00b3cf00
-void __cdecl FUN_00777ae0(unsigned short id, void *data, char n);      // 0x00777ae0
-struct SkyOps_s00b5e3f0 { void Sky_Apply(float a, float b, float c); };       // 0x010346b0
+// The slots of the graphics system that the game modes set.
+struct GraphicsSystemModeSlots {
+    VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP
+    virtual void SetModeDistances(float a, float b, float c, float d);   // 0xf4
+    VP VP
+    virtual void SetInGameMode(bool inGame);                             // 0x100
+    VP
+    virtual void SetInUniverse(bool inUniverse);                         // 0x108
+};
+static __forceinline GraphicsSystemModeSlots* GraphicsModes() { return (GraphicsSystemModeSlots*)SP::GraphicsSystem(); }
+// eastl::vector<float> with the members this file calls.
 struct FloatVec_s00b5e3f0 {
     float* mpBegin;                                                  // +0x00
     float* mpEnd;                                                    // +0x04
     float* mpCap;                                                    // +0x08
     void reserve(unsigned n);                                        // 0x004e0880
     void DoInsertValue(float* pos, const float& v);                  // 0x00455660
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCap)
+            new (mpEnd++) float(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
+extern "C" void* Instance();                                                  // 0x00bc30b0
+struct cTimeOfDay {
+    char               pad00[0x10];
+    FloatVec_s00b5e3f0 mSpeeds;   // +0x10
+    void SetDayLength(float len);                                             // 0x00bc2830
+    __forceinline void SetSpeeds(float* const& values, const int& count)
+    {
+        FloatVec_s00b5e3f0& speeds = mSpeeds;
+        speeds.clear();
+        speeds.reserve(count);
+        for (int i = 0; i < count; ++i)
+            speeds.push_back(values[i]);
+    }
+};
+struct C101 { float M_cf00(); };                                              // 0x00b3cf00
+extern "C" char g_167ea80[];           // the planet's sea level, temperature and atmosphere values
+extern "C" float g_1687110[3];         // the same three, as the shaders read them
+void __cdecl FUN_00777ae0(unsigned short id, void *data, char n);      // 0x00777ae0
+struct SkyOps_s00b5e3f0 { void Sky_Apply(float a, float b, float c); };       // 0x010346b0
+
+// Reads a float property. Retail has the same code with the value's address worked out inline in some calls and
+// through the function 0x0041ea70 in others.
+static __forceinline bool ReadFloatInline(const SP::cPropertyList* list, unsigned id, float& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+        value = *((property->mFlags & 0x30) ? *(const float* const*)property : (const float*)property);
+        return true;
+    }
+    return false;
+}
+static __forceinline bool ReadFloat(const SP::cPropertyList* list, unsigned id, float& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00b5e3f0
+// Sets the length of the day, the speeds of time and the view distances that belong to a game mode.
 void C_00b5e3f0_b5f040::FUN_00b5e3f0(unsigned int mode)
 {
-    TimeMgr_s00b5e3f0* self = (TimeMgr_s00b5e3f0*)this;
-    PropObj_s00b5e3f0* props = 0;
-    void* mgr = SP::PropertyManager();
-    PropObj_s00b5e3f0* p = props;
-    if (props != 0) {
-        props = 0;
-        *(void**)(*(void**)p) ; // vtable available
-    }
-    /* release (slot +4) if any */
-    bool ok = ((PropObj_s00b5e3f0*)mgr)->Query(0x39393837, (void**)&props);
-    if (!ok) return;
-    unsigned aKey;
-    if (mode == 0x01654c01)      aKey = 0x34ee1cb;
-    else if (mode == 0x01654c02) aKey = 0x34ee1d3;
-    else if (mode == 0x01654c04) aKey = 0x34ee1d6;
-    else if (mode == 0x01654c05) aKey = 0x34ee1d9;
-    else                         aKey = 0x22cfea6;
-    int count = 0;
-    float* values;
-    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)props, aKey, &count, &values);
-    void* tm = TimeOfDay_Instance_s00b5e3f0();
-    float* beg = *(float**)((char*)tm + 0x10);
-    float* end = *(float**)((char*)tm + 0x14);
-    memcpy(beg, end, (unsigned)(end - beg));
-    *(int*)((char*)tm + 0x14) += (int)((end - beg) * -4) / 4 * 4 - (end - beg) + (int)(end - beg);
-    FloatVec_s00b5e3f0* vec = (FloatVec_s00b5e3f0*)((char*)tm + 0x10);
-    vec->reserve(count);
-    for (int i = 0; i < count; ++i) {
-        if (vec->mpEnd < vec->mpCap) {
-            *vec->mpEnd = values[i];
-            vec->mpEnd++;
+    EA::AutoRefCount<SP::cPropertyList> properties;
+    if (SP::PropertyManager()->GetPropertyList(0x39393837, properties.AsPPTypeParam())) {
+        int speedCount = 0;
+        float* speeds;
+        if (mode == 0x01654c01)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1cb, &speedCount, &speeds);
+        else if (mode == 0x01654c02)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1d3, &speedCount, &speeds);
+        else if (mode == 0x01654c04)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1d6, &speedCount, &speeds);
+        else if (mode == 0x01654c05)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1d9, &speedCount, &speeds);
+        else
+            SP::GetPropertyAsFloatArray(properties, 0x22cfea6, &speedCount, &speeds);
+        ((cTimeOfDay*)Instance())->SetSpeeds(speeds, speedCount);
+
+        float dayLength;
+        ReadFloatInline(properties, 0x33dda25, dayLength);
+        ((cTimeOfDay*)Instance())->SetDayLength(dayLength);
+
+        g_1687110[0] = ModeValue((const float*)g_167ea80);
+        g_1687110[1] = ModeValueAlt((const ModeValues_s00b3bef0*)g_167ea80);
+        g_1687110[2] = ((C101*)g_167ea80)->M_cf00();
+        FUN_00777ae0(0x245, g_1687110, 1);
+
+        if (mode == 0x01654c01 || mode == 0x01654c02 || mode == 0x01654c04 || mode == 0x01654c05 || mode == 0x01654c10) {
+            GraphicsModes()->SetInGameMode(true);
+            if (mode != 0x01654c05)
+                GraphicsModes()->SetInUniverse(false);
+            else if (!GetUniverseContext())
+                GraphicsModes()->SetInUniverse(false);
+            else
+                GraphicsModes()->SetInUniverse(true);
+
+            float nearDistance, farDistance, modeNear, modeFar;
+            ReadFloatInline(properties, 0x62efb36, nearDistance);
+            ReadFloatInline(properties, 0x62efb3d, farDistance);
+            if (mode == 0x01654c01) {
+                ReadFloatInline(properties, 0x6380a32, modeNear);
+                ReadFloatInline(properties, 0x6380a37, modeFar);
+            } else if (mode == 0x01654c02) {
+                ReadFloat(properties, 0x6380a3b, modeNear);
+                ReadFloat(properties, 0x6380a40, modeFar);
+            } else if (mode == 0x01654c04) {
+                ReadFloat(properties, 0x6380a44, modeNear);
+                ReadFloat(properties, 0x6380a54, modeFar);
+            } else if (mode == 0x01654c05 || mode == 0x01654c10) {
+                ReadFloat(properties, 0x6380a5a, modeNear);
+                ReadFloat(properties, 0x6380a61, modeFar);
+            }
+            GraphicsModes()->SetModeDistances(farDistance, nearDistance, modeFar, modeNear);
         } else {
-            vec->DoInsertValue(vec->mpEnd, values[i]);
+            GraphicsModes()->SetInGameMode(false);
         }
-    }
-    float f18 = 0.0f;
-    float f1c = 0.0f;
-    float f20 = 0.0f;
-    unsigned k = 0x0d;
-    unsigned mask = 0x30;
-    if (props != 0) {
-        void* v;
-        if (((PropObj_s00b5e3f0*)props)->Query(0x33dda25, &v) && *(short*)((char*)v + 0x12) == (short)k) {
-            if ((*(unsigned char*)((char*)v + 0x10) & mask) != 0) v = *(void**)v;
-            f20 = *(float*)v;
-        }
-    }
-    {
-        void* v2 = *(void**)&f20;
-        ((cTimeOfDay*)TimeOfDay_Instance_s00b5e3f0())->SetDayLength(*(float*)&v2);
-    }
-    {
-        float v1 = (float)ModeValue((const float *)((void*)0x167ea80)); *(float*)0x1687110 = v1;
-        float v2b = (float)ModeValueAlt((const ModeValues_s00b3bef0 *)((void*)0x167ea80)); *(float*)0x1687114 = v2b;
-        float v3 = ((C101*)0x167ea80)->M_cf00(); *(float*)0x1687118 = v3;
-    }
-    FUN_00777ae0(0x245, (void*)0x1687110, 1);
-    if (mode == 0x01654c01 || mode == 0x01654c02 || mode == 0x01654c04 ||
-        mode == 0x01654c05 || mode == 0x01654c10) {
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetX100(1);
-        int flag;
+
         if (mode == 0x01654c05) {
-            flag = (GetUniverseContext() != 0);
-        } else {
-            flag = 0;
+            float first = 50000.0f;
+            float second = 200000.0f;
+            float third = 90.0f;
+            ReadFloatInline(properties, 0x67a058f, first);
+            ReadFloatInline(properties, 0x67a0598, second);
+            ReadFloatInline(properties, 0x67a059f, third);
+            ((SkyOps_s00b5e3f0*)SP::SpaceGfx())->Sky_Apply(first, second, third);
         }
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetX108(flag);
-        if (p != 0) {
-            void* v;
-            if (((PropObj_s00b5e3f0*)p)->Query(0x62efb36, &v) && *(short*)((char*)v + 0x12) == 0x0d) {
-                if ((*(unsigned char*)((char*)v + 0x10) & 0x30) != 0) v = *(void**)v;
-                f18 = *(float*)v;
-            }
-            if (p != 0) {
-                void* v2c;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x62efb3d, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d) {
-                    if ((*(unsigned char*)((char*)v2c + 0x10) & 0x30) != 0) v2c = *(void**)v2c;
-                    f1c = *(float*)v2c;
-                }
-            }
-        }
-        if (mode == 0x01654c01) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a32, &v) && *(short*)((char*)v + 0x12) == 0x0d) {
-                    if ((*(unsigned char*)((char*)v + 0x10) & 0x30) != 0) v = *(void**)v;
-                    f20 = *(float*)v;
-                }
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a37, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d) {
-                        if ((*(unsigned char*)((char*)v2c + 0x10) & 0x30) != 0) v2c = *(void**)v2c;
-                        f1c = *(float*)v2c;
-                    }
-                }
-            }
-        } else if (mode == 0x01654c02) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a3b, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *((PropValue_s00b5e3f0*)v)->GetFloat();
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a40, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *((PropValue_s00b5e3f0*)v2c)->GetFloat();
-                }
-            }
-        } else if (mode == 0x01654c04) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a44, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *((PropValue_s00b5e3f0*)v)->GetFloat();
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a54, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *((PropValue_s00b5e3f0*)v2c)->GetFloat();
-                }
-            }
-        } else if (mode == 0x01654c05 || mode == 0x01654c10) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a5a, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *((PropValue_s00b5e3f0*)v)->GetFloat();
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a61, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *((PropValue_s00b5e3f0*)v2c)->GetFloat();
-                }
-            }
-        }
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetTime(f20, f18, f1c, f20);
-    } else {
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetX100(0);
-    }
-    if (mode == 0x01654c05) {
-        float g20 = 3.0517578e-05f;
-        float g18 = 3.0517578e-05f;
-        float g1c = 3.0517578e-05f;
-        if (p != 0) {
-            void* v;
-            if (((PropObj_s00b5e3f0*)p)->Query(0x67a058f, &v) && *(short*)((char*)v + 0x12) == 0x0d) {
-                if ((*(unsigned char*)((char*)v + 0x10) & 0x30) != 0) v = *(void**)v;
-                g20 = *(float*)v;
-            }
-            if (p != 0) {
-                void* v2c;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x67a0598, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d) {
-                    if ((*(unsigned char*)((char*)v2c + 0x10) & 0x30) != 0) v2c = *(void**)v2c;
-                    g18 = *(float*)v2c;
-                }
-                if (p != 0) {
-                    void* v3;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x67a059f, &v3) && *(short*)((char*)v3 + 0x12) == 0x0d) {
-                        if ((*(unsigned char*)((char*)v3 + 0x10) & 0x30) != 0) v3 = *(void**)v3;
-                        g1c = *(float*)v3;
-                    }
-                }
-            }
-        }
-        ((SkyOps_s00b5e3f0*)SP::SpaceGfx())->Sky_Apply(g20, g18, g1c);
-    }
-    if (p != 0) {
-        /* release p (vtable slot +4) */
     }
 }
 
