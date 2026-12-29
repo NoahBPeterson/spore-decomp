@@ -1408,7 +1408,7 @@ typedef unsigned short u16;
 struct Vec3 { float x, y, z; };
 namespace SP {
 rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, const rw::math::fpu::QuaternionTemplate<float, 0>&);  // 0x004a9b40
-rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&);  // 0x0059c190
+__declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&);  // 0x0059c190
 }
 struct Quat4 { float x, y, z, w; };
 struct Mat3 { float m[9]; };
@@ -8740,9 +8740,14 @@ __declspec(noinline) void FUN_00cd9760()
     unsigned int* kinds;
     if (GetPropertyAsUint32Array((const cPropertyList*)gPropertyList, listId, &count, &kinds) && count > 0) {
         SeenMap& seen = ((SeenStrategy*)((cTribeModeStrategy_s00cd_8e70*)gpTribeModeObject))->mSeen;
+        // Keep the list pointer reload separate from the bucket loads in cl 15.
+        unsigned int* const volatile& kindList = kinds;
         for (int i = 0; i < count; ++i) {
-            const SeenIter itEnd = seen.end();
-            const uint32_t& kind = kinds[i];
+            unsigned int n = seen.mnBucketCount;
+            SeenNode** buckets = seen.mpBucketArray;
+            unsigned int* const keys = kindList;
+            const SeenIter itEnd(buckets + n);
+            const uint32_t& kind = keys[i];
             if (seen.find(kind) == itEnd)
                 seen.operator_index(kind) = 1;
         }
@@ -10359,497 +10364,283 @@ void Strategy::SetTargets(Creature* pCreature, const CreatureVector& creatures)
 }
 }  // namespace port_00cdce40
 
-// ---- moved from slice s00cdcf70 (tool-lifted, non-matching); stand-ins kept in their own namespace.
-// The comma-separated virtual declarations preserve the exact vtable slot indices the lifter used.
 namespace SP { extern "C" void* CivModeStrategy() throw(...); }   // 0x00cf74c0
 struct Counted_s0047_8930;
 struct RefPtr { RefPtr& operator=(Counted_s0047_8930* p); };  // 0x00478db0 (defined in SPGonzago/InteractionAgent.cpp)
-namespace ns_00cdcf70 {
-struct il2c_vc0_s00cdcf70 { virtual void s0(), s1(), s2(), s3(int); };
-struct il2c_vc1_s00cdcf70 { virtual void s0(), s1(); };
-struct il2c_vc2_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(); virtual int s11(); };
-struct il2c_vc3_s00cdcf70 { virtual void s0(), s1(), s2(); virtual int s3(int, int, int); };
-struct il2c_vc4_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(); virtual int s12(); };
-struct il2c_vc5_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(), s43(), s44(), s45(), s46(), s47(), s48(), s49(), s50(), s51(), s52(), s53(), s54(), s55(), s56(), s57(), s58(), s59(), s60(), s61(), s62(), s63(), s64(), s65(), s66(), s67(), s68(), s69(), s70(), s71(), s72(), s73(), s74(), s75(), s76(), s77(), s78(), s79(), s80(), s81(), s82(), s83(), s84(), s85(), s86(), s87(), s88(), s89(), s90(); virtual void s91(int, int); };
-struct il2c_vc6_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(), s43(), s44(); virtual void s45(int, int); };
-struct il2c_vc7_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(), s43(), s44(), s45(); virtual void s46(int, float); };
-struct il2c_vc8_s00cdcf70 { virtual void s0(), s1(); };
-struct il2c_vc9_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(); virtual int s11(int, int, int); };
-struct il2c_vc10_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(); virtual void s6(int); };
-struct il2c_vc11_s00cdcf70 { virtual void s0(), s1(), s2(int); };
-struct il2c_vc12_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(); virtual int s43(); };
-struct il2c_vc13_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(); virtual int s43(); };
-struct il2c_vc14_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(); virtual int s43(); };
-struct il2c_vc15_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(); virtual int s43(); };
-struct il2c_vc16_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(), s43(), s44(), s45(), s46(); virtual int s47(); };
-struct il2c_vc17_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(), s21(), s22(), s23(), s24(), s25(), s26(), s27(), s28(), s29(), s30(), s31(), s32(), s33(), s34(), s35(), s36(), s37(), s38(), s39(), s40(), s41(), s42(), s43(), s44(), s45(); virtual void s46(int); };
-struct il2c_vc18_s00cdcf70 { virtual void s0(); };
-struct il2c_vc19_s00cdcf70 { virtual void s0(), s1(); };
-struct il2c_vc20_s00cdcf70 { virtual void s0(), s1(), s2(), s3(), s4(), s5(), s6(), s7(), s8(), s9(), s10(), s11(), s12(), s13(), s14(), s15(), s16(), s17(), s18(), s19(), s20(); virtual void s21(int); };
-struct il2c_vc21_s00cdcf70 { virtual void s0(); virtual int s1(); };
-struct il2c_vc22_s00cdcf70 { virtual void s0(); virtual int s1(); };
-
-extern "C" unsigned char g_01477274[];
-extern "C" unsigned char g_01477800[];
-extern "C" unsigned char g_01477808[];
-extern "C" unsigned char g_01477810[];
-extern "C" unsigned char g_0169b328[];
-extern "C" unsigned char g_0169b34c[];
-extern "C" unsigned char g_0169b350[];
-extern "C" unsigned char g_0169b354[];
 extern "C" int __cdecl FUN_0067cab0(...);
-struct C_00ad79d0_s00cdcf70 { void FUN_00ad79d0(unsigned int, unsigned int); };
-struct C_00bfc5f0_s00cdcf70 { int FUN_00bfc5f0() { return (int)((SP::cGameNounManager*)this)->GetPlayerTribe(); } };
 struct C_00c8fed0_s00cdcf70 { int FUN_00c8fed0(); };
-struct C_00f67d90_s00cdcf70 { __forceinline int FUN_00f67d90() { return (int)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } };
-// FUN_00b3d300 / FUN_00b3d4d0 / FUN_00b3d520 / FUN_0067ddd0 / FUN_00cdb8b0 are already declared above.
+// The tribe game's last scene: the city hall model stands where the tribe was while the cinematics run.
+extern "C" int __fastcall FUN_00ad79d0(char* self, int edx_unused, int position, int orientation);   // 0x00ad79d0 (SPGonzago/_at_00ad79d0_b.cpp)
+extern "C" const cSPVector3 gEffectTranslation;            // 0x0169b34c
+extern "C" const cSPMatrix3 gEffectRotation;               // 0x0169b328
+namespace SP {
+namespace cvg_transition {
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef cSPVector3 Vector;
+struct Model;
+struct ModelWorld {
+    virtual void s00(); virtual void s01(); virtual void s02();
+    virtual Model* CreateModel(uint32_t instance, uint32_t group, uint32_t flags);                // +0x0c
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void SetLOD(Model* model, int level);                                                 // +0xb4
+    virtual void SetLODDistance(Model* model, float distance);                                    // +0xb8
+    virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52();
+    virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58();
+    virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70();
+    virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76();
+    virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82();
+    virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88();
+    virtual void s89(); virtual void s90();
+    virtual void SetInWorld(Model* model, bool inWorld);                                          // +0x16c
+};
+struct Bounds { Vector mMin, mMax; };
+struct Flags {
+    uint32_t mWord;
+    __forceinline Flags& set(uint32_t bit, bool value)
+    {
+        if (value)
+            mWord |= 1 << bit;
+        else
+            mWord &= ~(1 << bit);
+        return *this;
+    }
+};
+struct Model {
+    ModelWorld* mpWorld;                                   // +0x00
+    Flags mFlags;                                          // +0x04
+    cSPTransform mTransform;                               // +0x08
+    uint8_t mPad40[0x2c];
+    Bounds mBounds;                                        // +0x6c
+    enum { kVisible = 0 };
+    __forceinline void Show() { mpWorld->SetInWorld(this, true); mFlags.set(kVisible, true); }
+    __forceinline void Hide() { mFlags.set(kVisible, false); }
+};
+// Flags, change count, translation, scale and rotation: the layout of cSPTransform.  Its constructor is inline here.
+struct ModelPlacement {
+    uint16_t mFlags, mChangeCount;
+    Vector mTranslation;
+    float mScale;
+    float mRotation[9];
+    struct Rows { float m[9]; };
+    __forceinline Matrix& Rotation() { return *(Matrix*)mRotation; }
+    __forceinline ModelPlacement() : mFlags(0), mChangeCount(0), mScale(1.0f) { Rotation().Assign(*(const Matrix*)&gDefaultRotation); }
+    __forceinline void Reset(const Vector& translation, const Matrix& rotation)
+    {
+        mFlags = 0;
+        mChangeCount = 0;
+        mTranslation.x = translation.x;
+        mTranslation.y = translation.y;
+        mTranslation.z = translation.z;
+        mScale = 1.0f;
+        Rotation().Assign(rotation);
+    }
+    __forceinline void SetTranslation(const Vector& translation) { mTranslation = translation; mFlags |= 4; ++mChangeCount; }
+    __forceinline void SetRotation(const Matrix& rotation) { *(Rows*)mRotation = (const Rows&)rotation; mFlags |= 2; ++mChangeCount; }
+};
+struct Spatial {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10();
+    virtual const Vector& GetPosition();                   // +0x2c
+    virtual const Quaternion& GetOrientation();            // +0x30
+    virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(); virtual void s20();
+    virtual void SetSelected(bool selected);               // +0x54
+    virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual Model* GetModel();                             // +0xac
+};
+struct GameData {
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t mPad04[0x30 / 4];
+};
+struct Structure : GameData, Spatial {};                   // the spatial part at +0x34
+struct Member {
+    uint8_t mPad00[0xc0];
+    Spatial mSpatial;                                      // +0xc0
+};
+template <class T> struct PointerVector {
+    T** mpBegin;
+    T** mpEnd;
+    __forceinline uint32_t size() const { return mpEnd - mpBegin; }
+};
+struct Tribe {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42();
+    virtual Structure* GetMainStructure();                 // +0xac
+    virtual void s44(); virtual void s45();
+    virtual void RemoveMember(void* member);               // +0xb8
+    virtual PointerVector<void>& GetMembers();             // +0xbc
+    uint8_t mPad004[0x120 - 0x4];
+    Spatial mSpatial;                                      // +0x120
+    uint8_t mPad124[0x210 - 0x124];
+    PointerVector<Structure> mStructures;                  // +0x210
+    uint8_t mPad218[0x260 - 0x218];
+    EA::AutoRefCount<GameData> mpHut;                      // +0x260
+    __forceinline Spatial* AnimalsPen() { return (Spatial*)((C_00c8fed0_s00cdcf70*)this)->FUN_00c8fed0(); }
+    __forceinline Member* Chieftain() { return (Member*)((cTribe_s00c8_fbb0*)this)->GetChieftain(); }
+};
+struct Effect {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Start(int transition);                    // +0x08
+    virtual void Stop(int transition);                     // +0x0c
+    virtual void s04(); virtual void s05();
+    virtual void SetTransform(const ModelPlacement& transform); // +0x18
+};
+struct Effects {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10();
+    virtual bool CreateEffect(uint32_t instance, uint32_t group, Effect** result);                // +0x2c
+};
+// How the tribe got on with the others decides which kind of city follows.
+enum CityKind { kReligious, kMilitary, kEconomic };
+__forceinline CityKind CityHallKind(float relations)
+{
+    if (relations >= 1.0f / 3.0f)
+        return kMilitary;
+    if (relations >= -1.0f / 3.0f)
+        return kEconomic;
+    return kReligious;
+}
+__forceinline Vector Add(const Vector& a, const Vector& b) { return Vector(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vector Multiply(const Vector& a, float s) { return Vector(a.x * s, a.y * s, a.z * s); }
+struct CivMode {
+    uint8_t mPad000[0x104];
+    ::RefPtr mpCityHall;                                   // +0x104
+};
+struct TerrainSphere {
+    uint8_t mPad0000[0x1150];
+    EA::ResourceMan::Key mCityHallKey;                     // +0x1150
+};
+// Where a cinematic looks: a place, or an object it follows.
+struct ActionTarget {
+    Vector mPosition;                                      // +0x00
+    float mOrientation[4];                                 // +0x0c
+    float mWidth, mHeight, mUnused24, mUnused28;           // +0x1c
+    void* mpObject;                                        // +0x2c
+    __forceinline ActionTarget() {}
+    __forceinline ActionTarget(const Vector& position, const Quaternion& orientation)
+    {
+        ((void (__thiscall*)(void*, const Vector&, const Quaternion&))FUN_00ad79d0)(this, position, orientation);
+    }
+    __forceinline ~ActionTarget() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }
+};
+__forceinline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+}  // namespace cvg_transition
+
+struct cTribeModeStrategy_s00cd_cf70 {
+    uint8_t mPad000[0x398];
+    EA::AutoRefCount<cvg_transition::Effect> mpEffect;     // +0x398
+    void StartCvgTransitionCinematic();
+};
 
 // @ 0x00cdcf70
-extern "C" void __fastcall FUN_00cdcf70(char* self, int edx_unused)
+void cTribeModeStrategy_s00cd_cf70::StartCvgTransitionCinematic()
 {
-    int v_l176[5];
-    int t1003;
-    int t1004;
-    int t1007;
-    int t1008;
-    int t1011;
-    int t1015;
-    int t1019;
-    int t1025;
-    int t1033;
-    int t1036;
-    int t1037;
-    int t1040;
-    int v_l196;
-    int t1041;
-    int t1044;
-    int t1045;
-    int t1048;
-    int t1049;
-    int t1052;
-    int t1053;
-    int t1054;
-    int v_l116;
-    int t1057;
-    int t1058;
-    int t1061;
-    int t1062;
-    int t1065;
-    float t1069;
-    int t1070;
-    int t1071;
-    int t1072;
-    int v_l156[9];
-    int t1078;
-    int t1079;
-    int t1082;
-    int t1083;
-    int t1084;
-    int t1085;
-    int v_l96[9];
-    int v_l188[3];
-    int t1090;
-    int t1091;
-    int t1095;
-    int t1096;
-    int t1097;
-    int t1101;
-    int t1108;
-    int t1109;
-    int t1116;
-    int v_l192;
-    int t1120;
-    int t1123;
-    int t1124;
-    int t1126;
-    int t1133;
-    int t1134;
-    int t1135;
-    float t1138;
-    float t1139;
-    int t1140;
-    float t1141;
-    int t1142;
-    float t1143;
-    int t1144;
-    int t1148;
-    int t1149;
-    int t1150;
-    int t1151;
-    int t1152;
-    int t1153;
-    int t1154;
-    int t1157;
-    int t1159;
-    int t1163;
-    int t1166;
-    int t1170;
-    int t1176;
-    int t1179;
-    int t1180;
-    int t1184;
-    int t1185;
-    int t1187;
-    int t1190;
-    int t1192;
-    int t1193;
-    int t1195;
-    int t1197;
-    int t1198;
-    int t1203;
-    int t1204;
-    int t1207;
-    int t1210;
-    int t1211;
-    int t1214;
-    int t1215;
-    int t1216;
-    int t1217;
-    int t1218;
-    int t1220;
-    int t1222;
-    int t1226;
-    int t1227;
-    int t1228;
-    int t1229;
-    int t1232;
-    int t1243;
-    int t1249;
-    int t1253;
-    int t1254;
-    int t1258;
-    int t1263;
-    int t1264;
-    int t1265;
-    int v_l48[12];
-    float t1269;
-    float t1270;
-    float t1271;
-    float t1272;
-    float t1273;
-    float t1274;
-    float t1275;
-    float t1276;
-    float t1277;
-    float t1278;
-    float t1279;
-    float t1280;
-    float v_l108;
-    float t1281;
-    float t1282;
-    float v_l104;
-    float t1283;
-    float t79;
-    float t1284;
-    float t80;
-    float v_l120;
-    int t1287;
-    double t82;
-    double t86;
-    float t1288;
-    float t1289;
-    int t1290;
-    float t1291;
-    int t1292;
-    int t1296;
-    int t1300;
-    int t1301;
-    int t1304;
-    int t1305;
-    int t1306;
-    int t1307;
-    int t1313;
-    int t1317;
-    int t1321;
-    int t1322;
-    int t1323;
-    int t1329;
-    int t1333;
-    int t1340;
-    float t111;
-    float t1347;
-    int t114;
-    int t1351;
-    int t1355;
-    int t1361;
-    int t1364;
-    t1003 = (int)((int)(self));
-    t1004 = (int)SP::NounManager();
-    t1007 = (int)(t1004);
-    t1008 = (int)((C_00bfc5f0_s00cdcf70*)(t1007))->FUN_00bfc5f0();
-    t1011 = (int)(t1008);
-    (*(int*)&v_l188[2]) = (int)(t1011);
-    ((cSPUICursorManager*)(((int)FUN_0067cab0())))->SetLocalCursor((unsigned int)((int)4098));
-    t1019 = (int)(*(int*)((char*)(t1003) + 920));
-    if (t1019 != (int)0) {
-        ((il2c_vc0_s00cdcf70*)(t1019))->s3((int)((int)1));
-        t1025 = (int)(*(int*)((char*)(t1003) + 920));
-        if (t1025 != (int)0) {
-            *(int*)((char*)(t1003) + 920) = (int)((int)0);
-            ((il2c_vc1_s00cdcf70*)(t1025))->s1();
-        }
+    using namespace cvg_transition;
+    Tribe* const tribe = (Tribe*)((cGameNounManager*)NounManager())->GetPlayerTribe();
+    ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(0x1002);
+    if (mpEffect) {
+        mpEffect->Stop(1);
+        mpEffect.Reset();
     }
-    t1033 = (int)(t1011 + (int)288);
-    t1036 = (int)(t1033);
-    (*(int*)&v_l188[1]) = (int)(t1033);
-    t1037 = (int)((il2c_vc2_s00cdcf70*)(t1036))->s11();
-    t1040 = (int)(t1037);
-    v_l196 = (int)(t1040);
-    t1041 = (int)FUN_00b3d520();
-    t1044 = (int)(t1041);
-    t1045 = (int)SP::NounManager();
-    t1048 = (int)(t1045);
-    t1049 = (int)((C_00f67d90_s00cdcf70*)(t1048))->FUN_00f67d90();
-    t1052 = (int)(*(int*)((char*)(t1049) + 4432));
-    t1053 = (int)(*(int*)((char*)(t1049) + 4436));
-    t1054 = (int)(*(int*)((char*)(t1049) + 4440));
-    v_l116 = (int)(t1053);
-    t1057 = (int)(t1044);
-    t1058 = (int)((il2c_vc3_s00cdcf70*)(t1057))->s3((int)(t1052), (int)(t1054), (int)((int)0));
-    t1061 = (int)(t1058);
-    t1062 = (int)::SP::CivModeStrategy();
-    t1065 = (int)(t1062 + (int)260);
-    ((::RefPtr*)(t1065))->operator=((::Counted_s0047_8930*)(t1061));
-    t1069 = (float)((float)(1.0f));
-    t1070 = (int)((int)0);
-    *(unsigned short*)&v_l176[0] = (unsigned short)((unsigned short)(t1070));
-    t1071 = (int)((int)0);
-    t1072 = (int)((int)&v_l156);
-    *(unsigned short*)((char*)&v_l176 + 2) = (unsigned short)((unsigned short)(t1071));
-    (*(float*)&v_l176[4]) = (float)(t1069);
-    ((rw::math::fpu::Matrix33Template<float, 0>*)(t1072))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&gDefaultRotation);
-    t1078 = (int)(t1033);
-    t1079 = (int)((il2c_vc4_s00cdcf70*)(t1078))->s12();
-    t1082 = (int)(*(int*)((char*)(t1040) + 4));
-    t1083 = (int)(*(int*)((char*)(t1040)));
-    *(unsigned short*)&v_l176[0] = (unsigned short)((unsigned short)((*(int*)&v_l176[0])) | (unsigned short)4);
-    *(unsigned short*)((char*)&v_l176 + 2) = (unsigned short)((*(unsigned short*)((char*)&v_l176 + 2)) + (unsigned short)1);
-    (*(int*)&v_l176[2]) = (int)(t1082);
-    (*(int*)&v_l176[1]) = (int)(t1083);
-    t1084 = (int)(*(int*)((char*)(t1040) + 8));
-    t1085 = (int)((int)&v_l96);
-    (*(int*)&v_l188[0]) = (int)(t1079);
-    (*(int*)&v_l176[3]) = (int)(t1084);
-    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)(t1085), *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(t1079));
-    t1090 = (int)((int)&v_l96);
-    t1091 = (int)((int)&v_l156);
-    memcpy((void*)(t1091), (const void*)(t1090), (unsigned int)((int)36));
-    *(unsigned short*)&v_l176[0] = (unsigned short)((unsigned short)((*(int*)&v_l176[0])) | (unsigned short)2);
-    t1095 = (int)((int)&v_l176);
-    t1096 = (int)((int)1);
-    *(unsigned short*)((char*)&v_l176 + 2) = (unsigned short)((*(unsigned short*)((char*)&v_l176 + 2)) + (unsigned short)(t1096));
-    t1097 = (int)(t1061 + (int)8);
-    ((cSPTransform*)(t1097))->operator=(*(const cSPTransform*)(t1095));
-    t1101 = (int)(*(int*)((char*)(t1061)));
-    ((il2c_vc5_s00cdcf70*)(t1101))->s91((int)(t1061), (int)(t1096));
-    *(int*)((char*)(t1061) + 4) |= t1096;
-    t1108 = (int)((int)0);
-    t1109 = (int)(t1044);
-    ((il2c_vc6_s00cdcf70*)(t1109))->s45((int)(t1061), (int)(t1108));
-    t1116 = (int)(t1044);
-    ((il2c_vc7_s00cdcf70*)(t1116))->s46((int)(t1061), (float)((float)(3.402823466e38f)));
-    v_l192 = (int)(t1108);
-    t1120 = (int)::SP::EffectsManager();
-    t1123 = (int)(t1120);
-    t1124 = (int)(v_l192);
-    if (t1124 != t1108) {
-        v_l192 = (int)(t1108);
-        t1126 = (int)(t1124);
-        ((il2c_vc8_s00cdcf70*)(t1126))->s1();
+
+    Spatial* const place = &tribe->mSpatial;
+    const Vector* const __restrict position = &place->GetPosition();
+    ModelWorld* const world = (ModelWorld*)GonzagoModelWorld();
+    const TerrainSphere* const sphere = (TerrainSphere*)((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere();
+    const EA::ResourceMan::Key key = sphere->mCityHallKey;
+    Model* const cityHall = world->CreateModel(key.mInstance, key.mGroup, 0);
+    CivMode* const civMode = (CivMode*)CivModeStrategy();
+    civMode->mpCityHall = (::Counted_s0047_8930*)cityHall;
+
+    ModelPlacement transform;
+    const Quaternion* const orientation = &place->GetOrientation();
+    transform.SetTranslation(*position);
+    Matrix rotation;
+    Matrix3FromQuaternion(&rotation, *orientation);
+    transform.SetRotation(rotation);
+    cityHall->mTransform = (const cSPTransform&)transform;
+    cityHall->Show();
+    world->SetLOD(cityHall, 0);
+    world->SetLODDistance(cityHall, 3.402823466e38f);
+
+    EA::AutoRefCount<Effect> effect;
+    if (((Effects*)EffectsManager())->CreateEffect(0x427d8c28, 0, effect.AsPPTypeParam())) {
+        transform.Reset((const Vector&)gEffectTranslation, (const Matrix&)gEffectRotation);
+        transform.SetTranslation(*position);
+        Matrix turn;
+        transform.SetRotation(QuaternionToMatrix(turn, *orientation));
+        effect->SetTransform(transform);
+        effect->Start(0);
     }
-    t1133 = (int)((int)&v_l192);
-    t1134 = (int)(t1123);
-    t1135 = (int)((il2c_vc9_s00cdcf70*)(t1134))->s11((int)((int)1115524136), (int)(t1108), (int)(t1133));
-    if ((unsigned char)(t1135) != (unsigned char)0) {
-        t1138 = (float)((float)(*(float*)g_0169b34c));
-        *(float*)&v_l176[1] = (float)(t1138);
-        t1139 = (float)((float)(*(float*)g_0169b350));
-        t1140 = (int)((int)0);
-        *(float*)&v_l176[2] = (float)(t1139);
-        t1141 = (float)((float)(*(float*)g_0169b354));
-        t1142 = (int)((int)0);
-        *(unsigned short*)((char*)&v_l176 + 2) = (unsigned short)((unsigned short)(t1140));
-        *(float*)&v_l176[3] = (float)(t1141);
-        t1143 = (float)((float)(1.0f));
-        t1144 = (int)((int)&v_l156);
-        *(unsigned short*)&v_l176[0] = (unsigned short)((unsigned short)(t1142));
-        (*(float*)&v_l176[4]) = (float)(t1143);
-        ((rw::math::fpu::Matrix33Template<float, 0>*)(t1144))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_0169b328);
-        t1148 = (int)(v_l196);
-        t1149 = (int)(*(int*)((char*)(t1148)));
-        t1150 = (int)(*(int*)((char*)(t1148) + 4));
-        *(unsigned short*)&v_l176[0] = (unsigned short)((unsigned short)((*(int*)&v_l176[0])) | (unsigned short)4);
-        *(unsigned short*)((char*)&v_l176 + 2) = (unsigned short)((*(unsigned short*)((char*)&v_l176 + 2)) + (unsigned short)1);
-        (*(int*)&v_l176[1]) = (int)(t1149);
-        t1151 = (int)(*(int*)((char*)(t1148) + 8));
-        t1152 = (int)((*(int*)&v_l188[0]));
-        (*(int*)&v_l176[2]) = (int)(t1150);
-        t1153 = (int)((int)&v_l96);
-        (*(int*)&v_l176[3]) = (int)(t1151);
-        t1154 = (int)&SP::QuaternionToMatrix(*(rw::math::fpu::Matrix33Template<float, 0>*)(t1153), *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(t1152));
-        t1157 = (int)(t1154);
-        t1159 = (int)((int)&v_l156);
-        memcpy((void*)(t1159), (const void*)(t1157), (unsigned int)((int)36));
-        t1163 = (int)(v_l192);
-        *(unsigned short*)&v_l176[0] = (unsigned short)((unsigned short)((*(int*)&v_l176[0])) | (unsigned short)2);
-        *(unsigned short*)((char*)&v_l176 + 2) = (unsigned short)((*(unsigned short*)((char*)&v_l176 + 2)) + (unsigned short)1);
-        t1166 = (int)((int)&v_l176);
-        ((il2c_vc10_s00cdcf70*)(t1163))->s6((int)(t1166));
-        t1170 = (int)(v_l192);
-        ((il2c_vc11_s00cdcf70*)(t1170))->s2((int)((int)0));
+
+    tribe->GetMainStructure()->GetModel()->Hide();
+    for (Structure **it = tribe->mStructures.mpBegin, **end = tribe->mStructures.mpEnd; it != end; ++it) {
+        Structure* const structure = *it;
+        if (structure->GetModel())
+            structure->GetModel()->Hide();
     }
-    t1176 = (int)((*(int*)&v_l188[2]));
-    t1179 = (int)(t1176);
-    t1180 = (int)((il2c_vc12_s00cdcf70*)(t1179))->s43();
-    t1184 = (int)(t1180 + (int)52);
-    t1185 = (int)(t1184);
-    t1187 = (int)((il2c_vc13_s00cdcf70*)(t1185))->s43();
-    *(int*)((char*)(t1187) + 4) &= (int)(-2);
-    t1190 = (int)(*(int*)((char*)(t1176) + 528));
-    t1192 = (int)(*(int*)((char*)(t1176) + 532));
-    (*(int*)&v_l188[2]) = (int)(t1192);
-    if (t1190 != t1192) {
-        do {
-            t1193 = (int)(*(int*)((char*)(t1190)));
-            t1195 = (int)(t1193 + (int)52);
-            t1197 = (int)(t1195);
-            t1198 = (int)((il2c_vc14_s00cdcf70*)(t1197))->s43();
-            if (t1198 != (int)0) {
-                t1203 = (int)(t1195);
-                t1204 = (int)((il2c_vc15_s00cdcf70*)(t1203))->s43();
-                t1207 = (int)(t1204 + (int)4);
-                *(int*)((char*)(t1207)) &= (int)(-2);
-            }
-            t1190 = (int)(t1190 + (int)4);
-        } while (t1190 != (*(int*)&v_l188[2]));
+    PointerVector<void>& members = tribe->GetMembers();
+    while (members.size() > 0)
+        tribe->RemoveMember(members.mpBegin[0]);
+
+    EA::AutoRefCount<GameData> hut(tribe->mpHut.get());
+    ((cGameNounManager*)NounManager())->RemoveNoun((cGameData*)hut.get());
+    tribe->mpHut.Reset();
+    ((cTribe_s00c8_fbb0*)tribe)->FUN_00c90470();
+    tribe->AnimalsPen()->SetSelected(false);
+
+    ActionTarget target(*position, *orientation);
+    const Bounds& bounds = cityHall->mBounds;
+    target.mHeight = bounds.mMin.x;
+    const Vector center = Multiply(Add(bounds.mMax, bounds.mMin), 0.5f);
+    const Vector high(bounds.mMax.y - center.y, bounds.mMax.z - center.z, 0.0f);
+    const Vector low(bounds.mMin.y - center.y, bounds.mMin.z - center.z, 0.0f);
+    const float highLength = sqrtf(high.x * high.x + high.y * high.y);
+    const float lowLength = sqrtf(low.x * low.x + low.y * low.y);
+    target.mWidth = Larger(lowLength, highLength);
+    target.mHeight = Larger(lowLength, highLength);
+    ((Ns00ae08b0::cTriggerMgr*)TribeRelationshipManager())->PostAction(0x66c82c23, (int)&target, 0);
+
+    Member* const chieftain = tribe->Chieftain();
+    {
+        ActionTarget community;
+        ((Ns00ae08b0::cTriggerMgr*)TribeRelationshipManager())->PostAction(0x3d7f90a, (int)((CamInfo*)&community)->initDefault(place), 0);
     }
-    t1210 = (int)(t1176);
-    t1211 = (int)((il2c_vc16_s00cdcf70*)(t1210))->s47();
-    t1214 = (int)(t1211);
-    t1215 = (int)(*(int*)((char*)(t1214)));
-    t1216 = (int)(*(int*)((char*)(t1214) + 4));
-    t1217 = (int)(t1216 - t1215);
-    t1218 = (int)(t1217 >> (int)2);
-    if ((unsigned int)(t1218) > (unsigned int)0) {
-        do {
-            t1220 = (int)(*(int*)((char*)(t1215)));
-            t1222 = (int)(t1176);
-            ((il2c_vc17_s00cdcf70*)(t1222))->s46((int)(t1220));
-            t1215 = (int)(*(int*)((char*)(t1214)));
-            t1226 = (int)(*(int*)((char*)(t1214) + 4));
-            t1227 = (int)(t1226 - t1215);
-            t1228 = (int)(t1227 >> (int)2);
-        } while ((unsigned int)(t1228) > (unsigned int)0);
+    {
+        ActionTarget leader;
+        ((Ns00ae08b0::cTriggerMgr*)TribeRelationshipManager())->PostAction(0xcd5f0ca4, (int)((CamInfo*)&leader)->initDefault(chieftain ? &chieftain->mSpatial : 0), 0);
     }
-    t1229 = (int)(*(int*)((char*)(t1176) + 608));
-    if (t1229 != (int)0) {
-        t1232 = (int)(t1229);
-        ((il2c_vc18_s00cdcf70*)(t1232))->s0();
-    }
-    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)(t1229));
-    t1243 = (int)(*(int*)((char*)(t1176) + 608));
-    if (t1243 != (int)0) {
-        *(int*)((char*)(t1176) + 608) = (int)((int)0);
-        ((il2c_vc19_s00cdcf70*)(t1243))->s1();
-    }
-    t1249 = (int)(t1176);
-    ((SP::cTribe_s00c8_fbb0*)(t1249))->FUN_00c90470();
-    t1253 = (int)(t1176);
-    t1254 = (int)((C_00c8fed0_s00cdcf70*)(t1253))->FUN_00c8fed0();
-    t1258 = (int)(t1254);
-    ((il2c_vc20_s00cdcf70*)(t1258))->s21((int)((int)0));
-    t1263 = (int)((*(int*)&v_l188[0]));
-    t1264 = (int)(v_l196);
-    t1265 = (int)((int)&v_l48);
-    ((C_00ad79d0_s00cdcf70*)(t1265))->FUN_00ad79d0((unsigned int)(t1264), (unsigned int)(t1263));
-    t1269 = (float)(*(float*)((char*)(t1061) + 108));
-    t1270 = (float)((float)(0.5f));
-    (*(float*)&v_l48[8]) = (float)(t1269);
-    t1271 = (float)(*(float*)((char*)(t1061) + 112));
-    t1272 = (float)(*(float*)((char*)(t1061) + 116));
-    t1273 = (float)(*(float*)((char*)(t1061) + 124));
-    t1274 = (float)(*(float*)((char*)(t1061) + 128));
-    t1275 = (float)(t1273 + t1271);
-    t1276 = (float)(t1275 * t1270);
-    t1277 = (float)(t1274 + t1272);
-    t1278 = (float)(t1277 * t1270);
-    t1279 = (float)(*(float*)((char*)(t1061) + 124));
-    t1280 = (float)(t1279 - t1276);
-    v_l108 = (float)(t1280);
-    t1281 = (float)(*(float*)((char*)(t1061) + 128));
-    t1282 = (float)(t1281 - t1278);
-    v_l104 = (float)(t1282);
-    t1283 = (float)(t1272 - t1278);
-    t79 = (float)(v_l104 * v_l104);
-    *(float*)&(v_l116) = (float)(t1283);
-    t1284 = (float)(t1271 - t1276);
-    t80 = (float)(v_l108 * v_l108);
-    v_l120 = (float)(t1284);
-    t1287 = (int)((int)&v_l196);
-    t82 = (double)sqrt((double)((t79 + t80)));
-    *(float*)&v_l188[0] = (float)(t82);
-    t86 = (double)sqrt((double)((((*(float*)&v_l116) * (*(float*)&v_l116)) + (v_l120 * v_l120))));
-    *(float*)&(v_l196) = (float)(t86);
-    if (!(t86 > t82)) {
-        t1287 = (int)((int)&v_l188);
-    }
-    t1288 = (float)(*(float*)((char*)(t1287)));
-    (*(float*)&v_l48[7]) = (float)(t1288);
-    t1289 = (float)((*(float*)&v_l196));
-    t1290 = (int)((int)&v_l196);
-    if (!(t1289 > (*(float*)&v_l188))) {
-        t1290 = (int)((int)&v_l188);
-    }
-    t1291 = (float)(*(float*)((char*)(t1290)));
-    t1292 = (int)((int)&v_l48);
-    (*(float*)&v_l48[8]) = (float)(t1291);
-    ((Ns00ae08b0::cTriggerMgr*)FUN_00b3d4d0())->PostAction(1724394531, t1292, 0);
-    t1300 = (int)(t1176);
-    t1301 = (int)((SP::cTribe_s00c8_fbb0*)(t1300))->GetChieftain();
-    t1304 = (int)((*(int*)&v_l188[1]));
-    t1305 = (int)((int)&v_l96);
-    t1306 = (int)(t1301);
-    t1307 = (int)((CamInfo*)(t1305))->initDefault((void*)(t1304));
-    ((Ns00ae08b0::cTriggerMgr*)FUN_00b3d4d0())->PostAction(64485642, t1307, 0);
-    t1317 = (int)((int)&v_l96);
-    ((CActTarget_s00ad_7ad0*)(t1317))->Dtor();
-    if (t1306 != (int)0) {
-        t1321 = (int)(t1306 + (int)192);
-    } else {
-        t1321 = (int)((int)0);
-    }
-    t1322 = (int)((int)&v_l96);
-    t1323 = (int)((CamInfo*)(t1322))->initDefault((void*)(t1321));
-    ((Ns00ae08b0::cTriggerMgr*)FUN_00b3d4d0())->PostAction(-849408860, t1323, 0);
-    t1333 = (int)((int)&v_l96);
-    ((CActTarget_s00ad_7ad0*)(t1333))->Dtor();
-    ((SP::cCinematicManager*)FUN_00b3d4d0())->SetEnabled(true);
-    t111 = (float)FUN_00cdb8b0();
-    *(float*)&v_l188[1] = (float)(t111);
-    if (!(t111 >= (float)(0.33333334f))) {
-        t1347 = (float)((*(float*)&v_l188[1]));
-        if (!(t1347 >= (float)(-0.33333334f))) {
-            t114 = (int)((int)g_01477810);
-        } else {
-            t114 = (int)((int)g_01477800);
-        }
-    } else {
-        t114 = (int)((int)g_01477808);
-    }
-    ((cTriggerMgr*)FUN_00b3d4d0())->PostTrigger((int)g_01477274, 1, 0, (unsigned int*)t114, 0, 0);
-    t1355 = (int)((int)&v_l48);
-    ((CActTarget_s00ad_7ad0*)(t1355))->Dtor();
-    if (t1229 != (int)0) {
-        t1361 = (int)(t1229);
-        ((il2c_vc21_s00cdcf70*)(t1361))->s1();
-    }
-    t1364 = (int)(v_l192);
-    if (t1364 != (int)0) {
-        ((il2c_vc22_s00cdcf70*)(t1364))->s1();
-    }
-    return;
+    ((cCinematicManager*)TribeRelationshipManager())->SetEnabled(true);
+
+    const float relations = FUN_00cdb8b0();
+    const CityKind kind = CityHallKind(relations);
+    if (kind == kReligious)
+        ((cTriggerMgr*)TribeRelationshipManager())->PostTrigger((int)"TRG2CVG_ShowCityHall", 1, 0, (unsigned int*)"RELI", 0, 0);
+    else if (kind == kMilitary)
+        ((cTriggerMgr*)TribeRelationshipManager())->PostTrigger((int)"TRG2CVG_ShowCityHall", 1, 0, (unsigned int*)"MILI", 0, 0);
+    else
+        ((cTriggerMgr*)TribeRelationshipManager())->PostTrigger((int)"TRG2CVG_ShowCityHall", 1, 0, (unsigned int*)"ECON", 0, 0);
 }
-}  // namespace ns_00cdcf70
+}  // namespace SP
 
 // @ 0x00cdd500
 void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 newMode)
@@ -11752,7 +11543,7 @@ void cMode::FUN_00cde660(int arg1)
             }
         }
         if (self->f_3a0 != 0) {
-            ((cSelf*)this)->FUN_00cdcf70();
+            ((SP::cTribeModeStrategy_s00cd_cf70*)this)->StartCvgTransitionCinematic();
             self->f_3a0 = 0;
         }
         if (self->f_3a1 != 0) {

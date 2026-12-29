@@ -1,3 +1,0 @@
-# 0x00c80180: c2's choices that make cl 15.00 build retail's bytes from s00c80180.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?GetRadiallySorted@cCubeSim@SP@@QAEXABUcSPVector3@@AAV?$vector@UcCubeSimIt@SP@@Usp_vector_allocator@eastl@@@eastl@@@Z t868 edi

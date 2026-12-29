@@ -90,3 +90,4 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?ThumbnailManager@SP@@YAPAXXZ  0067ddb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetJobManager@SP@@YAPAVcIJobManager@1@XZ  0068f4d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?ObjectTemplateDB@SP@@YAPAXXZ  0067cb40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?HintManager@SP@@YAPAVcHintManager@1@XZ  0067cac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

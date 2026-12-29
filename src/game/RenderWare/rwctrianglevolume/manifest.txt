@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwctrianglevolume.cpp  ?AbsSum3@@YAMABU__m128@@@Z  012030c0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwctrianglevolume.cpp  ?LinearCast@cPickQueryItem_540@@QBEHPBU__m128@@0PBXPAUVolumeCastResult@@@Z  01203ee0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwctrianglevolume.cpp  ?FUN_01201c70@@YAHPBU__m128@@00PAU1@PAM20@Z  01201c70  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwctrianglevolume.cpp  ?SphereTriangleLinearCast@@YAHABU__m128@@PAUVolumeCastResult@@0000M@Z  01203110  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

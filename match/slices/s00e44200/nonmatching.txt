@@ -1,2 +1,1 @@
 # <va> <diff-bytes> <reason>
-00e44200 1492 SP::cSPUITimeline::Show (1965 vs 1957 bytes): complete high-level reconstruction (layout visibility + world/layer toggles, KillSetiEffects, modal begin/end, message server notify, notification set, the per-game-mode switch over the level windows, ten track rows, animator/layout/button teardown); original is a single fully-inlined /O2 body, so register allocation, block placement and the inlined helper boundaries never line up. equiv FAIL (4/99 valid mismatched; ours faults on the pool read the original guards).

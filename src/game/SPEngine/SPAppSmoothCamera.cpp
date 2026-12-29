@@ -106,18 +106,29 @@ void  __cdecl EA_Free(void* p) throw();                                         
 void* __cdecl operator new(size_t size, const char* pName, int flags, int dbgFlags, int file, int line);                      // 0x00f473a0
 void  __cdecl operator delete(void* p, const char* pName, int flags, int dbgFlags, int file, int line);
 inline void* operator new(size_t, void* p) { return p; }
-struct FloatVec {
+// eastl::uninitialized_fill_n_ptr and eastl::allocate_memory, as vector(n) uses them
+template <class T> static __forceinline T* FillN(T* first, size_type n, const T& value) { for (; n > 0; --n, ++first) *first = value; return first; }
+template <class T> static __forceinline T* UninitFillImpl(T* first, size_type n, const T& value) { return FillN(first, n, value); }
+template <class T> static __forceinline void UninitFillPtr(T* first, size_type n, const T& value) { UninitFillImpl(first, n, value); }
+void* operator new[](unsigned int size, unsigned int alignment, unsigned int alignmentOffset, const char* name, int flags, unsigned int debugFlags, const char* file, int line);
+static __forceinline void* EastlAllocate(size_type size, int flags = 0) { return operator new[](size, "App", flags, 0, ALLOC_FILE, 0xd1); }
+static __forceinline void* AllocateVectorMemory(size_type size, size_type alignment, size_type alignmentOffset)
+{
+    if (alignment <= 8)
+        return EastlAllocate(size);
+    return operator new[](size, alignment, alignmentOffset, "App", 0, 0, ALLOC_FILE, 0xd1);
+}
+struct FloatVecBase {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpAllocExtra;
-
+    FloatVecBase() {}
+    __forceinline FloatVecBase(size_type n) { float*& begin = mpBegin; begin = DoAllocate(n); mpEnd = begin; mpCapacity = begin + n; }
+    __forceinline float* DoAllocate(size_type n) { return n ? (float*)AllocateVectorMemory(n * sizeof(float), 4, 0) : 0; }
+    __forceinline float* begin() { return mpBegin; }
+};
+struct FloatVec : FloatVecBase {
     FloatVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     // vector(n): allocate n floats and zero-fill (variable n compiles to `rep stosd`)
-    __forceinline FloatVec(size_type n)
-    {
-        mpBegin = n ? (float*)operator new[](n * 4, "App", 0, 0, ALLOC_FILE, 0xd1) : 0;
-        mpCapacity = mpBegin + n;
-        for (size_type i = 0; i < n; ++i) mpBegin[i] = 0.0f;
-        mpEnd = mpBegin + n;
-    }
+    __forceinline FloatVec(size_type n) : FloatVecBase(n) { FillN(mpBegin, n, 0.0f); mpEnd = mpBegin + n; }
     // same, for compile-time sizes (inline memset: integer-register zero stores)
     __forceinline FloatVec(size_type n, int)
     {
@@ -126,9 +137,12 @@ struct FloatVec {
         memset(mpBegin, 0, n * 4);
         mpEnd = mpBegin + n;
     }
-    ~FloatVec() { if (mpBegin) { if (((int*)mpBegin)[-1]) EA_Free(mpBegin); } }
+    // the loop is eastl::destruct over the elements, which does nothing for float
+    __forceinline ~FloatVec() { for (float* p = mpBegin; p != mpEnd; ++p) {} DoFree(mpBegin); }
+    __forceinline void DoFree(float* p) { if (p) { if (((int*)p)[-1]) EA_Free(p); } }
     FloatVec& operator=(const FloatVec& other);                   // out of line in retail (eastl::vector::operator=)
-    float& operator[](size_type i) { return mpBegin[i]; }
+    __forceinline float* data() { return mpBegin; }
+    float& operator[](int i) { return data()[i]; }
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
     float& front() const { return *mpBegin; }
@@ -149,11 +163,12 @@ struct FloatVec {
 
 // ---- the property list the configuration lives in (EA::AutoRefCount<SP::cPropertyList> and the property accessors)
 struct Property {
-    void* data; unsigned count; unsigned short flags; unsigned short type;
-    void* GetStorage() { if (flags & 0x30) return data; return type ? (void*)this : (void*)0; }
-    unsigned GetArrayCount() { if (flags & 0x30) return count; return type != 0; }
-    float* GetFloat() { if (type == 0xd || type == 0x10) return (float*)GetStorage(); return &g_defaultFloat; }
-    unsigned* GetUInt() { if (type == 0xa || type == 0x10) return (unsigned*)GetStorage(); return &g_defaultUInt; }
+    void* data; unsigned mPad04; unsigned count; unsigned mPad0c; unsigned short flags; unsigned short type;
+    bool IsArray() const { return (flags & 0x30) != 0; }
+    void* GetStorage() { if (IsArray()) return data; return type ? (void*)this : (void*)0; }
+    unsigned GetArrayCount() { if (flags & 0x30) return count; if (type) return 1; return 0; }
+    float* GetFloat() { return (type == 0xd || type == 0x10) ? (float*)GetStorage() : &g_defaultFloat; }
+    unsigned* GetUInt() { return (type == 0xa || type == 0x10) ? (unsigned*)GetStorage() : &g_defaultUInt; }
 };
 struct cPropertyList {
     virtual void AddRef();                  // 0x00
@@ -167,7 +182,8 @@ struct AutoRefCountPL {
     cPropertyList* mpObject;
     AutoRefCountPL(cPropertyList* p) : mpObject(p) { if (p) p->AddRef(); }
     ~AutoRefCountPL() { if (mpObject) mpObject->Release(); }
-    cPropertyList* operator->() const { return mpObject; }
+    cPropertyList* get() const { return mpObject; }
+    cPropertyList* operator->() const { return get(); }
 };
 
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
@@ -1065,12 +1081,18 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
     }
 }
 
+// reads of the camera's configuration property list
+static __forceinline const float& GetFloatProperty(const AutoRefCountPL& pList, unsigned id) { return *pList->GetProperty(id)->GetFloat(); }
+static __forceinline const unsigned& GetUIntProperty(const AutoRefCountPL& pList, unsigned id) { return *pList->GetProperty(id)->GetUInt(); }
+static __forceinline bool HasProp(const AutoRefCountPL& pList, unsigned id) { return pList->HasProperty(id); }
+static __forceinline float ToRadians(float degrees) { return degrees * kDegToRad; }
+
 // @ 0x007dd880
 void cSmoothCameraController::ConfigUpdated()
 {
     size_type numLevels = 5;   // zoom-level count; set from the zoom property, reused for clip planes and pitch
-    if (mConfig->HasProperty(0xf75fb6)) {
-        float f = *mConfig->GetProperty(0xf75fb6)->GetFloat();
+    if (HasProp(mConfig, 0xf75fb6)) {
+        float f = GetFloatProperty(mConfig, 0xf75fb6);
         mKeyboardRotation.mMinChange = f;
         mKeyboardTranslation.mMinChange = f;
         mKeyboardZoomDelta.mMinChange = f;
@@ -1083,55 +1105,55 @@ void cSmoothCameraController::ConfigUpdated()
         mBufferedFOV.mMinChange = f;
         mBufferedPitchParam.mMinChange = f;
     }
-    if (mConfig->HasProperty(0xf761e5))
-        mKeyboardRotationSpeed = *mConfig->GetProperty(0xf761e5)->GetFloat();
-    if (mConfig->HasProperty(0xf761ee) && mConfig->HasProperty(0xf761f4)) {
-        mKeyboardRotation.mSteps = *mConfig->GetProperty(0xf761ee)->GetUInt();
-        mKeyboardRotation.mMinChange = *mConfig->GetProperty(0xf761f4)->GetFloat();
+    if (HasProp(mConfig, 0xf761e5))
+        mKeyboardRotationSpeed = GetFloatProperty(mConfig, 0xf761e5);
+    if (HasProp(mConfig, 0xf761ee) && HasProp(mConfig, 0xf761f4)) {
+        mKeyboardRotation.mSteps = GetUIntProperty(mConfig, 0xf761ee);
+        mKeyboardRotation.mMinChange = GetFloatProperty(mConfig, 0xf761f4);
     }
-    if (mConfig->HasProperty(0xf761fb))
-        mKeyboardTranslationSpeed = *mConfig->GetProperty(0xf761fb)->GetFloat();
-    if (mConfig->HasProperty(0xf761ff) && mConfig->HasProperty(0xf76204)) {
-        mKeyboardTranslation.mSteps = *mConfig->GetProperty(0xf761ff)->GetUInt();
-        mKeyboardTranslation.mMinChange = *mConfig->GetProperty(0xf76204)->GetFloat();
+    if (HasProp(mConfig, 0xf761fb))
+        mKeyboardTranslationSpeed = GetFloatProperty(mConfig, 0xf761fb);
+    if (HasProp(mConfig, 0xf761ff) && HasProp(mConfig, 0xf76204)) {
+        mKeyboardTranslation.mSteps = GetUIntProperty(mConfig, 0xf761ff);
+        mKeyboardTranslation.mMinChange = GetFloatProperty(mConfig, 0xf76204);
     }
-    if (mConfig->HasProperty(0xf76208))
-        mKeyboardZoomSpeed = *mConfig->GetProperty(0xf76208)->GetFloat();
-    if (mConfig->HasProperty(0xf7620d) && mConfig->HasProperty(0xf76211)) {
-        mKeyboardZoomDelta.mSteps = *mConfig->GetProperty(0xf7620d)->GetUInt();
-        mKeyboardZoomDelta.mMinChange = *mConfig->GetProperty(0xf76211)->GetFloat();
+    if (HasProp(mConfig, 0xf76208))
+        mKeyboardZoomSpeed = GetFloatProperty(mConfig, 0xf76208);
+    if (HasProp(mConfig, 0xf7620d) && HasProp(mConfig, 0xf76211)) {
+        mKeyboardZoomDelta.mSteps = GetUIntProperty(mConfig, 0xf7620d);
+        mKeyboardZoomDelta.mMinChange = GetFloatProperty(mConfig, 0xf76211);
     }
-    if (mConfig->HasProperty(0xf76215))
-        mKeyboardZoomScale = *mConfig->GetProperty(0xf76215)->GetFloat();
-    if (mConfig->HasProperty(0xf76218))
-        mSubjectTrackingDeadZoneMagnitude = *mConfig->GetProperty(0xf76218)->GetFloat();
-    if (mConfig->HasProperty(0xfc4b86))
-        mRotationPitchRatioMax = *mConfig->GetProperty(0xfc4b86)->GetFloat();
-    if (mConfig->HasProperty(0xfc4c71))
-        mCameraPitchScaling = *mConfig->GetProperty(0xfc4c71)->GetFloat();
-    if (mConfig->HasProperty(0xfc4c7f))
-        mContinuousRotationScaling = *mConfig->GetProperty(0xfc4c7f)->GetFloat();
-    if (mConfig->HasProperty(0xfc4ca3))
-        mMaxRotationDelta = *mConfig->GetProperty(0xfc4ca3)->GetFloat();
+    if (HasProp(mConfig, 0xf76215))
+        mKeyboardZoomScale = GetFloatProperty(mConfig, 0xf76215);
+    if (HasProp(mConfig, 0xf76218))
+        mSubjectTrackingDeadZoneMagnitude = GetFloatProperty(mConfig, 0xf76218);
+    if (HasProp(mConfig, 0xfc4b86))
+        mRotationPitchRatioMax = GetFloatProperty(mConfig, 0xfc4b86);
+    if (HasProp(mConfig, 0xfc4c71))
+        mCameraPitchScaling = GetFloatProperty(mConfig, 0xfc4c71);
+    if (HasProp(mConfig, 0xfc4c7f))
+        mContinuousRotationScaling = GetFloatProperty(mConfig, 0xfc4c7f);
+    if (HasProp(mConfig, 0xfc4ca3))
+        mMaxRotationDelta = GetFloatProperty(mConfig, 0xfc4ca3);
 
     // zoom distances + FOV (degrees -> radians)
-    if (mConfig->HasProperty(0xfc5228) && mConfig->HasProperty(0xfc6857)) {
+    if (HasProp(mConfig, 0xfc5228) && HasProp(mConfig, 0xfc6857)) {
         Property* pZoom = mConfig->GetProperty(0xfc5228);
         Property* pFov = mConfig->GetProperty(0xfc6857);
-        numLevels = pZoom->GetArrayCount();
-        size_type n = numLevels;
-        float* zoom = (float*)pZoom->GetStorage();
+        size_type n = pZoom->GetArrayCount();
+        numLevels = n;
+        const float* zoom = (const float*)pZoom->GetStorage();
         float* fov = (float*)pFov->GetStorage();
         FloatVec zoomLevels(n);
         FloatVec fovLevels(n);
         for (int i = 0; i < (int)n; ++i) {
             zoomLevels[i] = zoom[i];
-            fovLevels[i] = fov[i] * kDegToRad;
+            fovLevels[i] = ToRadians(fov[i]);
         }
         SetZoomLevels(zoomLevels, fovLevels);
     }
     // near / far clip planes
-    if (mConfig->HasProperty(0xfc7047) && mConfig->HasProperty(0xfc704c)) {
+    if (HasProp(mConfig, 0xfc7047) && HasProp(mConfig, 0xfc704c)) {
         Property* pNear = mConfig->GetProperty(0xfc7047);
         Property* pFar = mConfig->GetProperty(0xfc704c);
         size_type n = numLevels;
@@ -1139,14 +1161,15 @@ void cSmoothCameraController::ConfigUpdated()
         float* farP = (float*)pFar->GetStorage();
         FloatVec nearClip(n);
         FloatVec farClip(n);
-        for (int i = 0; i < (int)n; ++i) {
+        const int count = n;
+        for (int i = 0; i < count; ++i) {
             nearClip[i] = nearP[i];
             farClip[i] = farP[i];
         }
         SetClipPlanes(nearClip, farClip);
     }
     // min / max pitch (degrees; SetPitchAngles converts)
-    if (mConfig->HasProperty(0xfc71fc) && mConfig->HasProperty(0xfc7205)) {
+    if (HasProp(mConfig, 0xfc71fc) && HasProp(mConfig, 0xfc7205)) {
         Property* pMin = mConfig->GetProperty(0xfc71fc);
         Property* pMax = mConfig->GetProperty(0xfc7205);
         size_type n = numLevels;
@@ -1154,20 +1177,21 @@ void cSmoothCameraController::ConfigUpdated()
         float* maxP = (float*)pMax->GetStorage();
         FloatVec minDeg(n);
         FloatVec maxDeg(n);
-        for (int i = 0; i < (int)n; ++i) {
+        const int count = n;
+        for (int i = 0; i < count; ++i) {
             minDeg[i] = minP[i];
             maxDeg[i] = maxP[i];
         }
         SetPitchAngles(minDeg, maxDeg);
     }
     // discrete orientations (degrees -> radians)
-    if (mConfig->HasProperty(0xfc78e7)) {
+    if (HasProp(mConfig, 0xfc78e7)) {
         Property* pOri = mConfig->GetProperty(0xfc78e7);
-        size_type n = pOri->GetArrayCount();
         float* ori = (float*)pOri->GetStorage();
+        const int n = pOri->GetArrayCount();
         FloatVec orientations(n);
-        for (int i = 0; i < (int)n; ++i)
-            orientations[i] = ori[i] * kDegToRad;
+        for (int i = 0; i < n; ++i)
+            orientations[i] = ToRadians(ori[i]);
         SetOrientations(orientations);
     }
 }

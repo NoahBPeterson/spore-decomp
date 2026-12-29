@@ -812,7 +812,6 @@ inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.
 // ---- items of slice s00d56c30_action begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
 typedef unsigned char u8;
-typedef long long i64;
 struct Vec3f {
     float x, y, z;
 
@@ -906,13 +905,11 @@ struct XformMsg {
     XformMsg();                                                   // 0x00434040
     void SetPosition(const Vec3f* pPosition);                      // 0x00571d40
 
-    char           mPad00[0x0c];                                  // +0x00
-    unsigned short mFlags;                                        // +0x0c
-    unsigned short mPad0e;                                        // +0x0e
-    unsigned short mSeq;                                          // +0x10
-    char           mPad12[0x0e];                                  // +0x12..+0x1f
-    Matrix3Rows    mOrientation;                                  // +0x20
-    char           mPad44[0x30];                                  // +0x44
+    unsigned short mFlags;                                        // +0x00
+    unsigned short mSeq;                                          // +0x02
+    Vec3f          mPosition;                                     // +0x04
+    float          mScale;                                        // +0x10
+    Matrix3Rows    mOrientation;                                  // +0x14
 };
 class cVisualEffect {
 public:
@@ -1049,13 +1046,13 @@ class cSPToolManager : public ::cSPToolManager {
 }
 class cSPTimer_s00d5_6c30__action : public SP::cSPTimer {
 public:
-    i64  mNextEventTime;                                            // +0x20
+    uint64_t mNextEventTime;                                            // +0x20
 };
 struct cTurretState {
     char mPad00[8];                                                 // +0x00
-    i64  mLastFireTime;                                             // +0x08
-    i64  mNextFireTime;                                             // +0x10
-    i64  mNextEffectTime;                                           // +0x18
+    uint64_t mLastFireTime;                                             // +0x08
+    uint64_t mNextFireTime;                                             // +0x10
+    uint64_t mNextEffectTime;                                           // +0x18
     int  mnFlag;                                                    // +0x20
 };
 class cTurretStateTree_s00d5_6c30__action {
@@ -1157,7 +1154,7 @@ public:
     Vec3f           mCityCenter;                                    // +0xbc
     int             mnSdrBeamLifetime;                              // +0xc8
     u32             mnCc;                                           // +0xcc
-    i64             mReattackDelay;                                 // +0xd0
+    uint64_t mReattackDelay;                                 // +0xd0
     bool            mbAirRaidOn;                                    // +0xd8
     char            mPadD9[7];                                      // +0xd9..+0xdf
     cSPTimer_s00d5_6c30__action        mAirRaidTimer;                                  // +0xe0
@@ -1925,8 +1922,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
         bMission = true;
     if (pTarget->mField748 >= gAirRaidHealthLimit)
         bMission = false;
-    if (FUN_01041cf0())
-        bAttack = true;
+    bAttack = bAttack || FUN_01041cf0();
 
     if (!mbAirRaidOn) {
         if (bAttack)
@@ -1960,7 +1956,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
     }
 
     UpdateWeaponData();
-    i64 tNow = mLifeTimer.GetElapsedTime();
+    const uint64_t tNow = mLifeTimer.GetElapsedTime();
     if (tNow > mLifeTimer.mNextEventTime) {
         cSlotIterator_s00d5_6c30__action fireIt;
         mAgentList.Begin(&fireIt);
@@ -1978,7 +1974,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
             Vec3f nToCreature;
             Vec3f nCenter;
             if (Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
-                     Vec3_Normalize(&nCenter, &mCityCenter)) >= 0.0f) {
+                     Vec3_Normalize(&nCenter, &mCityCenter)) > 0.0f) {
                 int nShots = (GetActiveTurretCount() - CountAttackableTurrets())
                              * mnSdrBeamLifetime;
                 cFirePattern pattern;
@@ -2038,22 +2034,19 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                 pState->mNextFireTime = tNow + pSecondary->GetCooldown();
             }
 
-            if (tNow > pState->mNextFireTime - 1000) {
+            if (pState->mNextFireTime >= 1000 && tNow > pState->mNextFireTime - 1000) {
                 if (pState->mnFlag == 1 && pTurret->mAirRaidEffect.mpObject == 0) {
                     cEffectManager* pEffects = EffectsManagerPtr_s00d5_6c30__action();
                     if (pEffects->CreateEffect((void*)0xc19e6439, 0,
                                                pTurret->mAirRaidEffect.AsPPTypeParam())) {
-                        XformMsg msg;
-                        msg.mFlags |= 2;
-                        msg.mSeq += 1;
-                        Matrix3Rows orientation;
-                        Vec3f nFacing;
-                        Vec3f nUp;
+                        Vec3f nFacing, up, nUp;
                         Vec3_Normalize(&nFacing, pTurret->mSpatial.GetPosition());
-                        OrthogonalVector(&nUp, &nFacing);
-                        Vec3_Normalize(&nUp, &nUp);
-                        Matrix3FromFacingAndUp(&orientation, &nFacing, &nUp);
-                        msg.mOrientation = orientation;
+                        Vec3_Normalize(&nUp, OrthogonalVector(&up, &nFacing));
+                        XformMsg msg;
+                        Matrix3Rows orientation;
+                        msg.mOrientation = *Matrix3FromFacingAndUp(&orientation, &nUp, &nFacing);
+                        msg.mFlags |= 2;
+                        ++msg.mSeq;
                         msg.SetPosition(pTurret->mSpatial.GetPosition());
                         pTurret->mAirRaidEffect.mpObject->SetXform(&msg);
                         pTurret->mAirRaidEffect.mpObject->e08(0);
@@ -2085,7 +2078,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                 Vec3f nCenter;
                 bool bFacing =
                     Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
-                         Vec3_Normalize(&nCenter, &mCityCenter)) >= 0.0f;
+                         Vec3_Normalize(&nCenter, &mCityCenter)) > 0.0f;
                 pTurret->FaceAtTarget(&pCreature->mTargetPos);
 
                 Vec3f* pTurretPos = pCombatant->GetSpatial()->GetPosition();

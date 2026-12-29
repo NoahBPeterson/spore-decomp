@@ -319,162 +319,190 @@ int __stdcall TGA_open(void** out, void* io, int a3, int a4)
     return r;
 }
 
+// Reads the header and the colour table of a TGA file.
+struct TgaColor { u8 b, g, r, a; };
+struct TgaInfo {                      // GIMEX's GINFO, 0x2a70 bytes
+    u32 signature;                    // +0x000
+    int size;                         // +0x004
+    int version;                      // +0x008
+    int framenum;                     // +0x00c
+    int width;                        // +0x010
+    int height;                       // +0x014
+    int bpp;                          // +0x018
+    int originalbpp;                  // +0x01c
+    int startcolour;                  // +0x020
+    int numcolours;                   // +0x024
+    TgaColor colourtbl[0x100];        // +0x028
+    int subtype;                      // +0x428
+    int packed;                       // +0x42c
+    int quality;                      // +0x430
+    int framesize;                    // +0x434
+    int alphabits;                    // +0x438
+    int redbits;                      // +0x43c
+    int greenbits;                    // +0x440
+    int bluebits;                     // +0x444
+    int centerx;                      // +0x448
+    int centery;                      // +0x44c
+    int defaultx;                     // +0x450
+    int defaulty;                     // +0x454
+    int numhotspots;                  // +0x458
+    char framename[1];                // +0x45c
+};
+struct TgaInstance { u32 pad00[4]; void* gstream; };   // GINSTANCE, the stream at +0x10
+
 // @ 0x0084f440
-void* __stdcall TGA_info(void* handle, int a2)
+void* __stdcall TGA_info(void* handle, int)
 {
-    u8  palbuf[0x400];
-    TgaHeader h;
-    u32* d;
-    unsigned long long len;
-    u32 alpha_depth;
-    u32 seekres;
-    u32 cmap_count;
-    int x_org, y_org;
-    int i;
+    TgaInstance* const instance = (TgaInstance*)handle;
+    u8 palbuf[0x400];
+    union { TgaHeader h; u8 raw[0x18]; };
+    TgaInfo* info = NULL;
 
-    gseek(*(void**)((u8*)handle + 0x10), 0);              // handle->io
-    len = glen_0087d560(*(void**)((u8*)handle + 0x10));
-    if (gread(*(void**)((u8*)handle + 0x10), &h, 0x12) == 0)
-        return NULL;
+    gseek(instance->gstream, 0);
+    const __int64 filesize = glen_0087d560(instance->gstream);
+    if (gread(instance->gstream, &h, sizeof(TgaHeader))) {
 
-    x_org = (int)h.x_origin;
-    y_org = (int)h.y_origin;
-    if ((h.image_desc & 0x20) == 0)
-        y_org = -y_org;
-    if ((h.image_desc & 0x10) != 0)
-        x_org = -x_org;
+    int width = h.width;
+    int height = h.height;
+    int packed = (h.image_type >> 3) & 1;
+    int cmapfirst = h.cmap_first;
+    u32 imagetype = h.image_type;
+    int depth = h.pixel_depth;
+    int cmaplength = h.cmap_length;
+    int cmapdepth = h.cmap_depth;
+    int idlength = h.id_length;
+    int x = h.x_origin;
+    int y = h.y_origin;
+    int descriptor = h.image_desc;
+    if (!(descriptor & 0x20))
+        y = -y;
+    if (descriptor & 0x10)
+        x = -x;
 
-    alpha_depth = (u32)h.pixel_depth - 0x18;
-    if (h.pixel_depth == 0xf || h.pixel_depth == 0x10 ||
-        (h.pixel_depth == 8 && h.cmap_type != 0 &&
-         (h.cmap_depth == 0xf || h.cmap_depth == 0x10))) {
-        alpha_depth = ((h.image_desc & 0xf) == 1);
-    }
-    if ((int)alpha_depth < 1)
-        alpha_depth = 0;
-    else if ((int)alpha_depth > 8)
-        alpha_depth = 8;
+    int alphabits = depth - 24;
+    if (depth == 15 || depth == 16 || (depth == 8 && h.cmap_type && (cmapdepth == 15 || cmapdepth == 16)))
+        alphabits = (descriptor & 0xf) == 1;
+    if (alphabits <= 0)
+        alphabits = 0;
+    else if (alphabits > 8)
+        alphabits = 8;
 
-    seekres = (u32)gseek(*(void**)((u8*)handle + 0x10), h.id_length + 0x12) & 0xff;
+    int ok = (u8)gseek(instance->gstream, idlength + 0x12);
 
-    cmap_count = h.cmap_length;
-    if ((h.image_type & 7) != 1) {
-        cmap_count = 0;
-        if ((h.image_type & 7) == 3)
-            cmap_count = 0x100;
-    }
+    int numcolours = 0;
+    if ((imagetype & 7) == 1)
+        numcolours = cmaplength;
+    else if ((imagetype & 7) == 3)
+        numcolours = 0x100;
 
-    d = (u32*)galloc(0x2a70);
-    if (d != NULL) {
-        memset(d, 0, 0x2a70);
-        d[5] = h.height;
-        d[4] = h.width;
-        d[0x10e] = alpha_depth;
-        d[0x10d] = (u32)len;
-        d[0x114] = (u32)x_org;
-        d[0] = 0x2e544741;
-        d[1] = 0x2a70;
-        d[2] = 0x159;
-        d[3] = 0;
-        d[0x10a] = 0;
-        d[0x10b] = (h.image_type >> 3) & 1;
-        d[0x10c] = 100;
-        d[0x10f] = 8;
-        d[0x110] = 8;
-        d[0x111] = 8;
-        d[0x112] = 0;
-        d[0x113] = 0;
-        d[0x115] = (u32)y_org;
-        d[0x116] = 0;
-        *(u8*)((u8*)d + 0x45c) = 0;
+    info = (TgaInfo*)galloc(0x2a70);
+    if (info) {
+        memset(info, 0, 0x2a70);
+        info->signature = 0x2e544741;
+        info->size = 0x2a70;
+        info->version = 0x159;
+        info->framenum = 0;
+        info->width = width;
+        info->height = height;
+        info->subtype = 0;
+        info->packed = packed;
+        info->quality = 100;
+        info->framesize = *(const int*)&filesize;
+        info->alphabits = alphabits;
+        info->redbits = 8;
+        info->greenbits = 8;
+        info->bluebits = 8;
+        info->centerx = 0;
+        info->centery = 0;
+        info->defaultx = x;
+        info->defaulty = y;
+        info->numhotspots = 0;
+        info->framename[0] = 0;
 
-        if (h.pixel_depth < 0xf) {
-            int pd = h.pixel_depth;
-            if (pd == 0)
-                pd = 8;
-            if (cmap_count == 0)
-                cmap_count = 1u << (pd & 0x1f);
-            if ((int)cmap_count > 0x100)
-                cmap_count = 0x100;
-            d[6] = 8;
-            d[7] = pd;
-            d[9] = cmap_count;
-            d[8] = h.cmap_first;
-            if (h.cmap_type == 0) {
-                u8* p = (u8*)d + 0x2a;
-                for (i = 0; i < 0x100; i++) {
-                    p[0] = (u8)i; p[-1] = (u8)i; p[-2] = (u8)i; p[1] = 0xff; p += 4;
-                }
+        if (depth >= 15) {
+            if (depth == 16)
+                depth = 15;
+            info->bpp = 32;
+            info->originalbpp = depth;
+            info->numcolours = 0;
+            if (depth <= 16) {
+                info->bluebits = 5;
+                info->greenbits = 5;
+                info->redbits = 5;
             }
-            else {
-                switch (h.cmap_depth) {
-                case 0xf:
-                case 0x10: {
-                    u8* t;
-                    d[0x111] = 5; d[0x110] = 5; d[0x10f] = 5; d[0x10e] = 0;
-                    seekres = gread(*(void**)((u8*)handle + 0x10), palbuf, cmap_count * 2);
-                    t = (u8*)d + h.cmap_first * 4 + 0x28;
-                    for (i = 0; i < (int)h.cmap_length; i++) {
-                        u16 v = ((u16*)palbuf)[i];
-                        u32 g, r, b, t1, t2, t3;
-                        if (alpha_depth == 0) t[3] = 0xff;
-                        else t[3] = (u8)((s16)v >> 15);
-                        g = (v >> 10 & 0x1f) * 0xff;
-                        t1 = g / 0x1f;
-                        r = (v >> 5 & 0x1f) * 0xff;
-                        t[2] = (u8)((((g - t1) >> 1) + t1) >> 4);
-                        t2 = r / 0x1f;
-                        b = (v & 0x1f) * 0xff;
-                        t[1] = (u8)((((r - t2) >> 1) + t2) >> 4);
-                        t3 = b / 0x1f;
-                        t[0] = (u8)((((b - t3) >> 1) + t3) >> 4);
-                        t += 4;
+            if (depth < 32)
+                info->alphabits = 0;
+        } else {
+            if (depth == 0)
+                depth = 8;
+            if (numcolours == 0)
+                numcolours = 1 << depth;
+            if (numcolours > 0x100)
+                numcolours = 0x100;
+            info->bpp = 8;
+            info->originalbpp = depth;
+            info->numcolours = numcolours;
+            info->startcolour = cmapfirst;
+            if (h.cmap_type) {
+                TgaColor* const table = info->colourtbl;
+                switch (cmapdepth) {
+                case 32:
+                    info->alphabits = 8;
+                    ok = gread(instance->gstream, palbuf, numcolours * 4);
+                    for (int i = 0; i < cmaplength; ++i) {
+                        table[i + cmapfirst].a = palbuf[i * 4 + 3];
+                        table[i + cmapfirst].r = palbuf[i * 4 + 2];
+                        table[i + cmapfirst].g = palbuf[i * 4 + 1];
+                        table[i + cmapfirst].b = palbuf[i * 4];
+                    }
+                    break;
+                case 24:
+                    info->alphabits = 0;
+                    ok = gread(instance->gstream, palbuf, numcolours * 3);
+                    for (int i = 0; i < cmaplength; ++i) {
+                        table[i + cmapfirst].a = 0xff;
+                        table[i + cmapfirst].r = palbuf[i * 3 + 2];
+                        table[i + cmapfirst].g = palbuf[i * 3 + 1];
+                        table[i + cmapfirst].b = palbuf[i * 3];
+                    }
+                    break;
+                case 15:
+                case 16:
+                    info->bluebits = 5;
+                    info->greenbits = 5;
+                    info->redbits = 5;
+                    info->alphabits = 0;
+                    ok = gread(instance->gstream, palbuf, numcolours * 2);
+                    for (int i = 0; i < cmaplength; ++i) {
+                        const u32 value = ((const u16*)palbuf)[i];
+                        if (alphabits)
+                            table[i + cmapfirst].a = (u8)-(int)((value >> 15) & 1);
+                        else
+                            table[i + cmapfirst].a = 0xff;
+                        table[i + cmapfirst].r = (u8)(((value >> 10) & 0x1f) * 0xff / 0x1f);
+                        table[i + cmapfirst].g = (u8)(((value >> 5) & 0x1f) * 0xff / 0x1f);
+                        table[i + cmapfirst].b = (u8)((value & 0x1f) * 0xff / 0x1f);
                     }
                     break;
                 }
-                case 0x18: {
-                    u8* s = palbuf;
-                    u8* t;
-                    d[0x10e] = 0;
-                    seekres = gread(*(void**)((u8*)handle + 0x10), palbuf, cmap_count * 3);
-                    t = (u8*)d + h.cmap_first * 4 + 0x28;
-                    for (i = 0; i < (int)h.cmap_length; i++) {
-                        t[0] = s[0]; t[1] = s[1]; t[2] = s[2]; t[3] = 0xff;
-                        s += 3; t += 4;
-                    }
-                    break;
-                }
-                case 0x20: {
-                    u8* s = palbuf;
-                    u8* t;
-                    d[0x10e] = 8;
-                    seekres = gread(*(void**)((u8*)handle + 0x10), palbuf, cmap_count * 4);
-                    t = (u8*)d + h.cmap_first * 4 + 0x28;
-                    for (i = 0; i < (int)h.cmap_length; i++) {
-                        t[0] = s[0]; t[1] = s[1]; t[2] = s[2]; t[3] = s[3];
-                        s += 4; t += 4;
-                    }
-                    break;
-                }
+            } else {
+                info->alphabits = 0;
+                for (int i = 0; i < 0x100; ++i) {
+                    info->colourtbl[i].a = 0xff;
+                    info->colourtbl[i].r = (u8)i;
+                    info->colourtbl[i].g = (u8)i;
+                    info->colourtbl[i].b = (u8)i;
                 }
             }
         }
-        else {
-            int pd = h.pixel_depth;
-            if (pd == 0x10)
-                pd = 0xf;
-            d[6] = 0x20;
-            d[7] = pd;
-            d[9] = 0;
-            if (pd < 0x11) { d[0x111] = 5; d[0x110] = 5; d[0x10f] = 5; }
-            if (pd < 0x20) { d[0x10e] = 0; }
-        }
 
-        if (seekres != 0)
-            return d;
-        gfree(d);
+        if (!ok) {
+            gfree(info);
+            info = NULL;
+        }
     }
-    return NULL;
+    }
+    return info;
 }
 
 // @ 0x0084f900

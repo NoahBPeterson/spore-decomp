@@ -1523,7 +1523,6 @@ struct cPlanetModel_s00b8_15a0 {
     void  FUN_00b81c80(Vec3* out, const Vec3* a, const Vec3* b, float s);        // 0x00b81c80
     int   IsPositionBelowSurface(const Vec3* dir);                   // 0x00b81f90
     Vec3* FUN_00b82060(Vec3* out, int a, int b);                     // 0x00b82060
-    Vec3* FUN_00b82110(Vec3* out, const Vec3* from, const Vec3* direction);   // 0x00b82110
     long double FUN_00b82310(void* param);                           // 0x00b82310
 };
 // ---- items of slice s00b815a0 end
@@ -6092,15 +6091,16 @@ struct tTerrain_00b82110 {
 
 // @ 0x00b82110
 // Where a ray meets the planet: the ground, or its water sphere when that is nearer or there is no ground to hit.
-Vec3* cPlanetModel_s00b8_15a0::FUN_00b82110(Vec3* out, const Vec3* pFrom, const Vec3* pDirection)
+cSPVector3 SP::cPlanetModel::WorldRayToSurfaceOrWaterPosition(cSPVector3 const & rayStart, cSPVector3 const & rayDirection) const
 {
-    const tPoint_00b82110& from = *(const tPoint_00b82110*)pFrom;
-    const tPoint_00b82110& direction = *(const tPoint_00b82110*)pDirection;
+    cPlanetModel_s00b8_15a0* const planet = (cPlanetModel_s00b8_15a0*)this;
+    const tPoint_00b82110& from = (const tPoint_00b82110&)rayStart;
+    const tPoint_00b82110& direction = (const tPoint_00b82110&)rayDirection;
     tPoint_00b82110 hit;
-    FUN_00b82060((Vec3*)&hit, (int)pFrom, (int)pDirection);
+    planet->FUN_00b82060((Vec3*)&hit, (int)&rayStart, (int)&rayDirection);
     float radius;
-    if (mpISphere) {
-        const tTerrainScale_00b82110* const scale = ((tTerrain_00b82110*)mpISphere)->GetScale();
+    if (planet->mpISphere) {
+        const tTerrainScale_00b82110* const scale = ((tTerrain_00b82110*)planet->mpISphere)->GetScale();
         radius = scale->mHeight * scale->mScale + scale->mBase;
     } else {
         radius = 0.0f;
@@ -6110,13 +6110,11 @@ Vec3* cPlanetModel_s00b8_15a0::FUN_00b82110(Vec3* out, const Vec3* pFrom, const 
         if (IntersectRaySphere((const Vec3_s00b82470&)from, (const Vec3_s00b82470&)direction, g_InvalidPosition, radius, &distance)) {
             const tPoint_00b82110 water = from + direction * distance;
             if (hit == (const tPoint_00b82110&)g_InvalidPosition || (water - from).LengthSquared() < (hit - from).LengthSquared()) {
-                *(tPoint_00b82110*)out = water;
-                return out;
+                return (const cSPVector3&)water;
             }
         }
     }
-    *(tPoint_00b82110*)out = hit;
-    return out;
+    return (const cSPVector3&)hit;
 }
 
 // @ 0x00b82470
