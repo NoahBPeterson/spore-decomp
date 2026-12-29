@@ -4358,7 +4358,7 @@ struct cTerrainSphere_s00fa_86c0 {
     void GenerateImpostorUpdate(int a, int b);                         // 0x00fa8850
     int  CreateDecal(int a, int b, int c, float d);                    // 0x00fa9140
     void DoDeferredUpdate();                                           // 0x00fa9170
-    void BuildImpostorMesh(IMeshBuilder* b, const wchar_t* name, float scale, int flag);  // 0x00f9a040
+    void BuildImpostorMesh(IMeshBuilder* b, const wchar_t* name, float scale, bool terrain);  // 0x00f9a040
     __forceinline void PostImpostorStep(int a, int b);                                                  // 0x00fa0560
 };
 struct cSPTransform_s00fa_86c0 { char mData[0x38]; };
@@ -6793,104 +6793,142 @@ void __fastcall FUN_00f99ff0_moved(void* self_)
     self->mEditorOn = 0;
 }
 
-// @ 0x00f9a040
-void __fastcall FUN_00f9a040_moved(void* self_, void* p_, void* arg1, float step, bool useHeight)
+// Vector helpers of the impostor mesh.
+typedef rw::math::fpu::Vector3Template<float, 0> ImpostorVector;
+static __forceinline ImpostorVector Scaled(const cSPVector3& v, float s)
 {
-    namespace ns = s00f99680;
-    ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
-    ns::cTerrainSphere* p = (ns::cTerrainSphere*)p_;
-    float negStep = -step;
-    float scale = step * kTwo * kSixteenth;
+    ImpostorVector r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline ImpostorVector DividedBy(const cSPVector3& v, float divisor)
+{
+    const float inverse = 1.0f / divisor;
+    ImpostorVector r;
+    r.x = v.x * inverse;
+    r.y = v.y * inverse;
+    r.z = v.z * inverse;
+    return r;
+}
+static __forceinline const float& HigherOf(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+// Moves the first and the last grid line of a face slightly inwards.
+static __forceinline void InsetEdge(float& value, int i)
+{
+    if (i == 0)
+        value += g_angleEpsilon;
+    else if (i == 16)
+        value -= kPermEpsilon;
+}
+// The builder that takes the impostor mesh vertex by vertex.
+struct ImpostorMeshBuilder {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void Begin();                             // +0x0c
+    virtual void End();                               // +0x10
+    virtual void v14();
+    virtual void AddPosition(const cSPVector3& position);   // +0x18
+    virtual void AddNormal(const cSPVector3& normal);       // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void SetName(const wchar_t* name);        // +0x3c
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void SetFlags(int flags);                 // +0x4c
+    virtual void BeginFace(int kind);                 // +0x50
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void AddIndex(int stream, int index);     // +0x64
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void EndFace();                           // +0x7c
+};
 
-    p->GetMapSet();
-    p->v15((int)(size_t)arg1);
-    p->v19(0);
+// Adds a cube of 6 by 16 by 16 quads, pushed out to a sphere, to the mesh; with terrain, at the height of the land or the sea.
+// @ 0x00f9a040
+void cTerrainSphere_s00fa_86c0::BuildImpostorMesh(IMeshBuilder* mesh, const wchar_t* name, float scale, bool terrain)
+{
+    s00f99680::cTerrainSphere* self = (s00f99680::cTerrainSphere*)this;
+    ImpostorMeshBuilder* builder = (ImpostorMeshBuilder*)mesh;
+    const cSPVector3 low = cSPVector3(-scale, -scale, -scale);
+    const float step = (scale + scale) / 16.0f;
 
-    for (int face = 0; face < 6; face++) {
-        float coord[3] = { negStep, negStep, negStep };
-        int A = 0, B = 1, C = 2;
+    builder->Begin();
+    builder->SetName(name);
+    builder->SetFlags(0);
+
+    for (int face = 0; face < 6; ++face) {
+        cSPVector3 corner(low);
+        int outer = 0, inner = 1, fixed = 2;
         if (face == 1) {
-            coord[0] = step;
-            A = 1; B = 2; C = 0;
+            corner = cSPVector3(scale, low.y, low.z);
+            outer = 1;
+            inner = 2;
+            fixed = 0;
         } else if (face == 2) {
-            coord[2] = step;
+            corner = cSPVector3(low.x, low.y, scale);
+            outer = 0;
+            inner = 1;
+            fixed = 2;
         } else if (face == 3) {
-            A = 2; B = 1; C = 0;
+            corner = low;
+            outer = 2;
+            inner = 1;
+            fixed = 0;
         } else if (face == 4) {
-            coord[1] = step;
-            A = 0; B = 2; C = 1;
+            corner = cSPVector3(low.x, scale, low.z);
+            outer = 0;
+            inner = 2;
+            fixed = 1;
         } else if (face == 5) {
-            A = 0; B = 2; C = 1;
+            corner = low;
+            outer = 0;
+            inner = 2;
+            fixed = 1;
         }
 
-        float perm[3];
-        for (int i = 0; i <= 16; i++) {
-            float tv = (float)i * scale + coord[A];
-            perm[A] = tv;
-            if (i == 0)
-                perm[A] = tv + g_angleEpsilon;
-            else if (i == 16)
-                perm[A] = perm[A] - kPermEpsilon;
-            perm[C] = coord[C];
-            for (int j = 0; j <= 16; j++) {
-                float tz = (float)j * scale + coord[B];
-                perm[B] = tz;
-                if (j == 0)
-                    perm[B] = tz + g_angleEpsilon;
-                else if (j == 16)
-                    perm[B] = perm[B] - kPermEpsilon;
-                float len = sqrtf(perm[2] * perm[2] + perm[1] * perm[1] + perm[0] * perm[0]);
-                float inv = kOne / len;
-                ns::float3 n;
-                n.x = perm[0] * inv;
-                n.y = perm[1] * inv;
-                n.z = perm[2] * inv;
-                ns::float3 pos;
-                if (useHeight) {
-                    float h = self->GetMapSet()->GetHeightAt(&n.x);
-                    float base = self->mpPlanet->f3c * self->mpPlanet->f38 + self->mpPlanet->f34;
-                    float d = (base > h) ? base : h;
-                    float s = d * step * kHeightStepScale;
-                    pos.x = n.x * s;
-                    pos.y = n.y * s;
-                    pos.z = n.z * s;
+        cSPVector3 point;
+        for (int i = 0; i <= 16; ++i) {
+            (&point.x)[outer] = (float)i * step + (&corner.x)[outer];
+            InsetEdge((&point.x)[outer], i);
+            (&point.x)[fixed] = (&corner.x)[fixed];
+            for (int j = 0; j <= 16; ++j) {
+                (&point.x)[inner] = (float)j * step + (&corner.x)[inner];
+                InsetEdge((&point.x)[inner], j);
+                const cSPVector3 normal(DividedBy(point, sqrtf(LengthSquared(point))));
+                if (terrain) {
+                    const float height = self->GetMapSet()->GetHeightAt(&normal.x);
+                    const float level = self->mpPlanet->f3c * self->mpPlanet->f38 + self->mpPlanet->f34;
+                    builder->AddPosition(Scaled(normal, HigherOf(height, level) * scale / 500.0f));
                 } else {
-                    pos.x = n.x * step;
-                    pos.y = n.y * step;
-                    pos.z = n.z * step;
+                    builder->AddPosition(Scaled(normal, scale));
                 }
-                p->v06(&pos);
-                p->v07(&n);
+                builder->AddNormal(normal);
             }
         }
 
-        int vbase = face * 0x121 + 1;
-        for (int ii = 0; ii < 0x10; ii++) {
-            int idx = vbase;
-            for (int jj = 0; jj < 0x10; jj++) {
-                p->v20(4);
-                if (face == 0 || face == 4) {
-                    p->v25(3, idx + 0x10);
-                    p->v25(3, idx - 1);
-                    p->v25(3, idx);
-                    p->v25(3, idx);
-                    p->v25(3, idx + 0x11);
-                    p->v25(3, idx + 0x10);
+        for (int row = 0; row < 16; ++row) {
+            for (int column = 0; column < 16; ++column) {
+                const int first = face * (17 * 17) + row * 17 + column;
+                builder->BeginFace(4);
+                if (face != 0 && face != 4) {
+                    builder->AddIndex(3, first + 1);
+                    builder->AddIndex(3, first);
+                    builder->AddIndex(3, first + 17);
+                    builder->AddIndex(3, first + 17);
+                    builder->AddIndex(3, first + 18);
+                    builder->AddIndex(3, first + 1);
                 } else {
-                    p->v25(3, idx);
-                    p->v25(3, idx - 1);
-                    p->v25(3, idx + 0x10);
-                    p->v25(3, idx + 0x10);
-                    p->v25(3, idx + 0x11);
-                    p->v25(3, idx);
+                    builder->AddIndex(3, first + 17);
+                    builder->AddIndex(3, first);
+                    builder->AddIndex(3, first + 1);
+                    builder->AddIndex(3, first + 1);
+                    builder->AddIndex(3, first + 18);
+                    builder->AddIndex(3, first + 17);
                 }
-                p->v31();
-                idx++;
+                builder->EndFace();
             }
-            vbase += 0x11;
         }
     }
-    p->v04();
+    builder->End();
 }
 
 // @ 0x00f9a590
@@ -13448,7 +13486,7 @@ void cTerrainSphere_s00fa_86c0::GenerateImpostorUpdate(int a, int b)
 
     PropertyManager_s00fa_86c0* pm = SP::PropertyManager_s00fa_86c0();
     ns::BuilderRef builder(ns::NewMeshBuilder());
-    BuildImpostorMesh(builder.p, L"planetImpostor", 1.0f, 1);
+    BuildImpostorMesh(builder.p, L"planetImpostor", 1.0f, true);
 
     ResKey keyA;
     keyA.instance = keyInstance;
@@ -13509,7 +13547,7 @@ void cTerrainSphere_s00fa_86c0::GenerateImpostorUpdate(int a, int b)
     ns::GetModelAsGameMeshes(&job.p, &v, keyB.instance, groupB, mi.p, 0, listArg, 0, 0, ns::GetSaveArea8850(0x11ac1ac), 0, chain);
 
     builder = ns::NewMeshBuilder();
-    BuildImpostorMesh(builder.p, L"planetAtmoImpostor", 1.2f, 0);
+    BuildImpostorMesh(builder.p, L"planetAtmoImpostor", 1.2f, false);
 
     ns::PLRef pl3;
     if (!ns::GetPropList(pm, keyA.instance, keyA.group, &pl3.p))
