@@ -560,18 +560,11 @@ struct cHitSphereWorld {
 typedef unsigned short     u16;
 #define VC5(R, o, off, T1, a1, T2, a2, T3, a3, T4, a4, T5, a5) \
     ((R (__thiscall*)(void*, T1, T2, T3, T4, T5))VS(o, off))((void*)(o), (a1), (a2), (a3), (a4), (a5))
-struct XformMsg {
-    u16   flags;      // +0x00  |2 = rotation, |4 = position
-    u16   count;      // +0x02
-    float pos[3];     // +0x04
-    float scale;      // +0x10
-    float rot[9];     // +0x14
+struct XformMsg : cSPTransform {
     XformMsg();                           // 0x00434040
 };
-struct cSpatialObject_s00e8_ffa0 {
-    __forceinline void CreateEffect(int effId, int p3, int id) { ((Simulator::cSpatialObject*)this)->CreateAndStartEffect((void*)effId, p3, (void*)id); }  // 0x00c8b130
-    __forceinline void CreateEffectB(int effId, int p3, int id) { ((Simulator::cSpatialObject*)this)->sub_b1b0((void*)effId, p3, (void*)id); }  // 0x00c8b1b0
-    void  sub_a020(int id, float f);                  // 0x00c8a020
+struct Spatial {  // defined in SPGonzago/SPSpatialObject.cpp
+    void SetEffectScale(int id, float scale);   // 0x00c8a020
 };
 namespace SP {
 class cPlanetModel_s00b8_7dc0 {  // defined in SPGonzago/SPPlanetModel.cpp
@@ -583,7 +576,6 @@ struct cPlanetModel_s00b7e3e0 {
     char  pad[0x64];
     u8*   mpTable;                                    // +0x64 per-cell flag table
     bool FUN_00b7e3e0(float *pos);                // 0x00b7e3e0 (thiscall, ret 4)
-    __forceinline int GetContinent(const Vec3* pos) { return ((SP::cPlanetModel_s00b8_7dc0*)this)->GetCellValue((const Vector3*)pos); }  // 0x00b88590
 };
 struct cFxRecord {
     u32   pad0;
@@ -597,21 +589,17 @@ struct cCommodityNode_s00e8_ffa0 {
 struct cGameNounManager_s00e8_ffa0 {
     void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
-struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
-cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 namespace SP { void* GetActivePlanet(); }          // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const Quat& q); }
-static __forceinline float* Matrix3FromQuaternion(float* out, void* q) { return (float*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const Quat*)q); }  // 0x0059c190
 namespace rw { namespace math { namespace fpu { __declspec(noalias) bool operator!=(const ::Vector3& a, const ::Vector3& b); } } }
-static __forceinline bool Vector3_NotEqual(const Vec3* a, const Vec3* b) { return *(const Vector3*)a != *(const Vector3*)b; }  // 0x0041dd30
 extern const u32 kGeyserEffectIds[33] = { 0x16dd36c4, 0x16dd36c5, 0x16dd36c6, 0x16dd36c7, 0x16dd36c0, 0x16dd36c1, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x6f5f7265, 0x6e616563, 0x7061635f, 0x5f646570, 0x6e6f6369, 0, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x635f7265, 0x65707061, 0x63695f64, 28271, 0x20100, 513, 0x10002, 0x20100, 0x10002, 513, 0x7f7fffff };                 // 0x014868b0
 namespace SP {
 class cMineralView_s00e8_ffa0 {
 public:
     void** mVTable;                                   // +0x00
     char   pad0[8];
-    cSpatialObject_s00e8_ffa0* mpObject;                         // +0x0c
+    Simulator::cSpatialObject* mpObject;              // +0x0c
     char   pad1[0x18 - 0x10];
     Vec3   mColor;                                    // +0x18
     char   pad2[0x34 - 0x24];
@@ -620,35 +608,77 @@ public:
     char   mLastFlag;                               // +0x39
     u8     mHotSpotFxOn;                              // +0x3a
     char   pad3;
-    cSPUIMeter_e8ff* mpConstructionMeter;             // +0x3c
-    cSPUIMeter_e8ff* mpCulturalMeter;                 // +0x40
-    cSPUIMeter_e8ff* mpMilitaryMeter;                 // +0x44
+    cSPUIMeter_e8f0* mpConstructionMeter;             // +0x3c
+    cSPUIMeter_e8f0* mpCulturalMeter;                 // +0x40
+    cSPUIMeter_e8f0* mpMilitaryMeter;                 // +0x44
 
     void HandleSimulationUpdate(int a, int b);        // 0x00e8ffa0
-    void HandleSimulationUpdateBase(int a, int b);    // 0x00e92ca0 (cSpatialObjectView)
-    cSPUIMeter_e8ff* UpdateLoyaltyBar(cSPUIMeter_e8ff* p, char bShow, unsigned hdr);   // 0x00e8f120
 };  // namespace SP
 }
 #define FU8(p, off)   (*(u8*)((char*)(p) + (off)))
 #define FI32(p, off)  (*(int*)((char*)(p) + (off)))
 #define FU32(p, off)  (*(u32*)((char*)(p) + (off)))
 #define FF32(p, off)  (*(float*)((char*)(p) + (off)))
-static inline void AssignMeter(cSPUIMeter_e8ff*& dst, cSPUIMeter_e8ff* src)
+static __forceinline void AssignMeter(cSPUIMeter_e8f0*& meter, cSPUIMeter_e8f0* newMeter)
 {
-    cSPUIMeter_e8ff* old = dst;
-    if (src != old) {
-        if (src) VC0(void, src, 0);
-        dst = src;
-        if (old) VC0(void, old, 4);
+    IRefCounted* const old = (IRefCounted*)meter;
+    if ((IRefCounted*)newMeter != old) {
+        if (newMeter)
+            ((IRefCounted*)newMeter)->v00();
+        meter = newMeter;
+        if (old)
+            old->Release();
     }
 }
-static __forceinline void MakeColor(Vec3* out)
+struct cRawRGB { float r, g, b; };        // copied as three words
+struct cRGB {                             // copied as three floats
+    float r, g, b;
+    __forceinline cRGB(float red, float green, float blue) { r = red; g = green; b = blue; }
+    __forceinline cRGB(const cRGB& c) { r = c.r; g = c.g; b = c.b; }
+    __forceinline explicit cRGB(u32 c)    // 0xaarrggbb
+    {
+        r = (float)(int)(u8)(c >> 16);
+        g = (float)(int)(u8)(c >> 8);
+        b = (float)(int)(u8)c;
+        const float scale = 0.003921569f;
+        r *= scale;
+        g *= scale;
+        b *= scale;
+    }
+};
+static __forceinline u32 ActivePlanetColor()
 {
     SP::LivingUniverse();
-    u32 c = *(u32*)((char*)SP::GetActivePlanet() + 0x1c4);
-    out->x = (float)(int)(u8)(c >> 16) * 0.003921569f;
-    out->y = (float)(int)(u8)(c >> 8) * 0.003921569f;
-    out->z = (float)(int)(u8)c * 0.003921569f;
+    return *(u32*)((char*)SP::GetActivePlanet() + 0x1c4);
+}
+struct cRawQuaternion { float x, y, z, w; };
+struct cRawMatrix3 { float m[9]; };
+static __forceinline const int& MinOf(const int& a, const int& b) { return a < b ? a : b; }
+// The view's effect state seen as a base of its own: the conversion tests its argument, as an upcast to a second base does.
+struct cMineralEffectState {
+    char pad0[4];
+    int  mEffectMode;                  // +0x34 of the view
+};
+static __forceinline cMineralEffectState* EffectStateOf(void* view)
+{
+    return view ? (cMineralEffectState*)((char*)view + 0x30) : 0;
+}
+static __forceinline int ContinentAt(const cSPVector3& pos)
+{
+    return ((SP::cPlanetModel_s00b8_7dc0*)SP::PlanetModel())->GetCellValue((const Vector3*)&pos);
+}
+static __forceinline bool IsLand(int continent)
+{
+    return ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->mpTable[continent] != 0;
+}
+static __forceinline char* CivilizationById(int id)
+{
+    return (char*)SP::NounManager()->GetCivilizationById(id);
+}
+// The effect's id is 64 bits wide here, with the group in the upper half.
+static __forceinline void StartEffect(Simulator::cSpatialObject* object, unsigned __int64 effect, int slot)
+{
+    object->CreateAndStartEffect((void*)(u32)effect, (int)(effect >> 32), (void*)slot);
 }
 // The view of a totem pole.
 class cTotemPoleView_s00e8_ffa0 : public SP::cGameDataView {
@@ -686,6 +716,17 @@ struct cTotemPoleSpatial {
         }
         return false;
     }
+};
+struct cMineralNode {
+#define NODE_SLOTS(n) virtual void n##0(); virtual void n##4(); virtual void n##8(); virtual void n##c();
+    NODE_SLOTS(v0) NODE_SLOTS(v1) NODE_SLOTS(v2) NODE_SLOTS(v3)
+#undef NODE_SLOTS
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual int GetPoliticalID();      // +0x4c
+    char   mPad04[0x30];
+    cTotemPoleSpatial mSpatial;        // +0x34
 };
 struct cTotemPoleNode {
     void*  mVTable;                    // +0x00
@@ -1727,144 +1768,123 @@ void cInteractableObjectView::Update(void* a, void* b)
 // @ 0x00e8ffa0
 void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
 {
-    HandleSimulationUpdateBase(a, b);
+    ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(a, b);
     int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c04 && mode != 0x1654c05) {
-        if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float *)((const Vec3*)VC0(void*, mpObject, 0x2c))) &&
-            !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4652727)) {
-            mpObject->CreateEffect(0x16dd36c1, 0, 0x4652727);
-            ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
-            Vec3 col;
-            MakeColor(&col);
-            ((Effects*)mpObject)->F30(0x4652727, (int*)&col);
+        if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)&((SP::cSpatialObject*)mpObject)->GetPosition()) &&
+            !mpObject->HasEffect(0x4652727)) {
+            mpObject->CreateAndStartEffect((void*)0x16dd36c1, 0, (void*)0x4652727);
+            mpObject->F00(0x4652727, 2048.0f);
+            cRGB color(ActivePlanetColor());
+            ((Effects*)mpObject)->F30(0x4652727, (int*)&color);
         }
         return;
     }
 
-    if (!mpObject) return;
-    cCommodityNode_s00e8_ffa0* node = (cCommodityNode_s00e8_ffa0*)VC1(void*, mpObject, 0xb8, u32, 0x403df5f);
-    if (!node) return;
+    cMineralNode* node = mpObject
+        ? (cMineralNode*)((SP::cSpatialObject*)mpObject)->AsInterface((EA::COM::InterfaceId)0x403df5f) : 0;
+    if (!node)
+        return;
 
-    cFxRecord* rec = ((cCommodityNode_s0096_00f0*)node)->GetFxRecord();
-    if (rec) {
+    cFxRecord* model = ((cCommodityNode_s0096_00f0*)node)->GetFxRecord();
+    if (model) {
         ((cCommunity_s00bf_d9f0*)node)->GetPhaseRatio();
-        char flag = node->sub_bfe0c0();
-        if ((flag == 0 && mEffectMode != 5) || mLastFlag != flag) {
+        const bool capped = ((cCommodityNode_s00e8_ffa0*)node)->sub_bfe0c0();
+        if ((!capped && mEffectMode != 5) || mLastFlag != (char)capped) {
             mEffectMode = 5;
-            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4652727)) {
-                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652727, 1);
-                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652728, 1);
+            if (mpObject->HasEffect(0x4652727)) {
+                mpObject->DestroyEffect(0x4652727, 1);
+                mpObject->DestroyEffect(0x4652728, 1);
             }
-            int cell = ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
-            if (flag != 0) {
-                const char* name;
-                if (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->mpTable[cell] == 0) {
-                    mpObject->CreateEffect(0xa8de65b4, 0, 0x4652727);
-                    name = "object_resource_geyser_ocean_capped_icon";
+            if (capped) {
+                int continent = ContinentAt(node->mSpatial.Get()->GetPosition());
+                if (IsLand(continent)) {
+                    StartEffect(mpObject, 0x66dbfed1u, 0x4652727);
+                    StartEffect(mpObject, SPIDFromName("object_resource_geyser_capped_icon"), 0x4652728);
                 } else {
-                    mpObject->CreateEffect(0x66dbfed1, 0, 0x4652727);
-                    name = "object_resource_geyser_capped_icon";
+                    StartEffect(mpObject, 0xa8de65b4u, 0x4652727);
+                    StartEffect(mpObject, SPIDFromName("object_resource_geyser_ocean_capped_icon"), 0x4652728);
                 }
-                mpObject->CreateEffect(SPIDFromName(name), 0, 0x4652728);
-                ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
-                ((Simulator::cSpatialObject*)mpObject)->F00(0x4652728, 2048.0f);
+                mpObject->F00(0x4652727, 2048.0f);
+                mpObject->F00(0x4652728, 2048.0f);
             } else {
-                u32 id;
-                if (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->mpTable[cell] == 0) {
-                    id = 0x98e0bd04;
-                } else {
-                    int five = 5;
-                    const int& idx = (mEffectMode < 5) ? mEffectMode : five;
-                    id = kGeyserEffectIds[idx];
-                }
-                mpObject->CreateEffect(id, 0, 0x4652727);
-                ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
+                int continent = ContinentAt(node->mSpatial.Get()->GetPosition());
+                if (IsLand(continent))
+                    mpObject->CreateAndStartEffect((void*)kGeyserEffectIds[MinOf(EffectStateOf(this)->mEffectMode, 5)], 0, (void*)0x4652727);
+                else
+                    mpObject->CreateAndStartEffect((void*)0x98e0bd04, 0, (void*)0x4652727);
+                mpObject->F00(0x4652727, 2048.0f);
             }
         }
-        mLastFlag = flag;
+        mLastFlag = capped;
 
-        void* effA = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4652727);
-        void* effB = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4652728);
-        if (effA) {
-            Vec3 pos;
-            pos.x = FF32(rec, 0xc);
-            pos.y = FF32(rec, 0x10);
-            pos.z = FF32(rec, 0x14);
-            XformMsg msg;
-            float q[4];
-            float tmp[9];
-            float* m = ::Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
-            for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
-            msg.pos[0] = pos.x;
-            msg.pos[1] = pos.y;
-            msg.pos[2] = pos.z;
-            msg.flags |= 2;
-            msg.flags |= 4;
-            msg.count++;
-            msg.count++;
-            VC1(void, effA, 0x18, void*, &msg);
-            Vec3 col;
-            MakeColor(&col);
-            ((Effects*)mpObject)->F30(0x4652727, (int*)&col);
-            if (effB) {
-                col.x = 1.0f;
-                col.y = 1.0f;
-                col.z = 1.0f;
-                int nid = VC0(int, node, 0x4c);
-                if (nid != -1) {
-                    char* n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(nid));
-                    if (n) {
-                        col.x = FF32(n, 0xc4);
-                        col.y = FF32(n, 0xc8);
-                        col.z = FF32(n, 0xcc);
-                    }
+        Simulator::SpatialEffect* effect = mpObject->FindEntry(0x4652727);
+        Simulator::SpatialEffect* iconEffect = mpObject->FindEntry(0x4652728);
+        if (effect) {
+            cSPVector3 pos(*(const cSPVector3*)((char*)model + 0xc));
+            XformMsg transform;
+            {
+                cRawQuaternion orientation;
+                cRawMatrix3 rotation;
+                transform.SetRotation(*(const cSPMatrix3*)SP::Matrix3FromQuaternion(
+                    (rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                    *(const Quat*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&orientation, (Vec3*)&pos)));
+            }
+            transform.SetTranslation(pos);
+            effect->e18((Simulator::XformMsg*)&transform);
+            {
+                cRGB color(ActivePlanetColor());
+                ((Effects*)mpObject)->F30(0x4652727, (int*)&color);
+            }
+            if (iconEffect) {
+                cRGB color(1.0f, 1.0f, 1.0f);
+                int politicalId = node->GetPoliticalID();
+                if (politicalId != -1) {
+                    char* civilization = CivilizationById(politicalId);
+                    if (civilization)
+                        *(cRawRGB*)&color = *(const cRawRGB*)(civilization + 0xc4);
                 }
-                VC1(void, effB, 0x18, void*, &msg);
-                ((Effects*)mpObject)->F30(0x4652728, (int*)&col);
+                iconEffect->e18((Simulator::XformMsg*)&transform);
+                ((Effects*)mpObject)->F30(0x4652728, (int*)&color);
             }
         }
-        if (VC0(u8, (char*)node + 0x34, 0x24)) {
-            rec->mFlags |= 8;
-            FU8(rec, 0x5c) = 2;
+        if (node->mSpatial.Get()->GetIsInView()) {
+            model->mFlags |= 8;
+            FU8(model, 0x5c) = 2;
         } else {
-            rec->mFlags &= 0xfffffff7;
+            model->mFlags &= 0xfffffff7;
         }
     }
 
-    char bShow = (FI32(node, 0x214) != -1 && 100.0f > FF32(node, 0x224)) ? 1 : 0;
-    AssignMeter(mpConstructionMeter, UpdateLoyaltyBar(mpConstructionMeter, bShow, 3));
-    AssignMeter(mpCulturalMeter, UpdateLoyaltyBar(mpCulturalMeter, FI32(node, 0x21c) != -1, 1));
-    AssignMeter(mpMilitaryMeter, UpdateLoyaltyBar(mpMilitaryMeter, FI32(node, 0x218) != -1, 0));
+    cMineralView_e8f0* const view = (cMineralView_e8f0*)this;
+    {
+        cSPUIMeter_e8f0* meter;
+        AssignMeter(mpConstructionMeter, view->UpdateLoyaltyBar(meter = mpConstructionMeter,
+                                                                FI32(node, 0x214) != -1 && FF32(node, 0x224) < 100.0f, 3));
+    }
+    {
+        int politicalId = FI32(node, 0x21c);
+        cSPUIMeter_e8f0* meter = mpCulturalMeter;
+        AssignMeter(mpCulturalMeter, view->UpdateLoyaltyBar(meter, politicalId != -1, 1));
+    }
+    {
+        int politicalId = FI32(node, 0x218);
+        cSPUIMeter_e8f0* meter = mpMilitaryMeter;
+        AssignMeter(mpMilitaryMeter, view->UpdateLoyaltyBar(meter, politicalId != -1, 0));
+    }
 
-    int nounId = VC0(int, node, 0x4c);
+    int ownerId = node->GetPoliticalID();
     cFxRecord* R = (cFxRecord*)VC0(void*, this, 0x2c);
     int mineState = FI32(node, 0x1ec);
     if (R && mineState) {
-        char* n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(nounId));
+        char* civilization = CivilizationById(ownerId);
         if (FF32(node, 0x224) >= 100.0f)
-            n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(FI32(node, 0x218)));
-        Vec3 tmpc;
-        const Vec3* src;
-        if (nounId == -1 || !n) {
-            tmpc.x = 0.5f;
-            tmpc.y = 0.5f;
-            tmpc.z = 0.5f;
-            src = &tmpc;
-        } else {
-            src = (const Vec3*)(n + 0xc4);
-        }
-        Vec3 c;
-        c.x = src->x;
-        c.y = src->y;
-        c.z = src->z;
-        if (Vector3_NotEqual(&c, &mColor)) {
-            mColor.x = c.x;
-            mColor.y = c.y;
-            mColor.z = c.z;
-            R->mColor[0] = c.x;
-            R->mColor[1] = c.y;
-            R->mColor[2] = c.z;
-            if (VC0(u8, (char*)node + 0x34, 0x58))
+            civilization = CivilizationById(FI32(node, 0x218));
+        cRGB color = ownerId != -1 && civilization ? *(const cRGB*)(civilization + 0xc4) : cRGB(0.5f, 0.5f, 0.5f);
+        if (*(const Vector3*)&color != *(const Vector3*)&mColor) {
+            *(cRawRGB*)&mColor = *(cRawRGB*)&color;
+            *(cRawRGB*)R->mColor = *(cRawRGB*)&color;
+            if (node->mSpatial.Get()->GetIsPlayerOwned())
                 R->mFlags &= 0xfffff7ff;
             else
                 R->mFlags |= 0x800;
@@ -1877,32 +1897,34 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 FU8(node, 0x1e9) = 0;
             }
             if (FU8(node, 0x1e8)) {
-                ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x547efc1);
+                mpObject->FindEntry(0x547efc1);
                 if (!mShieldFxOn) {
-                    int cell = ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
-                    u32 id = (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
-                    mpObject->CreateEffectB(id, 0, 0x547efc1);
-                    ((Simulator::cSpatialObject*)mpObject)->F00(0x547efc1, FLT_MAX);
+                    int continent = ContinentAt(((SP::cSpatialObject*)mpObject)->GetPosition());
+                    if (IsLand(continent))
+                        mpObject->sub_b1b0((void*)0x40966708, 0, (void*)0x547efc1);
+                    else
+                        mpObject->sub_b1b0((void*)0x70df71a8, 0, (void*)0x547efc1);
+                    mpObject->F00(0x547efc1, FLT_MAX);
                     ((Effects*)mpObject)->F30(0x547efc1, (int*)&mColor);
                     mShieldFxOn = 1;
                 }
             }
             break;
         case 2:
-            if (((Simulator::cSpatialObject*)mpObject)->FindEntry(0x547efc1))
-                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x547efc1, 1);
+            if (mpObject->FindEntry(0x547efc1))
+                mpObject->DestroyEffect(0x547efc1, 1);
             R->mFlags |= 5;
             FU8(node, 0x1e6) = 1;
             break;
         case 3:
-            if (((R->mFlags >> 14) & 1) && mHotSpotFxOn) {
+            if (TestModelFlag((SP::cMWModel*)R, kModelFlagLoaded) && mHotSpotFxOn) {
                 void* w = SP::GonzagoModelWorld();
                 VC5(void, w, 0x70, void*, R, u32, 0x6fb760ff, int, 1, float, 0.0f, int, 0);
                 mHotSpotFxOn = 0;
             }
             break;
         case 4:
-            if (((R->mFlags >> 14) & 1) && !mHotSpotFxOn) {
+            if (TestModelFlag((SP::cMWModel*)R, kModelFlagLoaded) && !mHotSpotFxOn) {
                 void* w = SP::GonzagoModelWorld();
                 VC5(void, w, 0x70, void*, R, u32, 0x6fb760ff, int, 0, float, 0.0f, int, 0);
                 mHotSpotFxOn = 1;
@@ -1916,18 +1938,16 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     }
 
     if (FU32(node, 0x84) & 0x800) {
-        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x30e8811)) {
-            int id = VC0(int, node, 0x4c);
-            u32 effId = (id != -1 ? 0xd37b39cdu : 0u) + 0x829de64au;
-            mpObject->CreateEffect(effId, 0, 0x30e8811);
-            ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, 512.0f);
-            mpObject->sub_a020(0x30e8811, 16.0f);
+        if (!mpObject->HasEffect(0x30e8811)) {
+            u32 effectId = node->GetPoliticalID() != -1 ? 0x56192017u : 0x829de64au;
+            mpObject->CreateAndStartEffect((void*)effectId, 0, (void*)0x30e8811);
+            mpObject->F00(0x30e8811, 512.0f);
+            ((Spatial*)mpObject)->SetEffectScale(0x30e8811, 16.0f);
         }
         FU32(node, 0x84) &= 0xfffff7ff;
-        return;
+    } else if (mpObject->HasEffect(0x30e8811)) {
+        mpObject->DestroyEffect(0x30e8811, 1);
     }
-    if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x30e8811))
-        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x30e8811, 1);
 }
 
 namespace rw { namespace math { namespace fpu {
