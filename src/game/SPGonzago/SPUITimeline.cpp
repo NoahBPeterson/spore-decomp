@@ -7555,13 +7555,14 @@ public:
     uint32_t mFields[12];
 };
 }
-struct cSPUIPropertyLayout_s00e4_5760 {              // SPGonzago/_at_00e40000.cpp
+class cSPUITimelineEventRollover {               // a property layout with its own vtable (0x01482370); SPGonzago/_at_00e40000.cpp
+public:
     virtual int AddRef();
     virtual int Release();
     char InitLayout(UIWindow* pParent);               // 0x00e462c0
 };
 struct PropLayoutCtor {                              // SPGonzago/_at_00e40000.cpp
-    cSPUIPropertyLayout_s00e4_5760* Construct();     // 0x00e46260
+    cSPUITimelineEventRollover* Construct();     // 0x00e46260
     char mFields[0x88];
 };
 namespace SP { class cPropertyList_s004b_5690; }
@@ -7662,7 +7663,7 @@ struct TimelineView : TimelineMessageHandler, TimelineWinProc, TimelineSubsystem
     EA::AutoRefCount<SP::cPaletteObject66a0> mpPaletteItem;   // +0x1cc
     EA::AutoRefCount<SP::cPaletteFilter> mpPaletteInfo;       // +0x1d0
     EA::AutoRefCount<cSPUIPropertyLayout> mpPaletteItemRollover;               // +0x1d4
-    EA::AutoRefCount<cSPUIPropertyLayout_s00e4_5760> mpTimelineEventRollover;  // +0x1d8
+    EA::AutoRefCount<cSPUITimelineEventRollover> mpTimelineEventRollover;  // +0x1d8
     uint32_t mUnk1dc[3];                             // +0x1dc
     float mBandColors[3][8];                         // +0x1e8
     uint32_t mUnk248[59];                            // +0x248

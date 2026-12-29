@@ -5,8 +5,8 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e460d0@cSPUITimeline_s00e4_5760@@QAEMXZ  00e460d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?GetItemColor@cSPUITimeline_s00e4_5760@@QAE?AUColorRGB_s00e4_61c0@@I@Z  00e461c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?SetItemColor@cSPUITimeline_s00e4_5760@@QAEXIE@Z  00e46210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00e40000.cpp  ?Construct@PropLayoutCtor@@QAEPAVcSPUIPropertyLayout_s00e4_5760@@XZ  00e46260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e40000.cpp  ?InitLayout@cSPUIPropertyLayout_s00e4_5760@@QAEDPAVIWindow@UTFWin@EA@@@Z  00e462c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?Construct@PropLayoutCtor@@QAEPAVcSPUITimelineEventRollover@@XZ  00e46260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?InitLayout@cSPUITimelineEventRollover@@QAEDPAVIWindow@UTFWin@EA@@@Z  00e462c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e46600@Timeline@@QAEXPAXHII@Z  00e46600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47100@Timeline@@QAE_NPAX@Z  00e47100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47180@SPUIPropertyLayout@@QAEPAXE@Z  00e47180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -42,7 +42,7 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Update@cMissionPanel@@QAEXM@Z  00e49f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  _FUN_00e45e90  00e45e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?RefreshBig@C@@QAEXUResourceKey@@@Z  00e493c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00e40000.cpp  ?DoMessage@cSPUIPropertyLayout_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00e463d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?DoMessage@cSPUITimelineEventRollover@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00e463d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?LayoutChildren@C@@QAEXPAXM_NM@Z  00e48fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?SetPosition@Timeline@@QAEXUPair2f@@_N01@Z  00e46d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e46880@Timeline@@QAEXH@Z  00e46880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

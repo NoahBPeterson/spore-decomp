@@ -404,7 +404,7 @@ class cSPUILayout_s00e4_5760 : public Object_s00e4_5760 { public:
     void     SetCargoKey(int key, int val);                // 0x00827fa0
     EA::UTFWin::IWindow* GetRootWindow();                               // 0x00828100
 };
-class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
+class cSPUITimelineEventRollover : public cSPUILayout_s00e4_5760 { public:
     void*                   mpVtbl1;                        // +0x04
     uint8_t                 pad08[4];                       // +0x08
     cSPUILayout_s00e4_5760  mLayout;                        // +0x0c embedded layout subobject
@@ -461,8 +461,8 @@ static __forceinline float AreaWidth(const EA::RectT<float>& area) { return area
 struct cSPUITimeline_s00e4_5760 {
     uint8_t       pad000[0x0c];             // +0x00
     cSPUILayout*  mpLayout0c;               // +0x0c
-    cSPUIPropertyLayout_s00e4_5760* mpLayout10;        // +0x10
-    cSPUIPropertyLayout_s00e4_5760* mpLayout14;        // +0x14
+    cSPUITimelineEventRollover* mpLayout10;        // +0x10
+    cSPUITimelineEventRollover* mpLayout14;        // +0x14
     uint8_t       pad018[0x08];             // +0x18
     EA::UTFWin::IWindow*      mpWin20;                  // +0x20
     uint8_t       pad024[0x14];             // +0x24
@@ -556,7 +556,7 @@ struct VisNode {
     void SetVisibleRecursive(char on);                      // 0x00e46020
 };
 struct PropLayoutCtor {
-    cSPUIPropertyLayout_s00e4_5760* Construct();                       // 0x00e46260
+    cSPUITimelineEventRollover* Construct();                       // 0x00e46260
 };
 // ---- items of slice s00e45760 end
 
@@ -2467,9 +2467,9 @@ void cSPUITimeline_s00e4_5760::SetItemColor(uint32_t idx, unsigned char on)
 }
 
 // @ 0x00e46260
-cSPUIPropertyLayout_s00e4_5760* PropLayoutCtor::Construct()
+cSPUITimelineEventRollover* PropLayoutCtor::Construct()
 {
-    cSPUIPropertyLayout_s00e4_5760* self = (cSPUIPropertyLayout_s00e4_5760*)this;
+    cSPUITimelineEventRollover* self = (cSPUITimelineEventRollover*)this;
     ((CPL*)self)->ctor();
     *(void**)self = &PTR_AddRef_01482370;
     self->mpVtbl1 = &PTR_FUN_01482360;
@@ -2482,7 +2482,7 @@ cSPUIPropertyLayout_s00e4_5760* PropLayoutCtor::Construct()
 }
 
 // @ 0x00e462c0
-char cSPUIPropertyLayout_s00e4_5760::InitLayout(EA::UTFWin::IWindow* pParent)
+char cSPUITimelineEventRollover::InitLayout(EA::UTFWin::IWindow* pParent)
 {
     char c = Init();
     if (c != 0) {
@@ -2537,7 +2537,7 @@ struct cTimelineScreenView {
 };
 
 // @ 0x00e463d0
-bool cSPUIPropertyLayout_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
+bool cSPUITimelineEventRollover::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
 {
     switch (msg.mType) {
     case 0x1b: {   // the pointer enters a window
@@ -2545,7 +2545,7 @@ bool cSPUIPropertyLayout_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, con
         if (BoolProperty(mpProps, 0x95503503, &bShowRollover) && bShowRollover) {
             if (mpPopup) {
                 ((SP::cSPEditorVerbIcon*)mpPopup)->UpdateRollover((EA::UTFWin::IWindow*)mpWin20);
-                if (cSPUIPropertyLayout_s00e4_5760* const pLayout = (cSPUIPropertyLayout_s00e4_5760*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0()) {
+                if (cSPUITimelineEventRollover* const pLayout = (cSPUITimelineEventRollover*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0()) {
                     EA::UTFWin::IWindow* const pAnchor = mpWin20;
                     PositionPopupWindow((UIWindowInterface*)pAnchor, (UIWindowInterface*)pLayout->GetRootWindow(), true);
                     return false;
