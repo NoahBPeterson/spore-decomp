@@ -196,6 +196,7 @@ struct __declspec(align(16)) SweptPoint {
     float x, y, z, w;
     SweptPoint() {}
     SweptPoint(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+    SweptPoint(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; w = 0.0f; }
     SweptPoint(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
     SweptPoint& operator=(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
 };
@@ -298,6 +299,12 @@ struct PlaneList {
     int    count;                                               // 4
     float  maxDist;                                             // 8
 };
+// The same three floats as a cSPVector3, but copied as a block instead of component by component.
+struct PlainVector3 : rw::math::fpu::Vector3Template<float, 0> {
+    PlainVector3() {}
+    PlainVector3(float px, float py, float pz) { x = px; y = py; z = pz; }
+    PlainVector3(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
 struct TerrainSampler {
     char pad0[0x34];
     PlanetModelT* planet;                                       // 0x34
@@ -308,6 +315,8 @@ struct TerrainSampler {
     float scale;                                                // 0x50
 
     __forceinline float GetGroundRadius(const cSPVector3& direction);
+    __forceinline float GetSurfaceRadius(UV& uv);
+    __forceinline PlainVector3 GetGroundNormal(UV& uv);
     void CastRay(const Vec4* segment, unsigned id, bool testStart, float margin, RayHitCollector* collector);   // 0xb501d0
     void ProjectPlanes(PlaneList* in, Plane* out);              // 0xb509b0
 };
@@ -2354,7 +2363,7 @@ S24& __thiscall Obj501A0::operator=(const S24& src)
 }
 
 // Cube face and position on it, 0 to 1, that a direction points at.
-static __forceinline void DirectionToUV(const cSPVector3& dir, UV& uv)
+static __forceinline void DirectionToUV(const rw::math::fpu::Vector3Template<float, 0>& dir, UV& uv)
 {
     const float ax = fabsf(dir.x);
     const float ay = fabsf(dir.y);
@@ -2404,11 +2413,7 @@ static __forceinline float LengthZYX(const cSPVector3& v)
     return sqrtf(square);
 }
 static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-// Not a cSPVector3: the product goes through a temporary of another type before it is copied.
-struct ScaledVector : rw::math::fpu::Vector3Template<float, 0> {
-    ScaledVector(float px, float py, float pz) { x = px; y = py; z = pz; }
-};
-static __forceinline ScaledVector Scaled(const cSPVector3& v, float s) { return ScaledVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline PlainVector3 ScaledPlain(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return PlainVector3(v.x * s, v.y * s, v.z * s); }
 static __forceinline bool IsSamePoint(const cSPVector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // @ 0x00b501d0
@@ -2432,7 +2437,7 @@ void TerrainSampler::CastRay(const Vec4* segment, unsigned id, bool testStart, f
     } else {
         float distance;
         if (LengthXZY(offset) > 0.001f) {
-            const cSPVector3 direction(Scaled(offset, 1.0f / LengthXZY(offset)));
+            const cSPVector3 direction(ScaledPlain(offset, 1.0f / LengthXZY(offset)));
             const SP::cPlanetModel* const surface = (const SP::cPlanetModel*)planet;
             hit = planet->hasWater ? surface->WorldRayToSurfaceOrWaterPosition(start, direction) : surface->WorldRayToSurfacePosition(start, direction);
             if (IsSamePoint(hit, kZeroVec))
@@ -2525,66 +2530,96 @@ void __thiscall Obj50820::F(const SweptSphere* in, unsigned id, unsigned extra)
     ((IHitInvoke*)this)->Invoke(&out, id, InvokeFlagResult(1), in->mParam, extra);
 }
 
+static __forceinline float SafeLengthYZX(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return sqrtf(square + 1e-08f);
+}
+static __forceinline float SafeLengthXZY(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    return sqrtf(square + 1e-08f);
+}
+static __forceinline float DotXZY(PlainVector3 a, PlainVector3 b)
+{
+    float dot = a.x * b.x;
+    dot += a.z * b.z;
+    dot += a.y * b.y;
+    return dot;
+}
+static __forceinline float DotYZX(PlainVector3 a, PlainVector3 b)
+{
+    float dot = a.y * b.y;
+    dot += a.z * b.z;
+    dot += a.x * b.x;
+    return dot;
+}
+static __forceinline cSPVector3 Scaled(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline PlainVector3 PlainDifference(const PlainVector3& a, const PlainVector3& b) { return PlainVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline PlainVector3 Normalized(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    PlainVector3 unit(v);
+    unit = Scaled(unit, 1.0f / SafeLengthXZY(unit));
+    return unit;
+}
+static __forceinline const float& HigherOf(const float& a, const float& b) { return a < b ? b : a; }
+// Radius of the ground, or of the water where that is higher.
+__forceinline float TerrainSampler::GetSurfaceRadius(UV& uv)
+{
+    const float ground = heights->GetFloat(&uv) * scale + bias;
+    if (planet->hasWater)
+        return HigherOf(ground, ((SP::cPlanetModel*)planet)->GetWaterHeight());
+    return ground;
+}
+
+__forceinline PlainVector3 TerrainSampler::GetGroundNormal(UV& uv)
+{
+    Vec4 packed;
+    normals->GetVector4(&packed, &uv);
+    return Normalized(PlainDifference(ScaledPlain(PlainVector3(packed.x, packed.y, packed.z), 2.0f), *(const PlainVector3*)&g_normalBias));
+}
+
 // @ 0x00b509b0
+// For each sphere (centre and radius) the plane of the ground or water below it: normal and distance, or no
+// distance at all when the sphere is further away than the limit.
 void TerrainSampler::ProjectPlanes(PlaneList* in, Plane* out)
 {
-    int count = in->count;   // read once (the original counts down a copy)
-    for (int i = 0; i < count; ++i) {
-        float maxd = in->maxDist;
-        Plane* p = &in->data[i];
-        float px = p->x, py = p->y, pz = p->z;
-        float inv = 1.0f / sqrtf(px * px + (py * py + pz * pz) + 1e-08f);
-        float uy = py * inv;
-        float ux = inv * px;
-        float uz = pz * inv;
-        float ax = fabsf(px), ay = fabsf(py), az = fabsf(pz);
+    const int count = in->count;
+    if (count <= 0)
+        return;
+    int left = count;
+    int i = 0;
+    do {
+        const Plane* const spheres = in->data;
+        const float maxDistance = in->maxDist;
+        const Plane& sphere = spheres[i];
+        const PlainVector3 centre(sphere.x, sphere.y, sphere.z);
+        const PlainVector3 direction = Scaled(centre, 1.0f / SafeLengthYZX(centre));
+        const PlainVector3 up(direction);
         UV uv;
-        if (az < ax || az < ay) {
-            if (ay < ax) {
-                uv.u = (py / px + 1.0f) * 0.5f;
-                uv.v = (pz / ax + 1.0f) * 0.5f;
-                uv.face = 2;
-                if (px < 0.0f) uv.face = 3;
-            } else {
-                uv.u = (pz / py + 1.0f) * 0.5f;
-                uv.v = (px / ay + 1.0f) * 0.5f;
-                if (py < 0.0f) uv.face = 5; else uv.face = 4;
-            }
+        DirectionToUV(centre, uv);
+        const float radius = GetSurfaceRadius(uv);
+        PlainVector3 normal;
+        if (planet->hasWater && ((SP::cPlanetModel*)planet)->GetWaterHeight() > radius)
+            normal = up;
+        else
+            normal = GetGroundNormal(uv);
+        const cSPVector3 surface = Scaled(direction, radius);
+        const float offset = -DotXZY(normal, surface);
+        const float distance = DotYZX(normal, centre) + offset - sphere.w;
+        SweptPoint* const planes = (SweptPoint*)out;
+        if (maxDistance > distance) {
+            planes[i] = SweptPoint(normal);
+            planes[i].w = distance;
         } else {
-            uv.u = (px / pz + 1.0f) * 0.5f;
-            uv.v = (py / az + 1.0f) * 0.5f;
-            if (pz < 0.0f) uv.face = 1; else uv.face = 0;
+            planes[i].w = 3.402823466e+38f;
         }
-        float h = heights->GetFloat(&uv) * scale + bias;
-        float h2 = h;
-        if (planet->hasWater) {
-            float wh = ((SP::cPlanetModel*)planet)->GetWaterHeight();
-            const float* pf = &h;
-            if (wh > h) pf = &wh;    // unordered keeps h, as the original's ja
-            h2 = *pf;
-        }
-        Vector3 n;
-        if (!planet->hasWater || !(((SP::cPlanetModel*)planet)->GetWaterHeight() > h2)) {   // unordered -> normal path (jbe)
-            Vec4 v;
-            normals->GetVector4(&v, &uv);
-            float nx = v.x * 2.0f - g_normalBias.x;
-            float ny = v.y * 2.0f - g_normalBias.y;
-            float nz = v.z * 2.0f - g_normalBias.z;
-            float ninv = 1.0f / sqrtf((nx * nx + nz * nz) + ny * ny + 1e-08f);
-            n.x = ninv * nx;
-            n.y = ny * ninv;
-            n.z = nz * ninv;
-        } else {
-            n.x = ux; n.y = uy; n.z = uz;
-        }
-        float d = ((n.y * py + n.z * pz) + n.x * px) + -((n.x * (ux * h2) + n.z * (uz * h2)) + n.y * (uy * h2)) - p->w;
-        if (d < maxd) {      // NaN d takes the FLT_MAX path, as in the original (comiss maxd,d; jbe)
-            out[i].x = n.x; out[i].y = n.y; out[i].z = n.z;
-        } else {
-            d = 3.40282e+38f;
-        }
-        out[i].w = d;
-    }
+        ++i;
+    } while (--left);
 }
 
 // @ 0x00b50de0
