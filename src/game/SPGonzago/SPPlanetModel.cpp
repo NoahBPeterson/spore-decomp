@@ -7860,6 +7860,45 @@ bool RC::cPlanetModel::RayCast(const Vec3* pos, float maxDist, Vec3* out, float 
 
 struct CellRect_s00b88770 { int face, vBegin, uBegin, vEnd, uEnd; };
 
+static __forceinline const int& LargerCount(const int& a, const int& b) { return a > b ? a : b; }
+
+static __forceinline GridVector GridDifference(const Vec3POD& a, const Vec3POD& b)
+{
+    return GridVector(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline GridVector GridSum(const Vec3POD& a, const Vec3POD& b)
+{
+    return GridVector(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+
+static __forceinline GridVector UnitGridVector(GridVector v)
+{
+    GridVector unit(v);
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.z * v.z + v.y * v.y + 1.0e-8f);
+    unit.x = v.x * inverse;
+    unit.y *= inverse;
+    unit.z *= inverse;
+    return unit;
+}
+
+static __forceinline float RayVectorLength(const Vec3POD& v)
+{
+    float square = v.y * v.y;
+    square += v.x * v.x;
+    square += v.z * v.z;
+    return (float)sqrt(square);
+}
+
+static __forceinline float GridLengthSquared(GridVector v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return square;
+}
+
+// Averages the directions from every land cell within `maxDist` of `dir` towards `dir`. False if there is no such cell.
 // @ 0x00b88f60
 bool RC::cPlanetModel::RayCellNormal(const Vec3* dir, float maxDist, Vec3* out)
 {
@@ -7868,88 +7907,52 @@ bool RC::cPlanetModel::RayCellNormal(const Vec3* dir, float maxDist, Vec3* out)
         Rebuild();
     }
 
-    float c[3];
-    c[0] = dir->x;
-    c[1] = dir->y;
-    c[2] = dir->z;
-    float len = (float)sqrt(c[2] * c[2] + (c[0] * c[0] + c[1] * c[1]));
-    if (len <= 1.5258789e-05f)
+    GridVector center(*(const Vec3POD*)dir);
+    const float length = RayVectorLength(center);
+    if (length <= 1.5258789e-05f)
         return false;
 
-    float inv = 1.0f / len;
-    int radius = SseCeilToInt(inv * 128.0f * maxDist);
-    if (radius < 1)
-        radius = 1;
+    const float scale = 1.0f / length;
+    const float cellsPerUnit = scale * 128.0f;
+    int range = SseCeilToInt(cellsPerUnit * maxDist);
+    range = LargerCount(range, 1);
+    center.x *= scale;
+    center.y *= scale;
+    center.z *= scale;
 
-    c[0] = c[0] * inv;
-    c[1] = c[1] * inv;
-    c[2] = c[2] * inv;
-
-    float ax = (float)fabs(c[0]);
-    float ay = (float)fabs(c[1]);
-    float az = (float)fabs(c[2]);
-
-    int cell[3];
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            cell[0] = SseTruncToInt((c[1] / c[0] + 1.0f) * 64.0f);
-            cell[1] = SseTruncToInt((c[2] / ax + 1.0f) * 64.0f);
-            cell[2] = (c[0] < 0.0f) ? 3 : 2;
-        } else {
-            cell[0] = SseTruncToInt((c[2] / c[1] + 1.0f) * 64.0f);
-            cell[1] = SseTruncToInt((c[0] / ay + 1.0f) * 64.0f);
-            cell[2] = (c[1] < 0.0f) ? 5 : 4;
-        }
-    } else {
-        cell[0] = SseTruncToInt((c[0] / c[2] + 1.0f) * 64.0f);
-        cell[1] = SseTruncToInt((c[1] / az + 1.0f) * 64.0f);
-        cell[2] = (c[2] < 0.0f) ? 1 : 0;
-    }
-    if (cell[0] == 128)
-        cell[0] = 127;
-    if (cell[1] == 128)
-        cell[1] = 127;
-
-    float accX = g_cellAccumX;
-    float accY = g_cellAccumY;
-    float accZ = g_cellAccumZ;
     bool found = false;
-
+    GridVector total(g_cellAccumX, g_cellAccumY, g_cellAccumZ);
+    GridCell cell;
+    DirectionToGridCell(center, cell);
     CellRect_s00b88770 rects[5];
-    int n = GridCellRects(128, cell, radius, (int*)rects);
-    for (int i = 0; i < n; ++i) {
-        const CellRect_s00b88770* r = &rects[i];
-        for (int u = r->uBegin; u < r->uEnd; ++u) {
-            for (int v = r->vBegin; v < r->vEnd; ++v) {
-                if ((int)mpCells[(r->face * 128 + u) * 128 + v] < 0) {
-                    const unsigned char* axes = &::g_cubeFaceAxes[(unsigned)(r->face >> 1) * 4];
-                    float fv = ((float)v + 0.5f) * 0.015625f - 1.0f;
-                    float fu = ((float)u + 0.5f) * 0.015625f - 1.0f;
-                    float t = 1.0f / (float)sqrt(fu * fu + fv * fv + 1.0f);
-                    float s = (r->face & 1) ? -t : t;
-                    float pt[3];
-                    pt[axes[0]] = s * fv;
-                    pt[axes[1]] = t * fu;
-                    pt[axes[2]] = s;
-                    float dx = c[0] - pt[0];
-                    float dy = c[1] - pt[1];
-                    float dz = c[2] - pt[2];
+    const int count = GridCellRects(128, &cell.x, range, (int*)rects);
+    for (int i = 0; i < count; ++i) {
+        const CellRect_s00b88770& rect = rects[i];
+        for (int y = rect.uBegin; y < rect.uEnd; ++y) {
+            for (int x = rect.vBegin; x < rect.vEnd; ++x) {
+                const int face = rect.face;
+                const unsigned char land = (unsigned char)(mpCells[(face * 128 + y) * 128 + x] >> 31);
+                if (land & 1) {
+                    GridVector direction;
+                    GridCellToDirection(face, x, y, &direction.x);
                     found = true;
-                    float k = 1.0f / (float)sqrt(dx * dx + dz * dz + dy * dy + 1e-08f);
-                    accX = k * dx + accX;
-                    accY = k * dy + accY;
-                    accZ = k * dz + accZ;
+                    const GridVector away(GridDifference(center, direction));
+                    const GridVector sum(GridSum(UnitGridVector(away), total));
+                    total.x = sum.x;
+                    total.y = sum.y;
+                    total.z = sum.z;
                 }
             }
         }
     }
 
     if (found) {
-        float k = 1.0f / (float)sqrt(accY * accY + (accZ * accZ + accX * accX) + 1e-08f);
-        out->x = k * accX;
-        out->y = k * accY;
-        out->z = k * accZ;
-        return true;
+        const float inverse = 1.0f / (float)sqrt(GridLengthSquared(total) + 1.0e-8f);
+        total.x *= inverse;
+        total.y *= inverse;
+        total.z *= inverse;
+        const GridVector normal(total);
+        *(Vec3POD*)out = normal;
     }
-    return false;
+    return found;
 }
