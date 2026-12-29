@@ -1,1 +1,0 @@
-01095320 - complete source; hkLinearParametricCurve::getTangent, NOT byte-exact (1500 vs 1043 bytes; blend branches / sqrt shape differ); equiv FAIL (memory pool)

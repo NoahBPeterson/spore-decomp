@@ -2430,8 +2430,8 @@ struct cViewer2 {
     void Reset();               // 0x007c3c10
 };
 struct IMaterialMgr {
-    virtual void v0();          // +0x00
-    uint8_t pad[0x28 - 4];
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual void* Get(uint32_t id);   // +0x28
 };
 __forceinline IMaterialMgr* MaterialManager() { return (IMaterialMgr*)SP::MaterialManager(); }   // 0x0067dd70
@@ -2441,7 +2441,7 @@ struct cSPTransform_s00f9_a610 {
     uint8_t pad[0x178];
     __forceinline void BackTransformPoint(float3* p) { ((const cSPTransform*)this)->BackTransformPoint(*(cSPVector3*)p); }   // 0x004ff6d0 (ret 4)
 };
-uint32_t __cdecl ColorRGBAToU32(float* rgba);             // 0x????????
+__declspec(noalias) uint32_t __cdecl ColorRGBAToU32(const float* rgba);   // 0x004580c0
 struct cTerrainSphereDecal_s00f9_a610 {
     __forceinline bool GetBBoxForFace(uint32_t face, float* out);       // 0x???????? 0x00fad140
 };
@@ -5432,76 +5432,118 @@ void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned 
     vc[3] = last;
 }
 
+// The cube-map images a sphere registers in its map set. The constructor of the shared base is one function per texel
+// type; each image then sets its own vtable (the linker folded the identical ones of the normal, colour and scalar maps).
+struct __declspec(novtable) SphereMapImage {
+    typedef void (__fastcall* BaseConstructor)(void* self);
+    char mBody[0x20];
+    explicit SphereMapImage(BaseConstructor construct) { construct(this); }
+    virtual void Destroy(int deleteFlag);
+    static void* operator new(size_t size, const char* name) { return EAAllocate(size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    SP::cTerrainMapBase* AsMap() { return (SP::cTerrainMapBase*)this; }
+};
+struct HeightMapImage : SphereMapImage {   // height samples, vtable 0x014904d8
+    HeightMapImage() : SphereMapImage(&FUN_00f8ee90) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92170
+};
+struct NormalMapImage : SphereMapImage {   // packed normals, vtable 0x014904e0
+    NormalMapImage() : SphereMapImage(&FUN_00f8ee70) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92140
+};
+struct ColorMapImage : SphereMapImage {   // colours, vtable 0x014904e0
+    ColorMapImage() : SphereMapImage(&FUN_00f8ee70) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92140
+};
+struct ControlMapImage : SphereMapImage {   // control weights, vtable 0x0145fd5c
+    ControlMapImage() : SphereMapImage(&FUN_00f8eeb0) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f921a0
+};
+struct JetStreamMapImage : SphereMapImage {   // wind vectors, vtable 0x014904e8
+    JetStreamMapImage() : SphereMapImage(&FUN_00f8eed0) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92280
+};
+struct ScalarMapImage : SphereMapImage {   // one value per texel, vtable 0x014904e0
+    ScalarMapImage() : SphereMapImage(&FUN_00f8ee70) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92250
+};
+
+// Counted reference to the sphere's map set.
+struct TerrainMapSetRef {
+    SP::cTerrainMapSet* mpSet;
+    SP::cTerrainMapSet* operator->() const { return mpSet; }
+    TerrainMapSetRef& operator=(SP::cTerrainMapSet* set)
+    {
+        SP::cTerrainMapSet* const old = mpSet;
+        if (set != old) {
+            if (set)
+                ++set->mRefCount;
+            mpSet = set;
+            if (old) {
+                const int count = old->mRefCount;
+                old->mRefCount = count - 1;
+                if (count - 1 == 0) {
+                    old->mRefCount = 1;
+                    delete old;
+                }
+            }
+        }
+        return *this;
+    }
+};
+struct SphereMapOwner {
+    char mPad00[0x2c];
+    TerrainMapSetRef mMapSet;   // +0x2c
+};
+
 // @ 0x00f97130
 __declspec(noinline) void __fastcall FUN_00f97130(void* self_)
 {
-    char* self = (char*)self_;
-    void* m0 = EAAllocate(0x24, "Terrain/Sphere/HeightMap", 0, 0, 0, 0);
-    if (m0) { FUN_00f8ee90(m0); *(int*)m0 = 0x14904d8; }
-    FUN_00f92170(m0, 0x200);
-    void* m1 = EAAllocate(0x24, "Terrain/Sphere/NormalMap", 0, 0, 0, 0);
-    if (m1) { FUN_00f8ee70(m1); *(int*)m1 = 0x14904e0; }
-    FUN_00f92140(m1, 0x200);
-    void* m2 = EAAllocate(0x24, "Terrain/Sphere/ColorMap", 0, 0, 0, 0);
-    if (m2) { FUN_00f8ee70(m2); *(int*)m2 = 0x14904e0; }
-    FUN_00f92140(m2, 0x100);
-    void* m3 = EAAllocate(0x24, "Terrain/Sphere/ControlMap", 0, 0, 0, 0);
-    if (m3) { FUN_00f8eeb0(m3); *(int*)m3 = 0x145fd5c; }
-    FUN_00f921a0(m3, 0x100);
-    void* m4 = EAAllocate(0x24, "Terrain/Sphere/JetStreamMap", 0, 0, 0, 0);
-    if (m4) { FUN_00f8eed0(m4); *(int*)m4 = 0x14904e8; }
-    FUN_00f92280(m4, 0x40);
-    void* m5 = EAAllocate(0x24, "Terrain/Sphere/PressureMap", 0, 0, 0, 0);
-    if (m5) { FUN_00f8ee70(m5); *(int*)m5 = 0x14904e0; }
-    FUN_00f92250(m5, 0x40);
-    void* m6 = EAAllocate(0x24, "Terrain/Sphere/CloudEmitMap", 0, 0, 0, 0);
-    if (m6) { FUN_00f8ee70(m6); *(int*)m6 = 0x14904e0; }
-    FUN_00f92250(m6, 0x40);
-    void* m7 = EAAllocate(0x24, "Terrain/Sphere/HeightAboveMap", 0, 0, 0, 0);
-    if (m7) { FUN_00f8ee70(m7); *(int*)m7 = 0x14904e0; }
-    FUN_00f92250(m7, 0x100);
-    void* m8 = EAAllocate(0x24, "Terrain/Sphere/WindTempMap", 0, 0, 0, 0);
-    if (m8) { FUN_00f8ee70(m8); *(int*)m8 = 0x14904e0; }
-    FUN_00f92250(m8, 0x100);
-    void* m9 = EAAllocate(0x24, "Terrain/Sphere/FloatTempMap", 0, 0, 0, 0);
-    if (m9) { FUN_00f8ee70(m9); *(int*)m9 = 0x14904e0; }
-    FUN_00f92250(m9, 0x100);
-    void* m10 = EAAllocate(0x24, "Terrain/Sphere/FilteredMap", 0, 0, 0, 0);
-    if (m10) { FUN_00f8ee70(m10); *(int*)m10 = 0x14904e0; }
-    FUN_00f92250(m10, 0x100);
+    SphereMapOwner* const self = (SphereMapOwner*)self_;
 
-    void* set = EAAllocate(0x5c, "Terrain/Sphere/cTerrainMapSet", 0, 0, 0, 0);
-    if (set) set = FUN_00f92a50(set);
-    void* old = *(void**)(self + 0x2c);
-    if (set != old)
-    {
-        if (set)
-            ++*(int*)((char*)set + 4);
-        *(void**)(self + 0x2c) = set;
-        if (old)
-        {
-            int rc = *(int*)((char*)old + 4) - 1;
-            *(int*)((char*)old + 4) = rc;
-            if (rc == 0)
-            {
-                *(int*)((char*)old + 4) = 1;
-                (*(void (__thiscall**)(void*, int))(*(int*)old))(old, 1);
-            }
-        }
-    }
-    void* ms = *(void**)(self + 0x2c);
-    SetSerializer(ms);
-    FUN_00f92be0(ms, 0, m0);
-    FUN_00f92be0(ms, 1, m1);
-    FUN_00f92be0(ms, 2, m2);
-    FUN_00f92be0(ms, 3, m3);
-    FUN_00f92be0(ms, 4, m4);
-    FUN_00f92be0(ms, 5, m5);
-    FUN_00f92be0(ms, 6, m6);
-    FUN_00f92be0(ms, 7, m7);
-    FUN_00f92be0(ms, 8, m8);
-    FUN_00f92be0(ms, 9, m9);
-    FUN_00f92be0(ms, 10, m10);
+    HeightMapImage* const height = new ("Terrain/Sphere/HeightMap") HeightMapImage;
+    height->Resize(0x200);
+    NormalMapImage* const normal = new ("Terrain/Sphere/NormalMap") NormalMapImage;
+    normal->Resize(0x200);
+    ColorMapImage* const color = new ("Terrain/Sphere/ColorMap") ColorMapImage;
+    color->Resize(0x100);
+    ControlMapImage* const control = new ("Terrain/Sphere/ControlMap") ControlMapImage;
+    control->Resize(0x100);
+    JetStreamMapImage* const jetStream = new ("Terrain/Sphere/JetStreamMap") JetStreamMapImage;
+    jetStream->Resize(0x40);
+    ScalarMapImage* const pressure = new ("Terrain/Sphere/PressureMap") ScalarMapImage;
+    pressure->Resize(0x40);
+    ScalarMapImage* const cloudEmit = new ("Terrain/Sphere/CloudEmitMap") ScalarMapImage;
+    cloudEmit->Resize(0x40);
+    ScalarMapImage* const heightAbove = new ("Terrain/Sphere/HeightAboveMap") ScalarMapImage;
+    heightAbove->Resize(0x100);
+    ScalarMapImage* const windTemp = new ("Terrain/Sphere/WindTempMap") ScalarMapImage;
+    windTemp->Resize(0x100);
+    ScalarMapImage* const floatTemp = new ("Terrain/Sphere/FloatTempMap") ScalarMapImage;
+    floatTemp->Resize(0x100);
+    ScalarMapImage* const filtered = new ("Terrain/Sphere/FilteredMap") ScalarMapImage;
+    filtered->Resize(0x100);
+
+    void* const block = EAAllocate(sizeof(SP::cTerrainMapSet), "Terrain/Sphere/cTerrainMapSet", 0, 0, 0, 0);
+    self->mMapSet = new (block) SP::cTerrainMapSet;
+    SetSerializer(self->mMapSet.mpSet);
+    self->mMapSet->RegisterMap((SP::tMapType)0, height->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)1, normal->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)2, control->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)3, color->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)4, jetStream->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)5, pressure->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)6, cloudEmit->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)7, heightAbove->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)8, windTemp->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)9, floatTemp->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)10, filtered->AsMap());
 }
 
 // ---- lifted lift2il source for 0x00f974d0 (see match/slices/s00f974d0)
@@ -7677,86 +7719,95 @@ __declspec(noinline) void cTerrainSphere141::FUN_00f9a760(int key, float v)
     } while (i < n);
 }
 
+struct LightVector_f9a7c0 {
+    float x, y, z;
+    LightVector_f9a7c0() {}
+    LightVector_f9a7c0(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    __forceinline LightVector_f9a7c0& operator+=(const LightVector_f9a7c0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+struct LightVertex_f9a7c0 {
+    LightVector_f9a7c0 mPosition;    // +0x00
+    uint32_t           mColor;       // +0x0c
+    LightVector_f9a7c0 mTexCoord;    // +0x10
+};
+struct LightColor_f9a7c0 {
+    float r, g, b, a;
+    LightColor_f9a7c0(float fR, float fG, float fB, float fA = 1.0f) : r(fR), g(fG), b(fB), a(fA) {}
+    LightColor_f9a7c0() {}
+};
+
 // @ 0x00f9a7c0
+// Draws the lights of a region into its own picture, each as a square of its colour.
 __declspec(noinline) void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
 {
-    // 'this' is unused; `a` is the lighting-region object, `b` is passed through unchanged.
-    SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)a;
-    cViewer2* viewer = (cViewer2*)&region->mViewer;
-
-    region->mDirty = false;
-    int n = (int)region->mLights.size();
-    if (n == 0) {
-        if (viewer->Update()) {
-            viewer->Clear(7);
-            viewer->Reset();
-            return;
+    SP::cTerrainSphereLightingRegion* const pRegion = (SP::cTerrainSphereLightingRegion*)a;
+    pRegion->mDirty = false;
+    const int nLights = (int)pRegion->mLights.size();
+    if (nLights == 0) {
+        cViewer2* const pViewer = (cViewer2*)&pRegion->mViewer;
+        if (pViewer->Update()) {
+            pViewer->Clear(7);
+            pViewer->Reset();
         }
         return;
     }
-    if (!viewer->Update())
-        return;
-    viewer->Clear(7);
-    IMaterialMgr* mm = MaterialManager();
-    void* mat = mm->Get(0x44558011);
-    void* buf = 0;
-    void* extra = 0;
-    if (!FUN_006ddcc0(3, n * 4, &buf, &extra)) {
-        viewer->Reset();
-        return;
-    }
-    MemZero(buf, 0, 0x70);
-    if (n > 0) {
-        float3 nrm[4];
-        nrm[0].x = 0.0f; nrm[0].y = 0.0f; nrm[0].z = 0.0f;
-        nrm[1].x = 1.0f; nrm[1].y = 0.0f; nrm[1].z = 0.0f;
-        nrm[2].x = 1.0f; nrm[2].y = 1.0f; nrm[2].z = 0.0f;
-        nrm[3].x = 0.0f; nrm[3].y = 1.0f; nrm[3].z = 0.0f;
-        int off = 0;
-        for (int i = 0; i < n; i++) {
-            SP::cTerrainSphereLight* e = region->mLights.mpBegin[i];
-            float3 p;
-            p.x = e->mPosition.x;
-            p.y = e->mPosition.y;
-            p.z = e->mPosition.z;
-            ((cSPTransform_s00f9_a610*)&region->mDecalTrans)->BackTransformPoint(&p);
-            float u = p.x * kTwo - kOne;
-            float w = p.y * kTwo - kOne;
-            uint8_t* v = (uint8_t*)buf + off;
-            *(float*)(v + 0x00) = u; *(float*)(v + 0x04) = w; *(float*)(v + 0x08) = 0.0f;
-            *(float*)(v + 0x1c) = u; *(float*)(v + 0x20) = w; *(float*)(v + 0x24) = 0.0f;
-            *(float*)(v + 0x38) = u; *(float*)(v + 0x3c) = w; *(float*)(v + 0x40) = 0.0f;
-            *(float*)(v + 0x54) = u; *(float*)(v + 0x58) = w; *(float*)(v + 0x5c) = 0.0f;
+    cViewer2* const pViewer = (cViewer2*)&pRegion->mViewer;
+    if (pViewer->Update()) {
+        pViewer->Clear(7);
+        void* const pMaterial = MaterialManager()->Get(0x44558011);
+        LightVertex_f9a7c0* pVertices;
+        void* pIndices;
+        if (FUN_006ddcc0(3, nLights * 4, (void**)&pVertices, &pIndices)) {
+            MemZero(pVertices, 0, 0x70);
+            int i = 0;
+            if (i < nLights) {
+                const LightVector_f9a7c0 corner0(0.0f, 0.0f, 0.0f);
+                const LightVector_f9a7c0 corner1(1.0f, 0.0f, 0.0f);
+                const LightVector_f9a7c0 corner2(1.0f, 1.0f, 0.0f);
+                const LightVector_f9a7c0 corner3(0.0f, 1.0f, 0.0f);
+                LightColor_f9a7c0 color;
+                color.a = 1.0f;
+                for (; i < nLights; ++i) {
+                    const SP::cTerrainSphereLight* const pLight = pRegion->mLights.mpBegin[i];
+                    float3 place;
+                    place.x = pLight->mPosition.x;
+                    place.y = pLight->mPosition.y;
+                    place.z = pLight->mPosition.z;
+                    ((cSPTransform_s00f9_a610*)&pRegion->mDecalTrans)->BackTransformPoint(&place);
 
-            float h = (e->mRadius / region->mDecalTrans.mScale) * kTwo;
-            *(float*)(v + 0x00) += -h;
-            *(float*)(v + 0x04) +=  h;
-            *(float*)(v + 0x1c) +=  h;
-            *(float*)(v + 0x20) +=  h;
-            *(float*)(v + 0x38) +=  h;
-            *(float*)(v + 0x3c) += -h;
-            *(float*)(v + 0x54) += -h;
-            *(float*)(v + 0x58) += -h;
+                    const float fTwo = 2.0f, fOne = 1.0f;
+                    const LightVector_f9a7c0 center(place.x * fTwo - fOne, place.y * fTwo - fOne, 0.0f);
+                    pVertices[i * 4 + 0].mPosition = center;
+                    pVertices[i * 4 + 1].mPosition = center;
+                    pVertices[i * 4 + 2].mPosition = center;
+                    pVertices[i * 4 + 3].mPosition = center;
 
-            *(float3*)(v + 0x10) = nrm[0];
-            *(float3*)(v + 0x2c) = nrm[1];
-            *(float3*)(v + 0x48) = nrm[2];
-            *(float3*)(v + 0x64) = nrm[3];
+                    const float fScale = pRegion->mDecalTrans.mScale;
+                    const float fRadius = pLight->mRadius / fScale * 2.0f;
+                    const float fMinus = -fRadius;
+                    pVertices[i * 4 + 0].mPosition += LightVector_f9a7c0(fMinus, fRadius, 0.0f);
+                    pVertices[i * 4 + 1].mPosition += LightVector_f9a7c0(fRadius, fRadius, 0.0f);
+                    pVertices[i * 4 + 2].mPosition += LightVector_f9a7c0(fRadius, fMinus, 0.0f);
+                    pVertices[i * 4 + 3].mPosition += LightVector_f9a7c0(fMinus, fMinus, 0.0f);
 
-            float rgba[3];
-            rgba[0] = e->mColor.x;
-            rgba[1] = e->mColor.y;
-            rgba[2] = e->mColor.z;
-            uint32_t c = ColorRGBAToU32(rgba);
-            *(uint32_t*)(v + 0x0c) = c;
-            *(uint32_t*)(v + 0x28) = c;
-            *(uint32_t*)(v + 0x44) = c;
-            *(uint32_t*)(v + 0x60) = c;
-            off += 0x70;
+                    pVertices[i * 4 + 0].mTexCoord = corner0;
+                    pVertices[i * 4 + 1].mTexCoord = corner1;
+                    pVertices[i * 4 + 2].mTexCoord = corner2;
+                    pVertices[i * 4 + 3].mTexCoord = corner3;
+
+                    color.r = pLight->mColor.x;
+                    color.g = pLight->mColor.y;
+                    color.b = pLight->mColor.z;
+                    pVertices[i * 4 + 0].mColor = ColorRGBAToU32(&color.r);
+                    pVertices[i * 4 + 1].mColor = pVertices[i * 4 + 0].mColor;
+                    pVertices[i * 4 + 2].mColor = pVertices[i * 4 + 0].mColor;
+                    pVertices[i * 4 + 3].mColor = pVertices[i * 4 + 0].mColor;
+                }
+            }
+            FUN_006ddd80(3, pMaterial, mF308, b);
         }
+        pViewer->Reset();
     }
-    FUN_006ddd80(3, mat, mF308, b);
-    viewer->Reset();
 }
 
 struct DecalLayer_s00f9_abc0 {               // vector of decals, 0x14-byte stride

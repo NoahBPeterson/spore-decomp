@@ -220,7 +220,6 @@ public:
     cSimPlanetLowLOD_s00c7_ff90();
     void FUN_00c80180();
     void FUN_00c805b0();
-    void FUN_00c80680();
     bool AddPlantSpecies(tSpeciesKey* pKey);  // 0x00c809d0 (SP::cSimPlanetLowLOD::AddPlantSpecies)
 
     uint8_t            pad000[0x4c];                     // +0x000 .. +0x04b
@@ -389,6 +388,7 @@ struct CubeElem {                       // 0x54 bytes (face grid element, ctor)
     uint32_t mVec1[0x20 / 4];           // 0x34
 };
 struct CS {
+    void FUN_00c80680(int flag, int* key);
     union {
         struct {
             uint32_t pad00[0x18 / 4];   // 0x00
@@ -1843,7 +1843,7 @@ void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c805b0()
 }
 
 // @ 0x00c80680
-void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c80680()
+void CS::FUN_00c80680(int, int*)
 {
 }
 

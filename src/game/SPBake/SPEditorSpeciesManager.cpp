@@ -1143,42 +1143,76 @@ struct PaintSystem {
 wchar_t gNewlineW[] = L"\n";                                  // 0x013f0ce0
 #pragma intrinsic(strcmp)
 void operator delete[](void* p);       // 0x00f47380
-struct WString16 {                        // eastl::basic_string<wchar_t>, 12 bytes (+ empty allocator)
-    wchar_t* b; wchar_t* e; wchar_t* cap;
+struct NoInit { NoInit() {} };
+struct DefaultAllocator { DefaultAllocator() {} };             // the allocator argument every container constructor takes by reference
+struct WString16 {                        // eastl::basic_string<wchar_t>
+    wchar_t* b; wchar_t* e; wchar_t* cap; uint32_t alloc;
     WString16() { b = 0; e = 0; cap = 0; b = gEmptyString16; e = b; cap = b + 1; }
+    WString16(const DefaultAllocator& allocator) { b = 0; e = 0; cap = 0; b = gEmptyString16; e = b; cap = b + 1; }
+    WString16(const wchar_t* s, const DefaultAllocator& allocator = DefaultAllocator()) { Ctor(s, (char*)&allocator); }
+    WString16(const WString16&);
+    WString16(NoInit) {}
+    const wchar_t* c_str() const { const wchar_t* p = b; return p; }
+    ~WString16() { FreeBuffer(); }
     void FreeBuffer();                  // 0x004237d0
     void Ctor(const wchar_t* s, char* tag);   // 0x0041df50
     void Append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00429580
+    static const wchar_t* EndOf(const wchar_t* s) { const wchar_t* end = s; while (*end) ++end; return s + (end - s); }
+    void operator+=(const wchar_t* s) { Append(s, EndOf(s)); }
 };
-struct CString {                        // eastl::basic_string<char>
-    char* b; char* e; char* cap;
-    CString() { b = 0; e = 0; cap = 0; b = (char*)gEmptyString16; e = b; cap = b + 1; }
+struct CStringData { char* b; char* e; char* cap; uint32_t alloc; };
+struct CString : CStringData {          // eastl::basic_string<char>
+    CString(const CString&);
+    CString(const DefaultAllocator& allocator = DefaultAllocator()) { b = 0; e = 0; cap = 0; b = (char*)gEmptyString16; e = b; cap = b + 1; }
+    ~CString() { Dtor(); }
     void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
     void Dtor();                        // 0x00530670
-    void InlineFree() { if ((cap - b) > 1 && b) operator delete[](b); }
+    template <class String> void Set(const String& x) { if ((const CStringData*)&x != this) assign(x.b, x.e); }
+};
+struct CStringResult : CStringData {    // the same string where its destructor was inlined
+    CStringResult(const CStringResult&);
+    static void Free(char* p, int n) { if (p) delete[] p; }
+    ~CStringResult() { if (cap - b > 1) Free(b, cap - b); }
 };
 struct Item12 { uint32_t a, b, c; };    // 12-byte resource key
 struct VecF {                           // eastl::vector<float>
     float* b; float* e; float* cap;
-    uint32_t alloc;
-    void AllocCtor(char* tag);          // 0x00429360
+    uint32_t alloc[2];
+    VecF(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    VecF(NoInit) {}
+    ~VecF() { DestroyRange(b, e); Dtor(); }
+    static void DestroyRange(float* first, float* last) { for (; first < last; ++first) {} }
     void Ctor(char* tag);               // 0x00540470
     void Reserve(uint32_t n);           // 0x004e0880
     void Dtor();                        // 0x00425990
     void push_back(const float& v);     // 0x004547f0
 };
+struct AllocatorBase { void AllocCtor(char* tag); };   // 0x00429360
+struct VecFInline : VecF {              // the same vector where its constructor was inlined
+    VecFInline(const DefaultAllocator& allocator = DefaultAllocator()) : VecF(NoInit()) { b = 0; e = 0; cap = 0; ((AllocatorBase*)alloc)->AllocCtor((char*)&allocator); }
+};
 struct VectorU32 { bool empty() const; };   // 0x00526430 (SPBake/SPEditorResource.cpp)
 struct VecK {                           // eastl::vector<Item12>
     Item12* b; Item12* e; Item12* cap;
-    uint32_t alloc;
-    void AllocCtor(char* tag);          // 0x00429360
+    uint32_t alloc[2];
+    VecK(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    VecK(NoInit) {}
+    ~VecK() { DestroyRange(b, e); Dtor(); }
+    static void DestroyRange(Item12* first, Item12* last) { for (; first < last; ++first) {} }
     void Ctor(char* tag);               // 0x00540470
     void Reserve(uint32_t n);           // 0x0041e4d0
     __forceinline bool Empty() { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430 (shared instantiation)
     void Dtor();                        // 0x005156b0
 };
+struct VecKInline : VecK {              // the same vector where its constructor was inlined
+    VecKInline(const DefaultAllocator& allocator = DefaultAllocator()) : VecK(NoInit()) { b = 0; e = 0; cap = 0; ((AllocatorBase*)alloc)->AllocCtor((char*)&allocator); }
+};
 struct VecC {                           // eastl::vector<FunctionalMatch::Constraint>
     uint32_t* b; uint32_t* e; uint32_t* cap;
+    uint32_t alloc[2];
+    VecC(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    VecC(NoInit) {}
+    ~VecC() { Dtor(); }
     void Ctor(char* tag);               // 0x00540470
     __forceinline bool Empty() { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430
     void PushBack(void* constraint);    // 0x004e18e0
@@ -1187,6 +1221,7 @@ struct VecC {                           // eastl::vector<FunctionalMatch::Constr
 struct Constraint {                     // SP::FunctionalMatch::Constraint
     uint32_t pad[4];
     VecC inner;
+    Constraint() : inner(NoInit()) {}
     Constraint* Construct(uint32_t id, int zero, float mn, float mx);   // 0x005588f0
 };
 struct FloatVecNode { Item12 key; VecF vals; };   // rbtree value_type: pair<Item12, vector<float>>
@@ -1196,9 +1231,12 @@ struct RbIter {                         // rbtree_iterator
     FloatVecNode* Deref();              // 0x00564f50
     void Inc();                         // 0x00422c50
 };
+inline bool operator!=(const RbIter& a, const RbIter& b) { return a.node != b.node; }
 namespace mig_s004e3e10 { struct Node_s004e_3e10; struct RbMap { void DoNuke(Node_s004e_3e10* root); }; }
 struct RbMap {                          // eastl::map<Item12, vector<float>>
     uint32_t pad[7];
+    RbMap(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    ~RbMap() { ((::mig_s004e3e10::RbMap*)this)->DoNuke((::mig_s004e3e10::Node_s004e_3e10*)pad[3]); }
     void Ctor(char* tag);               // 0x004b5980
     VecF* Index(Item12* key);           // 0x004e1a90
     __forceinline void DoNuke(void* root) { ((::mig_s004e3e10::RbMap*)this)->DoNuke((::mig_s004e3e10::Node_s004e_3e10*)root); }   // 0x004e4170
@@ -1210,13 +1248,24 @@ struct IFileStream {
     virtual void v3(); virtual void v4(); virtual void v5();
     virtual void Close();               // +0x18 (slot 6)
     virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13();
+    virtual void v12();
     virtual void Flush();               // +0x34 (slot 13)
     virtual void Write(const void* p, uint32_t n);   // +0x38 (slot 14)
     virtual void v15(); virtual void v16(); virtual void v17();
     virtual void v18();
     virtual bool Open(int a, int b, int c, int d);   // +0x4c (slot 19)
 };
+extern "C" void* FUN_006abeb0(uint32_t size);                              // 0x006abeb0
+enum GameHeap { kGameHeap };             // operator new from the game's own heap
+inline void* operator new(size_t size, GameHeap) { return FUN_006abeb0(0x22c); }
+struct StreamRef {                      // AutoRefCount of the stream
+    IFileStream* mp;
+    StreamRef(IFileStream* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~StreamRef() { if (mp) mp->Release(); }
+    IFileStream* operator->() const { return mp; }
+};
+inline unsigned SizeOf(const CString& s) { unsigned size = (unsigned)(s.e - s.b); return size; }
+inline float ParseFloat(const char* s) { char* end; return (float)strtod(s, &end); }
 struct IObjectTemplateDB {
     virtual void v0();
     virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
@@ -1245,10 +1294,8 @@ void  ArgScriptOutput(void* parser, const char* fmt, ...);   // EA::ArgScript::O
 void  AppendFormat(WString16* s, const wchar_t* fmt, ...);     // 0x004e0850 (append sprintf)
 void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sprintf)
 extern "C" void GetDirString(uint32_t id, WString16* out, int flag);      // 0x00688830
-extern "C" void* FUN_006abeb0(uint32_t size);                              // 0x006abeb0
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
 namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>* out, const eastl::basic_string<wchar_t, eastl::allocator>& s); }   // 0x0093c570
-__forceinline CString* ConvertToString8(CString* out, WString16* s) { return (CString*)::EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)out, *(const eastl::basic_string<wchar_t, eastl::allocator>*)s); }
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
 namespace SP {
 struct cSpeciesCheat_s004d_b6e0 {
@@ -5005,36 +5052,41 @@ struct Vector2 {
     float& operator[](int i) { return (&x)[i]; }
 };
 
+struct ProfileVectorResult {
+    float x, y, z;
+    ProfileVectorResult() {}
+    ProfileVectorResult(float a, float b, float c) : x(a), y(b), z(c) {}
+    ProfileVectorResult(const ProfileVectorResult& o);
+};
 struct Vector3_s004d5020 {
     float x, y, z;
     Vector3() {}
+    Vector3(const ProfileVectorResult& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3(const Vector3& o);
+    Vector3& operator=(const ProfileVectorResult& o) { x = o.x; y = o.y; z = o.z; return *this; }
     Vector3(float a, float b, float c) { x = a; y = b; z = c; }
+    explicit Vector3(float f) { *this = ProfileVectorResult(f, f, f); }
     float& operator[](int i) { return (&x)[i]; }
 };
 
 struct Matrix3 { float m[9]; };
 
-// cdecl Vector3 helpers (sret first).
-Vector3 V3MulScalar(const Vector3& v, const float& s);             // 0x0041DCA0  v * s
-Vector3 V3Sub(const Vector3& a, const Vector3& b);                  // 0x0041DB10  a - b
-Vector3 V3Add(const Vector3& a, const Vector3& b);                  // 0x0041DC10  a + b
-Vector3 V3ScalarMul(const float& s, const Vector3& v);              // 0x0041DE40  s * v
+Vector3 V3Diff(const Vector3& a, const Vector3& b);
+Vector3 V3Sum(const Vector3& a, const Vector3& b);
+Vector3 V3Scaled(const float& s, const Vector3& v);
+ProfileVectorResult V3MulScalar(const Vector3& v, const float& s);             // 0x0041DCA0  v * s
+ProfileVectorResult V3Sub(const Vector3& a, const Vector3& b);                  // 0x0041DB10  a - b
+ProfileVectorResult V3Add(const Vector3& a, const Vector3& b);                  // 0x0041DC10  a + b
+ProfileVectorResult V3ScalarMul(const float& s, const Vector3& v);              // 0x0041DE40  s * v
 Vector3 V3MulMatrix(const Vector3& v, const Matrix3& m);            // 0x0041DAF0  m * v
-Vector3 V3Negate(const Vector3& v);                                 // 0x00422020  -v
+ProfileVectorResult V3Negate(const Vector3& v);                                 // 0x00422020  -v
 Vector3 V3Min(const Vector3& a, const Vector3& b);                  // 0x0041C0C0
 Vector3 V3Max(const Vector3& a, const Vector3& b);                  // 0x0041BFB0
-
 
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 
-inline float ClampF(float v, float lo, float hi)
-{
-    v = (v > lo) ? v : lo;
-    v = (v < hi) ? v : hi;
-    return v;
-}
-
+inline float FloatMax() { return 3.402823466e+38F; }
 struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
@@ -5074,7 +5126,6 @@ struct IResourceManager {
     virtual bool GetResource(const ResourceKey& key, ResourceObject** ppOut,
                              int a, int b, int c, int d);              // slot 3
 };
-__forceinline IResourceManager* GetManager() { return (IResourceManager*)::SP::ResourceManager(); }
 cAssetMetadata* GetAssetMetadata(ResourceObjectPtr* p);                  // 0x00421F60
 
 struct PropertyList {
@@ -5093,17 +5144,6 @@ struct PropertyListSource_s004d5020 {
     virtual PropertyList* GetPropertyList(uint32_t instanceID, uint32_t groupID);  // slot 22
 };
 PropertyListSource* GetPropertyListSource();                           // 0x00401010
-__forceinline void* PropertyManager() { return ::SP::PropertyManager(); }
-
-namespace SP { namespace cTribeTool {
-
-} }
-
-
-
-__forceinline bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
-__forceinline bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData) { return ::SP::GetPropertyAsVector2Array_006a0920((::SP::cPropertyList const*)p, id, pCount, (void**)ppData); }
-__forceinline bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut) { return ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)p, id, (RwVector2*)pOut); }
 
 struct cCreatureAbility_s004d5020 {
     uint32_t pad0[2];
@@ -5122,6 +5162,15 @@ template<class T> struct AutoRefCount {
 // eastl::vector stubs (out-of-line members are the shared instances).
 struct UIntVector : ::UIntVecOut {
     UIntVector& operator=(const UIntVector& x);                         // 0x0050D4E0
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<4>(); }
+};
+
+struct IndexVector : UIntVector {
+    IndexVector& operator=(const IndexVector& x) { UIntVector::operator=(x); return *this; }
+};
+
+struct GrasperVector : IndexVector {
+    GrasperVector& operator=(const GrasperVector& x) { UIntVector::operator=(x); return *this; }
     void clear() { erase(mpBegin, mpEnd); }
 };
 
@@ -5142,7 +5191,7 @@ struct TransformVector {
     cSPTransform* mpCapacity;
     void push_back(const cSPTransform& v);                              // 0x0041E460
     cSPTransform* erase(cSPTransform* first, cSPTransform* last);       // 0x004238C0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<4>(); }
 };
 
 struct AbilityVector {
@@ -5152,7 +5201,7 @@ struct AbilityVector {
     uint32_t mAllocator;
     AutoRefCount<cCreatureAbility>* erase(AutoRefCount<cCreatureAbility>* first,
                                           AutoRefCount<cCreatureAbility>* last);   // 0x004247F0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<5>(); }
     uint32_t size() { return (uint32_t)(mpEnd - mpBegin); }
     AutoRefCount<cCreatureAbility>& operator[](uint32_t i) { return mpBegin[i]; }
 };
@@ -5187,15 +5236,15 @@ struct CapsMap {
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
 };
 
+inline int StringLength(const wchar_t* p)
+{
+    const wchar_t* pEnd = p;
+    while (*pEnd) ++pEnd;
+    return (int)(pEnd - p);
+}
+
 struct WString {
     void assign(const wchar_t* first, const wchar_t* last);              // 0x00423650
-    WString& operator=(const wchar_t* p)
-    {
-        const wchar_t* pEnd = p;
-        while (*pEnd) ++pEnd;
-        assign(p, p + (pEnd - p));
-        return *this;
-    }
     uint32_t pad[4];
 };
 
@@ -5223,18 +5272,23 @@ struct RigBlock {
 
 struct ColorSet { uint32_t v[9]; };
 
+template <class T> struct RigVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T* data() const { T* p = mpBegin; return p; }
+};
 struct EditorRig {
     uint32_t pad0[6];
     uint32_t mModelFlags;     // +0x18
     uint32_t pad1c[(0x38 - 0x1c) / 4];
     ColorSet mColors;         // +0x38
     uint32_t pad5c[(0x98 - 0x5c) / 4];
-    RigBlock* mBlocksBegin;   // +0x98
-    RigBlock* mBlocksEnd;     // +0x9C
-    uint32_t padA0[3];
-    uint32_t* mCaps;          // +0xAC
-    uint32_t padB0[4];
-    uint8_t* mCapLevels;      // +0xC0
+    RigVector<RigBlock> mBlocks;     // +0x98
+    RigVector<uint32_t> mCaps;       // +0xAC
+    RigVector<uint8_t> mCapLevels;   // +0xC0
 };
 
 namespace SP {
@@ -5320,15 +5374,15 @@ public:
     bool b80c;                            // 0x80C
     bool b80d;                            // 0x80D
     uint8_t pad80e[2];
-    UIntVector mFruitIdxs;                // 0x810
+    IndexVector mFruitIdxs;                // 0x810
     uint32_t pad81c[(0x878 - 0x81c) / 4];
-    UIntVector mMouthIdxs;                // 0x878
+    IndexVector mMouthIdxs;                // 0x878
     uint32_t pad884[(0x8e0 - 0x884) / 4];
-    UIntVector mGrasperIdxs;              // 0x8E0
+    GrasperVector mGrasperIdxs;              // 0x8E0
     uint32_t pad8ec[(0x948 - 0x8ec) / 4];
-    UIntVector mMouthIdxsCopy;            // 0x948
+    IndexVector mMouthIdxsCopy;            // 0x948
     uint32_t pad954[(0x9b0 - 0x954) / 4];
-    UIntVector mGrasperIdxsCopy;          // 0x9B0
+    GrasperVector mGrasperIdxsCopy;          // 0x9B0
 };
 }
 
@@ -5385,128 +5439,128 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         ResourceKey key = animatedCreatureKey;
         key.typeID = 0x030BDEE3;
         ResourceObjectPtr pResource;
-        if (GetManager()->GetResource(key, pResource.AsParam(), 0, 0, 0, 0)) {
+        if (((IResourceManager*)::SP::ResourceManager())->GetResource(key, pResource.AsParam(), 0, 0, 0, 0)) {
             cAssetMetadata* pMetadata = GetAssetMetadata(&pResource);
             if (pMetadata) {
                 const wchar_t* pName = pMetadata->GetName();
                 const wchar_t* pDesc = pMetadata->GetDescription();
                 if (wcscmp(pName, L"") != 0)
-                    animatedCreatureName = pName;
-                animatedCreatureDesc = pDesc;
+                    animatedCreatureName.assign(pName, pName + StringLength(pName));
+                animatedCreatureDesc.assign(pDesc, pDesc + StringLength(pDesc));
                 mAssetKey = pMetadata->GetAssetKey();
             }
         }
     }
 
     // ---- per-block pass ----
-    const uint32_t kToolPriceProperty = 0x02166464;
-    const uint32_t kStealthProperty = 0x03A289AC;
-    const uint32_t kScaleProperty = 0x06838638;
-    float stealthCount = 0.0f;
+    const uint32_t kToolCostProperty = 0x02166464;
+    const uint32_t kStealthValuePropID = 0x03A289AC;
+    const uint32_t kBlockScale = 0x06838638;
+    float stealthScale = 0.0f;
     float stealthSum = 0.0f;
-    float totalVolume = 0.0f;
-    Vector3 boundsMin = Vector3(3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F);
-    Vector3 boundsMax = V3Negate(boundsMin);
+    float totalVolumeWeight = 0.0f;
+    Vector3 minBounds(FloatMax());
+    Vector3 boundsMaxVec = V3Negate(minBounds);
 
-    int numBlocks = (int)(pRig->mBlocksEnd - pRig->mBlocksBegin);
-    int blockCount = numBlocks;
-    for (int blockIdx = 0; blockIdx < blockCount; blockIdx++) {
-        RigBlock* pBlock = pRig->mBlocksBegin + blockIdx;
-        PropertyList* pProp = GetPropertyListSource()->GetPropertyList(pBlock->mInstanceID,
-                                                                       pBlock->mGroupID);
-        float blockScale = 1.0f;
-        if (pProp) {
-            if (pBlock->mSymmetryIndex == -1 || pBlock->mSymmetryIndex > blockIdx) {
-                int price = ::GetTutorialToolPrice((PropertyHolder*)pProp, kToolPriceProperty, 0);
+    {
+    int numBlocks = pRig->mBlocks.size();
+    for (int blockIdx = 0, blockCount = numBlocks; blockIdx < blockCount; blockIdx++) {
+        RigBlock* block = pRig->mBlocks.mpBegin + blockIdx;
+        PropertyList* pBlockProps = GetPropertyListSource()->GetPropertyList(block->mInstanceID,
+                                                                       block->mGroupID);
+        float propScale = 1.0f;
+        if (pBlockProps) {
+            if (block->mSymmetryIndex == -1 || block->mSymmetryIndex > blockIdx) {
+                int price = ::GetTutorialToolPrice((PropertyHolder*)pBlockProps, kToolCostProperty, 0);
                 costToMakeCreature = costToMakeCreature + price;
             }
-            bool bIgnore = false;
-            if (GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pProp, 0x040FB917, bIgnore) && bIgnore)
+            bool bSkip = false;
+            if (GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pBlockProps, 0x040FB917, bSkip) && bSkip)
                 continue;
             if (!mHasMass) {
+            ScratchSlots<12>();   // property reads above, not inlined
                 const uint32_t kMassProperty = 0x0D8800EB;
-                GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pProp, kMassProperty, mHasMass);
+                GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pBlockProps, kMassProperty, mHasMass);
             }
             int stealth = 0;
-            if (TryGetUIntProperty((cPropertyList_s00dd_85c0*)pProp, kStealthProperty, *(uint32_t*)&stealth)) {
-                float fStealth = (float)stealth;
-                stealth_time = Max(stealth_time, fStealth);
-                stealthCount += (stealth > 0) ? 1.0f : 0.0f;
+            if (TryGetUIntProperty((cPropertyList_s00dd_85c0*)pBlockProps, kStealthValuePropID, *(uint32_t*)&stealth)) {
+                stealth_time = Max(stealth_time, (float)stealth);
+                stealthScale += (stealth > 0) ? 1.0f : 0.0f;
                 stealthSum = (float)stealth + stealthSum;
             }
-            blockScale = ::SP::GetPropertyFloat((const ::SP::cPropertyList*)pProp, kScaleProperty, 1.0f);
+            propScale = ::SP::GetPropertyFloat((const ::SP::cPropertyList*)pBlockProps, kBlockScale, 1.0f);
+            ScratchSlots<3>();   // GetPropertyFloat, not inlined
         }
 
-        Vector3* pPosition = &pBlock->mPosition;
-        float minScale = pBlock->mScale * blockScale;
-        Vector3 scaledMin = V3MulScalar(pBlock->mBoundsMin, minScale);
-        float maxScale = pBlock->mScale * blockScale;
-        Vector3 scaledMax = V3MulScalar(pBlock->mBoundsMax, maxScale);
-        Matrix3* pRotation = &pBlock->mRotation;
-        float halfA = 0.5f;
-        Vector3 halfExtents = V3ScalarMul(halfA, V3Sub(scaledMax, scaledMin));
-        float halfB = 0.5f;
-        Vector3 center = V3Add(*pPosition,
-                               V3MulMatrix(V3ScalarMul(halfB, V3Add(scaledMax, scaledMin)),
+        Vector3* origin = &block->mPosition;
+        Vector3 blockMin = V3MulScalar(block->mBoundsMin, block->mScale * propScale);
+        Vector3 boxMax = V3MulScalar(block->mBoundsMax, block->mScale * propScale);
+        Matrix3* pRotation = &block->mRotation;
+        Vector3 halfExtents = V3ScalarMul(0.5f, V3Diff(boxMax, blockMin));
+        Vector3 middle = V3Add(*origin,
+                               V3MulMatrix(V3Scaled(0.5f, V3Sum(boxMax, blockMin)),
                                            *pRotation));
-        float radius = ::VectorLength(&halfExtents);
-        Vector3 radiusVec(radius, radius, radius);
-        Vector3 lo = V3Sub(center, radiusVec);
-        boundsMin = V3Min(boundsMin, lo);
-        Vector3 hi = V3Add(center, radiusVec);
-        boundsMax = V3Max(boundsMax, hi);
+        float sphereRadius = ::VectorLength(&halfExtents);
+        ScratchSlots<1>();   // V3Length, not inlined
+        Vector3 radius3(sphereRadius, sphereRadius, sphereRadius);
+        minBounds = V3Min(minBounds, Vector3(V3Sub(middle, radius3)));
+        ScratchSlots<12>();   // V3Min, not inlined
+        boundsMaxVec = V3Max(boundsMaxVec, Vector3(V3Add(middle, radius3)));
+        ScratchSlots<12>();   // V3Max, not inlined
         float volume = 8.0f * halfExtents[0] * halfExtents[1] * halfExtents[2];
-        totalVolume += volume;
+        totalVolumeWeight += volume;
 
-        int capCount = pBlock->mCapCount;
-        uint32_t* pCaps = pRig->mCaps + pBlock->mCapStart;
-        uint8_t* pLevels = pRig->mCapLevels + pBlock->mCapStart;
-        for (int capIdx = 0; capIdx < capCount; capIdx++) {
+        int nCaps = block->mCapCount;
+        uint32_t* pCaps = pRig->mCaps.data() + block->mCapStart;
+        uint8_t* pLevelsInfo = pRig->mCapLevels.data() + block->mCapStart;
+        for (int capIdx = 0; capIdx < nCaps; capIdx++) {
             uint32_t cap = pCaps[capIdx];
-            uint32_t level = pLevels[capIdx];
-            if (level == 0)
+            uint32_t capLevel = pLevelsInfo[capIdx];
+            if (capLevel == 0)
                 continue;
             PartLayout* pInfo = &capsInfos[cap];
+            ScratchSlots<21>();   // operator[], not inlined
             pInfo->mCount++;
-            pInfo->mSum += level;
-            pInfo->mMax = Max(pInfo->mMax, level);
-            pInfo->mScale += pBlock->mMass;
+            pInfo->mSum += capLevel;
+            pInfo->mMax = Max(pInfo->mMax, capLevel);
+            pInfo->mScale += block->mMass;
             pInfo->mWeight += volume;
             switch (cap) {
             case 0x74757266: {   // fruit
-                uint32_t idx = blockIdx;
-                mFruitIdxs.push_back(idx);
+                mFruitIdxs.push_back(blockIdx);
+                ScratchSlots<2>();   // push_back, not inlined
                 cSPTransform transform;
-                transform.SetOffset(center);
+                transform.SetOffset(middle);
                 transform.SetRotation(*pRotation);
                 mFruitTransforms.push_back(transform);
+                ScratchSlots<4>();   // push_back, not inlined
                 break;
             }
             case 0x74756f6d: {   // mouth
-                uint32_t idx = blockIdx;
-                mMouthIdxs.push_back(idx);
+                mMouthIdxs.push_back(blockIdx);
+                ScratchSlots<2>();   // push_back, not inlined
                 break;
             }
             case 0x70737267: {   // grasper
-                uint32_t idx = blockIdx;
-                mGrasperIdxs.push_back(idx);
+                mGrasperIdxs.push_back(blockIdx);
+                ScratchSlots<2>();   // push_back, not inlined
                 break;
             }
             case 0x746f6f66:     // foot
                 if (mFootType == 0)
-                    mFootType = pBlock->mFootType;
+                    mFootType = block->mFootType;
                 break;
             }
         }
     }
+    }
 
     mMouthIdxsCopy = mMouthIdxs;
     mGrasperIdxsCopy = mGrasperIdxs;
-    mExtents = V3Sub(boundsMax, boundsMin);
-    mBoundsMin = boundsMin;
-    float one = 1.0f;
-    sprint_time = stealthSum / Max(stealthCount, one);
-    food_value = gFoodPerVolume * totalVolume;
+    mExtents = V3Sub(boundsMaxVec, minBounds);
+    mBoundsMin = minBounds;
+    sprint_time = stealthSum / Max(stealthScale, 1.0f);
+    food_value = gFoodPerVolume * totalVolumeWeight;
 
     // ---- capability counts and levels ----
     num_graspers = (float)CountCap(this, 0x746f6f66);
@@ -5527,8 +5581,8 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
     u5fc = GetCapLevel(this, 0x6c6c6163);
     u608 = GetCapLevel(this, 0x6e726163);
     u60c = GetCapLevel(this, 0x62726568);
-    uint32_t meanCap = 0x6e61656d;
-    averagePartLevel = (float)capsInfos[meanCap].mSum;
+    averagePartLevel = (float)capsInfos[0x6e61656d].mSum;
+    ScratchSlots<21>();   // operator[], not inlined
     u5d4 = GetCapLevel(this, 0x65746962);
     u5dc = GetCapLevel(this, 0x74697073);
     u5d8 = GetCapLevel(this, 0x65677263);
@@ -5595,83 +5649,57 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         u5f0 = 0;
 
     // ---- ability weights from the global ability table ----
-    float w1e = 1.0f, w20 = 1.0f, w1f = 1.0f, w21 = 1.0f, w3d = 1.0f, w3e = 1.0f;
-    float w41 = 1.0f, w42 = 1.0f, w48 = 1.0f, w49 = 1.0f, w4a = 1.0f, w4b = 1.0f;
-    float w25 = 1.0f, w22 = 1.0f, w24 = 1.0f, w23 = 1.0f, w40 = 1.0f, w4c = 1.0f;
-    float w4d = 1.0f, w4e = 1.0f, w4f = 1.0f, w54 = 1.0f, w55 = 1.0f, w56 = 1.0f;
+    float biteWeight = 1.0f, wSpit = 1.0f, chargeDamage = 1.0f, strikeFactor = 1.0f, amslTuning = 1.0f, abldCoeff = 1.0f;
+    float alswScore = 1.0f, apgnStrength = 1.0f, asmsValue = 1.0f, ammlRating = 1.0f, apblWeight = 1.0f, afrzQuality = 1.0f;
+    float vocaCoeff = 1.0f, danceWeight = 1.0f, wCharm = 1.0f, postScale = 1.0f, ahchWeight = 1.0f, agwzWeight = 1.0f;
+    float ahsnScale = 1.0f, archFactor = 1.0f, arpsValue = 1.0f, ainsScore = 1.0f, asdnAmount = 1.0f, acpsScore = 1.0f;
     for (cCreatureAbility** it = gCreatureAbilities.begin(); it != gCreatureAbilities.end(); ++it) {
         cCreatureAbility* pAbility = *it;
         switch (pAbility->mType) {
-        case 0x1e: w1e = pAbility->mWeight; break;
-        case 0x1f: w1f = pAbility->mWeight; break;
-        case 0x20: w20 = pAbility->mWeight; break;
-        case 0x21: w21 = pAbility->mWeight; break;
-        case 0x3d: w3d = pAbility->mWeight; break;
-        case 0x3e: w3e = pAbility->mWeight; break;
-        case 0x41: w41 = pAbility->mWeight; break;
-        case 0x42: w42 = pAbility->mWeight; break;
-        case 0x48: w48 = pAbility->mWeight; break;
-        case 0x49: w49 = pAbility->mWeight; break;
-        case 0x4a: w4a = pAbility->mWeight; break;
-        case 0x4b: w4b = pAbility->mWeight; break;
-        case 0x22: w22 = pAbility->mWeight; break;
-        case 0x23: w23 = pAbility->mWeight; break;
-        case 0x24: w24 = pAbility->mWeight; break;
-        case 0x25: w25 = pAbility->mWeight; break;
-        case 0x40: w40 = pAbility->mWeight; break;
-        case 0x4c: w4c = pAbility->mWeight; break;
-        case 0x4d: w4d = pAbility->mWeight; break;
-        case 0x4e: w4e = pAbility->mWeight; break;
-        case 0x4f: w4f = pAbility->mWeight; break;
-        case 0x54: w54 = pAbility->mWeight; break;
-        case 0x55: w55 = pAbility->mWeight; break;
-        case 0x56: w56 = pAbility->mWeight; break;
+        case 0x1e: biteWeight = pAbility->mWeight; break;
+        case 0x1f: chargeDamage = pAbility->mWeight; break;
+        case 0x20: wSpit = pAbility->mWeight; break;
+        case 0x21: strikeFactor = pAbility->mWeight; break;
+        case 0x3d: amslTuning = pAbility->mWeight; break;
+        case 0x3e: abldCoeff = pAbility->mWeight; break;
+        case 0x41: alswScore = pAbility->mWeight; break;
+        case 0x42: apgnStrength = pAbility->mWeight; break;
+        case 0x48: asmsValue = pAbility->mWeight; break;
+        case 0x49: ammlRating = pAbility->mWeight; break;
+        case 0x4a: apblWeight = pAbility->mWeight; break;
+        case 0x4b: afrzQuality = pAbility->mWeight; break;
+        case 0x22: danceWeight = pAbility->mWeight; break;
+        case 0x23: postScale = pAbility->mWeight; break;
+        case 0x24: wCharm = pAbility->mWeight; break;
+        case 0x25: vocaCoeff = pAbility->mWeight; break;
+        case 0x40: ahchWeight = pAbility->mWeight; break;
+        case 0x4c: agwzWeight = pAbility->mWeight; break;
+        case 0x4d: ahsnScale = pAbility->mWeight; break;
+        case 0x4e: archFactor = pAbility->mWeight; break;
+        case 0x4f: arpsValue = pAbility->mWeight; break;
+        case 0x54: ainsScore = pAbility->mWeight; break;
+        case 0x55: asdnAmount = pAbility->mWeight; break;
+        case 0x56: acpsScore = pAbility->mWeight; break;
         }
     }
 
     // ---- social score: weighted sum and strongest single term ----
-    strongest_social_score = (float)u5d4 * w1e + (float)u5dc * w20 + (float)u5d8 * w1f
-                           + (float)u5e0 * w21 + (float)u64c * w3d + (float)u650 * w3e
-                           + (float)u658 * w41 + (float)u65c * w42 + (float)u674 * w48
-                           + (float)u678 * w49 + (float)u67c * w4a + (float)u680 * w4b;
-    float social[12];
-    social[11] = (float)u680 * w4b;
-    social[10] = (float)u67c * w4a;
-    social[9] = (float)u678 * w49;
-    social[8] = (float)u674 * w48;
-    social[7] = (float)u65c * w42;
-    social[6] = (float)u658 * w41;
-    social[5] = (float)u650 * w3e;
-    social[4] = (float)u64c * w3d;
-    social[3] = (float)u5e0 * w21;
-    social[2] = (float)u5d8 * w1f;
-    social[1] = (float)u5dc * w20;
-    social[0] = (float)u5d4 * w1e;
-    meanLookingScore = Max(social[0], Max(social[1], Max(social[2], Max(social[3],
-                       Max(social[4], Max(social[5], Max(social[6], Max(social[7],
-                       Max(social[8], Max(social[9], Max(social[10], social[11])))))))))));
+    strongest_social_score = (float)u5d4 * biteWeight + (float)u5dc * wSpit + (float)u5d8 * chargeDamage
+                           + (float)u5e0 * strikeFactor + (float)u64c * amslTuning + (float)u650 * abldCoeff
+                           + (float)u658 * alswScore + (float)u65c * apgnStrength + (float)u674 * asmsValue
+                           + (float)u678 * ammlRating + (float)u67c * apblWeight + (float)u680 * afrzQuality;
+    meanLookingScore = Max((float)u5d4 * biteWeight, Max((float)u5dc * wSpit, Max((float)u5d8 * chargeDamage, Max((float)u5e0 * strikeFactor,
+                       Max((float)u64c * amslTuning, Max((float)u650 * abldCoeff, Max((float)u658 * alswScore, Max((float)u65c * apgnStrength,
+                       Max((float)u674 * asmsValue, Max((float)u678 * ammlRating, Max((float)u67c * apblWeight, (float)u680 * afrzQuality)))))))))));
 
     // ---- attack score ----
-    strongest_attack_score = (float)u5e4 * w25 + (float)u5e8 * w22 + (float)u5ec * w24
-                           + (float)u5f0 * w23 + (float)u654 * w40 + (float)u684 * w4c
-                           + (float)u688 * w4d + (float)u68c * w4e + (float)u690 * w4f
-                           + (float)u6a4 * w54 + (float)u6a8 * w55 + (float)u6ac * w56;
-    float attack[12];
-    attack[11] = (float)u6ac * w56;
-    attack[10] = (float)u6a8 * w55;
-    attack[9] = (float)u6a4 * w54;
-    attack[8] = (float)u690 * w4f;
-    attack[7] = (float)u68c * w4e;
-    attack[6] = (float)u688 * w4d;
-    attack[5] = (float)u684 * w4c;
-    attack[4] = (float)u654 * w40;
-    attack[3] = (float)u5f0 * w23;
-    attack[2] = (float)u5ec * w24;
-    attack[1] = (float)u5e8 * w22;
-    attack[0] = (float)u5e4 * w25;
-    maxPartLevel = Max(attack[0], Max(attack[1], Max(attack[2], Max(attack[3],
-                   Max(attack[4], Max(attack[5], Max(attack[6], Max(attack[7],
-                   Max(attack[8], Max(attack[9], Max(attack[10], attack[11])))))))))));
+    strongest_attack_score = (float)u5e4 * vocaCoeff + (float)u5e8 * danceWeight + (float)u5ec * wCharm
+                           + (float)u5f0 * postScale + (float)u654 * ahchWeight + (float)u684 * agwzWeight
+                           + (float)u688 * ahsnScale + (float)u68c * archFactor + (float)u690 * arpsValue
+                           + (float)u6a4 * ainsScore + (float)u6a8 * asdnAmount + (float)u6ac * acpsScore;
+    maxPartLevel = Max((float)u5e4 * vocaCoeff, Max((float)u5e8 * danceWeight, Max((float)u5ec * wCharm, Max((float)u5f0 * postScale,
+                   Max((float)u654 * ahchWeight, Max((float)u684 * agwzWeight, Max((float)u688 * ahsnScale, Max((float)u68c * archFactor,
+                   Max((float)u690 * arpsValue, Max((float)u6a4 * ainsScore, Max((float)u6a8 * asdnAmount, (float)u6ac * acpsScore)))))))))));
 
     // ---- remaining levels and bonuses ----
     u660 = GetCapLevel(this, 0x61746261);
@@ -5695,109 +5723,107 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
     if (u6a0 > 0)
         u610 = u6a0;
     u604 = GetCapLevel(this, 0x6c616568);
-    float healthBonus = (float)u604 * gHealthPerLevel;
-    f56c = Min(healthBonus, gMaxHealthBonus);
+    f56c = Min((float)u604 * gHealthPerLevel, gMaxHealthBonus);
     f56c = (float)u630 * gHealthPerLevel + f56c;
     f56c = (float)u670 + f56c;
 
-    PartLayout* pEye = GetCapInfo(this, 0x00657965);
-    PartLayout* pFoot = GetCapInfo(this, 0x746f6f66);
-    PartLayout* pCute = GetCapInfo(this, 0x65747563);
-    PartLayout* pGrasper = GetCapInfo(this, 0x70737267);
-    num_cuteness_parts = (float)pEye->mCount;
-    cuteness_stat_score = (float)pCute->mSum;
-    social_stat_score = (float)pCute->mCount;
-    float oneA = 1.0f;
-    float eyeAvg = pEye->mScale / Max(num_cuteness_parts, oneA);
-    float oneB = 1.0f;
-    float footAvg = pFoot->mScale / Max(num_graspers, oneB);
-    float oneC = 1.0f;
-    float grasperAvg = pGrasper->mScale / Max(num_mouths, oneC);
-    float attackScore = BlendAttackScore(food_value, social_stat_score, cuteness_stat_score,
-                                         num_cuteness_parts, eyeAvg, footAvg, grasperAvg);
-    attack_stat_score = ClampF(attackScore, 0.0f, 100.0f);
+    PartLayout* eyePtr = GetCapInfo(this, 0x00657965);
+    PartLayout* pFootCaps = GetCapInfo(this, 0x746f6f66);
+    PartLayout* cuteStats = GetCapInfo(this, 0x65747563);
+    PartLayout* grasperData = GetCapInfo(this, 0x70737267);
+    num_cuteness_parts = (float)eyePtr->mCount;
+    cuteness_stat_score = (float)cuteStats->mSum;
+    social_stat_score = (float)cuteStats->mCount;
+    float avgEyeWeight = eyePtr->mScale / Max(num_cuteness_parts, 1.0f);
+    float fAvgFoot = pFootCaps->mScale / Max(num_graspers, 1.0f);
+    float graspAvgWeight = grasperData->mScale / Max(num_mouths, 1.0f);
+    attack_stat_score = SseClamp(BlendAttackScore(food_value, social_stat_score, cuteness_stat_score,
+                                         num_cuteness_parts, avgEyeWeight, fAvgFoot, graspAvgWeight), 0.0f, 100.0f);
 
     // ---- rebuild the ability lists ----
     mAbilities.clear();
     mPassiveAbilities.clear();
-    void* pPropManager = PropertyManager();
-    (void)pPropManager;
+    {
+    void* pPropManager = ::SP::PropertyManager();
     for (cCreatureAbility** it = gCreatureAbilities.begin(); it != gCreatureAbilities.end(); ++it) {
         cCreatureAbility* pAbility = *it;
-        PropertyList* pProp = pAbility->mpPropList;
-        if (pProp->HasProperty(0x90F4B6B5)) {
-            if (((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
+        PropertyList* props = pAbility->mpPropList;
+        if (props->HasProperty(0x90F4B6B5)) {
+            if (((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)props))
                 AddAbility(pAbility);
-            continue;
-        }
+        } else {
 
-        bool bAllowed = true;
-        int numExcluded = 0;
+        bool bUsable = true;
+        int excluded = 0;
         uint32_t* pExcluded = 0;
-        if (GetPropertyAsUint32Array(pProp, 0x07352141, &numExcluded, &pExcluded) && numExcluded > 0) {
-            for (int i = 0; bAllowed && i < numExcluded; i++) {
+        if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)props, 0x07352141, (unsigned int&)excluded, pExcluded) && excluded > 0) {
+            for (int i = 0; bUsable && i < excluded; i++) {
                 if (GetCapLevel(this, pExcluded[i]) != 0) {
-                    bAllowed = false;
+                    bUsable = false;
                     break;
                 }
             }
         }
-        if (!bAllowed)
-            continue;
+        if (bUsable) {
 
-        int numRequired = 0;
+        int requiredCaps = 0;
         uint32_t* pRequired = 0;
-        if (!GetPropertyAsUint32Array(pProp, 0x04052A6B, &numRequired, &pRequired) || numRequired <= 0)
-            continue;
+        if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)props, 0x04052A6B, (unsigned int&)requiredCaps, pRequired) && requiredCaps > 0) {
 
-        int numMaxRanges = 0;
-        Vector2* pMaxRanges = 0;
-        GetPropertyAsVector2Array(pProp, 0x04052A86, &numMaxRanges, &pMaxRanges);
-        int numSumRanges = 0;
-        Vector2* pSumRanges = 0;
-        GetPropertyAsVector2Array(pProp, 0x04052B30, &numSumRanges, &pSumRanges);
+        int numMaxLimits = 0;
+        Vector2* pLevelLimits = 0;
+        ::SP::GetPropertyAsVector2Array_006a0920((const ::SP::cPropertyList*)props, 0x04052A86, &numMaxLimits, (void**)&pLevelLimits);
+        int nSumRanges = 0;
+        Vector2* sumRangeInfo = 0;
+        ::SP::GetPropertyAsVector2Array_006a0920((const ::SP::cPropertyList*)props, 0x04052B30, &nSumRanges, (void**)&sumRangeInfo);
 
-        Vector2 socialRange;
-        if (GetPropertyAsVector2(pProp, 0x04AC8D53, &socialRange))
-            bAllowed &= (strongest_social_score >= socialRange[0]
-                         && socialRange[1] >= strongest_social_score) ? 1 : 0;
-        Vector2 attackRange;
-        if (GetPropertyAsVector2(pProp, 0x04AC8D56, &attackRange))
-            bAllowed &= (strongest_attack_score >= attackRange[0]
-                         && attackRange[1] >= strongest_attack_score) ? 1 : 0;
+        Vector2 socialRangeVec;
+        if (::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)props, 0x04AC8D53, (RwVector2*)&socialRangeVec))
+            bUsable &= (strongest_social_score >= socialRangeVec[0]
+                         && socialRangeVec[1] >= strongest_social_score) ? 1 : 0;
+        Vector2 attackBounds;
+        if (::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)props, 0x04AC8D56, (RwVector2*)&attackBounds))
+            bUsable &= (strongest_attack_score >= attackBounds[0]
+                         && attackBounds[1] >= strongest_attack_score) ? 1 : 0;
 
-        for (int i = 0; bAllowed && i < numRequired; i++) {
+        for (int i = 0; bUsable && i < requiredCaps; i++) {
             PartLayout& info = capsInfos[pRequired[i]];
-            if (i < numMaxRanges) {
-                uint32_t lo = SseRoundToInt(pMaxRanges[i][0]);
-                uint32_t hi = SseRoundToInt(pMaxRanges[i][1]);
-                bAllowed &= (info.mMax >= lo && info.mMax <= hi) ? 1 : 0;
+            ScratchSlots<34>();   // operator[], not inlined, and the calls above
+            if (i < numMaxLimits) {
+                uint32_t low = SseRoundToInt(pLevelLimits[i][0]);
+                uint32_t hi = SseRoundToInt(pLevelLimits[i][1]);
+                bUsable &= (info.mMax >= low && info.mMax <= hi) ? 1 : 0;
             }
-            if (i < numSumRanges) {
-                uint32_t lo = SseRoundToInt(pSumRanges[i][0]);
-                uint32_t hi = SseRoundToInt(pSumRanges[i][1]);
-                uint32_t sum = info.mSum;
-                bAllowed &= (sum >= lo && sum <= hi) ? 1 : 0;
+            if (i < nSumRanges) {
+                uint32_t lo = SseRoundToInt(sumRangeInfo[i][0]);
+                uint32_t hi = SseRoundToInt(sumRangeInfo[i][1]);
+                uint32_t level = info.mSum;
+                bUsable &= (level >= lo && level <= hi) ? 1 : 0;
             }
         }
-        if (bAllowed && ((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
+        if (bUsable && ((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)props))
             AddAbility(pAbility);
+        continue;
+        }
+        }
+        }
     }
 
+    }
     FinishUpdate();
 
     // ---- indices of the combat abilities ----
     mCombatAbilityIdxs.clear();
-    uint32_t numAbilities = mAbilities.size();
-    for (uint32_t i = 0; i < numAbilities; i++) {
+    uint32_t numAbility = mAbilities.size();
+    for (uint32_t i = 0; i < numAbility; i++) {
         if (mAbilities[i]->mType == 0x25 || mAbilities[i]->mType == 0x22
             || mAbilities[i]->mType == 0x24 || mAbilities[i]->mType == 0x23
             || mAbilities[i]->mType == 0x40 || mAbilities[i]->mType == 0x4c
             || mAbilities[i]->mType == 0x4d || mAbilities[i]->mType == 0x4e
             || mAbilities[i]->mType == 0x4f || mAbilities[i]->mType == 0x54
             || mAbilities[i]->mType == 0x55 || mAbilities[i]->mType == 0x56) {
-            uint32_t idx = i;
-            mCombatAbilityIdxs.push_back(idx);
+            mCombatAbilityIdxs.push_back((int)i);
+            ScratchSlots<2>();   // push_back, not inlined
         }
     }
     return true;
@@ -6206,10 +6232,34 @@ enum PropertyType {
     kPropArrayOrDefault = 16
 };
 
+template<class T> struct PropertyTraits;
+template<> struct PropertyTraits<bool> {
+    enum { kType = kPropBool };
+    static const bool kDefault;
+};
+template<> struct PropertyTraits<int32_t> {
+    enum { kType = kPropInt32 };
+    static const int32_t kDefault;
+};
+template<> struct PropertyTraits<uint32_t> {
+    enum { kType = kPropUInt32 };
+    static const uint32_t kDefault;
+};
+template<> struct PropertyTraits<float> {
+    enum { kType = kPropFloat };
+    static const float kDefault;
+};
+
 struct Property_s004dd060 {
     uint32_t pad0[4];
     uint16_t mFlags;            // +0x10
     uint16_t mType;             // +0x12
+    template <class T> const T& Value()
+    {
+        if (mType == PropertyTraits<T>::kType || mType == kPropArrayOrDefault)
+            return *(const T*)GetValue();
+        return PropertyTraits<T>::kDefault;
+    }
     void* GetValue();           // 0x00446FF0
     int32_t* GetInt();          // 0x0041E990
     uint32_t* GetUInt();        // 0x0041EA00
@@ -6229,36 +6279,11 @@ struct PropertyListPtr_s004dd060 {
     PropertyListPtr() { mpObject = 0; }
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
     PropertyList* get() const { return mpObject; }
-    PropertyList** AsParam();                                       // 0x0041D870
+    PropertyList** AsParamRaw();                                       // 0x0041D870
+    PropertyList** AsParam() { return AsParamRaw(); }
+    PropertyList* operator->() const { return mpObject; }
     PropertyListPtr& operator=(PropertyList* p);                    // 0x004535D0
 };
-
-template<class T> struct PropertyTraits;
-template<> struct PropertyTraits<bool> {
-    enum { kType = kPropBool };
-    static const bool kDefault;
-};
-template<> struct PropertyTraits<int32_t> {
-    enum { kType = kPropInt32 };
-    static const int32_t kDefault;
-};
-template<> struct PropertyTraits<uint32_t> {
-    enum { kType = kPropUInt32 };
-    static const uint32_t kDefault;
-};
-template<> struct PropertyTraits<float> {
-    enum { kType = kPropFloat };
-    static const float kDefault;
-};
-
-template<class T>
-__forceinline const T& GetPropertyValue(PropertyList* pList, uint32_t id)
-{
-    Property* prop = pList->FindProperty(id);
-    if (prop->mType == PropertyTraits<T>::kType || prop->mType == kPropArrayOrDefault)
-        return *(const T*)prop->GetValue();
-    return PropertyTraits<T>::kDefault;
-}
 
 inline bool GetPropertyInt32(PropertyList* pList, uint32_t id, int32_t& dst)
 {
@@ -6275,6 +6300,7 @@ inline bool GetPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
     Property* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32) {
         dst = *((const EA::Variant*)prop)->GetUint32();
+        ScratchSlots<1>();   // the getter, not inlined
         return true;
     }
     return false;
@@ -6287,9 +6313,6 @@ inline void ReadPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
         dst = *((const EA::Variant*)prop)->GetUint32();
 }
 
-__forceinline bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut) { return ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)p, id, (RwVector2*)pOut); }
-__forceinline bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData) { return ::SP::GetPropertyAsVector2Array_006a0920((::SP::cPropertyList const*)p, id, pCount, (void**)ppData); }
-__forceinline bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
 bool GetPropertyFloatRange(PropertyList* p, uint32_t id, float* pMin, float* pMax);
 bool GetPropertyVector3Range(PropertyList* p, uint32_t id, Vector3* pRange);
 float RandomInRange(const Vector2& range);
@@ -6308,7 +6331,7 @@ struct IPropManager_s004dd060 {
 struct allocator_s004dd060 { allocator_s004dd060() {} };
 
 struct UIntVector_s004dd060 : ::UIntVecOut {
-    uint32_t mAllocator;
+    uint32_t mAllocator[2];
     UIntVector(const allocator& a = allocator());
     ~UIntVector()
     {
@@ -6320,7 +6343,7 @@ struct UIntVector_s004dd060 : ::UIntVecOut {
     uint32_t* end() { return mpEnd; }
     uint32_t size() { return (uint32_t)(mpEnd - mpBegin); }
     void reserve(uint32_t n);
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<4>(); }
 };
 
 struct FloatVector_s004dd060 {
@@ -6357,11 +6380,10 @@ struct AbilityVector_s004dd060 {
     AutoRefCount<cCreatureAbility>* mpEnd;
     AutoRefCount<cCreatureAbility>* mpCapacity;
     uint32_t mAllocator;
-    __forceinline bool empty() { return ((const ::VectorU32*)this)->empty(); }
     void reserve(uint32_t n);
     void push_back(const AutoRefCount<cCreatureAbility>& v);
 };
-static AbilityVector& gCreatureAbilities = *(AbilityVector*)&::s004d5020::gCreatureAbilities;
+#define gCreatureAbilities (*(AbilityVector*)&::s004d5020::gCreatureAbilities)
 
 namespace SP {
 __forceinline IPropManager* PropertyManager() { return (IPropManager*)::SP::PropertyManager(); }
@@ -6422,12 +6444,9 @@ struct cSpeciesArchetype_s004dd060 {
     FloatVector mOriginDistances;
     uint32_t pad3ac;
     UIntVector mUIntList_3b0;
-    uint32_t pad3c0;
     UIntVector mUIntList_3c4;
-    uint32_t pad3d4;
     int32_t mInt_3d8;
     UIntVector mUIntList_3dc;
-    uint32_t pad3ec;
     int32_t mInt_3f0, mInt_3f4, mInt_3f8, mInt_3fc, mInt_400, mInt_404, mInt_408;
     int32_t mInt_40c, mInt_410, mInt_414, mInt_418, mInt_41c, mInt_420;
     uint32_t mUInt_424;
@@ -6452,184 +6471,203 @@ class cSPEditorSpeciesManager_s004dd060 { public:
 static const uint32_t kAbilityGroupID = 0xdd91ac58;
 
 // @ 0x004dd060
-void cSPEditorSpeciesManager::ReloadTuning()
+void cSPEditorSpeciesManager_s004dd060::ReloadTuning()
 {
     IPropManager* pPropManager = PropertyManager();
     LoadSpeciesTuning(true);
 
-    if (gCreatureAbilities.empty()) {
-        UIntVector abilityIDs;
-        pPropManager->GetAllPropertyListIDs(kAbilityGroupID, abilityIDs);
-        gCreatureAbilities.reserve(abilityIDs.size());
+    if (((const ::VectorU32&)gCreatureAbilities).empty()) {
+        UIntVector ids;
+        pPropManager->GetAllPropertyListIDs(kAbilityGroupID, ids);
+        gCreatureAbilities.reserve(ids.size());
 
         PropertyListPtr pAbilityProp;
-        for (uint32_t* it = abilityIDs.begin(), *itEnd = abilityIDs.end(); it != itEnd; ++it) {
+        uint32_t* it = ids.begin();
+        uint32_t* itEnd = ids.end();
+        for (; it != itEnd; ++it) {
             uint32_t abilityID = *it;
             if (pPropManager->GetPropertyList(abilityID, kAbilityGroupID, pAbilityProp.AsParam())) {
                 AutoRefCount<cCreatureAbility> pAbility =
                     new("Simulator/cCreatureAbility", 0, 0, 0, 0) cCreatureAbility();
                 if (ReadAbilityData(pAbility.get(), pAbilityProp.get()))
+                    {
                     gCreatureAbilities.push_back(pAbility);
-            }
-        }
-    }
-
-    const uint32_t kArchetypeGroupID = 0x02f98b67;
-    PropertyListPtr pProp;
-    UIntVector archetypeIDs;
-    pPropManager->GetPropertyListIDs(kArchetypeGroupID, archetypeIDs);
-    for (uint32_t* it = archetypeIDs.begin(), *itEnd = archetypeIDs.end(); it != itEnd; ++it) {
-        uint32_t instanceID = *it;
-        if (pPropManager->GetPropertyList(instanceID, kArchetypeGroupID, pProp.AsParam())) {
-            int32_t type;
-            if (GetPropertyInt32(pProp.get(), 0xb10f785d, type) && type != 0) {
-                cSpeciesArchetype& a = mArchetypes[instanceID];
-                a.mpPropertyList = pProp.get();
-                a.mArchetypeID = instanceID;
-                a.mType = type;
-                a.mQueryID = instanceID;
-                ReadPropertyUInt32(pProp.get(), 0xd6828e2f, a.mQueryID);
-
-                Vector2 randomRange;
-                a.mBool_334 = GetPropertyValue<bool>(pProp.get(), 0x54f1ce40);
-                a.mFloat_308 = GetPropertyValue<float>(pProp.get(), 0x24a02634);
-                a.mFloat_30c = GetPropertyValue<float>(pProp.get(), 0xcbb8d102);
-                a.mFloat_310 = GetPropertyValue<float>(pProp.get(), 0x561c98ac);
-                a.mFloat_314 = GetPropertyValue<float>(pProp.get(), 0x21aec90d);
-                a.mFloat_320 = GetPropertyValue<float>(pProp.get(), 0xc33386a0);
-                a.mFloat_324 = GetPropertyValue<float>(pProp.get(), 0x5b0e0d01);
-                a.mFloat_328 = GetPropertyValue<float>(pProp.get(), 0x5fba6ee4);
-                a.mInt_32c = GetPropertyValue<int32_t>(pProp.get(), 0xacd16349);
-                a.mInt_330 = GetPropertyValue<int32_t>(pProp.get(), 0x7fb8d666);
-                a.mFloat_2dc = GetPropertyValue<float>(pProp.get(), 0xc75c3509);
-                a.mFloat_338 = GetPropertyValue<float>(pProp.get(), 0x534bafec);
-                a.mFloat_33c = GetPropertyValue<float>(pProp.get(), 0x56ebd162);
-                a.mFloat_340 = GetPropertyValue<float>(pProp.get(), 0xb8c0a572);
-                a.mFloat_344 = GetPropertyValue<float>(pProp.get(), 0xba1f314b);
-                a.mFloat_34c = GetPropertyValue<float>(pProp.get(), 0xe95bf2f7);
-                a.mFloat_350 = GetPropertyValue<float>(pProp.get(), 0xed65739a);
-                a.mFloat_354 = GetPropertyValue<float>(pProp.get(), 0x8c20b411);
-                a.mFloat_358 = GetPropertyValue<float>(pProp.get(), 0x23a57cb5);
-                a.mFloat_348 = GetPropertyValue<float>(pProp.get(), 0x79b9184b);
-                a.mInt_3d8 = GetPropertyValue<int32_t>(pProp.get(), 0x7ade0c40);
-                a.mInt_3f0 = GetPropertyValue<int32_t>(pProp.get(), 0x90cb151d);
-                a.mInt_3f4 = GetPropertyValue<int32_t>(pProp.get(), 0x690a9b9b);
-                a.mInt_3f8 = GetPropertyValue<int32_t>(pProp.get(), 0x2d5624e5);
-                a.mInt_3fc = GetPropertyValue<int32_t>(pProp.get(), 0xbb833f5a);
-                a.mInt_400 = GetPropertyValue<int32_t>(pProp.get(), 0x04c07d38);
-                a.mInt_404 = GetPropertyValue<int32_t>(pProp.get(), 0x2028ad2e);
-                a.mInt_408 = GetPropertyValue<int32_t>(pProp.get(), 0xe9caa7e5);
-                a.mInt_40c = GetPropertyValue<int32_t>(pProp.get(), 0x8a7f7999);
-                a.mInt_410 = GetPropertyValue<int32_t>(pProp.get(), 0xa9de6046);
-                a.mInt_414 = GetPropertyValue<int32_t>(pProp.get(), 0xe7548abb);
-                a.mInt_418 = GetPropertyValue<int32_t>(pProp.get(), 0x85e8af05);
-                a.mInt_41c = GetPropertyValue<int32_t>(pProp.get(), 0x1900d4b3);
-                a.mInt_420 = GetPropertyValue<int32_t>(pProp.get(), 0xa1b3a751);
-                a.mUInt_424 = GetPropertyValue<uint32_t>(pProp.get(), 0x0dfe5f93);
-                a.mFloat_428 = GetPropertyValue<float>(pProp.get(), 0xb1559418);
-                a.mFloat_42c = GetPropertyValue<float>(pProp.get(), 0x3e89acc8);
-                a.mInt_430 = GetPropertyValue<int32_t>(pProp.get(), 0xb3d796fe);
-                a.mFloat_434 = GetPropertyValue<float>(pProp.get(), 0xbf54a4fe);
-                a.mInt_438 = GetPropertyValue<int32_t>(pProp.get(), 0x95ceda48);
-                GetPropertyAsVector2(pProp.get(), 0x8a3b9858, &a.mVec2_318);
-                a.mFloat_35c = GetPropertyValue<float>(pProp.get(), 0xcc8dcb37);
-                GetPropertyAsVector2(pProp.get(), 0x748b77b, &randomRange);
-                a.mFloat_364 = RandomInRange(randomRange);
-                a.mFloat_368 = GetPropertyValue<float>(pProp.get(), 0x12bb0264);
-                a.mInt_36c = GetPropertyValue<int32_t>(pProp.get(), 0x84d781ce);
-                a.mInt_370 = GetPropertyValue<int32_t>(pProp.get(), 0xf04c3db9);
-                GetPropertyAsVector2(pProp.get(), 0x45d1a932, &a.mVec2_374);
-                GetPropertyAsVector2(pProp.get(), 0xfe43f720, &a.mVec2_37c);
-                a.mFloat_384 = GetPropertyValue<float>(pProp.get(), 0x03b8ce20);
-                a.mBool_388 = GetPropertyValue<bool>(pProp.get(), 0xd2125bfe);
-                a.mBool_389 = GetPropertyValue<bool>(pProp.get(), 0x299abcff);
-                a.mUInt_38c = GetPropertyValue<uint32_t>(pProp.get(), 0x3f5504ec);
-                a.mUInt_390 = GetPropertyValue<uint32_t>(pProp.get(), 0xe6c38666);
-                GetPropertyAsVector2(pProp.get(), 0x5459d34, &a.mVec2_394);
-
-                GetPropertyFloatRange(pProp.get(), 0xfb40d940, &a.mFloat_300, &a.mFloat_304);
-                GetPropertyFloatRange(pProp.get(), 0x012499e3, &a.mFloat_2f0, &a.mFloat_2f4);
-                GetPropertyFloatRange(pProp.get(), 0xf51b95cb, &a.mFloat_2f8, &a.mFloat_2fc);
-                GetPropertyFloatRange(pProp.get(), 0x00d7e2d7, &a.mFloat_2e8, &a.mFloat_2ec);
-                GetPropertyFloatRange(pProp.get(), 0xebc9f3ba, &a.mFloat_2d4, &a.mFloat_2d8);
-                GetPropertyFloatRange(pProp.get(), 0x440a932b, &a.mFloat_2e0, &a.mFloat_2e4);
-
-                GetPropertyVector3Range(pProp.get(), 0xe0c5a5c2, a.mRanges[0]);
-                GetPropertyVector3Range(pProp.get(), 0x2379984f, a.mRanges[1]);
-                GetPropertyVector3Range(pProp.get(), 0x4c47d5c0, a.mRanges[3]);
-                GetPropertyVector3Range(pProp.get(), 0xa28a67e8, a.mRanges[9]);
-                GetPropertyVector3Range(pProp.get(), 0x2dfb4f9f, a.mRanges[10]);
-                GetPropertyVector3Range(pProp.get(), 0x172832c8, a.mRanges[8]);
-                GetPropertyVector3Range(pProp.get(), 0xff890a19, a.mRanges[5]);
-                GetPropertyVector3Range(pProp.get(), 0xa9145490, a.mRanges[7]);
-                GetPropertyVector3Range(pProp.get(), 0x5ec025c8, a.mRanges[6]);
-                GetPropertyVector3Range(pProp.get(), 0xda893255, a.mRanges[12]);
-                GetPropertyVector3Range(pProp.get(), 0x0ac4aeed, a.mRanges[11]);
-                GetPropertyVector3Range(pProp.get(), 0xf25e3665, a.mRanges[13]);
-                GetPropertyVector3Range(pProp.get(), 0xa49feb7f, a.mRanges[14]);
-                GetPropertyVector3Range(pProp.get(), 0xb923d558, a.mRanges[17]);
-                GetPropertyVector3Range(pProp.get(), 0x0650f110, a.mRanges[18]);
-                GetPropertyVector3Range(pProp.get(), 0x2772c33e, a.mRanges[19]);
-                GetPropertyVector3Range(pProp.get(), 0xb600fecc, a.mRanges[20]);
-                GetPropertyVector3Range(pProp.get(), 0xe6151f13, a.mRanges[21]);
-                GetPropertyVector3Range(pProp.get(), 0x0d7389ad, a.mRanges[22]);
-                GetPropertyVector3Range(pProp.get(), 0xa5ae7f21, a.mRanges[23]);
-                GetPropertyVector3Range(pProp.get(), 0x095be098, a.mRanges[24]);
-                GetPropertyVector3Range(pProp.get(), 0xb7dae82b, a.mRanges[25]);
-                GetPropertyVector3Range(pProp.get(), 0x5afbcd71, a.mRanges[26]);
-                GetPropertyVector3Range(pProp.get(), 0x82b6a8b2, a.mRanges[27]);
-                GetPropertyVector3Range(pProp.get(), 0x56590eba, a.mRanges[28]);
-                GetPropertyVector3Range(pProp.get(), 0x07ef4b84, a.mRanges[4]);
-
-                float originMin, originMax;
-                GetPropertyFloatRange(pProp.get(), 0x5cd03ffa, &originMin, &originMax);
-                a.mOriginDistances.resize(2);
-                a.mOriginDistances[0] = originMin;
-                a.mOriginDistances[1] = originMax;
-
-                int originCount = 0;
-                Vector2* originList = 0;
-                if (GetPropertyAsVector2Array(pProp.get(), 0xafd5e585, &originCount, &originList)) {
-                    for (int i = 0; i < originCount; ++i) {
-                        Vector2& v = originList[i];
-                        a.mOriginDistances.push_back(v[0]);
-                        a.mOriginDistances.push_back(v[1]);
-                    }
-                }
-
-                int count = 0;
-                uint32_t* list = 0;
-                if (GetPropertyAsUint32Array(pProp.get(), 0x7ecaf0ee, &count, &list)) {
-                    a.mUIntList_3b0.clear();
-                    a.mUIntList_3b0.reserve(count);
-                    for (int i = 0; i < count; ++i)
-                        a.mUIntList_3b0.push_back(list[i]);
-                }
-                if (GetPropertyAsUint32Array(pProp.get(), 0x536f1c37, &count, &list)) {
-                    a.mUIntList_3c4.clear();
-                    a.mUIntList_3c4.reserve(count);
-                    for (int i = 0; i < count; ++i)
-                        a.mUIntList_3c4.push_back(list[i]);
-                }
-                if (GetPropertyAsUint32Array(pProp.get(), 0x8ecead6d, &count, &list)) {
-                    a.mUIntList_3dc.clear();
-                    a.mUIntList_3dc.reserve(count);
-                    for (int i = 0; i < count; ++i)
-                        a.mUIntList_3dc.push_back(list[i]);
-                }
-
-                if (a.mType == 1) {
-                    uint32_t templateID;
-                    if (GetPropertyUInt32(pProp.get(), 0x05e67a40, templateID)) {
-                        ObjectTemplateDB()->SetArchetypeTemplate(a.mQueryID, templateID);
-                        uint32_t mappedID;
-                        if (GetPropertyUInt32(pProp.get(), 0x05e67a41, mappedID))
-                            TemplateMapping()->SetMapping(a.mQueryID, mappedID);
-                    }
+                    ScratchSlots<2>();   // push_back, not inlined
                 }
             }
         }
     }
+
+    {
+        const uint32_t kArchetypeGroup = 0x02f98b67;
+        PropertyListPtr archetypeProp;
+        UIntVector archetypeIDs;
+        pPropManager->GetPropertyListIDs(kArchetypeGroup, archetypeIDs);
+        uint32_t* it = archetypeIDs.begin();
+        uint32_t* itEnd = archetypeIDs.end();
+        for (; it != itEnd; ++it) {
+            uint32_t instanceID = *it;
+            if (pPropManager->GetPropertyList(instanceID, kArchetypeGroup, archetypeProp.AsParam())) {
+                int32_t type;
+                if (GetPropertyInt32(archetypeProp.get(), 0xb10f785d, type) && type != 0) {
+                    cSpeciesArchetype& entry = mArchetypes[instanceID];
+                    ScratchSlots<557>();   // operator[], not inlined: two default entries and their iterators
+                    entry.mpPropertyList = archetypeProp.get();
+                    entry.mArchetypeID = instanceID;
+                    entry.mType = type;
+                    entry.mQueryID = instanceID;
+                    ReadPropertyUInt32(archetypeProp.get(), 0xd6828e2f, entry.mQueryID);
+
+                    Vector2 minMax;
+                    entry.mBool_334 = archetypeProp->FindProperty(0x54f1ce40)->Value<bool>();
+                    entry.mFloat_308 = archetypeProp->FindProperty(0x24a02634)->Value<float>();
+                    entry.mFloat_30c = archetypeProp->FindProperty(0xcbb8d102)->Value<float>();
+                    entry.mFloat_310 = archetypeProp->FindProperty(0x561c98ac)->Value<float>();
+                    entry.mFloat_314 = archetypeProp->FindProperty(0x21aec90d)->Value<float>();
+                    entry.mFloat_320 = archetypeProp->FindProperty(0xc33386a0)->Value<float>();
+                    entry.mFloat_324 = archetypeProp->FindProperty(0x5b0e0d01)->Value<float>();
+                    entry.mFloat_328 = archetypeProp->FindProperty(0x5fba6ee4)->Value<float>();
+                    entry.mInt_32c = archetypeProp->FindProperty(0xacd16349)->Value<int32_t>();
+                    entry.mInt_330 = archetypeProp->FindProperty(0x7fb8d666)->Value<int32_t>();
+                    entry.mFloat_2dc = archetypeProp->FindProperty(0xc75c3509)->Value<float>();
+                    entry.mFloat_338 = archetypeProp->FindProperty(0x534bafec)->Value<float>();
+                    entry.mFloat_33c = archetypeProp->FindProperty(0x56ebd162)->Value<float>();
+                    entry.mFloat_340 = archetypeProp->FindProperty(0xb8c0a572)->Value<float>();
+                    entry.mFloat_344 = archetypeProp->FindProperty(0xba1f314b)->Value<float>();
+                    entry.mFloat_34c = archetypeProp->FindProperty(0xe95bf2f7)->Value<float>();
+                    entry.mFloat_350 = archetypeProp->FindProperty(0xed65739a)->Value<float>();
+                    entry.mFloat_354 = archetypeProp->FindProperty(0x8c20b411)->Value<float>();
+                    entry.mFloat_358 = archetypeProp->FindProperty(0x23a57cb5)->Value<float>();
+                    entry.mFloat_348 = archetypeProp->FindProperty(0x79b9184b)->Value<float>();
+                    entry.mInt_3d8 = archetypeProp->FindProperty(0x7ade0c40)->Value<int32_t>();
+                    entry.mInt_3f0 = archetypeProp->FindProperty(0x90cb151d)->Value<int32_t>();
+                    entry.mInt_3f4 = archetypeProp->FindProperty(0x690a9b9b)->Value<int32_t>();
+                    entry.mInt_3f8 = archetypeProp->FindProperty(0x2d5624e5)->Value<int32_t>();
+                    entry.mInt_3fc = archetypeProp->FindProperty(0xbb833f5a)->Value<int32_t>();
+                    entry.mInt_400 = archetypeProp->FindProperty(0x04c07d38)->Value<int32_t>();
+                    entry.mInt_404 = archetypeProp->FindProperty(0x2028ad2e)->Value<int32_t>();
+                    entry.mInt_408 = archetypeProp->FindProperty(0xe9caa7e5)->Value<int32_t>();
+                    entry.mInt_40c = archetypeProp->FindProperty(0x8a7f7999)->Value<int32_t>();
+                    entry.mInt_410 = archetypeProp->FindProperty(0xa9de6046)->Value<int32_t>();
+                    entry.mInt_414 = archetypeProp->FindProperty(0xe7548abb)->Value<int32_t>();
+                    entry.mInt_418 = archetypeProp->FindProperty(0x85e8af05)->Value<int32_t>();
+                    entry.mInt_41c = archetypeProp->FindProperty(0x1900d4b3)->Value<int32_t>();
+                    entry.mInt_420 = archetypeProp->FindProperty(0xa1b3a751)->Value<int32_t>();
+                    entry.mUInt_424 = archetypeProp->FindProperty(0x0dfe5f93)->Value<uint32_t>();
+                    entry.mFloat_428 = archetypeProp->FindProperty(0xb1559418)->Value<float>();
+                    entry.mFloat_42c = archetypeProp->FindProperty(0x3e89acc8)->Value<float>();
+                    entry.mInt_430 = archetypeProp->FindProperty(0xb3d796fe)->Value<int32_t>();
+                    entry.mFloat_434 = archetypeProp->FindProperty(0xbf54a4fe)->Value<float>();
+                    entry.mInt_438 = archetypeProp->FindProperty(0x95ceda48)->Value<int32_t>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x8a3b9858, (RwVector2*)&entry.mVec2_318);
+                    entry.mFloat_35c = archetypeProp->FindProperty(0xcc8dcb37)->Value<float>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x748b77b, (RwVector2*)&minMax);
+                    entry.mFloat_364 = RandomInRange(minMax);
+                    entry.mFloat_368 = archetypeProp->FindProperty(0x12bb0264)->Value<float>();
+                    entry.mInt_36c = archetypeProp->FindProperty(0x84d781ce)->Value<int32_t>();
+                    entry.mInt_370 = archetypeProp->FindProperty(0xf04c3db9)->Value<int32_t>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x45d1a932, (RwVector2*)&entry.mVec2_374);
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0xfe43f720, (RwVector2*)&entry.mVec2_37c);
+                    entry.mFloat_384 = archetypeProp->FindProperty(0x03b8ce20)->Value<float>();
+                    entry.mBool_388 = archetypeProp->FindProperty(0xd2125bfe)->Value<bool>();
+                    entry.mBool_389 = archetypeProp->FindProperty(0x299abcff)->Value<bool>();
+                    entry.mUInt_38c = archetypeProp->FindProperty(0x3f5504ec)->Value<uint32_t>();
+                    entry.mUInt_390 = archetypeProp->FindProperty(0xe6c38666)->Value<uint32_t>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x5459d34, (RwVector2*)&entry.mVec2_394);
+
+                    GetPropertyFloatRange(archetypeProp.get(), 0xfb40d940, &entry.mFloat_300, &entry.mFloat_304);
+                    GetPropertyFloatRange(archetypeProp.get(), 0x012499e3, &entry.mFloat_2f0, &entry.mFloat_2f4);
+                    GetPropertyFloatRange(archetypeProp.get(), 0xf51b95cb, &entry.mFloat_2f8, &entry.mFloat_2fc);
+                    GetPropertyFloatRange(archetypeProp.get(), 0x00d7e2d7, &entry.mFloat_2e8, &entry.mFloat_2ec);
+                    GetPropertyFloatRange(archetypeProp.get(), 0xebc9f3ba, &entry.mFloat_2d4, &entry.mFloat_2d8);
+                    GetPropertyFloatRange(archetypeProp.get(), 0x440a932b, &entry.mFloat_2e0, &entry.mFloat_2e4);
+
+                    GetPropertyVector3Range(archetypeProp.get(), 0xe0c5a5c2, entry.mRanges[0]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x2379984f, entry.mRanges[1]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x4c47d5c0, entry.mRanges[3]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa28a67e8, entry.mRanges[9]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x2dfb4f9f, entry.mRanges[10]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x172832c8, entry.mRanges[8]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xff890a19, entry.mRanges[5]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa9145490, entry.mRanges[7]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x5ec025c8, entry.mRanges[6]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xda893255, entry.mRanges[12]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x0ac4aeed, entry.mRanges[11]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xf25e3665, entry.mRanges[13]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa49feb7f, entry.mRanges[14]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xb923d558, entry.mRanges[17]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x0650f110, entry.mRanges[18]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x2772c33e, entry.mRanges[19]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xb600fecc, entry.mRanges[20]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xe6151f13, entry.mRanges[21]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x0d7389ad, entry.mRanges[22]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa5ae7f21, entry.mRanges[23]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x095be098, entry.mRanges[24]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xb7dae82b, entry.mRanges[25]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x5afbcd71, entry.mRanges[26]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x82b6a8b2, entry.mRanges[27]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x56590eba, entry.mRanges[28]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x07ef4b84, entry.mRanges[4]);
+
+                    float originMin, originMax;
+                    GetPropertyFloatRange(archetypeProp.get(), 0x5cd03ffa, &originMin, &originMax);
+                    entry.mOriginDistances.resize(2);
+                    ScratchSlots<7>();   // resize, not inlined
+                    entry.mOriginDistances[0] = originMin;
+                    entry.mOriginDistances[1] = originMax;
+
+                    int pairCount = 0;
+                    Vector2* ranges = 0;
+                    if (::SP::GetPropertyAsVector2Array_006a0920((const ::SP::cPropertyList*)archetypeProp.get(), 0xafd5e585, &pairCount, (void**)&ranges)) {
+                        for (int i = 0; i < pairCount; ++i) {
+                            Vector2& v = ranges[i];
+                            entry.mOriginDistances.push_back(v[0]);
+                            entry.mOriginDistances.push_back(v[1]);
+                            ScratchSlots<4>();   // both push_back calls, not inlined
+                        }
+                    }
+
+                    int count = 0;
+                    uint32_t* list = 0;
+                    if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)archetypeProp.get(), 0x7ecaf0ee, (unsigned int&)count, list)) {
+                        entry.mUIntList_3b0.clear();
+                        entry.mUIntList_3b0.reserve(count);
+                        for (int i = 0; i < count; ++i) {
+                            entry.mUIntList_3b0.push_back(list[i]);
+                            ScratchSlots<2>();   // push_back, not inlined
+                        }
+                    }
+                    if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)archetypeProp.get(), 0x536f1c37, (unsigned int&)count, list)) {
+                        entry.mUIntList_3c4.clear();
+                        entry.mUIntList_3c4.reserve(count);
+                        for (int i = 0; i < count; ++i) {
+                            entry.mUIntList_3c4.push_back(list[i]);
+                            ScratchSlots<2>();   // push_back, not inlined
+                        }
+                    }
+                    if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)archetypeProp.get(), 0x8ecead6d, (unsigned int&)count, list)) {
+                        entry.mUIntList_3dc.clear();
+                        entry.mUIntList_3dc.reserve(count);
+                        for (int i = 0; i < count; ++i) {
+                            entry.mUIntList_3dc.push_back(list[i]);
+                            ScratchSlots<2>();   // push_back, not inlined
+                        }
+                    }
+
+                    if (entry.mType == 1) {
+                        uint32_t templateID;
+                        if (GetPropertyUInt32(archetypeProp.get(), 0x05e67a40, templateID)) {
+                            ObjectTemplateDB()->SetArchetypeTemplate(entry.mQueryID, templateID);
+                            uint32_t mappedID;
+                            if (GetPropertyUInt32(archetypeProp.get(), 0x05e67a41, mappedID))
+                                TemplateMapping()->SetMapping(entry.mQueryID, mappedID);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ScratchSlots<3>();   // the vector destructor, not inlined
 }
 
 } // namespace SP
@@ -6652,6 +6690,7 @@ void cSPEditorSpeciesManager::ReloadTuning()
 #undef cSpeciesArchetype
 #undef ArchetypeMap
 #undef cSPEditorSpeciesManager
+#undef gCreatureAbilities
 }  // namespace s004dd060
 
 // @ 0x004da330
@@ -6918,23 +6957,20 @@ char const * SP::cSpeciesCheat::Description(EA::ArgScript::tHelpType param) cons
 namespace SP {
 void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
 {
-    IObjectTemplateDB* pDB = ObjectTemplateDB_0067cb40();
-    VecC constraints;
-    char tagC;
-    constraints.Ctor(&tagC);
-    uint32_t nParams = 26;
+    IObjectTemplateDB* db = ObjectTemplateDB_0067cb40();
+    if (db == 0)
+        do {} while (0);
+    VecC query;
+    uint32_t numParams = 26;
+    const char* const* pOpts;
 
-    for (uint32_t i = 0; i < nParams; i = i + 1) {
+    for (uint32_t i = 0; i < numParams; i++) {
         if (pArguments->HasOption(gSpeciesParams[i].name)) {
-            const char* const* pOpts = pArguments->OptionArguments(gSpeciesParams[i].name, 2);
+            pOpts = pArguments->OptionArguments(gSpeciesParams[i].name, 2);
             if (pOpts) {
-                char* endp0;
-                char* endp1;
-                float fMin = (float)strtod(pOpts[0], &endp0);
-                float fMax = (float)strtod(pOpts[1], &endp1);
-                Constraint c;
-                constraints.PushBack(c.Construct(gSpeciesParams[i].id, 0, fMin, fMax));
-                c.inner.Dtor();
+                float fMin = ParseFloat(pOpts[0]);
+                float fMax = ParseFloat(pOpts[1]);
+                query.PushBack(Constraint().Construct(gSpeciesParams[i].id, 0, fMin, fMax));
             } else {
                 ArgScriptOutput(mParser, "Usage:\n species_query -%s  <min> <max>\n",
                                 gSpeciesParams[i].name);
@@ -6942,56 +6978,42 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         }
     }
 
-    if (!constraints.Empty()) {
-        char tagR;
+    if (!query.Empty()) {
         VecK results;
-        results.Ctor(&tagR);
-        pDB->QueryMatches(&results, &constraints);
+        db->QueryMatches(&results, &query);
         if (!results.Empty()) {
-            Item12* pEnd = results.e;
-            for (Item12* p = results.b; p != pEnd; p = p + 1) {
-                WString16 path;
+            for (Item12 *p = results.b, *pEnd = results.e; p != pEnd; ++p) {
+                WString16 path((DefaultAllocator()));
+                ScratchSlots<1>();   // here and below: stack slots of string and vector helpers that leave no code
                 GetManager_s004d_b6e0()->GetPath(p, &path);
                 ArgScriptOutput(mParser, "%ls\n", path.b);
-                path.FreeBuffer();
             }
         }
-        for (Item12* q = results.b; q < results.e; q = q + 1) { }
-        results.Dtor();
-        constraints.Dtor();
         return;
     }
 
     if (pArguments->HasOption("dumpFull")) {
         bool bDone = false;
-        const char* const* pOpts = pArguments->OptionArguments("dumpFull", 1);
+        pOpts = pArguments->OptionArguments("dumpFull", 1);
         if (pOpts) {
             uint32_t k;
-            for (k = 0; k < nParams; k = k + 1) {
-                if (strcmp(gSpeciesParams[k].name, pOpts[0]) == 0) break;
+            for (k = 0; k < numParams && strcmp(gSpeciesParams[k].name, pOpts[0]) != 0; k++) {
             }
-            if (k < nParams) {
-                char tagI, tagF;
+            if (k < numParams) {
                 VecK items;
-                items.Ctor(&tagI);
-                VecF floats;
-                floats.Ctor(&tagF);
-                if (pDB->GetParameterValues(gSpeciesParams[k].id, &floats, &items)) {
+                VecF paramValues;
+                if (db->GetParameterValues(gSpeciesParams[k].id, &paramValues, &items)) {
                     bDone = true;
-                    WString16 path;
-                    uint32_t n = (uint32_t)(((char*)items.e - (char*)items.b) / 12);
-                    for (uint32_t a = 0; a < n; a = a + 1) {
-                        float val = floats.b[a];
-                        Item12* pItem = (Item12*)((char*)items.b + a * 12);
-                        GetFullPath(pItem, &path);
+                    WString16 path((DefaultAllocator()));
+                    ScratchSlots<9>();
+                    uint32_t n = (uint32_t)(items.e - items.b);
+                    for (uint32_t a = 0; a < n; a++) {
+                        float val = paramValues.b[a];
+                        Item12& item = items.b[a];
+                        GetFullPath(&item, &path);
                         ArgScriptOutput(mParser, "%f\t%ls\n", (double)val, path.b);
                     }
-                    path.FreeBuffer();
                 }
-                for (float* q = floats.b; q < floats.e; q = q + 1) { }
-                floats.Dtor();
-                for (Item12* q = items.b; q < items.e; q = q + 1) { }
-                items.Dtor();
             }
         }
         if (!bDone) {
@@ -7000,25 +7022,19 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
     }
     else if (pArguments->HasOption("dump")) {
         bool bDone = false;
-        const char* const* pOpts = pArguments->OptionArguments("dump", 1);
+        pOpts = pArguments->OptionArguments("dump", 1);
         if (pOpts) {
             uint32_t k;
-            for (k = 0; k < nParams; k = k + 1) {
-                if (strcmp(gSpeciesParams[k].name, pOpts[0]) == 0) break;
+            for (k = 0; k < numParams && strcmp(gSpeciesParams[k].name, pOpts[0]) != 0; k++) {
             }
-            if (k < nParams) {
-                char tagF;
-                VecF floats;
-                floats.Ctor(&tagF);
-                if (pDB->GetParameterRange(gSpeciesParams[k].id, &floats)) {
+            if (k < numParams) {
+                VecF paramValues;
+                if (db->GetParameterRange(gSpeciesParams[k].id, &paramValues)) {
                     bDone = true;
-                    float* pEnd = floats.e;
-                    for (float* p = floats.b; p != pEnd; p = p + 1) {
+                    for (float *p = paramValues.b, *pEnd = paramValues.e; p != pEnd; ++p) {
                         ArgScriptOutput(mParser, "%f\n", (double)*p);
                     }
                 }
-                for (float* q = floats.b; q < floats.e; q = q + 1) { }
-                floats.Dtor();
             }
         }
         if (!bDone) {
@@ -7027,106 +7043,67 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
     }
     else if (pArguments->HasOption("speciesDump")) {
         pArguments->OptionArguments("speciesDump", 0);
-        WString16 csvPath;
+        WString16 filePath;
         WString16 dataDir;
         GetDirString(0xa02150, &dataDir, 0);
-        Format(&csvPath, L"%lsspecies_dump.csv", dataDir.b);
+        Format(&filePath, L"%lsspecies_dump.csv", dataDir.b);
 
-        IFileStream* pFile = (IFileStream*)FUN_006abeb0(0x22c);
-        if (pFile) {
-            pFile = (IFileStream*)new (pFile) EA::IO::FileStream((const wchar_t*)csvPath.b);   // 0x00931e10
-        } else {
-            pFile = 0;
-        }
-        IFileStream* pStream = pFile;
-        if (pStream) pStream->AddRef();
-        pStream->Open(3, 2, 1, 0);
+        StreamRef outFile((IFileStream*)new (kGameHeap) EA::IO::FileStream(filePath.c_str()));
+        outFile->Open(3, 2, 1, 0);
 
-        char tagH, tagM;
-        WString16 line;
-        line.Ctor(L"File,", &tagH);
-        CString out8;
-        WString16 rowPath;
-        RbMap perItem;
-        perItem.Ctor(&tagM);
+        WString16 line(L"File,");
+        CString line8;
+        WString16 itemPath((DefaultAllocator()));
+        ScratchSlots<22>();
+        RbMap valueMap;
 
-        for (uint32_t p = 0; p < nParams; p = p + 1) {
-            char tagA, tagB;
-            VecK items;
-            items.b = 0; items.e = 0; items.cap = 0;
-            items.AllocCtor(&tagA);
-            VecF floats;
-            floats.b = 0; floats.e = 0; floats.cap = 0;
-            floats.AllocCtor(&tagB);
+        for (uint32_t p = 0; p < numParams; p++) {
+            VecKInline items;
+            VecFInline paramValues;
             items.Reserve(100);
-            floats.Reserve(100);
-            if (pDB->GetParameterValues(gSpeciesParams[p].id, &floats, &items)) {
-                WString16 name16;
+            paramValues.Reserve(100);
+            if (db->GetParameterValues(gSpeciesParams[p].id, &paramValues, &items)) {
+                WString16 name16((NoInit()));
                 ConvertToString16(&name16, gSpeciesParams[p].name, -1);
                 AppendFormat(&line, L"%ls,", name16.b);
-                uint32_t n = (uint32_t)(floats.e - floats.b);
-                for (uint32_t j = 0; j < n; j = j + 1) {
-                    float val = floats.b[j];
-                    Item12* pItem = (Item12*)((char*)items.b + j * 12);
-                    perItem.Index(pItem)->push_back(val);
+                uint32_t n = (uint32_t)(paramValues.e - paramValues.b);
+                for (uint32_t j = 0; j < n; j++) {
+                    float val = paramValues.b[j];
+                    Item12& item = items.b[j];
+                    valueMap.Index(&item)->push_back(val);
                 }
-                name16.FreeBuffer();
             }
-            for (float* q = floats.b; q < floats.e; q = q + 1) { }
-            floats.Dtor();
-            for (Item12* q = items.b; q < items.e; q = q + 1) { }
-            items.Dtor();
         }
 
-        {   // header row
-            const wchar_t* pe = gNewlineW;
-            while (*pe) pe = pe + 1;
-            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
-            CString tmp;
-            CString* r = ConvertToString8(&tmp, &line);
-            if (r != &out8) out8.assign(r->b, r->e);
-            tmp.Dtor();
-            pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
-        }
+        line += gNewlineW;
+        line8.Set(((CString (*)(const WString16&))&::EA::ConvertToString8)(line));
+        outFile->Write(line8.b, SizeOf(line8));
 
         RbIter it;
+        it.Ctor((void*)valueMap.pad[2]);
         RbIter itEnd;
-        it.Ctor(((void**)&perItem)[2]);                // begin (anchor.left)
-        itEnd.Ctor(&((void**)&perItem)[1]);            // end (anchor)
-        for (; it.node != itEnd.node; it.Inc()) {
-            FloatVecNode* pNode = it.Deref();
-            Item12* pKey = &pNode->key;
+        itEnd.Ctor(&valueMap.pad[1]);
+        for (; it != itEnd; it.Inc()) {
+            Item12* key = &it.Deref()->key;
             VecF* pVals = &it.Deref()->vals;
-            GetFullPath(pKey, &rowPath);
-            Format(&line, L"%ls,", rowPath.b);
+            GetFullPath(key, &itemPath);
+            Format(&line, L"%ls,", itemPath.b);
             float* pv = pVals->b;
-            float* pvEnd = pVals->e;
-            for (; pv != pvEnd; pv = pv + 1) {
+            float* pEnd = pVals->e;
+            for (; pv != pEnd; ++pv) {
                 float val = *pv;
                 AppendFormat(&line, L"%f,", (double)val);
             }
-            const wchar_t* pe = gNewlineW;
-            while (*pe) pe = pe + 1;
-            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
-            CString tmp;
-            CString* r = ConvertToString8(&tmp, &line);
-            if (r != &out8) out8.assign(r->b, r->e);
-            tmp.InlineFree();
-            pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
+            ScratchSlots<7>();
+            line += gNewlineW;
+            line8.Set(((CStringResult (*)(const WString16&))&::EA::ConvertToString8)(line));
+            outFile->Write(line8.b, SizeOf(line8));
         }
-        pStream->Flush();
-        pStream->Close();
-        OpenFile(csvPath.b);
-        perItem.DoNuke(((void**)&perItem)[3]);
-        rowPath.FreeBuffer();
-        out8.Dtor();
-        line.FreeBuffer();
-        if (pStream) pStream->Release();
-        dataDir.FreeBuffer();
-        csvPath.FreeBuffer();
+        ScratchSlots<20>();
+        outFile->Flush();
+        outFile->Close();
+        OpenFile(filePath.b);
     }
-
-    constraints.Dtor();
 }
 }  // namespace SP
 

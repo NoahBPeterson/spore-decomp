@@ -1,0 +1,1 @@
+../src/game/Havok/hkRelativeOrientationConstraintData.cpp  ?buildJacobian@hkRelativeOrientationConstraintData@@UBEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  01091a60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

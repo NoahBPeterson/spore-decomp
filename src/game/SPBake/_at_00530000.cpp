@@ -445,44 +445,12 @@ void VectorSample::DoInsertValue(Sample* position, const Sample& value)
 // once per unique vertex (remap table), and appends one cDistributeSample per corner, starting a new batch every
 // 12000 triangles.  clamp/round use the vetted SseClamp01 and SseSaturate255ToByteInPlace from sse_helpers.h.
 typedef cSPVector3 cSPVector3_s53x_s533dc0;
-struct Vector4_s533dc0 {
-    float x, y, z, w;
-    Vector4_s533dc0(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
-    float operator[](int i) const { return (&x)[i]; }
-};
-struct ColorBGRA { uint8_t b, g, r, a; };
-
 extern cSPVector3_s53x_s533dc0 gPaletteColors[];                     // 0x015df204
 extern Vector2_s533dc0 gDefaultSampleST;                        // 0x015e1820
 struct PaintValues { float v[19]; };                            // nSPSkinner paint variable values
 extern const PaintValues kDefaultPaintValues;                   // 0x013f2720
 
 cSPVector3_s53x_s533dc0* HSVToRGB(cSPVector3_s53x_s533dc0* result, cSPVector3_s53x_s533dc0 hsv); // 0x0052a030
-
-__forceinline float clamp_unit_s533dc0(float x)
-{
-    return SseClamp01(x);
-}
-__forceinline uint8_t UnitToByte_s533dc0(float x)
-{
-    // Keep the 255.0f as a local immediate (retail inlines it); the helper's static const would add a new global.
-    float k = 255.0f;
-    (void)k;
-    return SseSaturate255ToByteInPlace(x);
-}
-__forceinline ColorBGRA ToColor_s533dc0(const Vector4_s533dc0& c)
-{
-    uint8_t a = UnitToByte_s533dc0(c[3]);
-    uint8_t b = UnitToByte_s533dc0(c[2]);
-    uint8_t g = UnitToByte_s533dc0(c[1]);
-    uint8_t r = UnitToByte_s533dc0(c[0]);
-    ColorBGRA out;
-    out.b = b;
-    out.g = g;
-    out.r = r;
-    out.a = a;
-    return out;
-}
 
 namespace nSPSkinner {
 struct cPaintVarEvalList_s53x_s533dc0 {
@@ -507,21 +475,6 @@ struct IntVectorBase {
     IntVectorBase(uint32_t n, const DefaultAlloc& allocator);   // 0x004aa350
     ~IntVectorBase();                                           // 0x00425990
 };
-struct IntVector_s533dc0 : IntVectorBase {
-    __forceinline IntVector_s533dc0(uint32_t n, const int& value, const DefaultAlloc& allocator = DefaultAlloc())
-        : IntVectorBase(n, allocator)
-    {
-        uninitialized_fill_n(IntIterator(mpBegin), n, value);
-        mpEnd = mpBegin + n;
-    }
-    ~IntVector_s533dc0()
-    {
-        for (int* p = mpBegin; p < mpEnd; ++p) {
-        }
-    }
-    int& operator[](int i) { return mpBegin[i]; }
-};
-
 template<class T> struct MeshVector {
     T* mpBegin;
     T* mpEnd;
@@ -585,11 +538,60 @@ struct cDistributeEffect_s533dc0 {
     void RebuildSamples(uint32_t a, uint32_t b, uint32_t c);
 };
 
+extern "C" uint32_t FUN_00534860(const cSPVector3_s53x_s533dc0* rgb, float alpha);   // 0x00534860
+struct IntIterator2 { int* p; IntIterator2(int* q) : p(q) {} };
+IntIterator uninitialized_fill_n(IntIterator2 first, uint32_t n, const int& value);  // 0x004ab450
+inline IntIterator2 MakeIterator(int* p) { IntIterator2 it(p); return it; }
+inline void uninitialized_fill_n_ptr(int* first, uint32_t n, const int& value) { uninitialized_fill_n(MakeIterator(first), n, value); }
+struct RemapVector_s533dc0 : IntVectorBase {
+    __forceinline RemapVector_s533dc0(uint32_t n, const int& value, const DefaultAlloc& allocator = DefaultAlloc())
+        : IntVectorBase(n, allocator)
+    {
+        uninitialized_fill_n_ptr(mpBegin, n, value);
+        mpEnd = mpBegin + n;
+    }
+    ~RemapVector_s533dc0()
+    {
+        for (int* p = mpBegin; p < mpEnd; ++p) {
+        }
+    }
+    int& operator[](int i) { return mpBegin[i]; }
+};
+struct Hsv_s533dc0 {
+    uint32_t bits[3];
+    float& operator[](int i) { return ((float*)bits)[i]; }
+};
+inline float WrapHue_s533dc0(float h, float* pWhole = 0)
+{
+    float whole;
+    return Fract(h / 360.0f, pWhole ? pWhole : &whole) * 360.0f;
+}
+struct Color4_s533dc0 {
+    float x, y, z, w;
+    Color4_s533dc0(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+    Color4_s533dc0(const Color4_s533dc0& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct PackedColor_s533dc0 {
+    uint8_t b, g, r, a;
+};
+struct DistributeSample_s533dc0 : Sample {
+    DistributeSample_s533dc0(const Vector2_s533dc0& texCoord, uint32_t paintColor, uint32_t paintTint)
+    {
+        uv.x = texCoord.x;
+        uv.y = texCoord.y;
+        color = paintColor;
+        tint = paintTint;
+        Vector2_s533dc0* defaultST = &st;
+        defaultST->x = gDefaultSampleST.x;
+        defaultST->y = gDefaultSampleST.y;
+        weight = 1.0f;
+    }
+};
 // @ 0x00533dc0
 void cDistributeEffect_s533dc0::RebuildSamples(uint32_t, uint32_t, uint32_t)
 {
-    if (!mbNeedsRebuild)
-        return;
+    if (mbNeedsRebuild) {
 
     PaintSystem* system = (PaintSystem *)GetSetting8();
     PaintTarget* target = system->mpTarget;
@@ -601,14 +603,15 @@ void cDistributeEffect_s533dc0::RebuildSamples(uint32_t, uint32_t, uint32_t)
     int unused = -1;
     MeshVector<cSPVector3_s53x_s533dc0>& positions = mesh->mPositions;
     int vertexCount = positions.size();
-    IntVector_s533dc0 remap(vertexCount, unused);
+    RemapVector_s533dc0 remap(vertexCount, unused);
 
-    cSPVector3_s53x_s533dc0 hsv;
+    Hsv_s533dc0 hsv;
     if (*(int*)(mpDesc + 0x54) < 0) {
-        hsv = *(cSPVector3_s53x_s533dc0*)(mpDesc + 0x48);
+        hsv = *(Hsv_s533dc0*)(mpDesc + 0x48);
     } else {
         int paletteIndex = *(int*)(mpDesc + 0x54);
-        hsv = cSPVector3_s53x_s533dc0(gPaletteColors[paletteIndex]);
+        Vector3T paletteColor((const Vector3T&)gPaletteColors[paletteIndex]);
+        hsv = (Hsv_s533dc0&)paletteColor;
     }
 
     int* indices0 = mesh->mIndices0.mpBegin;
@@ -629,8 +632,8 @@ void cDistributeEffect_s533dc0::RebuildSamples(uint32_t, uint32_t, uint32_t)
             batch.mFirstSample = (int)(output->mSamples.mpEnd - output->mSamples.mpBegin);
             uint32_t maxTris = 12000;
             uint32_t remaining = triCount - tri;
-            const uint32_t& n = (maxTris < remaining) ? maxTris : remaining;
-            batch.mVertexCount = n * 3;
+            uint32_t* n = (maxTris < remaining) ? &maxTris : &remaining;
+            batch.mVertexCount = *n * 3;
             batch.mColor[0] = mpDesc[0x58];
             batch.mColor[1] = mpDesc[0x59];
             batch.mColor[2] = mpDesc[0x5a];
@@ -653,29 +656,30 @@ void cDistributeEffect_s533dc0::RebuildSamples(uint32_t, uint32_t, uint32_t)
                 ((nSPSkinner::cPaintVarEvalList_s53x_s533dc0*)(mpDesc + 8))
                     ->Apply(values.v, 0.0f, pos[*i0], normals[*i1], *i0);
 
-                float intPart;
-                float hue = Fract(values.v[7] / 360.0f, &intPart) * 360.0f;
-                float sat = clamp_unit_s533dc0(values.v[8]);
+                float hue = WrapHue_s533dc0(values.v[7]);
+                float sat = SseClamp01(values.v[8]);
                 float val = values.v[9];
-                Vector4_s533dc0 tintColor(values.v[13], values.v[14] * values.v[6], values.v[11],
-                                           values.v[12] * values.v[6]);
-                ColorBGRA tint = ToColor_s533dc0(tintColor);
-
+                float red = values.v[13];
+                float green = values.v[14] * values.v[6];
+                float blue = values.v[11];
+                float alpha = values.v[12] * values.v[6];
+                Color4_s533dc0 premultiplied(red, green, blue, alpha);
+                Color4_s533dc0 tintColor(premultiplied);
+                uint8_t a = SseSaturate255ToByteInPlace(tintColor[3]);
+                uint8_t b = SseSaturate255ToByteInPlace(tintColor[2]);
+                uint8_t g = SseSaturate255ToByteInPlace(tintColor[1]);
+                uint8_t r = SseSaturate255ToByteInPlace(tintColor[0]);
+                PackedColor_s533dc0 packed;
+                packed.b = b;
+                packed.g = g;
+                packed.r = r;
+                packed.a = a;
+                uint32_t tint = *(uint32_t*)&packed;
                 cSPVector3_s53x_s533dc0 rgb;
-                uint32_t color = PackColorWrapper_s533dc0(&HSVToRGB(&rgb, cSPVector3_s53x_s533dc0(hue, sat, val))->x,
-                                                           values.v[10] * values.v[6]);
-
-                Vector2_s533dc0& uv = uvs[*i2];
-                Sample sample;
-                sample.uv.x = uv.x;
-                sample.uv.y = uv.y;
-                sample.color = color;
-                sample.tint = *(uint32_t*)&tint;
-                Vector2_s533dc0* st = &sample.st;
-                st->x = gDefaultSampleST.x;
-                st->y = gDefaultSampleST.y;
-                sample.weight = 1.0f;
-                output->mSamples.push_back(sample);
+                DistributeSample_s533dc0 sample(uvs[*i2],
+                    FUN_00534860(HSVToRGB(&rgb, cSPVector3_s53x_s533dc0(hue, sat, val)), values.v[10] * values.v[6]), tint);
+                const Sample& added = sample;
+                output->mSamples.push_back(added);
             } else {
                 output->mSamples.push_back(output->mSamples.mpBegin[sampleIndex]);
                 output->mSamples.mpEnd[-1].uv = uvs[*i2];
@@ -683,6 +687,7 @@ void cDistributeEffect_s533dc0::RebuildSamples(uint32_t, uint32_t, uint32_t)
         }
     }
     mbNeedsRebuild = false;
+    }
 }
 
 // @ 0x0053e120

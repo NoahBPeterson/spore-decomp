@@ -92,6 +92,7 @@ private:
     int   m_error;                   // +0x2c
 };
 unsigned __fastcall FUN_008a4900(const float* rgb);   // 0x008A4900
+void FUN_008a5880(Vec3_s008a_5700 const* start, Vec3_s008a_5700 const* end, unsigned char const* indices, void* block);   // 0x008a5880, EATextSquish.cpp
 class RangeFit
 {
 public:
@@ -359,39 +360,6 @@ extern "C" int __fastcall FUN_008a5840(char* self, int edx_unused, int a4, int a
         t1006 = (int)(t1006 + (int)4);
     } while (t1004 < (int)16);
     return (int)(t1004);
-}
-
-// @ 0x008a5880
-void FUN_008a5880(Vec3_s008a_5700 const* color0, Vec3_s008a_5700 const* color1, unsigned char const* indices, void* block)
-{
-    int code0 = FUN_008a4900(reinterpret_cast<const float*>(color0));
-    int code1 = FUN_008a4900(reinterpret_cast<const float*>(color1));
-
-    unsigned char local[16];
-    int outLow = code0;
-    int outHigh = code1;
-    if (code0 < code1) {
-        for (int i = 0; i < 16; ++i)
-            local[i] = (indices[i] ^ 1) & 3;
-        outLow = code1;
-        outHigh = code0;
-    } else if (code0 == code1) {
-        for (int i = 0; i < 16; ++i)
-            local[i] = 0;
-    } else {
-        for (int i = 0; i < 16; ++i)
-            local[i] = indices[i];
-    }
-
-    unsigned char* out = (unsigned char*)block;
-    out[0] = (unsigned char)outLow;
-    out[1] = (unsigned char)(outLow >> 8);
-    out[2] = (unsigned char)outHigh;
-    out[3] = (unsigned char)(outHigh >> 8);
-    for (int i = 0; i < 4; ++i) {
-        out[4 + i] = (unsigned char)(((local[i * 4 + 3] << 2 | local[i * 4 + 2]) << 2 |
-                                      local[i * 4 + 1]) << 2 | local[i * 4 + 0]);
-    }
 }
 
 // @ 0x008a5920

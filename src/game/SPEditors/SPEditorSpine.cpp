@@ -497,7 +497,7 @@ struct SpineHandle {
 namespace SP { namespace EditorUtils { float* GetSkinCenterFromVertebra(void* out, SP::SpineNode* n); } }
 struct TransformSource; struct cSPEditorSkinManager_s0049_cfd0;
 bool FUN_49d6b0(TransformSource* b, Vector3_s00b43d50 c, Vector3_s00b43d50 d, cSPEditorSkinManager_s0049_cfd0* skins, bool flag, float mx);
-__declspec(noinline) bool CrossSideCcw(float* p1, float* p2, float* p3);                 // 0x005d4ff0
+bool CrossSideCcw(float* p1, float* p2, float* p3);   // 0x005d4ff0, defined in _at_005d0000.cpp
 int FUN_005d5630(SP::Vec2 a, SP::Vec2 b, SP::Vector3_s00b43d50 circ, float* out4);
 template <class T> inline const T& MaxRef(const T& a, const T& b) { return (b < a) ? a : b; }
 template <class T> inline const T& MinRef(const T& a, const T& b) { return (a < b) ? a : b; }
@@ -2589,53 +2589,83 @@ int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px
 // SP::ClosestPointOnLine with the address of its return value spelled out, which is how it is called.
 typedef void (*ClosestPointInto)(SP::Vec2* out, const SP::Vec2* point, const SP::Vec2* lineStart, const SP::Vec2* lineEnd);
 
+// The points of the search below, with the arithmetic it needs.
+struct SpinePoint2 : SP::Vec2 {
+  SpinePoint2() {}
+  SpinePoint2(float px, float py) { x = px; y = py; }
+};
+struct SpinePoint3 {
+  float x, y, z;
+  SpinePoint3() {}
+  SpinePoint3(const SpinePoint3& other) : x(other.x), y(other.y), z(other.z) {}
+};
+inline SpinePoint2 operator-(const SpinePoint2& a, const SpinePoint2& b) { return SpinePoint2(a.x - b.x, a.y - b.y); }
+inline float LengthOf(const SpinePoint2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
+// The same length with the first square named, which fixes the order of the sum.
+inline float LengthOfOrdered(const SpinePoint2& v) { const float xx = v.x * v.x; return sqrtf(xx + v.y * v.y); }
+inline bool HasNodeFlag(uint32_t flags, int bit) { return (flags >> bit) & 1; }
+
 // @ 0x005cf110
+// Finds where a node lies between the two outline curves: x is the curve parameter whose cross line passes through the
+// node, y the position on that line. A coarse scan picks the start, a bisection refines it.
 SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
 {
-  if (!c1 || !c2) return res;
-  SP::Vec2 P;
-  P.x = o->px;
-  P.y = o->py;
-  if ((o->flags >> 7) & 1) {
-    float tmp[3];
-    float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, o);
-    P.x = p[1];
-    P.y = p[2];
+  if (!c1 || !c2)
+    return res;
+  SpinePoint3 position(*(const SpinePoint3*)&o->pad0[0x12]);
+  if (HasNodeFlag(o->flags, 7)) {
+    SpinePoint3 center;
+    position = *(const SpinePoint3*)SP::EditorUtils::GetSkinCenterFromVertebra(&center, o);
   }
-  float bestT = 0.0f, bestD = 1e6f;
-  float t = 0.05f;
-  SP::Vec2 A, B, Q;
-  do {
-    c1->Eval(&A, t);
-    c2->Eval(&B, t);
-    ((ClosestPointInto)SP::ClosestPointOnLine)(&Q, &P, &A, &B);
-    float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
-    if (d < bestD) {
+  const SpinePoint2 point(position.y, position.z);
+
+  float bestT = 0.0f, bestDistance = 1e6f;
+  for (float t = 0.05f; t < 0.99f; t += 0.05f) {
+    SpinePoint2 a, b, nearest;
+    c1->Eval(&a, t);
+    c2->Eval(&b, t);
+    ((ClosestPointInto)SP::ClosestPointOnLine)(&nearest, &point, &a, &b);
+    const float distance = LengthOf(nearest - point);
+    if (distance < bestDistance) {
+      bestDistance = distance;
       bestT = t;
-      bestD = d;
     }
-    t += 0.05f;
-  } while (t < 0.99f);
-  float a = bestT - 0.15f, z = 0.0f;
-  float lo = MaxRef(a, z);
-  float b = bestT + 0.15f, one = 1.0f;
-  float hi = MinRef(b, one);
-  float mid = (hi + lo) * 0.5f;
-  for (;;) {
-    c1->Eval(&A, mid);
-    c2->Eval(&B, mid);
-    ((ClosestPointInto)SP::ClosestPointOnLine)(&Q, &P, &A, &B);
-    float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
-    if (d <= 0.001f) break;
-    if (CrossSideCcw(&P.x, &B.x, &A.x)) lo = mid;
-    else hi = mid;
-    if (hi - lo < 1e-5f) break;
-    mid = (hi + lo) * 0.5f;
   }
-  float bx = A.x - B.x, by = A.y - B.y;
-  float qx = A.x - Q.x, qy = A.y - Q.y;
+
+  float lo, hi;
+  {
+    const float below = bestT - 0.15f, first = 0.0f;
+    lo = MaxRef(below, first);
+  }
+  {
+    const float above = bestT + 0.15f, last = 1.0f;
+    hi = MinRef(above, last);
+  }
+  float mid = (hi + lo) * 0.5f;
+  SpinePoint2 result;
+  {
+    SpinePoint2 a, b, nearest;
+    for (;;) {
+      c1->Eval(&a, mid);
+      c2->Eval(&b, mid);
+      ((ClosestPointInto)SP::ClosestPointOnLine)(&nearest, &point, &a, &b);
+      if (LengthOf(nearest - point) <= 0.001f) {
+        result.y = LengthOf(a - nearest) / LengthOf(a - b);
+        break;
+      }
+      if (CrossSideCcw((float*)&point.x, &b.x, &a.x))
+        lo = mid;
+      else
+        hi = mid;
+      if (hi - lo < 1e-5f) {
+        result.y = LengthOf(a - nearest) / LengthOfOrdered(a - b);
+        break;
+      }
+      mid = (hi + lo) * 0.5f;
+    }
+  }
   res->x = (hi + lo) * 0.5f;
-  res->y = sqrtf(qy * qy + qx * qx) / sqrtf(by * by + bx * bx);
+  res->y = result.y;
   return res;
 }
 
@@ -4651,14 +4681,6 @@ float __fastcall AbsAngleTimes(void* p)
 {
   float* f = (float*)p;
   return fabsf(f[5]) * f[6];
-}
-
-// @ 0x005d4ff0
-bool CrossSideCcw(float* p1, float* p2, float* p3)
-{
-  float v = (p1[1] - p2[1]) * (p3[0] - p2[0]) - (p3[1] - p2[1]) * (p1[0] - p2[0]);
-  if (0.0f > v) return true;
-  return false;
 }
 
 // @ 0x005d5050

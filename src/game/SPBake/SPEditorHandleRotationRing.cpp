@@ -177,6 +177,7 @@ struct RetailMWModel {
     void Release();
     TransformF& GetTransform() { return mTransform; }
     void SetScale(float s) { GetTransform().SetScaleR(s); }
+    float GetScale() const { return mTransform.mScale; }
 };
 
 template <class T>
@@ -499,64 +500,71 @@ void* cSPEditorHandleRotationRing::AsInterface(EA::COM::InterfaceId id)
 }
 }  // namespace SP
 
+namespace SP {
+inline void SetAxis(Vector3F& axis, const Vector3F& value) { axis = value; }
+inline Vector3F& XAxis(Matrix3F& m) { return m.xAxis; }
+inline Vector3F& YAxis(Matrix3F& m) { return m.yAxis; }
+inline Vector3F& ZAxis(Matrix3F& m) { return m.zAxis; }
+} // namespace SP
 // @ 0x00483f10
 namespace SP {
 void RetailRotationRing::Update()
 {
     if (!mModel)
         return;
-    Matrix3F orientation(mBlock->GetOrientation());
-    float blockScale = mBlock->mScale;
-    BoundingBoxF bbox = mBlock->GetBBox(2, false, false);
-    TransformF scaleTransform;
-    scaleTransform.SetRotation(Matrix3F::IDENTITY);
-    scaleTransform.SetTranslation(kZeroVec_15d5a38);
-    scaleTransform.SetScale(blockScale);
-    ((::BoundingBox*)&bbox)->TransformBy((*(Transform const*)&(scaleTransform)));
+    Matrix3F blockOrientation(mBlock->GetOrientation());
+    float scale = mBlock->mScale;
+    BoundingBoxF blockBox = mBlock->GetBBox(2, false, false);
+    TransformF scaleXform;
+    scaleXform.SetRotation(Matrix3F::IDENTITY);
+    scaleXform.SetTranslation(kZeroVec_15d5a38);
+    scaleXform.SetScale(scale);
+    ((::BoundingBox*)&blockBox)->TransformBy(*(const Transform*)&scaleXform);
+    ReserveScratchSlots<36>();
     Vector3Copy position(mBlock->GetPosition());
     Vector3Copy localOffset(kZeroVec_15d5a38);
-    Matrix3F ringRotation(orientation);
-    int axisIndex = 0;
+    Matrix3F ringRotation(blockOrientation);
+    int axis = 0;
     switch (mRotationAxisID) {
     case 0x67489dc:
-        axisIndex = 0;
-        ringRotation.xAxis = -orientation.yAxis;
-        ringRotation.yAxis = orientation.xAxis;
-        ringRotation.zAxis = orientation.zAxis;
-        localOffset[0] = mOffset * blockScale;
+        axis = 0;
+        SetAxis(XAxis(ringRotation), -YAxis(blockOrientation));
+        YAxis(ringRotation) = XAxis(blockOrientation);
+        ZAxis(ringRotation) = ZAxis(blockOrientation);
+        localOffset[0] = mOffset * scale;
         break;
     case 0x3bc16bcd:
-        axisIndex = 1;
-        ringRotation.xAxis = orientation.xAxis;
-        ringRotation.yAxis = orientation.yAxis;
-        ringRotation.zAxis = orientation.zAxis;
-        localOffset[1] = mOffset * blockScale;
+        axis = 1;
+        XAxis(ringRotation) = XAxis(blockOrientation);
+        YAxis(ringRotation) = YAxis(blockOrientation);
+        ZAxis(ringRotation) = ZAxis(blockOrientation);
+        localOffset[1] = mOffset * scale;
         break;
     case 0x1d369ee:
-        axisIndex = 2;
-        ringRotation.xAxis = orientation.xAxis;
-        ringRotation.yAxis = orientation.zAxis;
-        ringRotation.zAxis = -orientation.yAxis;
-        localOffset[2] = mOffset * blockScale;
+        axis = 2;
+        XAxis(ringRotation) = XAxis(blockOrientation);
+        YAxis(ringRotation) = ZAxis(blockOrientation);
+        SetAxis(ZAxis(ringRotation), -YAxis(blockOrientation));
+        localOffset[2] = mOffset * scale;
         break;
     }
-    float boxMin = bbox.mMin[axisIndex];
-    float boxMax = bbox.mMax[axisIndex];
-    float modelMinY = mModel->mBoundingBox.mMin[1] * mModel->GetTransform().GetScale();
-    float modelMaxY = mModel->mBoundingBox.mMax[1] * mModel->GetTransform().GetScale();
-    float modelMidY = (modelMinY + modelMaxY) / 2.0f;
+    float minBound = blockBox.mMin[axis];
+    float boxFar = blockBox.mMax[axis];
+    float modelBottom = mModel->mBoundingBox.mMin[1] * mModel->GetScale();
+    float upper = mModel->mBoundingBox.mMax[1] * mModel->GetScale();
+    float modelCenter = (modelBottom + upper) / 2.0f;
     switch (mHandlePlacement) {
-    case 0xe864ba60: localOffset[axisIndex] += (boxMin - modelMinY); break;
-    case 0x76822486: localOffset[axisIndex] += ((boxMax + boxMin) / 2.0f - modelMidY); break;
-    case 0x406ccc4a: localOffset[axisIndex] += (boxMax - modelMaxY); break;
+    case 0xe864ba60: localOffset[axis] += minBound - modelBottom; break;
+    case 0x76822486: localOffset[axis] += (boxFar + minBound) / 2.0f - modelCenter; break;
+    case 0x406ccc4a: localOffset[axis] += boxFar - upper; break;
     }
-    Vector3F worldOffset = Unchecked_idl0(localOffset, orientation);
-    Vector3_Add((Vector3_s0041ddb0*)(Vector3F*)&position, (const Vector3_s0041ddb0*)&worldOffset);
-    ReserveScratchSlots<40>();
-    TransformF ringTransform;
-    ringTransform.SetRotation(ringRotation);
-    ((::XForm2*)&ringTransform)->SetA((int)(&(GetRotationAxis(true))), mHandleRotation);
-    mModel->GetTransform().SetRotation(ringTransform.mRotation);
+    Vector3C rotatedOffset(Unchecked_idl0(localOffset, blockOrientation));
+    Vector3_Add((Vector3_s0041ddb0*)(Vector3F*)&position, (const Vector3_s0041ddb0*)&rotatedOffset);
+    TransformF turnedXform;
+    turnedXform.SetRotation(ringRotation);
+    ((::XForm2*)&turnedXform)->SetA((int)(&(GetRotationAxis(true))), mHandleRotation);
+    ReserveScratchSlots<2>();
+    mModel->GetTransform().SetRotation(turnedXform.GetRotation());
     mModel->GetTransform().SetTranslation(position);
 }
 }  // namespace SP
