@@ -1498,6 +1498,8 @@ bool __cdecl WriteForcePhysics(ForceParticle_00fc4eb0* particle, float dt, Force
     return true;
 }
 
+static inline Vec3_s00fc_4cd0& AsVector(Vec3_s00fc_4cd0& v) { return v; }
+
 // @ 0x00fc5480
 bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, uint32_t param3,
                                    cWeatherSim_s00fc_4cd0* sim)
@@ -1511,7 +1513,7 @@ bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, uint
     Vec3_s00fc_4cd0 pos;
     pos.x = cell->mX;
     pos.y = cell->mY;
-    pos.z = cell->mZ;
+    AsVector(pos).z = cell->mZ;
     float ratio = elapsed / cell->mDuration;
     sim->mTransform.TransformPoint(pos);
     MapUV_s00fc_4cd0 uv;
