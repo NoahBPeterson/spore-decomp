@@ -212,7 +212,10 @@ Writing matchable source:
 **No inline assembly without approval (2026-11-11).** The pull-request check fails any added `__asm` / `_emit` /
 `naked` line unless a maintainer sets the `asm-approved` label (contributors ask with an `asm-override: <why>` line
 in the pull request body). The reviewed float helpers in `match/include/sse_helpers.h` (round, truncate, floor, ceil,
-clamp, max, and the x87 `fld; fistp qword` rounding `X87RoundToInt64`) are the exception: call them, never copy them. A function whose only assembly comes from that header counts;
+clamp, max, and the x87 `fld; fistp qword` rounding `X87RoundToInt64`) and the x87 rounding helpers in
+`match/include/x87_helpers.h` (`X87RoundToInt`: `fld dword; fistp dword`; `X87RoundToInt64FromDouble`:
+`fld qword; fistp qword`) are the exception: call them, never copy them. A function whose only assembly comes from
+those headers counts;
 any other inline assembly, in its body or in a same-file helper, makes it not count (`asm_audit.py`; 43 functions were
 demoted for this on 2026-11-11 and 30 came back through the shared helpers). The older rule below still applies.
 
@@ -220,7 +223,7 @@ demoted for this on 2026-11-11 and 30 came back through the shared helpers). The
 decompiled and never counts as byte-exact; record it in partial.txt. C++ source counts however it was written: by
 hand, by a model, or lifted from the machine code by a tool (2026-11-25). Any plain C++ function that compiles to
 the original's bytes is a matching decompile. Where the original used an asm helper (fnstcw/fldcw, cvtss2si, the maxss/minss clamp), call the
-shared helper in `match/include/sse_helpers.h`; since 2026-11-11 no other `__asm` counts (above). The older limit
+shared helper in `match/include/sse_helpers.h` or `match/include/x87_helpers.h`; since 2026-11-11 no other `__asm` counts (above). The older limit
 was a block of at most 8 instructions. `run_all.py` enforces this (since
 2026-10-18): a naked, `_emit` or longer-block row prints `ASM` instead of MATCH and does not count.
 `tools/matching/asm_audit.py --all-rows` lists offending manifest and nonmatching rows; `--review` adds bodies with
@@ -377,7 +380,7 @@ unless their header comment says the real `??__E` form was reproduced.
 - Overloaded virtuals are laid out in REVERSE declaration order. An IHandler::HandleMessage override sees `this` as the IHandler subobject (offsets shifted by -8). Dump vtables straight from the binary before writing stub classes.
 - Without /GL, `static` functions get register calling conventions (an arg in eax/edi means a static helper in the same TU): reproducible, keep the helper `static` with a same-TU stand-in caller (codegen.md 6.3). Distinct from the LTCG register ABI (codegen.md 11.4): a function that reads a register at entry no C signature explains, with callers in other objects, is equivalence-only; write the correct version, record it in nonmatching.txt with the register noted, and move on. A function with ecx=this and `ret 4` that uses no members is still a thiscall member.
 - Struct copies: a user copy ctor compiles to movss, a user `operator=` to fld/fstp. `T x(...); return x;` (NRVO) and `return T(...)` differ. Try a const copy against a const reference.
-- `/arch:SSE` modules use the reviewed float helpers in `match/include/sse_helpers.h` (`SseFloorToInt`/`SseCeilToInt`, `SseRoundToInt`, `SseClamp`/`SseMax`), not `_mm_*`, which forces an aligned frame, and never a private `__asm` copy (codegen.md §9.7).
+- `/arch:SSE` modules use the reviewed float helpers in `match/include/sse_helpers.h` (`SseFloorToInt`/`SseCeilToInt`, `SseRoundToInt`, `SseClamp`/`SseMax`), not `_mm_*`, which forces an aligned frame, and never a private `__asm` copy (codegen.md §9.7). Bare x87 `fld; fistp` conversions call `X87RoundToInt` / `X87RoundToInt64FromDouble` from `match/include/x87_helpers.h` (or `X87RoundToInt64` from `sse_helpers.h`), never a C cast (`_ftol2`, which truncates).
 - EA `new("Editor",0,0,0,0) T()` must be a real new-expression against the 6-arg operator new with no matching delete.
 - An out-of-line same-TU helper that receives a local's address: give it its real body as a `__declspec(noinline)` specialization, so cl knows it doesn't write the object.
 - Parameter types: a float forwarded by `push reg` is an int param. `cvttss2si` vs fistp-qword tells int from unsigned. `(x>>n)&1` (shr; test r,1) is an inline helper, while bitfields give `test byte [m],mask`.
@@ -412,8 +415,10 @@ P3. The corpus is a lagging log: several tool bugs it reports are already fixed,
   the one function and call `(float)sqrt((double)x)` / `atan2((double)y,(double)x)`.
 - `(float)(uint32_t)x` lowers to `fild` + a conditional `fadd 2^32` — the Ghidra `if (x<0) f += 4.29e9` lines are
   unsigned casts, not hand-written source.
-- `_mm_cvtsd_si32(_mm_set_sd(x))` reproduces x87 `fistp dword`, including the 0x80000000 overflow clamp; the
-  single-precision intrinsic does not.
+- `_mm_cvtsd_si32(_mm_set_sd(x))` reproduces the `0x80000000` overflow clamp of x87 `fistp dword`; the
+  single-precision intrinsic does not. A bare x87 `fld dword; fistp dword` is `X87RoundToInt` (from
+  `match/include/x87_helpers.h`), `fld dword; fistp qword` is `X87RoundToInt64`, and `fld qword; fistp qword`
+  is `X87RoundToInt64FromDouble`. These round to the current FPU mode; a C cast calls `_ftol2` and truncates.
 
 **Instruction selection:**
 - Condition **polarity in a clamp/compare is a lever** as much as the x87 NaN mask: `(r >= amount) ? 1 : 0` gives
