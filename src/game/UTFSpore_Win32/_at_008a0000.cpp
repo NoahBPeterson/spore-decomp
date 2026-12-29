@@ -488,58 +488,52 @@ struct ColorFit_s008a7400 {          // size 0x2b4 used
 // ---- items of slice s008a7400 (stand-ins) end
 
 // @ 0x008a7400
+struct ColorEnd_s008a7400 { float x, y, z; };
+struct PixelClasses_s008a7400 { unsigned char mClass[16]; };
 void ColorFit_s008a7400::FitGlyph(void* target)
 {
-    int n = glyph->numPix;
-    float bestA[3] = { 0.0f, 0.0f, 0.0f };
-    float bestB[3] = { 0.0f, 0.0f, 0.0f };
-    float curA[3];
-    float curB[3];
-    unsigned char bestClass[16];
-    unsigned char classBuf[16];
+    const int n = glyph->numPix;
+    ColorEnd_s008a7400 bestA = { 0.0f, 0.0f, 0.0f };
+    ColorEnd_s008a7400 bestB = { 0.0f, 0.0f, 0.0f };
     float best = bestWidth;
+    ColorEnd_s008a7400 curA;
+    ColorEnd_s008a7400 curB;
+    PixelClasses_s008a7400 classes;
+    PixelClasses_s008a7400 bestClasses;
 
-    if (n > 0) {
-        memset(classBuf, 0, n);
-        for (int k = 0; k < n; k++) {
-            weightA[k] = fitWidth[k];
-            weightB[k] = 0.0f;
-        }
+    for (int k = 0; k < n; k++) {
+        classes.mClass[k] = 0;
+        weightA[k] = fitWidth[k];
+        weightB[k] = 0.0f;
     }
-    if (n < 0)
-        return;
+    // every split i <= j <= k: class 2 from i, class 3 from j, class 1 from k
     for (int i = n; i >= 0; i--) {
         if (i < n) {
-            memset(&classBuf[i], 2, n - i);
             for (int k = i; k < n; k++) {
-                weightA[k] = fitWidth[k] * 0.6666667f;
-                weightB[k] = fitWidth[k] * 0.33333334f;
+                classes.mClass[k] = 2;
+                weightA[k] = fitWidth[k] * (2.0f / 3.0f);
+                weightB[k] = fitWidth[k] * (1.0f / 3.0f);
             }
         }
         for (int j = n; j >= i; j--) {
             if (j < n) {
-                memset(&classBuf[j], 3, n - j);
                 for (int k = j; k < n; k++) {
-                    weightA[k] = fitWidth[k] * 0.33333334f;
-                    weightB[k] = fitWidth[k] * 0.6666667f;
+                    classes.mClass[k] = 3;
+                    weightA[k] = fitWidth[k] * (1.0f / 3.0f);
+                    weightB[k] = fitWidth[k] * (2.0f / 3.0f);
                 }
             }
             for (int k = n; k >= j; k--) {
                 if (k < n) {
-                    weightB[k] = fitWidth[k];
-                    classBuf[k] = 1;
+                    classes.mClass[k] = 1;
                     weightA[k] = 0.0f;
+                    weightB[k] = fitWidth[k];
                 }
-                float dist = ((ColorFit*)this)->Fit((Vec3_s008a_6430*)curA, (Vec3_s008a_6430*)curB);
+                const float dist = ((ColorFit*)this)->Fit((Vec3_s008a_6430*)&curA, (Vec3_s008a_6430*)&curB);
                 if (dist < best) {
-                    bestA[0] = curA[0];
-                    bestA[1] = curA[1];
-                    bestA[2] = curA[2];
-                    bestB[0] = curB[0];
-                    bestB[1] = curB[1];
-                    bestB[2] = curB[2];
-                    for (int t = 0; t < 16; t++)
-                        bestClass[t] = classBuf[t];
+                    bestA = curA;
+                    bestB = curB;
+                    bestClasses = classes;
                     best = dist;
                 }
             }
@@ -547,16 +541,16 @@ void ColorFit_s008a7400::FitGlyph(void* target)
     }
     if (best < bestWidth) {
         for (int i = 0; i < n; i++)
-            classBuf[order[i]] = bestClass[i];
+            classes.mClass[order[i]] = bestClasses.mClass[i];
         for (int i = 0; i < 16; i++) {
-            int idx = glyph->pixClass[i];
-            if (idx == -1)
-                bestClass[i] = 3;
+            const int index = glyph->pixClass[i];
+            if (index == -1)
+                bestClasses.mClass[i] = 3;
             else
-                bestClass[i] = classBuf[idx];
+                bestClasses.mClass[i] = classes.mClass[index];
         }
-        FUN_008a5880(reinterpret_cast<Vec3_s008a_5700 const*>(bestA),
-                     reinterpret_cast<Vec3_s008a_5700 const*>(bestB), bestClass, target);
+        FUN_008a5880(reinterpret_cast<Vec3_s008a_5700 const*>(&bestA),
+                     reinterpret_cast<Vec3_s008a_5700 const*>(&bestB), bestClasses.mClass, target);
         bestWidth = best;
     }
 }
