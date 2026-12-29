@@ -419,9 +419,7 @@ public:
     f32 m01c;                 // 0x1c  pitch cos scale
     f32 m020;                 // 0x20  yaw accumulator
     u8  mPad_024[0x04];       // 0x24
-    f32 m028;                 // 0x28  position x
-    f32 m02c;                 // 0x2c  position y
-    f32 m030;                 // 0x30  position z
+    CamVector mSway;          // 0x28  how far the walk cycle has moved the camera
     f32 m034;                 // 0x34  pitch
     u8  mPad_038[0x0c];       // 0x38
     f32 m044;                 // 0x44  "attached / cockpit" flag value
@@ -432,12 +430,8 @@ public:
     f32 m058;                 // 0x58  velocity y
     f32 m05c;                 // 0x5c  velocity z
     u8  mPad_060[0x1c];       // 0x60
-    f32 m07c;                 // 0x7c  strafe x
-    f32 m080;                 // 0x80  strafe y
-    f32 m084;                 // 0x84  strafe z
-    f32 m088;                 // 0x88  bob x
-    f32 m08c;                 // 0x8c  bob y
-    f32 m090;                 // 0x90  bob z
+    CamVector mStrafeAxis;    // 0x7c
+    CamVector mBobAxis;       // 0x88
     u8  mPad_094[0x18];       // 0x94
     f32 m0ac;                 // 0xac  accel x
     f32 m0b0;                 // 0xb0  accel y
@@ -2048,83 +2042,101 @@ void cCreatureCamera::UpdateCamera_Free()
     mbSkipInit = false;
 }
 
+// The smaller of two lengths.
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline CamVector ScaleByValue(const CamVector& v, float s)
+{
+    const cSPVector3 r(v.x * s, v.y * s, v.z * s);
+    return *(const CamVector*)&r;
+}
+// Four ways of adding a vector to another; they differ in the order of the components.
+static __forceinline void AddInPlace(CamVector& a, const CamVector& b)
+{
+    float* const p = &a.x;
+    const float* const q = &b.x;
+    p[0] = p[0] + q[0];
+    p[1] = p[1] + q[1];
+    p[2] = p[2] + q[2];
+}
+static __forceinline void AddSway(CamVector& a, const CamVector& b)
+{
+    CamVector r;
+    r.z = a.z + b.z;
+    r.y = a.y + b.y;
+    r.x = a.x + b.x;
+    a = r;
+}
+static __forceinline void AddToAnchor(CamVector& a, const CamVector& b)
+{
+    const float x = b.x + a.x;
+    const float y = b.y + a.y;
+    const float z = b.z + a.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+}
+static __forceinline CamVector& AddToOrigin(CamVector& a, const CamVector& b)
+{
+    CamVector r;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    r.x = a.x + b.x;
+    a = r;
+    return a;
+}
+
+// Sways the camera (or its anchor) with the walk cycle: slower speeds and closer distances sway it at the near settings.
 // @ 0x00d22f30
 void cCreatureCamera_s00d2_2f30::FUN_00d22f30()
 {
-    if (gSwayEnabled == 0) {
+    if (gSwayEnabled) {
+        const float speed = (float)sqrt(m054 * m054 + m058 * m058 + m05c * m05c);
+        const float distance = (float)sqrt(m0ac * m0ac + m0b0 * m0b0 + m0b4 * m0b4);
+        const float t = (SseClamp(Smaller(distance, speed), gSwayDistanceMin, gSwayDistanceMax) - gSwayDistanceMin) / (gSwayDistanceMax - gSwayDistanceMin);
+        const float blend = (3.0f - t * 2.0f) * t * t;
+        const float frequency = (gSwayFrequencyFar - gSwayFrequencyNear) * blend + gSwayFrequencyNear;
+        const float amplitude = (gSwayAmplitudeFar - gSwayAmplitudeNear) * blend + gSwayAmplitudeNear;
+
+        const float f1 = frequency * 1.9f;
+        const float phase1 = m020 * f1 + 1.0f;
+        const float c1 = (float)cos(phase1);
+        const float c0 = (float)cos(m020 * frequency);
+        const float bob = ((c0 * m01c) * amplitude) * frequency + (((c1 * m01c) * f1) * amplitude) * 0.5f;
+        const float f2 = frequency * 1.3f;
+        const float phase2 = m020 * f2 + 0.3f;
+        const float c2 = (float)cos(phase2);
+        float strafe = (((c2 * m01c) * f2) * amplitude) * 0.7f;
+        const float f3 = frequency * 2.1f;
+        const float phase3 = m020 * f3 + 1.2f;
+        const float c3 = (float)cos(phase3);
+        strafe += (((c3 * m01c) * f3) * amplitude) * 0.35f;
+        AddInPlace(mSway, ScaleByValue(mBobAxis, bob));
+        AddSway(mSway, Scale(mStrafeAxis, strafe));
+
+        const float limit = amplitude * 2.0f;
+        const float z = mSway.z, y = mSway.y, x = mSway.x;
+        const float squared = x * x + y * y + z * z;
+        if (squared > limit * limit) {
+            const float shrink = limit / (float)sqrt(squared);
+            mSway.x = x * shrink;
+            mSway.y = y * shrink;
+            mSway.z = z * shrink;
+        }
+
+        const float pitchLimit = gSwayPitchLimitScale * amplitude;
+        const double f4 = frequency * 1.7f;
+        const float c4 = (float)cos((float)(m020 * f4) + 0.8f);
+        m034 += c4 * (float)f4 * pitchLimit * m01c;
+        m034 = SseClamp(m034, -pitchLimit, pitchLimit);
+
+        if (gSwayMovesAnchor) {
+            AddToAnchor(*(CamVector*)&m048, mSway);
+        } else {
+            *(CamVector*)&m048 = AddToOrigin(*(CamVector*)&m13c, mSway);
+        }
+    } else {
         m034 = 0.0f;
-        return;
     }
-
-    f32 m1 = sqrt((f64)m054 * (f64)m054 + (f64)m058 * (f64)m058 + (f64)m05c * (f64)m05c);
-    f32 m2 = sqrt((f64)m0ac * (f64)m0ac + (f64)m0b0 * (f64)m0b0 + (f64)m0b4 * (f64)m0b4);
-    f32* pf = &m1;
-    if (m2 <= m1)
-        pf = &m2;
-    f32 v = *pf;
-    if (v <= gSwayDistanceMin)
-        v = gSwayDistanceMin;
-    if (gSwayDistanceMax <= v)
-        v = gSwayDistanceMax;
-
-    f32 a = m020;
-    f32 b = m01c;
-    v = (v - gSwayDistanceMin) / (gSwayDistanceMax - gSwayDistanceMin);
-    v = ((3.0f - v * 2.0f) * v) * v;
-    f32 s1 = (gSwayFrequencyFar - gSwayFrequencyNear) * v + gSwayFrequencyNear;
-    f32 s2 = (gSwayAmplitudeFar - gSwayAmplitudeNear) * v + gSwayAmplitudeNear;
-
-    f32 c4 = cos((f64)a * (s1 * 1.9f) + 1.0);
-    f32 c7 = cos((f64)a * s1);
-    f32 e1 = ((c7 * b) * s2) * s1 + (((c4 * b) * (s1 * 1.9f)) * s2) * 0.5f;
-
-    f32 c4b = cos((f64)a * (s1 * 1.3f) + 0.3);
-    f32 c2 = cos((f64)a * (s1 * 2.1f) + 1.2);
-    f32 e2 = (((c2 * b) * (s1 * 2.1f)) * s2) * 0.35f
-           + (((c4b * b) * (s1 * 1.3f)) * s2) * 0.7f;
-
-    m02c = m02c + m08c * e1;
-    m028 = m028 + m088 * e1;
-    m030 = m030 + m090 * e1;
-
-    f32 pz = m084 * e2 + m030;
-    f32 px = e2 * m07c + m028;
-    m028 = px;
-    m02c = m080 * e2 + m02c;
-    m030 = pz;
-
-    f32 py = m02c;
-    f32 lim = s2 * 2.0f;
-    f32 len = (px * px + py * py) + pz * pz;
-    if (lim * lim < len) {
-        lim = lim / sqrt((f64)len);
-        m028 = px * lim;
-        m02c = py * lim;
-        m030 = lim * pz;
-    }
-
-    s2 = gSwayPitchLimitScale * s2;
-    f32 c2b = cos((f64)m020 * (s1 * 1.7f) + 0.8);
-    f32 val = ((c2b * (s1 * 1.7f)) * s2) * m01c + m034;
-    m034 = val;
-    if (val <= -s2)
-        val = -s2;
-    if (s2 <= val)
-        val = s2;
-    m034 = val;
-
-    if (gSwayMovesAnchor != 0) {
-        m048 = m028 + m048;
-        m04c = m02c + m04c;
-        m050 = m030 + m050;
-        return;
-    }
-    m13c = m13c + m028;
-    m140 = m02c + m140;
-    m144 = m030 + m144;
-    m048 = m13c;
-    m04c = m140;
-    m050 = m144;
 }
 
 // @ 0x00d23320
