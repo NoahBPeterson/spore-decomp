@@ -903,7 +903,7 @@ struct Xform {
     float m[9];          // +0x14
     void Transform(cSPVector3* v);       // 0x007cdee0
     void InvTransform(cSPVector3* v);    // 0x007cda70
-    void InvDir(cSPVector3* v);          // 0x00a78e90
+    void InvDir(cSPVector3* v) { ((const EA::Swarm::cTransform*)this)->BackTransformDirection(*(rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x00a78e90
     void Dir(cSPVector3* v) { ((const EA::Swarm::cTransform*)this)->BackTransformVector(*(rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x00a7ca50
 };
 struct Sampler {
