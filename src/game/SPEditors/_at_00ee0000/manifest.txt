@@ -104,7 +104,7 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?DoMessage@View@@QAEEIPAX@Z  00eeaa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?GetEntryColor@View@@QAEXPAMPAX@Z  00eeaa90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ??0View@@QAE@XZ  00eeab00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00ee0000.cpp  ?SampleColor@View@@QAEXPAMM@Z  00eeab90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?SampleColor@View@@QAE?AUColorRGB_s00ee_9840@@M@Z  00eeab90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?ShutdownView@View@@QAEXXZ  00eeae70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Init@View@@QAEEPAVIWindow@UTFWin@EA@@@Z  00eeb280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?SetPoints@View@@QAEXPAH0@Z  00eeb580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -174,3 +174,4 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eef810@@YA?AUKey3@@IHPAUTypedObject@@@Z  00eef810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eec0f0@@YAMPBUcSPVector3@@DPAHD@Z  00eec0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00ee2960@@YAXPAVIWindow_s00ee_2860@@PAUPaletteItem@@_N2@Z  00ee2960  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?DoMessage@ViewWinProc@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00eeba40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

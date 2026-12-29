@@ -19,6 +19,7 @@ extern "C" char g_148f598[];
 #include <intrin.h>
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "cSPVector4.h"
 #include "SP/cCubeMapCoord.h"
 #include "cSPQuaternion.h"
 #include "EA/RectT.h"
@@ -1133,8 +1134,6 @@ class cTerrainEditor_s00fc1d0 { public:
     bool BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4);   // 0x00f68070
     void UpdateRange(int* p);                                       // 0x00f684c0
     bool DrawUnitQuad(int idx, u32 a, u32 b);                       // 0x00f68650
-    static void __stdcall TessellateBrush(void* out, void* vec, const float* in, int count,
-                                          int strips, int limit, int unused); // 0x00f687f0
     void DrawRaster(int idx, unsigned int a, int *handle, unsigned int b);            // 0x00f68c80
 };
 }
@@ -1257,6 +1256,9 @@ struct cHeightReadback {                          // a pair of extract textures 
     rw::graphics::Raster*   mRasters[2];
     void*                   mBuffers[2];
     int                     mIndex;
+    __forceinline SP::cRenderTargetRectID Rect() const { return mRects[mIndex]; }
+    __forceinline rw::graphics::Raster* Raster() const { return mRasters[mIndex]; }
+    __forceinline void* Buffer() const { return mBuffers[mIndex]; }
     cHeightReadback() { memset(this, 0, sizeof(*this)); }
     ~cHeightReadback() { ((TempExtract*)this)->Destroy(); }
 };
@@ -3498,127 +3500,6 @@ bool cTerrainEditor_s00fc1d0::DrawUnitQuad(int idx, u32 a, u32 b)
 }
 }  // namespace SP
 
-// @ 0x00f687f0
-namespace SP {
-void __stdcall cTerrainEditor_s00fc1d0::TessellateBrush(void* out, void* vec, const float* in, int count, int strips, int limit, int unused)
-{
-    (void)unused;
-    const float eps = 0.001953125f;
-
-    int written = 0;
-    if (count >= 4) {
-        const float* src = in + 3;
-        int iters = ((count - 4) >> 2) + 1;
-        written = iters * 4;
-        float* dst = (float*)out;
-        do {
-            dst[0x00] = src[-3] * eps;
-            dst[0x01] = 1.0f - src[-2] * eps;
-            dst[0x02] = 1.0f;
-            dst[0x03] = 1.0f;
-            dst[0x0b] = src[0] * eps;
-            dst[0x0c] = 1.0f - src[1] * eps;
-            dst[0x0d] = 1.0f;
-            dst[0x0e] = 1.0f;
-            dst[0x16] = src[3] * eps;
-            dst[0x17] = 1.0f - src[4] * eps;
-            dst[0x18] = 1.0f;
-            dst[0x19] = 1.0f;
-            dst[0x21] = src[6] * eps;
-            dst[0x22] = 1.0f - src[7] * eps;
-            dst[0x23] = 1.0f;
-            dst[0x24] = 1.0f;
-            dst += 0x2c;
-            src += 12;
-            --iters;
-        } while (iters);
-    }
-    if (written < count) {
-        const float* src = in + written * 3;
-        int n = count - written;
-        float* dst = (float*)out + written * 0xb;
-        written += n;
-        do {
-            dst[0] = src[0] * eps;
-            dst[1] = 1.0f - src[1] * eps;
-            dst[2] = 1.0f;
-            dst[3] = 1.0f;
-            dst += 0xb;
-            src += 3;
-            --n;
-        } while (n);
-    }
-
-    u16 idxbuf[2046];
-    int cursor = 0;
-    int k = 0;
-    int n2 = count - 2;
-    if (n2 > 0) {
-        do {
-            idxbuf[cursor] = 0;
-            idxbuf[cursor + 1] = (u16)(k + 1);
-            idxbuf[cursor + 2] = (u16)(k + 2);
-            ++k;
-            cursor += 3;
-        } while (k < n2);
-    }
-
-    int start = 0;
-    while (strips > 0) {
-        int newStrips = (cursor - start) / 3;
-        int top = cursor;
-        if (written + newStrips * 3 <= limit && (u32)(cursor + newStrips * 12) < 0x801 && newStrips > 0) {
-            float* dst = (float*)out + written * 0xb;
-            u16* ip = idxbuf + start + 2;
-            int cnt = newStrips;
-            do {
-                u16 i0 = ip[-2];
-                u16 i1 = ip[-1];
-                u16 i2 = ip[0];
-                int m = written;
-                const float* v0 = (const float*)((char*)out + i0 * 0x2c);
-                const float* v1 = (const float*)((char*)out + i1 * 0x2c);
-                const float* v2 = (const float*)((char*)out + i2 * 0x2c);
-                dst[0x00] = (v1[0] + v0[0]) * 0.5f;
-                dst[0x01] = (v1[1] + v0[1]) * 0.5f;
-                dst[0x02] = (v1[2] + v0[2]) * 0.5f;
-                dst[0x03] = (v1[3] + v0[3]) * 0.5f;
-                ++written;
-                dst[0x0b] = (v1[0] + v2[0]) * 0.5f;
-                dst[0x0c] = (v1[1] + v2[1]) * 0.5f;
-                dst[0x0d] = (v1[2] + v2[2]) * 0.5f;
-                dst[0x0e] = (v1[3] + v2[3]) * 0.5f;
-                ++written;
-                dst[0x16] = (v2[0] + v0[0]) * 0.5f;
-                dst[0x17] = (v2[1] + v0[1]) * 0.5f;
-                dst[0x18] = (v2[2] + v0[2]) * 0.5f;
-                dst[0x19] = (v2[3] + v0[3]) * 0.5f;
-                ++written;
-                idxbuf[cursor] = i0;
-                idxbuf[cursor + 1] = (u16)m;
-                idxbuf[cursor + 2] = (u16)(m + 2);
-                idxbuf[cursor + 3] = i1;
-                idxbuf[cursor + 4] = (u16)(m + 1);
-                idxbuf[cursor + 5] = (u16)m;
-                idxbuf[cursor + 6] = i2;
-                idxbuf[cursor + 7] = (u16)(m + 2);
-                idxbuf[cursor + 8] = (u16)(m + 1);
-                idxbuf[cursor + 9] = (u16)m;
-                idxbuf[cursor + 10] = (u16)(m + 1);
-                idxbuf[cursor + 11] = (u16)(m + 2);
-                dst += 0x21;
-                cursor += 12;
-                ip += 3;
-            } while (--cnt);
-        }
-        start = top;
-        --strips;
-    }
-
-    memcpy(vec, idxbuf + start, (size_t)((cursor - start) * 2));
-}
-}  // namespace SP
-
 // @ 0x00f68c80
 namespace SP {
 void cTerrainEditor_s00fc1d0::DrawRaster(int idx, u32 a, int* handle, u32 b)
@@ -3671,8 +3552,7 @@ struct IQuadBufferAllocator_s00f68d50 {
     virtual bool AllocBuffers(void** vbuf, int stride, int nv, void** ibuf, int ni, int flag);  // +0x04
 };
 struct QuadVertex_s00f68d50 {             // 0x2c bytes
-    float mX, mY;               // +0x00 (positions, written by TessellateBrush)
-    char pad08[8];
+    cSPVector4 mPosition;       // +0x00 (written by TessellateBrush)
     float mA, mB, mC, mD;       // +0x10 (brush vertex data)
     uint32_t mColor;            // +0x20
     float mU, mV;               // +0x24
@@ -3684,11 +3564,78 @@ struct TerrainEditorStub_s00f68d50 {
     bool LoadBuffersForQuadBrush(const Vec3_s00f68d50* verts, int numVerts, int face,
                                  const cBrushHeightInfo_s00f68d50& heightInfo,
                                  const cBrushTextureInfo_s00f68d50& texInfo, int numSubdiv);
-    void TessellateBrush(void* vbuf, void* ibuf, const Vec3_s00f68d50* verts, int numVerts, int numSubdiv,
-                         int nv, int ni);                                          // 0x00f687f0
+    void TessellateBrush(QuadVertex_s00f68d50* vertices, void* indices, const Vec3_s00f68d50* corners, int cornerCount,
+                         int divisions, int vertexCount, int indexCount);          // 0x00f687f0
     void GetBrushVertexData(const cBrushHeightInfo_s00f68d50& heightInfo, const cBrushTextureInfo_s00f68d50& texInfo,
                             float* out);                                           // 0x00f675b0
 };
+}
+
+static __forceinline cSPVector4 AddCorners(const cSPVector4& a, const cSPVector4& b)
+{
+    return cSPVector4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+static __forceinline cSPVector4 HalfOf(const cSPVector4& v)
+{
+    return cSPVector4(v.x * 0.5f, v.y * 0.5f, v.z * 0.5f, v.w * 0.5f);
+}
+static __forceinline void SetCorner(cSPVector4& d, const cSPVector4& v)
+{
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+    d.w = v.w;
+}
+
+// A triangle fan over the corners (1/512 units, y flipped), then each division cuts every triangle in four.
+// @ 0x00f687f0
+void TE::TerrainEditorStub_s00f68d50::TessellateBrush(QuadVertex_s00f68d50* vertices, void* indices, const Vec3_s00f68d50* corners,
+                                                      int cornerCount, int divisions, int vertexCount, int)
+{
+    int written = 0;
+    for (int i = 0; i < cornerCount; ++i) {
+        vertices[written].mPosition = cSPVector4(corners[i].x * 0.001953125f, 1.0f - corners[i].y * 0.001953125f, 1.0f, 1.0f);
+        ++written;
+    }
+
+    short list[0x800];
+    int count = 0;
+    int start = 0;
+    for (int i = 0; i < cornerCount - 2; ++i) {
+        list[count++] = 0;
+        list[count++] = i + 1;
+        list[count++] = i + 2;
+    }
+    for (; divisions > 0; --divisions) {
+        const int triangles = (count - start) / 3;
+        const short* const tri = &list[start];
+        start = count;
+        if (written + triangles * 3 <= vertexCount && count + triangles * 12 <= sizeof(list) / sizeof(list[0])) {
+            for (int j = 0; j < triangles; ++j) {
+                const int base = written;
+                // The corners are not kept in references: that gives other registers.
+                cSPVector4& ab = vertices[written++].mPosition;
+                SetCorner(ab, HalfOf(AddCorners(vertices[tri[j * 3]].mPosition, vertices[tri[j * 3 + 1]].mPosition)));
+                cSPVector4& cb = vertices[written++].mPosition;
+                SetCorner(cb, HalfOf(AddCorners(vertices[tri[j * 3 + 2]].mPosition, vertices[tri[j * 3 + 1]].mPosition)));
+                cSPVector4& ac = vertices[written++].mPosition;
+                SetCorner(ac, HalfOf(AddCorners(vertices[tri[j * 3]].mPosition, vertices[tri[j * 3 + 2]].mPosition)));
+                list[count++] = tri[j * 3];
+                list[count++] = base;
+                list[count++] = base + 2;
+                list[count++] = tri[j * 3 + 1];
+                list[count++] = base + 1;
+                list[count++] = base;
+                list[count++] = tri[j * 3 + 2];
+                list[count++] = base + 2;
+                list[count++] = base + 1;
+                list[count++] = base;
+                list[count++] = base + 1;
+                list[count++] = base + 2;
+            }
+        }
+    }
+    memcpy(indices, &list[start], (count - start) * sizeof(list[0]));
 }
 
 // @ 0x00f68d50
@@ -3737,8 +3684,8 @@ bool TE::TerrainEditorStub_s00f68d50::LoadBuffersForQuadBrush(const Vec3_s00f68d
     float t;    // deliberately left uninitialized, as in the original
     for (int i = 0; i < nv; ++i) {
         QuadVertex_s00f68d50* v = &vbuf[i];
-        a[0] = v->mX;
-        a[1] = 1.0f - v->mY;
+        a[0] = v->mPosition.x;
+        a[1] = 1.0f - v->mPosition.y;
         float nx = (a[ia] * 2.0f - 1.0f) * f0;
         float ny = (a[ib] * 2.0f - 1.0f) * f1;
         float nz = (a[ic] * 2.0f - 1.0f) * f2;
@@ -4070,102 +4017,73 @@ bool cTerrainEditor_s00f6_9a30::HandleMessage(u32 id, void* data)
     return false;
 }
 
+// One corner of the quad that copies a tile of the height raster.
+struct TileUV_00f69f50 : public Vector2 {
+    __forceinline TileUV_00f69f50(float px, float py) { x = px; y = py; }
+};
+struct TileVertex_00f69f50 {
+    cSPVector3 mPosition;       // +0x00
+    float mUnused;              // +0x0c
+    TileUV_00f69f50 mUV;        // +0x10
+};
+
 // @ 0x00f69f50
 bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, float elapsed)
 {
-    ShaderTable* st = CubemapState();
-    u32 shader = st->s50->id;
-    void* out;
-    if (!mBatch->Alloc(&out, 0x18, 4, 0))
+    const u32 shader = CubemapState()->s50->id;
+    TileVertex_00f69f50* vertices;
+    if (!mBatch->Alloc((void**)&vertices, sizeof(TileVertex_00f69f50), 4, 0))
         return false;
+    memset(vertices, 0, 4 * sizeof(TileVertex_00f69f50));
 
-    memset(out, 0, (size_t)0x60);
+    rw::graphics::Raster* const raster = mHeightRasterArray[face];
+    const int width = raster->m_width;
+    const int height = raster->m_height;
+    const u32 bytesPerPixel = raster->m_depth >> 3;
 
-    rw::graphics::Raster* raster = mHeightRasterArray[face];
-    int w = raster->m_width;
-    int h = raster->m_height;
-    int depth = raster->m_depth;
+    const float half = 0.0f / width;
+    vertices[0].mPosition = cSPVector3(-half, -half, 0.0f);
+    vertices[1].mPosition = cSPVector3(1.0f - half, -half, 0.0f);
+    vertices[2].mPosition = cSPVector3(-half, 1.0f - half, 0.0f);
+    vertices[3].mPosition = cSPVector3(1.0f - half, 1.0f - half, 0.0f);
 
-    float wf = (float)w;
-    float hf = (float)h;
-    float zero = 0.0f;
-    float n = -(zero / wf);
-    float o = 1.0f - zero / wf;
-
-    float* v = (float*)out;
-    v[0] = n;
-    v[1] = n;
-    v[2] = zero;
-    v[6] = o;
-    v[7] = n;
-    v[8] = zero;
-    v[12] = n;
-    v[13] = o;
-    v[14] = zero;
-    v[18] = o;
-    v[19] = o;
-    v[20] = zero;
-
-    float u0 = (float)rect[0] / wf;
-    float v0 = (float)rect[1] / hf;
-    float u1 = (float)rect[2] / wf;
-    float v1 = (float)rect[3] / hf;
-    v[4] = u0;
-    v[5] = v1;
-    v[10] = u1;
-    v[11] = v1;
-    v[16] = u0;
-    v[17] = v0;
-    v[22] = u1;
-    v[23] = v0;
-
+    const float u0 = (float)rect[0] / width;
+    const float v0 = (float)rect[1] / height;
+    const float u1 = (float)rect[2] / width;
+    const float v1 = (float)rect[3] / height;
+    vertices[0].mUV = TileUV_00f69f50(u0, v1);
+    vertices[1].mUV = TileUV_00f69f50(u1, v1);
+    vertices[2].mUV = TileUV_00f69f50(u0, v0);
+    vertices[3].mUV = TileUV_00f69f50(u1, v0);
     FUN_00777ae0(0x201, 0, 0);
 
-    int idx = mTileReadback.mIndex;
-    SP::cRenderTargetRectID rs = mTileReadback.mRects[idx];
-    mRTTCamera->SetRenderTarget(rs, true);
+    mRTTCamera->SetRenderTarget(mTileReadback.Rect(), true);
     if (mRTTCamera->BeginUpdate()) {
-        RasterState state;
-        ((RasterState*)&state)->Construct((rw::graphics::EmbeddedState_s00fc_2080*)(uintptr_t)shader, 0, (uint32_t)(uintptr_t)raster);
+        Binding_s00f6_7e70 texture;
+        texture.Init(shader, 0, (u32)raster);
         if (!mBatch->Apply(shader, *(void**)&elapsed)) {
-            state.Clear();
+            texture.Done();
             return false;
         }
         mBatch->Flush();
-        ((SP::cViewer*)mRTTCamera)->EndUpdate();
-        state.Clear();
+        mRTTCamera->EndUpdate();
+        texture.Done();
     }
 
-    ((void(__thiscall*)(void*, rw::graphics::Raster*, u32, int))FUN_011f0440)(
-        mTileReadback.mRasters[idx], (rw::graphics::Raster*)mTileReadback.mBuffers[idx], (u32)(depth >> 3) << 12, 0);
+    ((void(__thiscall*)(rw::graphics::Raster*, void*, u32, int))FUN_011f0440)(
+        mTileReadback.Raster(), mTileReadback.Buffer(), bytesPerPixel * 0x40 * 0x40, 0);
 
-    ITerrainSphere* ts = (ITerrainSphere*)mTerrainSphere.mpObject;
-    TE::HeightMap* hm = ((TE::HeightMap*(__thiscall*)(void*))(*(void***)ts)[0xc / 4])(ts);
-    TE::HeightData* hd = hm->mpData;
-    int side = hd->mSide;
-    u16* dst = hd->mSamples + side * side * face;
-
-    int row = 0;
-    u32 off = 0;
-    do {
-        u32* src = (u32*)mTileReadback.mBuffers[mTileReadback.mIndex];
-        int x = 0;
-        do {
-            int y = rect[1] + row;
-            if (rect[0] + x < w && y < h)
-                dst[y * w + rect[0] + x] = (u16)(src[off + x] >> 8);
-            if (rect[0] + x + 1 < w && y < h)
-                dst[y * w + rect[0] + x + 1] = (u16)(src[off + x + 1] >> 8);
-            if (rect[0] + x + 2 < w && y < h)
-                dst[y * w + rect[0] + x + 2] = (u16)(src[off + x + 2] >> 8);
-            if (rect[0] + x + 3 < w && y < h)
-                dst[y * w + rect[0] + x + 3] = (u16)(src[off + x + 3] >> 8);
-            x += 4;
-        } while (x < 0x40);
-        ++row;
-        off += 0x40;
-    } while (off < 0x1000);
-
+    TE::HeightData* const heights = ((TE::cTerrainSphere*)mTerrainSphere.mpObject)->GetHeightMap()->mpData;
+    u16* const samples = heights->mSamples + heights->mSide * heights->mSide * face;
+    for (u32 y = 0; y < 0x40; ++y) {
+        const u32* const pixels = (const u32*)mTileReadback.Buffer();
+        for (u32 x = 0; x < 0x40; ++x) {
+            const int column = rect[0] + x;
+            const int row = rect[1] + y;
+            if (column < width && row < height)
+                samples[row * width + column] = (u16)(pixels[y * 0x40 + x] >> 8);
+        }
+    }
     mTileReadback.mIndex = 1 - mTileReadback.mIndex;
     return true;
 }

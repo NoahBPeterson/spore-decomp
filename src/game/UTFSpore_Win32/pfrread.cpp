@@ -378,8 +378,7 @@ static int16 g_foundKey = 0;
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
 static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 static void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T2KSbitsCtx* ctx, PFRClass* pfr, char metricsOnly, int bufferMode); // 0x008b2250
-extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
-// FUN_008b2630 placeholder folded into PFR_ExtractStrokes (0x008b2630)
+extern "C" void   PFR_ExtractStrokes(PFRClass* pfr, uint8** ppCursor, PFRRec* rec, int* offsetHint); // 0x008b2630
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
 static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
@@ -1567,14 +1566,173 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
         FUN_008b21a0((int16)run.f1c, (int16)run.f1e, (int16)run.f20, info);
 }
 
+// The point set tsi_ReadGlyphCoord works on, up to where T2KPointSet's outCursor starts.
+struct GlyphCoordSet {
+    int16 nx;
+    int16 xs[0x40];
+    int16 ny;
+    int16 ys[0x40];
+    int16 curX;
+    int16 curY;
+    uint16 out1;
+    uint16 out0;
+};
+
+// Reads one element record of a compound glyph: scale and position (rec->v), then size and offset of its outline.
 // @ 0x008b2630
-extern "C" __declspec(noinline) void PFR_ExtractStrokes(PFRClass* font, uint8** ppCursor, PFRRec* target, int* offsetHint)
+extern "C" __declspec(noinline) void PFR_ExtractStrokes(PFRClass* pfr, uint8** ppCursor, PFRRec* rec, int* offsetHint)
 {
     uint8* p = *ppCursor;
-    int32 nRuns = font->pfrType;
-    (void)nRuns;
-    (void)target;
-    *ppCursor = p;
+    int offset = 0;
+    uint16 size = 0;
+    uint16 scale = 0;
+    int16 pos = 0;
+
+    // Copies a byte of the output record onto itself: no code comes from it, but the reference makes the compiler
+    // keep `rec` in a register from the start, as the original does.
+    *(uint8*)&rec->offset = *(uint8*)&rec->offset;
+    if (pfr->pfrType > 0) {
+        uint8 format = *p++;
+        int16 second = 0;
+        for (;;) {
+            const int form = format % 6;
+            format /= 6;
+            switch (form) {
+            case 0:
+                scale = 0x1000;
+                pos = 0;
+                break;
+            case 1:
+                scale = 0x1000;
+                pos = (int8)*p++;
+                break;
+            case 2:
+                scale = 0x1000;
+                p += 2;
+                pos = (uint16)p[-2] * 256 + p[-1];
+                break;
+            case 3:
+                if (pfr->shortScaleFactors) {
+                    scale = (*p++ + 1) << 5;
+                } else {
+                    p += 2;
+                    scale = (uint16)p[-2] * 256 + p[-1];
+                }
+                pos = (int8)*p++;
+                break;
+            case 4:
+                if (pfr->shortScaleFactors) {
+                    scale = (*p++ + 1) << 5;
+                } else {
+                    p += 2;
+                    scale = (uint16)p[-2] * 256 + p[-1];
+                }
+                p += 2;
+                pos = (uint16)p[-2] * 256 + p[-1];
+                break;
+            case 5:
+                scale = 0;
+                pos = 0;
+                break;
+            }
+            if (second == 0) {
+                rec->v[0] = (int16)scale << 4;
+                second = 1;
+                rec->v[1] = pos << 16;
+                continue;
+            }
+            rec->v[2] = (int16)scale << 4;
+            rec->v[3] = pos << 16;
+            break;
+        }
+        switch (format) {
+        case 0:
+            size = *p++;
+            *offsetHint = offset = *offsetHint - size;
+            break;
+        case 1:
+            size = *p++ + 256;
+            *offsetHint = offset = *offsetHint - size;
+            break;
+        case 2:
+            p += 2;
+            size = (uint16)p[-2] * 256 + p[-1];
+            *offsetHint = offset = *offsetHint - size;
+            break;
+        case 3: {
+            p += 3;
+            uint32 v = (((p[-3] << 8) + p[-2]) << 8) + p[-1];
+            size = v >> 15;
+            offset = *offsetHint - (v & 0x7fff);
+            break;
+        }
+        case 4:
+            p += 3;
+            offset = (((p[-3] << 8) + p[-2]) << 8) + p[-1];
+            size = (uint32)offset >> 15;
+            offset &= 0x7fff;
+            break;
+        case 5:
+            p += 4;
+            offset = ((((((uint32)p[-4] << 8) + p[-3]) << 8) + p[-2]) << 8) + p[-1];
+            size = (uint32)offset >> 23;
+            offset &= 0x7fffff;
+            break;
+        case 6:
+            p += 2;
+            size = (uint16)p[-2] * 256 + p[-1];
+            p += 3;
+            offset = (((p[-3] << 8) + p[-2]) << 8) + p[-1];
+            break;
+        }
+        *(uint16*)&rec->size = size;
+        rec->offset = offset;
+        *ppCursor = p;
+    } else {
+        uint8* cur = p;
+        uint8 flags = *cur++;
+        uint16 sx, sy;
+        int16 x, y;
+        GlyphCoordSet pts;
+        if (flags & 0x10) {
+            cur += 2;
+            sx = (uint16)cur[-2] * 256 + cur[-1];
+        } else {
+            sx = 0x1000;
+        }
+        if (flags & 0x20) {
+            cur += 2;
+            sy = (uint16)cur[-2] * 256 + cur[-1];
+        } else {
+            sy = 0x1000;
+        }
+        rec->v[0] = (int16)sx << 4;
+        rec->v[2] = (int16)sy << 4;
+        pts.nx = 0;
+        pts.ny = 0;
+        pts.curX = 0;
+        pts.curY = 0;
+        tsi_ReadGlyphCoord(&cur, flags, (T2KPointSet*)&pts, &x, &y);
+        rec->v[1] = x << 16;
+        rec->v[3] = y << 16;
+        int n;
+        if (flags & 0x40) {
+            cur += 2;
+            n = (cur[-2] << 8) + cur[-1];
+        } else {
+            n = *cur++;
+        }
+        *(uint16*)&rec->size = n;
+        if (flags & 0x80) {
+            cur += 3;
+            offset = (((cur[-3] << 8) + cur[-2]) << 8) + cur[-1];
+        } else {
+            cur += 2;
+            offset = (uint16)((uint16)cur[-2] * 256 + cur[-1]);
+        }
+        rec->offset = offset;
+        *ppCursor = cur;
+    }
 }
 
 static inline uint8_t ReadByte_s008b2b30(cNibbleReader* r)

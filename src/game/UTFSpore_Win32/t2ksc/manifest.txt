@@ -9,3 +9,4 @@
 ../src/game/UTFSpore_Win32/t2ksc.cpp  ?drawLine@@YAXPAUtsiScanConv@@JJJJ@Z  008c7c40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksc.cpp  ?ComputeScanBBox@@YAXPAUtsiScanConv@@@Z  008c79c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksc.cpp  ?drawParabola@@YAXPAUtsiScanConv@@JJJJJJ@Z  008c8220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksc.cpp  ?Make2ndDegreeEdgeList@@YAXPAUtsiScanConv@@@Z  008c8920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

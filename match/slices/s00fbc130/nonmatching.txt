@@ -1,1 +1,0 @@
-00fbc290 1053 diff; complete; difftest FAIL (5/24 valid, coverage 98.9% 278/281 insns) — only difference is sign of zero (out[1]/out[2] 0.0 vs -0.0, 0 ulp apart); whole lighting pipeline byte-identical in shape; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

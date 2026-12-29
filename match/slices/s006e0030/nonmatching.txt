@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-006e0030  1042  chart vertical-span builder; all scanline/ABS branches, the two clamped raster loops and the max pass translated, vector<bool> helper and float ROUND schedule differ
 006e09d0  969  SP::RectPackCharts: complete, equivalence WEAK (95 valid inputs, 35.1% coverage, 0 mismatches). 0x7b00d0/0x7b0fa0/0x7b1e70 are three thiscall methods of one C20 node pool the original keeps on the stack; the pool owns two EASTL vectors at +0 and +0x14 and its two begin pointers are released through 0xf47380 at the end, which is what the pool-memory comparison caught. EH frame and scheduling still differ.

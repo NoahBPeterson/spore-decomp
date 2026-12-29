@@ -88,6 +88,7 @@ namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server 
 #include "SP/cIPropertyManager.h"
 #include "Spui/SPUIHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include <eastl/vector.h>
 #include "SP/EditorAccessors.h"
 #include "SP/SpeciesTuningStandIns.h"
 #include "EA/Hash/HashString.h"
@@ -2188,7 +2189,8 @@ struct View {
     uint8_t  DoMessage(uint32_t msgId, void* msg);       // 0xeeaa40
     void     GetEntryColor(float* pOut, void* id);       // 0xeeaa90
     View();                                             // 0xeeab00
-    void     SampleColor(float* pOut, float x);          // 0xeeab90
+    eastl::vector<Entry*>& Entries() { return *(eastl::vector<Entry*>*)&mEntriesBegin; }
+    ColorRGB_s00ee_9840 SampleColor(float x);            // 0xeeab90
     void     Bake(void* pTarget);                        // 0xeeacc0
     void     ShutdownView();                             // 0xeeae70
     void     Rebuild(uint8_t notify);                    // 0xeeaf00
@@ -9124,158 +9126,38 @@ View::View()
     _mm_store_ss(&p->mUnk58, zero);
 }
 
-// @ 0x00eeab90
-__declspec(noinline) void View::SampleColor(float* pOut, float x)
+static __forceinline ColorRGB_s00ee_9840 operator-(const ColorRGB_s00ee_9840& a, const ColorRGB_s00ee_9840& b) { return ColorRGB_s00ee_9840(a.r - b.r, a.g - b.g, a.b - b.b); }
+static __forceinline ColorRGB_s00ee_9840 operator+(const ColorRGB_s00ee_9840& a, const ColorRGB_s00ee_9840& b) { return ColorRGB_s00ee_9840(a.r + b.r, a.g + b.g, a.b + b.b); }
+static __forceinline ColorRGB_s00ee_9840 operator*(const ColorRGB_s00ee_9840& a, float s) { return ColorRGB_s00ee_9840(a.r * s, a.g * s, a.b * s); }
+static __forceinline ColorRGB_s00ee_9840 Lerp(const ColorRGB_s00ee_9840& a, const ColorRGB_s00ee_9840& b, float t)
 {
-    if ((size_t)(this->mEntriesEnd - this->mEntriesBegin) > 0) {
-        int i = 0;
-        bool found = false;
-        Entry** begin = 0;
-        if ((int)(*(Entry** volatile*)&this->mEntriesEnd - this->mEntriesBegin) > 0) {
-            _ReadWriteBarrier();
-            begin = this->mEntriesBegin;
-            Entry** p = begin;
-            do {
-                if ((*p)->mPos > x) {
-                    found = true;
-                    break;
-                }
-                if (i & 0x1000)
-                    ++i;
-                else if (i & 0x2000)
-                    ++i;
-                else if (i & 0x4000)
-                    ++i;
-                else if (i & 0x8000)
-                    ++i;
-                else if (i & 0x10000)
-                    ++i;
-                else if (i & 0x20000)
-                    ++i;
-                else if (i & 0x40000)
-                    ++i;
-                else if (i & 0x80000)
-                    ++i;
-                else if (i & 0x100000)
-                    ++i;
-                else
-                    ++i;
-                if (((int)p) & 0x10000)
-                    ++p;
-                else if (((int)p) & 0x20000)
-                    ++p;
-                else if (((int)p) & 0x40000)
-                    ++p;
-                else
-                    ++p;
-            } while (i < (int)(this->mEntriesEnd - begin));
-        }
-        if (!found) {
-            struct H {
-                static __forceinline const ColorRGB_s00ee_9840& Pick(Entry** b, int nb) {
-                    return b[(nb >> 2) - 1]->mColor;
-                }
-            };
-            int nb = (int)(*(Entry** volatile*)&this->mEntriesEnd) - (int)this->mEntriesBegin;
-            Entry** b;
-            if (i & 0x10)
-                b = *(Entry** volatile*)&this->mEntriesBegin;
-            else if (i & 0x20)
-                b = *(Entry** volatile*)&this->mEntriesBegin;
-            else
-                b = *(Entry** volatile*)&this->mEntriesBegin;
-            const ColorRGB_s00ee_9840& c = H::Pick(b, nb);
-            float* out = *(float* volatile*)&pOut;
-            if (((int)out) & 0x10) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x20) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x40) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x80) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x100) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x200) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+    const ColorRGB_s00ee_9840 delta = b - a;
+    return delta * t + a;
+}
+
+extern const ColorRGB_s00ee_9840 g_16c78a8_s00eeab90;   // 0x016c78a8
+// The gradient's colour at x: the entries are sorted by position, between two of them it is interpolated.
+// @ 0x00eeab90
+__declspec(noinline) ColorRGB_s00ee_9840 View::SampleColor(float x)
+{
+    if (Entries().size() > 0) {
+        for (int i = 0; i < (int)Entries().size(); ++i) {
+            if (Entries()[i]->mPos > x) {
+                if (i == 0)
+                    return Entries()[0]->mColor;
+                const Entry* const pLow = Entries()[i - 1];
+                const Entry* const pHigh = Entries()[i];
+                const float low = pLow->mPos;
+                const ColorRGB_s00ee_9840 lowColor = pLow->mColor;
+                const float high = pHigh->mPos;
+                const ColorRGB_s00ee_9840 highColor = pHigh->mColor;
+                const float t = (x - low) / (high - low);
+                return Lerp(lowColor, highColor, t);
             }
-            return;
         }
-        if (i == 0) {
-            const ColorRGB_s00ee_9840& c = begin[0]->mColor;
-            float* out = *(float* volatile*)&pOut;
-            if (((int)out) & 0x10) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x20) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x40) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x80) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x100) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else if (((int)out) & 0x200) {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            } else {
-                out[0] = c.r; out[1] = c.g; out[2] = c.b;
-            }
-            return;
-        }
-        Entry** base = (i & 0x40) ? begin : this->mEntriesBegin;
-        Entry** cur;
-        if (i & 0x100)
-            cur = base + i;
-        else if (i & 0x200)
-            cur = base + i;
-        else
-            cur = base + i;
-        Entry* lo = cur[-1];
-        Entry* hi = cur[0];
-        _ReadWriteBarrier();
-        float loPos = lo->mPos;
-        float loR = lo->mColor.r;
-        float loG = lo->mColor.g;
-        float hiR = hi->mColor.r;
-        float hiG = hi->mColor.g;
-        float hiB = hi->mColor.b;
-        float num;
-        if (((int)lo) & 0x400)
-            num = x - loPos;
-        else if (((int)lo) & 0x800)
-            num = x - loPos;
-        else if (((int)lo) & 0x1000)
-            num = x - loPos;
-        else if (((int)lo) & 0x2000)
-            num = x - loPos;
-        else if (((int)lo) & 0x4000)
-            num = x - loPos;
-        else if (((int)lo) & 0x8000)
-            num = x - loPos;
-        else
-            num = x - loPos;
-        float t = num / (hi->mPos - loPos);
-        float loB = lo->mColor.b;
-        float dr = (hiR - loR) * t;
-        float dg = (hiG - loG) * t;
-        float db = (hiB - loB) * t;
-        pOut[0] = dr + loR;
-        pOut[1] = dg + loG;
-        pOut[2] = db + loB;
-        return;
+        return Entries()[Entries().size() - 1]->mColor;
     }
-    extern float g_016c78a8[3];
-    float* out = *(float* volatile*)&pOut;
-    float r = g_016c78a8[0];
-    _ReadWriteBarrier();
-    out[0] = r;
-    float g = g_016c78a8[1];
-    _ReadWriteBarrier();
-    out[1] = g;
-    float b = g_016c78a8[2];
-    _ReadWriteBarrier();
-    out[2] = b;
+    return g_16c78a8_s00eeab90;
 }
 
 struct Point_s00eeacc0 { float x, y; Point_s00eeacc0() {} Point_s00eeacc0(float px, float py) : x(px), y(py) {} };
@@ -9283,8 +9165,7 @@ struct BakeTarget_s00eeacc0 { virtual void v0(); virtual void SetColor(uint32_t 
   virtual void FillQuad(const Point_s00eeacc0& a, const Point_s00eeacc0& b, const Point_s00eeacc0& c, const Point_s00eeacc0& d); };
 static inline void Offset(EA::RectT<float>& r, float dx, float dy) { r.mLeft += dx; r.mTop += dy; r.mRight += dx; r.mBottom += dy; }
 
-// SampleColor returns the colour it wrote (retail passes its eax on); the definition above is still declared void.
-typedef float* (View::*SampleColorFn_s00eeacc0)(float* pOut, float x);
+static __forceinline uint32_t ColorToU32(const ColorRGB_s00ee_9840& color) { return ColorRGBToU32(&color.r); }
 
 // @ 0x00eeacc0
 __declspec(noinline) void View::Bake(void* pTarget)
@@ -9299,24 +9180,21 @@ __declspec(noinline) void View::Bake(void* pTarget)
         const int count = (int)(r.mBottom - r.mTop);
         Offset(r, -r.mLeft, -r.mTop);
         for (int i = 0; i < count; ++i) {
-            float color[3];
-            SampleColor(color, (float)i / (float)(count - 1));
-            ((BakeTarget_s00eeacc0*)pTarget)->SetColor(ColorRGBToU32(color));
+            const ColorRGB_s00ee_9840 color = SampleColor((float)i / (float)(count - 1));
+            ((BakeTarget_s00eeacc0*)pTarget)->SetColor(ColorRGBToU32(&color.r));
             const float top = (float)i + r.mTop;
             const float bottom = top + 1.0f;
             ((BakeTarget_s00eeacc0*)pTarget)->FillQuad(Point_s00eeacc0(r.mLeft, top), Point_s00eeacc0(r.mRight, top), Point_s00eeacc0(r.mRight, bottom), Point_s00eeacc0(r.mLeft, bottom));
         }
     }
     {
-        float color[3];
         EA::UTFWin::IWindow* const window = this->mWinRenderWindow;
-        const uint32_t c = ColorRGBToU32((this->*(SampleColorFn_s00eeacc0)&View::SampleColor)(color, 0.0f));
+        const uint32_t c = ColorToU32(SampleColor(0.0f));
         if (window != 0) window->SetShadeColor(c);
     }
     {
-        float color[3];
         EA::UTFWin::IWindow* const window = this->mWinBakingIndicator;
-        const uint32_t c = ColorRGBToU32((this->*(SampleColorFn_s00eeacc0)&View::SampleColor)(color, 1.0f));
+        const uint32_t c = ColorToU32(SampleColor(1.0f));
         if (window != 0) window->SetShadeColor(c);
     }
 }
@@ -9886,254 +9764,176 @@ void __fastcall f_00eeb920(CCList* c, int dummy, FloatVec* out1, Vec3Vec* out2)
     }
 }
 
-// ---- large adviser message handler (__thiscall, ecx = UI object) at 0x00eeba40 ----
-struct Batch2D_s00ee_ba40;
-
+namespace EA { namespace UTFWinControls { class IWinText; }
+template <> AutoRefCount<UTFWinControls::IWinText>& AutoRefCount<UTFWinControls::IWinText>::operator=(UTFWinControls::IWinText*);  // 0x00b5f950
+}
+// ---- the scenario colour gradient view's window procedure at 0x00eeba40 ----
 struct RenderCtx {
     Batch2D *Begin2D(IRenderMode *mode);                               // 0x0095bc10
     void  End2D();                                           // 0x0095bb20
 };
+struct IRefCountPtr { IRefCountPtr(EA::COM::IRefCount* p); };         // 0x00572660
+struct ScenarioTerrain { void FUN_00f31ec0(); };                      // 0x00f31ec0
 
-struct FrameObj_s00ee_ba40 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18();
-    virtual void v1c(void* f10, float f30, float f34, float f38, float f3c, void* a);
-    virtual void v20(); virtual void v24();
-    virtual void v28(int);
-    char  pad04[0x14];
-    void* f18;               // +0x18
-    void  OnClick(void* a, void* b);                           // 0x00eea2f0 __thiscall, ret 8
-    void  SetRect(void* a, void* msg, char flag);              // 0x00ee9e90 __thiscall, ret 12
+// The virtual functions of a gradient entry that the view calls.
+struct EntryCalls {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18();
+    virtual bool Init(EA::UTFWin::IWindow* pOwner, float pos, ColorRGB_s00ee_9840 color, View* pView);   // +0x1c
+    virtual void V20(); virtual void V24();
+    virtual void ShowChildren(int visible);                            // +0x28
 };
-// IRefCountPtr: this = the smart pointer slot, one stack argument.
-struct RefHolder_s00ee_ba40 {
-    FrameObj_s00ee_ba40* p;
-    RefHolder_s00ee_ba40* Init(FrameObj_s00ee_ba40* obj);                            // 0x00572660
+// A reference to an entry: the constructor is the shared one at 0x00572660, the release is inlined.
+struct EntryPtr {
+    Entry* mpObject;
+    __forceinline EntryPtr(Entry* p) { ((IRefCountPtr*)this)->IRefCountPtr::IRefCountPtr((EA::COM::IRefCount*)p); }
+    __forceinline ~EntryPtr() { if (mpObject) ((EntryCalls*)mpObject)->Release(); }
 };
-// AutoRefCount<Entry> member of the UI object (+0x4c): operator=
-struct EntryRef_s00ee_ba40 {
-    FrameObj_s00ee_ba40* p;
-    void Assign(FrameObj_s00ee_ba40* obj);                                // 0x00b5f950
+struct EntryPtrVector { __forceinline void PushBack(const EntryPtr& p); };
+// The view's reference to the entry that is being dragged.
+struct EntryRef {
+    Entry* mpObject;
+    __forceinline void Assign(Entry* p) { ((EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this)->operator=((EA::UTFWinControls::IWinText*)p); }
+    __forceinline void Clear() { if (Entry* const p = mpObject) { mpObject = 0; ((EntryCalls*)p)->Release(); } }
+    Entry* operator->() const { return mpObject; }
 };
-// The scenario tutorial UI singleton (this in ecx).
-struct WinTextFace_s00ee_ba40 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void* v38();
+struct ViewCalls {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14();
+    virtual void DoMessage(uint32_t msgId, void* msg);                 // +0x18
 };
-struct WindowMgr_s00ee_ba40 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void* v54(int); virtual void v58(int, void*); virtual void v5c(int, void*);
-};
-struct WinMgr_s00ee_ba40 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void* v54(int); virtual void v58(int, void*); virtual void v5c(int, void*);
-};
+void FUN_00f32410();                                                  // 0x00f32410
+void __cdecl FUN_00540520(FloatVec* p);                               // 0x00540520
+void __cdecl FUN_004e1bf0(Vec3Vec* p);                                // 0x004e1bf0
+typedef void (__thiscall* CollectEntriesFn)(View* pView, FloatVec* pPositions, Vec3Vec* pColors);
+struct ScenarioFloatVector { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAllocator[2]; ScenarioFloatVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {} __forceinline ~ScenarioFloatVector() { FUN_004e1bf0((Vec3Vec*)this); } };
+struct ScenarioColorVector { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAllocator[2]; ScenarioColorVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {} __forceinline ~ScenarioColorVector() { FUN_00540520((FloatVec*)this); } };
 
-// The UI object's *own* vtable pointer precedes the first field the handler touches, so the
-// handler's `this` (ecx) points 4 bytes past that vtable.  Modelling a small leading vtable
-// (slots used at +0x18 and +0x1c of the object = slots after the pointer) lets us call
-// `self->v18` / `self->v1c` through the interface object instead of raw vtable math.
-struct vtab_s00ee_ba40 { virtual void* v(int a, int b); };
-struct Adviser_s00ee_ba40 {
-    vtab_s00ee_ba40  vt;               // +0x00 (vtable pointer)
-    int    f04;              // +0x04
-    char   pad08[0x08];
-    WinTextFace_s00ee_ba40* f10;        // +0x10  (skin text face)
-    int    f14;              // +0x14
-    char   pad18[0x20];
-    void*  f38;              // +0x38  (vector begin)
-    char   pad3c[0x10];
-    void*  f4c;              // +0x4c
-    float  f54;              // +0x54
-};
-
-void  __cdecl FUN_00eeacc0(void* self, void* batch);
-void  __cdecl FUN_00540520(FloatVec* p);
-void  __cdecl FUN_004e1bf0(Vec3Vec* p);
-void* __cdecl FUN_00eea8b0(void* self, int a);
-void* __fastcall FUN_00ee9be0(void* self);                 // 0x00ee9be0 Entry::Ctor (this in ecx, no stack arguments)
-void  __cdecl FUN_00e1c7f0(void* self, FrameObj_s00ee_ba40** p);
-void  __cdecl FUN_00f32410(int self);
-void  __cdecl FUN_00f31ec0(void* self);
-void  __cdecl FUN_00eeaf00(void* self, int a);
-void  __cdecl FUN_00ee9f10(void* self, void* a, void* b);
-
-extern "C" float g_13eb1bc;                                      // == -1.0f
-extern "C" float g_13eeda0;                                      // == 8.0f
-
-struct HelperCalls_s00ee_ba40 {
-    void* FUN_00eea8b0(int a);                                 // __thiscall, ret 4
-    void  FUN_00ee9f10(void* a, void* b);                      // __thiscall, ret 8
-    void  FUN_00eeaf00(int a);                                 // __thiscall, ret 4
-    void  OnAssetChanged(int a);                               // 0x00eea860 __thiscall, ret 4
-    void  SampleColor(float* out, float v);                    // 0x00eeab90 __thiscall, ret 8
-};
-
-// @ 0x00eeba40
-bool __fastcall f_00eeba40(Adviser_s00ee_ba40* self, int dummy, int arg1, int msg)
+static __forceinline EA::UTFWin::IWindow* AssetWindow(const View* pView) { return pView->mAssetView; }
+static __forceinline void AddEntry(View* pView, Entry* pEntry) { ((EntryPtrVector*)&pView->mEntriesBegin)->PushBack(EntryPtr(pEntry)); }
+// Starts dragging the entry; its SetRect is declared with plain integers.
+static __forceinline void BeginDrag(Entry* pEntry, EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& message, bool select)
 {
-    (void)dummy;
-    char* p = (char*)msg;
-    unsigned id = *(unsigned*)(p + 8);
+    pEntry->SetRect((int)pWindow, (RectF*)&message, select);
+}
 
-    if (id > 0x287259f6) {
-        /* no case */
-    } else if (id == 0x287259f6) {
-        if (*(int*)(p + 0xc) == -0x97224b7) {
-            ((HelperCalls_s00ee_ba40*)((char*)self - 4))->FUN_00eeaf00(1);
-            int u = 0;
-            AudioObj* a = (AudioObj*)GetSystemAT();
-            if (a != 0)
-                u = a->v20();
-            RecordEvent2(0xe76c9b4f, (unsigned)u);
+// The IWinProc part of the view, 4 bytes into it.
+struct ViewWinProc {
+    __forceinline View* GetView() { return (View*)((char*)this - 4); }
+    __forceinline EntryRef& Current() { return *(EntryRef*)&GetView()->mLayout2; }
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& message);
+};
+static __forceinline Entry* NewEntry()
+{
+    void* const p = operator new[](0x54, g_allocName_13f6b3c, 0, 0, 0, 0);
+    return p ? (Entry*)&((Entry_00ee9be0*)p)->Entry_00ee9be0::Entry_00ee9be0() : 0;
+}
+
+// Mouse and paint messages of the gradient: a click selects or adds an entry, a drag moves it.
+// @ 0x00eeba40
+bool ViewWinProc::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& message)
+{
+    void* const pTerrain = g_16c7aa4_s00ee_b770->f18;
+    switch (message.mType) {
+    case EA::UTFWin::Message::kTypeRebuild:
+        if (pWindow == GetView()->mWinB) {
+            RenderCtx* const pContext = *(RenderCtx**)(message.mArgs + 0xc);
+            GetView()->Bake(pContext->Begin2D(0));
+            pContext->End2D();
+            return true;
         }
-    } else {
-        unsigned sel = id - 6;
-        if (sel > 7)
-            return false;
+        break;
 
-        switch (sel) {
-        case 0:
-            if (*(int*)(p + 0x18) == 1000) {
-                HelperCalls_s00ee_ba40* view = (HelperCalls_s00ee_ba40*)((char*)self - 4);
-                FrameObj_s00ee_ba40* e = (FrameObj_s00ee_ba40*)view->FUN_00eea8b0(arg1);
-                unsigned n = (unsigned)((*(char**)((char*)self + 0x3c) - *(char**)((char*)self + 0x38)) / 4);
-                EntryRef_s00ee_ba40* cur = (EntryRef_s00ee_ba40*)((char*)self + 0x4c);
-                if (e != 0) {
-                    if (::IsKeyDown((unsigned int)0x12, (unsigned int)0x3ff) && n < 0x19) {
-                        FrameObj_s00ee_ba40* w;
-                        void* mem = operator new[](0x54, g_allocName_13f6b3c, 0, 0, 0, 0);
-                        if (mem != 0)
-                            w = (FrameObj_s00ee_ba40*)FUN_00ee9be0(mem);
-                        else
-                            w = 0;
-                        w->v1c(self->f10, *(float*)((char*)e + 0x30), *(float*)((char*)e + 0x34),
-                               *(float*)((char*)e + 0x38), *(float*)((char*)e + 0x3c), 0);
-                        w->v28(1);
-                        RefHolder_s00ee_ba40 sp;
-                        sp.Init(w);
-                        FUN_00e1c7f0((char*)self + 0x38, &sp.p);
-                        if (sp.p != 0)
-                            (*(void(**)(FrameObj_s00ee_ba40*))((*(char**)sp.p) + 4))(sp.p);
-                        WindowMgr_s00ee_ba40* wm = (WindowMgr_s00ee_ba40*)(void*)(SP::WindowManager());
-                        wm->v58(1, w->f18);
-                        cur->Assign(w);
-                        FUN_00f33bf0((void*)self->f14);
-                        cur->p->SetRect(w->f18, (void*)msg, 1);
-                        self->f54 = g_13eb1bc;
-                    } else {
-                        WindowMgr_s00ee_ba40* wm = (WindowMgr_s00ee_ba40*)(void*)(SP::WindowManager());
-                        wm->v58(1, (void*)arg1);
-                        cur->Assign(e);
-                        FUN_00f33bf0((void*)self->f14);
-                        cur->p->SetRect((void*)arg1, (void*)msg, 1);
-                        self->f54 = *(float*)((char*)cur->p + 0x30);
-                    }
-                    view->OnAssetChanged(0);
-                    FUN_00ed1350((void*)*(int*)((char*)cur->p + 0x14), 1);
-                    return true;
-                }
-                if (arg1 == (int)self->f10 && n < 0x19) {
-                    FrameObj_s00ee_ba40* w;
-                    void* mem = operator new[](0x54, g_allocName_13f6b3c, 0, 0, 0, 0);
-                    if (mem != 0)
-                        w = (FrameObj_s00ee_ba40*)FUN_00ee9be0(mem);
-                    else
-                        w = 0;
-                    void* q = (void*)self->f10->v38();
-                    float t = *(float*)(p + 0x10) / ((*(float*)((char*)q + 0xc) - *(float*)((char*)q + 4)) - g_13eeda0);
-                    float fv;
-                    view->SampleColor(&fv, t);
-                    w->v1c(self->f10, t, 0, 0, 0, 0);
-                    w->v28(1);
-                    RefHolder_s00ee_ba40 sp;
-                    sp.Init(w);
-                    FUN_00e1c7f0((char*)self + 0x38, &sp.p);
-                    if (sp.p != 0)
-                        (*(void(**)(FrameObj_s00ee_ba40*))((*(char**)sp.p) + 4))(sp.p);
-                    WindowMgr_s00ee_ba40* wm = (WindowMgr_s00ee_ba40*)(void*)(SP::WindowManager());
-                    wm->v58(1, w->f18);
-                    cur->Assign(w);
-                    FUN_00f33bf0((void*)self->f14);
-                    cur->p->SetRect(w->f18, (void*)msg, 0);
-                    self->f54 = g_13eb1bc;
-                    view->OnAssetChanged(0);
-                    FUN_00ed1350((void*)*(int*)((char*)cur->p + 0x14), 1);
-                    ((cChecklist*)g_16c7aa4_s00ee_b770->fd4)->f_efbbe0(0x94, 0x95);
-                    return true;
-                }
-            }
-            return false;
-        case 1:
-            if (*(int*)(p + 0x18) == 1000 && self->f4c != 0) {
-                ((FrameObj_s00ee_ba40*)self->f4c)->OnClick((void*)arg1, (void*)msg);
-                if (*(float*)((char*)self->f4c + 0x30) == self->f54) {
-                    FUN_00f32410((int)self->f14);
+    case EA::UTFWin::Message::kTypeFocusChange:
+        if (*(int*)message.mArgs == 1)
+            return true;
+        break;
+
+    case EA::UTFWin::Message::kTypeMouseDown:
+        if (*(int*)(message.mArgs + 0xc) == 1000) {
+            if (Entry* const pHit = GetView()->FindByWinID(pWindow)) {
+                if (IsKeyDown(0x12, 0x3ff) && (size_t)(GetView()->mEntriesEnd - GetView()->mEntriesBegin) < 25) {
+                    Entry* const pNew = NewEntry();
+                    ((EntryCalls*)pNew)->Init(AssetWindow(GetView()), pHit->mPos, pHit->mColor, GetView());
+                    ((EntryCalls*)pNew)->ShowChildren(1);
+                    AddEntry(GetView(), pNew);
+                    SP::WindowManager()->SetCaptureTarget(1, pNew->mWinB);
+                    Current().Assign(pNew);
+                    FUN_00f33bf0(pTerrain);
+                    BeginDrag(Current().mpObject, pNew->mWinB, message, true);
+                    GetView()->mUnk58 = -1.0f;
                 } else {
-                    EA::Messaging::Server* m = SP::MessageServer();
-                    m->MessageSend(0xd69290d8, 0, 0);
-                    if (*(char*)((char*)self->f4c + 0x50) != 0) {
-                        (*(void(**)(void*, int, int))((*(char**)self) + 0x18))(self, 0x14, 0);
-                        FloatVec a; a.begin = 0; a.end = 0; a.cap = 0;
-                        Vec3Vec b;  b.begin = 0; b.end = 0; b.cap = 0;
-                        f_00eeb920((CCList*)self, 0, &a, &b);
-                        FUN_00f344e0(0, self, (void*)((char*)self - 4));
-                        EA::Messaging::Server* m2 = SP::MessageServer();
-                        m2->MessageSend(0x07e1ea71, 0, 0);
-                        FUN_00540520(&a);
-                        FUN_004e1bf0(&b);
-                    }
-                    FUN_00f34560(self);
-                    FUN_00f31ec0(self);
+                    SP::WindowManager()->SetCaptureTarget(1, pWindow);
+                    Current().Assign(pHit);
+                    FUN_00f33bf0(pTerrain);
+                    BeginDrag(Current().mpObject, pWindow, message, true);
+                    GetView()->mUnk58 = Current()->mPos;
                 }
-                if (self->f4c != 0) {
-                    (*(void(**)(void*))((*(char**)self->f4c) + 4))(self->f4c);
-                    self->f4c = 0;
-                }
-                {
-                    WindowMgr_s00ee_ba40* wm1 = (WindowMgr_s00ee_ba40*)(void*)(SP::WindowManager());
-                    WinMgr_s00ee_ba40* wm2 = (WinMgr_s00ee_ba40*)(void*)(SP::WindowManager());
-                    void* back = wm1->v54(1);
-                    wm2->v5c(1, back);
-                }
-                ((cChecklist*)g_16c7aa4_s00ee_b770->fd4)->f_efbbe0(0x92, 0x93);
+                GetView()->OnAssetChanged(0);
+                FUN_00ed1350(Current()->mWinA, 1);
                 return true;
             }
-            return false;
-        case 2:
-            if (self->f4c != 0) {
-                ((HelperCalls_s00ee_ba40*)self->f4c)->FUN_00ee9f10((void*)arg1, (void*)msg);
-                EA::Messaging::Server* m = SP::MessageServer();
-                m->MessageSend(0xd69290d8, 0, 0);
+            if (pWindow == GetView()->mAssetView && (size_t)(GetView()->mEntriesEnd - GetView()->mEntriesBegin) < 25) {
+                Entry* const pNew = NewEntry();
+                const EA::RectT<float>& area = GetView()->mAssetView->GetPhysicalArea();
+                const float pos = *(const float*)(message.mArgs + 4) / (area.mBottom - area.mTop - 8.0f);
+                EA::UTFWin::IWindow* const pOwner = GetView()->mAssetView;
+                ((EntryCalls*)pNew)->Init(pOwner, pos, GetView()->SampleColor(pos), GetView());
+                ((EntryCalls*)pNew)->ShowChildren(1);
+                AddEntry(GetView(), pNew);
+                SP::WindowManager()->SetCaptureTarget(1, pNew->mWinB);
+                Current().Assign(pNew);
+                FUN_00f33bf0(pTerrain);
+                BeginDrag(Current().mpObject, pNew->mWinB, message, false);
+                GetView()->mUnk58 = -1.0f;
+                GetView()->OnAssetChanged(0);
+                FUN_00ed1350(Current()->mWinA, 1);
+                ((cChecklist*)g_16c7aa4_s00ee_b770->fd4)->f_efbbe0(0x94, 0x95);
                 return true;
             }
-            return false;
-        case 4:
-            if (*(int*)(p + 0xc) == 1)
-                return true;
-            return false;
-        case 7:
-            if (arg1 == self->f14) {
-                RenderCtx* rc = *(RenderCtx**)(p + 0x18);
-                void* b = rc->Begin2D(0);
-                FUN_00eeacc0((void*)((char*)self - 4), b);
-                rc->End2D();
-                return true;
-            }
-            return false;
-        default:
-            return false;
         }
+        break;
+
+    case EA::UTFWin::Message::kTypeMouseUp:
+        if (*(int*)(message.mArgs + 0xc) == 1000 && Current().mpObject) {
+            Current()->OnClick((int)pWindow, (int)&message);
+            if (Current()->mPos != GetView()->mUnk58) {
+                SP::MessageServer()->MessageSend(0xd69290d8, 0, 0);
+                if (Current()->mDragging) {
+                    ((ViewCalls*)GetView())->DoMessage(0x14, 0);
+                    ScenarioFloatVector positions;
+                    ScenarioColorVector colors;
+                    ((CollectEntriesFn)&f_00eeb920)(GetView(), (FloatVec*)&positions, (Vec3Vec*)&colors);
+                    FUN_00f344e0(pTerrain, &positions, &colors);
+                    SP::MessageServer()->MessageSend(0x7e1ea71, 0, 0);
+                }
+                ((void (__thiscall*)(void*))(void (__fastcall*)(char*, int))&::FUN_00f34560)(pTerrain);
+                ((ScenarioTerrain*)pTerrain)->FUN_00f31ec0();
+            } else {
+                ((void (__thiscall*)(void*))&::FUN_00f32410)(pTerrain);
+            }
+            Current().Clear();
+            SP::WindowManager()->ReleaseCapture(1, SP::WindowManager()->GetCaptureTarget(1));
+            ((cChecklist*)g_16c7aa4_s00ee_b770->fd4)->f_efbbe0(0x92, 0x93);
+            return true;
+        }
+        break;
+
+    case EA::UTFWin::Message::kTypeMouseMove:
+        if (Current().mpObject) {
+            Current()->TrackPoint(pWindow, (RectF*)&message);
+            SP::MessageServer()->MessageSend(0xd69290d8, 0, 0);
+            return true;
+        }
+        break;
+
+    case 0x287259f6:
+        if (*(uint32_t*)message.mArgs == 0xf68ddb49) {
+            GetView()->Rebuild(1);
+            AudioObj* const pAudio = (AudioObj*)GetSystemAT();
+            RecordEvent2(0xe76c9b4f, pAudio ? pAudio->v20() : 0);
+        }
+        break;
     }
     return false;
 }
@@ -12957,7 +12757,7 @@ __forceinline void* Lay::At(int first) { return (void*)((::VecMgr_s00e0_9c90*)th
 __forceinline void* VecMgr::At(int first) { return (void*)((::VecMgr_s00e0_9c90*)this)->At(first); }
 __forceinline void* XSub::Get(int first) { return (void*)((::VecMgr_s00e0_9c90*)this)->At(first); }
 __forceinline void VecMgr::AddColumn(int first, int second) { int unusedEdx; ::FUN_00e0a780((cPaletteGrid *)this, (void *)unusedEdx, (EA::ResourceMan::Key const *)first, (unsigned int)second); }
-__forceinline void __cdecl FUN_00e1c7f0(void* first, FrameObj_s00ee_ba40** second) { ((::W00e1c7f0*)first)->FUN_00e1c7f0(*(P const*)second); }
+__forceinline void EntryPtrVector::PushBack(const EntryPtr& p) { ((::W00e1c7f0*)this)->FUN_00e1c7f0(*(P const*)&p); }
 __forceinline void Noun::FUN_00eab830(const EA::ResourceMan::Key* first) { ((::Noun_s00ea_b830*)this)->FUN_00eab830(*(V3_ const*)first); }
 __forceinline void Noun::FUN_00eac530() { ((::SP::Audio::cPlayerCityMusic*)this)->FUN_00eac530(); }
 __forceinline void __cdecl SetPageLabel(IWindow* first, int second) { ::FUN_00ed1350((void*)first, second); }
@@ -12986,14 +12786,6 @@ __forceinline void Host::Fn9690(void* first, void* second) { ((::OBJ174*)this)->
 __forceinline void* ModelSetEx_s00ee_ebd0::FUN_00f3e8a0(int first) { return ((::s00f3de30::cX*)this)->FUN_00f3e8a0(first); }
 __forceinline void Manager::CollectByNoun(void* first, IntVec* second) { ((::ns_f3fd90::C*)this)->FUN_00f40c20((unsigned int)first, (::ns_f3fd90::UIntVec*)second); }
 __forceinline void Entry::Ctor() { ((::Entry_00ee9be0*)this)->Entry_00ee9be0::Entry_00ee9be0(); }
-__forceinline void FrameObj_s00ee_ba40::SetRect(void* first, void* second, char third) { ((::Entry*)this)->SetRect((int)first, (RectF *)second, (unsigned char)third); }
-__forceinline void HelperCalls_s00ee_ba40::FUN_00ee9f10(void* first, void* second) { ((::Entry*)this)->TrackPoint(first, (RectF *)second); }
-__forceinline void FrameObj_s00ee_ba40::OnClick(void* first, void* second) { ((::Entry*)this)->OnClick((int)first, (int)second); }
-__forceinline void HelperCalls_s00ee_ba40::OnAssetChanged(int first) { ((::View*)this)->OnAssetChanged((void *)first); }
-__forceinline void* HelperCalls_s00ee_ba40::FUN_00eea8b0(int first) { return (void*)((::View*)this)->FindByWinID((void *)first); }
-__forceinline void HelperCalls_s00ee_ba40::SampleColor(float* first, float second) { ((::View*)this)->SampleColor(first, second); }
-__forceinline void __cdecl FUN_00eeacc0(void* first, void* second) { ((::View*)first)->Bake(second); }
-__forceinline void HelperCalls_s00ee_ba40::FUN_00eeaf00(int first) { ((::View*)this)->Rebuild((unsigned char)first); }
 __forceinline float __cdecl FUN_00eec5c0(Noun* first) { return ::f_00eec5c0((void *)first); }
 extern "C" __forceinline void* FUN_00eeca60(void* first, const void* second) { return ::FUN_00eeca60(first, (void *)second); }
 __forceinline void* __cdecl FUN_00eecba0(EA::ResourceMan::Key* first) { return (void*)::f_00eecba0((void *)first); }

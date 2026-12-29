@@ -736,166 +736,150 @@ void Make3rdDegreeEdgeList(tsiScanConv* sc)
     }
 }
 
-// @ 0x008c8920
-void Make2ndDegreeEdgeList(tsiScanConv* t)
+// Walks one contour, sends its lines and curves to the edge lists and moves on to the next contour.
+// `cur` is the point after the pen when that is an off-curve control point (ctrlX / ctrlY), else -1; `last` is the
+// point the pen stands on.
+static __forceinline void AddContourEdges(tsiScanConv* sc, long* x, long* y, char* onCurve, long& contour)
 {
-    long* xArr = t->x;
-    long* yArr = t->y;
-    char* onCurve = t->onCurve;
-    long contour = 0;
+    const long start = sc->startPoint[contour];
+    long last = start;
+    const long end = sc->endPoint[contour];
+    long cur;
+    long x0, y0;
+    long ctrlX, ctrlY;
+
+    // Points that sit exactly on a scan line's centre (fraction 0x20) are moved by one unit.
+    if (onCurve[start]) {
+        x0 = x[start];
+        y0 = y[start];
+        ctrlX = ctrlY = 0;
+        cur = -1;
+        if ((x0 & 0x3f) == 0x20) {
+            sc->prevX0 = x[end];
+            if (!onCurve[end]) {
+                x[start] = --x0;
+            } else if (sc->prevX0 == x0) {
+                if (end != start && onCurve[end - 1])
+                    sc->prevX0 = x[end - 1];
+                if (sc->prevX0 == x0)
+                    x[start] = --x0;
+            }
+        }
+        if ((y0 & 0x3f) == 0x20) {
+            sc->prevY0 = y[end];
+            if (!onCurve[end]) {
+                y[start] = --y0;
+            } else if (sc->prevY0 == y0) {
+                if (end != start && onCurve[end - 1])
+                    sc->prevY0 = y[end - 1];
+                if (sc->prevY0 == y0)
+                    y[start] = --y0;
+            }
+        }
+    } else {
+        ctrlX = x[start];
+        ctrlY = y[start];
+        x0 = x[end];
+        y0 = y[end];
+        if (!onCurve[end]) {
+            x0 = (ctrlX + x0 + 1) >> 1;
+            y0 = (ctrlY + y0 + 1) >> 1;
+            if ((x0 & 0x3f) == 0x20) {
+                x0--;
+                x[start]--;
+                x[end]--;
+            }
+            if ((y0 & 0x3f) == 0x20) {
+                y0--;
+                y[start]--;
+                y[end]--;
+            }
+        } else {
+            if ((x0 & 0x3f) == 0x20)
+                x[end] = --x0;
+            if ((y0 & 0x3f) == 0x20)
+                y[end] = --y0;
+        }
+        cur = start;
+        last = end;
+    }
 
     for (;;) {
-        if ((long)t->numberOfContours <= contour)
-            return;
-
-        long start = t->startPoint[contour];
-        long end = t->endPoint[contour];
-        long cur;
-        long last;
-        long lastX, lastY;
-        long ctrlX, ctrlY;
-        long x1, y1;
-
-        if (onCurve[start] == 0) {
-            // The contour starts on an off-curve control point: seed the walk with the
-            // last point (or the start/end midpoint when that one is off-curve too).
-            ctrlX = xArr[start];
-            ctrlY = yArr[start];
-            lastX = xArr[end];
-            lastY = yArr[end];
-            if (onCurve[end] == 0) {
-                lastX = (ctrlX + 1 + lastX) >> 1;
-                lastY = (ctrlY + 1 + lastY) >> 1;
-                if ((lastX & 0x3f) == 0x20) {
-                    lastX = lastX - 1;
-                    xArr[start] = ctrlX - 1;
-                    xArr[end] = xArr[end] - 1;
-                }
-                if ((lastY & 0x3f) == 0x20) {
-                    yArr[start] = yArr[start] - 1;
-                    yArr[end] = yArr[end] - 1;
-                    lastY = lastY - 1;
-                }
-            } else {
-                if ((lastX & 0x3f) == 0x20) {
-                    lastX = lastX - 1;
-                    xArr[end] = lastX;
-                }
-                if ((lastY & 0x3f) == 0x20) {
-                    yArr[end] = lastY - 1;
-                    lastY = lastY - 1;
-                }
-            }
-            last = end;
-            cur = start;
-        } else {
-            // The contour starts on-curve: nudge coincident/rounded start points so the
-            // first edge does not collapse.
-            lastX = xArr[start];
-            lastY = yArr[start];
-            ctrlX = 0;
-            ctrlY = 0;
-            cur = -1;
-            if ((lastX & 0x3f) == 0x20) {
-                long v = xArr[end];
-                t->prevX0 = v;
-                if (onCurve[end] == 0) {
-                    lastX = lastX - 1;
-                    xArr[start] = lastX;
-                } else if (v == lastX) {
-                    if (end != start && onCurve[end - 1] != 0)
-                        t->prevX0 = xArr[end - 1];
-                    if (t->prevX0 == lastX) {
-                        lastX = lastX - 1;
-                        xArr[start] = lastX;
+        // With no control point pending the line loop is entered from the side, past its first statement. Two plain
+        // loops one after the other compile to another block order.
+        switch (cur >= 0) {
+        default:
+            do {
+                long next = cur + 1;
+                if (next > end)
+                    next = start;
+                const long nextX = x[next];
+                const long nextY = y[next];
+                if (!onCurve[next]) {
+                    const long midX = (nextX + ctrlX + 1) >> 1;
+                    const long midY = (ctrlY + nextY + 1) >> 1;
+                    drawParabola(sc, x0, y0, ctrlX, ctrlY, midX, midY);
+                    if (next == start) {
+                        contour++;
+                        return;
                     }
-                }
-            }
-            last = start;
-            if ((lastY & 0x3f) == 0x20) {
-                long v = yArr[end];
-                t->prevY0 = v;
-                if (onCurve[end] == 0) {
-                    yArr[start] = lastY - 1;
-                    lastY = lastY - 1;
-                } else if (v == lastY) {
-                    if (end != start && onCurve[end - 1] != 0)
-                        t->prevY0 = yArr[end - 1];
-                    if (t->prevY0 == lastY) {
-                        yArr[start] = lastY - 1;
-                        lastY = lastY - 1;
-                    }
-                }
-            }
-        }
-
-        // A negative cur means the walk begins in the line loop; otherwise it starts in
-        // the quadratic loop.  The two loops hand control to each other with this flag.
-        int inQuad = (cur >= 0) ? 1 : 0;
-        bool contourDone = false;
-        while (!contourDone) {
-            if (inQuad) {
-                long idx = cur + 1;
-                if (idx > end)
-                    idx = start;
-                x1 = xArr[idx];
-                y1 = yArr[idx];
-                if (onCurve[idx] != 0) {
-                    // On-curve end point: one quadratic from the last point through ctrl.
-                    drawParabola(t, lastX, lastY, ctrlX, ctrlY, x1, y1);
-                    lastX = x1;
-                    lastY = y1;
-                    last = idx;
-                    if (idx == start)
-                        contourDone = true;
-                    else
-                        inQuad = 0;
-                    continue;
-                }
-                // Next point is a control point too: draw to the start/next midpoint and
-                // keep subdividing the quadratic.
-                long midX = (x1 + ctrlX + 1) >> 1;
-                long midY = (y1 + ctrlY + 1) >> 1;
-                drawParabola(t, lastX, lastY, ctrlX, ctrlY, midX, midY);
-                if (idx == start) {
-                    contourDone = true;
-                } else {
-                    ctrlX = x1;
-                    ctrlY = y1;
+                    x0 = midX;
+                    y0 = midY;
+                    ctrlX = nextX;
+                    ctrlY = nextY;
                     last = cur;
-                    lastX = midX;
-                    lastY = midY;
-                    cur = idx;
+                    cur = next;
+                } else {
+                    drawParabola(sc, x0, y0, ctrlX, ctrlY, nextX, nextY);
+                    if (next == start) {
+                        contour++;
+                        return;
+                    }
+                    last = next;
+                    x0 = nextX;
+                    y0 = nextY;
+                    break;
                 }
-                continue;
-            }
-            long idx = last + 1;
-            if (idx > end)
-                idx = start;
-            x1 = xArr[idx];
-            y1 = yArr[idx];
-            ctrlX = x1;
-            ctrlY = y1;
-            if (onCurve[idx] == 0) {
-                // Control point: switch to the quadratic walk (unless the contour wrapped).
-                if (idx == start)
-                    contourDone = true;
-                else {
-                    cur = idx;
-                    inQuad = 1;
+            } while (cur >= 0);
+            for (;;) {
+                cur = -1;
+        case false:
+                cur = last + 1;
+                if (cur > end)
+                    cur = start;
+                ctrlX = x[cur];
+                ctrlY = y[cur];
+                if (!onCurve[cur]) {
+                    if (cur == start) {
+                        contour++;
+                        return;
+                    }
+                    break;
                 }
-                continue;
+                drawLine(sc, x0, y0, ctrlX, ctrlY);
+                if (cur == start) {
+                    contour++;
+                    return;
+                }
+                last = cur;
+                x0 = ctrlX;
+                y0 = ctrlY;
             }
-            drawLine(t, lastX, lastY, x1, y1);
-            lastX = x1;
-            lastY = y1;
-            last = idx;
-            if (idx == start)
-                contourDone = true;
         }
-
-        ++contour;
     }
+}
+
+// Builds the edge lists of an outline made of lines and quadratic curves.
+// @ 0x008c8920
+void Make2ndDegreeEdgeList(tsiScanConv* sc)
+{
+    long* const x = sc->x;
+    long* const y = sc->y;
+    char* const onCurve = sc->onCurve;
+    long contour = 0;
+
+    while (contour < sc->numberOfContours)
+        AddContourEdges(sc, x, y, onCurve, contour);
 }
 
 // @ 0x008c8c30
