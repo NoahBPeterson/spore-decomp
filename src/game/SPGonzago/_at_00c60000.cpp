@@ -2854,7 +2854,7 @@ bool __thiscall A::Contains(int key)
 }
 
 // @ 0x00c64ad0
-void __cdecl FUN_00c64ad0(float* out, float* in)
+float* __cdecl FUN_00c64ad0(float* out, float* in)
 {
   float inv = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2] + in[3] * in[3] + 1e-08f);
   float r[4];
@@ -2866,6 +2866,7 @@ void __cdecl FUN_00c64ad0(float* out, float* in)
   out[1] = r[1];
   out[2] = r[2];
   out[3] = r[3];
+  return out;
 }
 
 // @ 0x00c64b50
