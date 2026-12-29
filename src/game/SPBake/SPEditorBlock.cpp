@@ -776,7 +776,7 @@ struct cSPEditorBlockStub {
 
     int  F3d690(int idx, int a3, int a4, char a5, char a6);  // 0043D690
     Vec3* F3e080(Vec3* out);                                 // 0043E080
-    bool F3e0f0(int* out);                                   // 0043E0F0
+    bool FindUnusedAnimIndex(int* out);                                   // 0043E0F0
     void F3e2b0();                                           // 0043E2B0
 };
 }
@@ -1829,36 +1829,46 @@ extern "C" const uint32_t kEditorModelGroupID;  // 0x015d22e8
 #pragma intrinsic(fabs)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);
+struct SetupVec3 {
+    float x, y, z;
+    SetupVec3() {}
+    SetupVec3(const SetupVec3& v);
+};
+struct SetupMatrix33 {
+    float m[9];
+    SetupMatrix33() {}
+    SetupMatrix33(const SetupMatrix33& other);
+};
 struct Vector3_s0044_1440 {
     float x, y, z;
     Vector3_s0044_1440() {}
-    Vector3_s0044_1440(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s0044_1440(float a, float b, float c) { x = a; y = b; z = c; }
+    Vector3_s0044_1440(const Vector3_s0044_1440& v) { x = v.x; y = v.y; z = v.z; }
+    Vector3_s0044_1440(const SetupVec3& v) { x = v.x; y = v.y; z = v.z; }
+    Vector3_s0044_1440& operator=(const SetupVec3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    operator const SetupVec3&() const { return *(const SetupVec3*)this; }
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Matrix3_s0044_1440 {
-    Vector3_s0044_1440 m[3];
+    SetupVec3 m[3];
     Matrix3_s0044_1440() {}
-    Matrix3_s0044_1440(const Matrix33& other);  // 0x0041cb40
+    Matrix3_s0044_1440(const SetupMatrix33& other);  // 0x0041cb40
 };
 struct BoundingBox {
     Vector3_s0044_1440 mMin;
     Vector3_s0044_1440 mMax;
     BoundingBox();  // 0x00409c00
 };
-Vector3_s0044_1440 operator*(const Vector3_s0044_1440& v, const float& s);           // 0x0041dca0
-Vector3_s0044_1440 operator*(const float& s, const Vector3_s0044_1440& v);           // 0x0041de40
-Vector3_s0044_1440 operator-(const Vector3_s0044_1440& a, const Vector3_s0044_1440& b);         // 0x0041db10
-Vector3_s0044_1440 operator+(const Vector3_s0044_1440& a, const Vector3_s0044_1440& b);         // 0x0041dc10
-Matrix33 Matrix33FromEulerXYZ(const Vector3_s0044_1440& eulerRadians);    // 0x00453920
+SetupVec3 operator*(const SetupVec3& v, const float& s);           // 0x0041dca0
+SetupVec3 operator*(const float& s, const SetupVec3& v);           // 0x0041de40
+SetupVec3 operator-(const SetupVec3& a, const SetupVec3& b);         // 0x0041db10
+SetupVec3 operator+(const SetupVec3& a, const SetupVec3& b);         // 0x0041dc10
+SetupMatrix33 Matrix33FromEulerXYZ(const SetupVec3& eulerRadians);    // 0x00453920
 extern "C" unsigned int kMatrix3Identity_15d2428[];  // 0x015d2428
-inline float Abs(float x) { return (float)fabs(x); }
-inline float Clamp_s0044_1440(float x, float lo, float hi)
-{
-    float t = x;
-    t = (t > lo) ? t : lo;
-    t = (t < hi) ? t : hi;
-    return t;
-}
+inline Matrix3_s0044_1440 ToMatrix3(const SetupMatrix33& m) { return Matrix3_s0044_1440(m); }
+inline Matrix3_s0044_1440 Matrix3FromEulerXYZ(const SetupVec3& eulerRadians) { return ToMatrix3(Matrix33FromEulerXYZ(eulerRadians)); }
+inline float Abs(float x) { return (float)(double)(float)fabs((double)x); }
+inline float AsValue(float x) { return x; }
 struct PickSrc {
     uint16_t mFlags;        // +0x00
     uint16_t mChangeCount;  // +0x02
@@ -1897,29 +1907,34 @@ template <int N>
 struct bitset_s0044_1440 {
     uint32_t mWord[(N + 31) / 32];
 
-    __forceinline bool test(uint32_t n) const
+    uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
+    uint32_t DoGetWord(uint32_t i) const { return mWord[i >> 5]; }
+    bool test(uint32_t i) const
     {
-        if (n < N)
-            return (mWord[n >> 5] & (1u << (n % 32))) != 0;
+        if (i < N)
+            return (DoGetWord(i) & (1u << (i % 32))) != 0;
         return false;
     }
-    __forceinline void set(uint32_t n, bool value)
+    __forceinline void set(uint32_t i, bool value)
     {
-        if (n < N) {
+        if (i < N) {
             if (value)
-                mWord[n >> 5] |= 1u << (n % 32);
+                DoGetWord(i) |= 1u << (i % 32);
             else
-                mWord[n >> 5] &= ~(1u << (n % 32));
+                DoGetWord(i) &= ~(1u << (i % 32));
         }
     }
 };
+template <> inline uint32_t& bitset_s0044_1440<32>::DoGetWord(uint32_t) { return mWord[0]; }
+
+// eastl::fixed_vector<T, N>: three pointers, the overflow allocator, then the inline buffer.
 template <class T, int N>
 struct fixed_vector_s0044_1440 {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator[3];
-    uint32_t mBuffer[(N * sizeof(T)) / 4];
+    __declspec(align(4)) uint32_t mBuffer[(N * sizeof(T)) / 4];  // EASTL aligns its buffer explicitly
 
     fixed_vector_s0044_1440() {}
     explicit fixed_vector_s0044_1440(unsigned int n);  // out of line (0x0041d0c0 / 0x0041d510)
@@ -1928,6 +1943,7 @@ struct fixed_vector_s0044_1440 {
         for (T* p = mpBegin; p < mpEnd; ++p)
             p->~T();
         DoFree();
+        SP::ScratchSlots<3>();
     }
     void DoFree();  // out of line (0x004c0b80 / 0x00428130)
 
@@ -1937,8 +1953,13 @@ struct fixed_vector_s0044_1440 {
     T* erase(T* first, T* last);      // out of line
     void resize(unsigned int n);      // out of line
     void push_back(const T& value);   // out of line
+    T* begin() { return mpBegin; }
     void clear() { erase(mpBegin, mpEnd); }
 };
+
+
+struct IRefCounted;
+template <class T> struct AutoRefCountI { AutoRefCountI& operator=(T* pObject); };  // 0x004535d0 (out of line)
 template <class T>
 struct AutoRefCount_s0044_1440 {
     T* mpObject;
@@ -1955,9 +1976,12 @@ struct AutoRefCount_s0044_1440 {
         }
         return *this;
     }
+    ~AutoRefCount_s0044_1440() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s0044_1440() {}
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
 };
+
 struct FixedString32 {
     uint32_t mData[13];
     FixedString32& operator=(const char* p);  // 0x00453690
@@ -1973,7 +1997,7 @@ struct PropertyValue {
     void* GetValuePtr();     // 0x00446ff0
     int* GetValueInt32();    // 0x0041e990
 
-    int GetItemCount()
+    unsigned int GetItemCount()
     {
         if (mnFlags & 0x30)
             return mnItemCount;
@@ -1981,32 +2005,40 @@ struct PropertyValue {
             return 1;
         return 0;
     }
-    void* GetItems()
+    const ResourceKey* GetItems()
     {
         if (mnFlags & 0x30)
-            return mpData;
+            return (const ResourceKey*)mpData;
         else if (mnType != 0)
-            return this;
+            return (const ResourceKey*)this;
         return 0;
     }
 };
 extern "C" const ResourceKey* DefaultKey() throw(...);   // 0x006bb640
-extern "C" const Vector3_s0044_1440* DefaultVector3() throw(...);   // 0x006bb5e0
+extern "C" const SetupVec3* DefaultVector3() throw(...);   // 0x006bb5e0
 __forceinline const bool* GetValueBool(PropertyValue* p)
 {
-    return (p->mnType == 1 || p->mnType == 0x10) ? (const bool*)p->GetValuePtr() : &kDefaultBoolValue;
+    if (p->mnType == 1 || p->mnType == 0x10)
+        return (const bool*)p->GetValuePtr();
+    return &kDefaultBoolValue;
 }
 __forceinline const float* GetValueFloat(PropertyValue* p)
 {
-    return (p->mnType == 0xd || p->mnType == 0x10) ? (const float*)p->GetValuePtr() : &kDefaultFloatValue;
+    if (p->mnType == 0xd || p->mnType == 0x10)
+        return (const float*)p->GetValuePtr();
+    return &kDefaultFloatValue;
 }
 __forceinline const ResourceKey* GetValueKey(PropertyValue* p)
 {
-    return (p->mnType == 0x20 || p->mnType == 0x10) ? (const ResourceKey*)p->GetValuePtr() : DefaultKey();
+    if (p->mnType == 0x20 || p->mnType == 0x10)
+        return (const ResourceKey*)p->GetValuePtr();
+    return DefaultKey();
 }
-__forceinline const Vector3_s0044_1440* GetValueVector3(PropertyValue* p)
+__forceinline const SetupVec3* GetValueVector3(PropertyValue* p)
 {
-    return (p->mnType == 0x31 || p->mnType == 0x10) ? (const Vector3_s0044_1440*)p->GetValuePtr() : DefaultVector3();
+    if (p->mnType == 0x31 || p->mnType == 0x10)
+        return (const SetupVec3*)p->GetValuePtr();
+    return DefaultVector3();
 }
 class cPropertyList_s00dd_85c0 {
 public:
@@ -2036,13 +2068,6 @@ inline bool GetIntProperty(cPropertyList_s00dd_85c0* list, uint32_t id, int& val
     }
     return false;
 }
-template <int N>
-inline void CopyKeys(fixed_vector_s0044_1440<ResourceKey, N>& dst, int count, const ResourceKey* keys)
-{
-    dst.resize(count);
-    for (int i = 0; i < count; i++)
-        dst[i] = keys[i];
-}
 class IModelWorld_s0044_1440;
 struct EditorModelPartView {
     IModelWorld_s0044_1440* mpWorld;                 // +0x00
@@ -2064,6 +2089,7 @@ struct EditorModelPartView {
     int AddRef() { return ++mnRefCount; }
     int Release();                        // 0x0040f360
     void SetVisible(bool visible);        // 0x00437f70
+    inline bool SetInWorld(bool inWorld);
 };
 class IModelWorld_s0044_1440 {
 public:
@@ -2106,6 +2132,7 @@ public:
     virtual void v15c(); virtual void v160(); virtual void v164(); virtual void v168();
     virtual bool SetInWorld(EditorModelPartView* model, bool inWorld);                   // 0x16c
 };
+inline bool EditorModelPartView::SetInWorld(bool inWorld) { return mpWorld->SetInWorld(this, inWorld); }
 class IModelManager {
 public:
     virtual int AddRef();
@@ -2154,7 +2181,7 @@ namespace SP {
 class cSPEditorHandleRotationBall_s0044_1440 : public cSPEditorHandle_s0044_1440 {
 public:
     uint32_t pad04[(0x5d - 4) / 4];
-    uint8_t pad58[5];
+    uint8_t pad5c;
     bool mIsHidden;                   // +0x5d
     uint8_t pad5e[6];
     cSPEditorHandleRotationBall_s0044_1440();    // 0x00482f90
@@ -2182,15 +2209,10 @@ namespace SP {
 class cSPEditorBlockHelper378 {
 public:
     uint32_t mField0;
-    IUnknown32* mpObject;
+    AutoRefCount_s0044_1440<IUnknown32> mpObject;
     uint32_t mData[(0x4c - 8) / 4];
 
     cSPEditorBlockHelper378();  // 0x004e8f70
-    ~cSPEditorBlockHelper378()
-    {
-        if (mpObject)
-            mpObject->Release();
-    }
     void Shutdown();            // 0x004ae250
 };
 }
@@ -2442,7 +2464,7 @@ public:
     void SetMorphHandleWeight(int index, float weight, int a, int b, int c);  // 0x0043d690
     __forceinline void Sub_43e2b0();                                   // 0x0043e2b0
     void InitializeHandleData(cPropertyList_s00dd_85c0* propList);  // 0x00447150
-    __forceinline void Sub_43e0f0(int* animIndex) { ViewAs< ::SP::cSPEditorBlockStub>(this)->F3e0f0(animIndex); }                     // 0x0043e0f0
+    __forceinline void Sub_43e0f0(int* animIndex) { ViewAs< ::SP::cSPEditorBlockStub>(this)->FindUnusedAnimIndex(animIndex); }                     // 0x0043e0f0
     void Sub_448b80(int a);                              // 0x00448b80
     __forceinline void Sub_449d40(BoundingBox* bbox);                  // 0x00449d40
     __forceinline void CalculateSnapAxes();                            // 0x0044c690
@@ -4902,12 +4924,12 @@ struct cSPEditorBlock_s0044_8fa0 {
     void SetOrientationAndRefresh(const Matrix3_s0044_8fa0& m, bool flag);
     cSPMatrix3_s0044_8fa0 A494b0(Vector3_s0044_8fa0 dir);
     void FUN_00449ce0();
-    void A49d40(cSPBoundingBox_s0044_8fa0* bbox);
+    void ComputeModelBounds(cSPBoundingBox_s0044_8fa0* bbox);
 };
 
 __forceinline void SP::cSPEditorBlock_s004a_c610::F_449ce0() { ViewAs< ::cSPEditorBlock_s0044_8fa0>(this)->FUN_00449ce0(); }
-__forceinline void Blk_s0044_9ed0::Sub449d40(BBox* b) { ViewAs< ::cSPEditorBlock_s0044_8fa0>(this)->A49d40(ViewAs< cSPBoundingBox_s0044_8fa0 >(b)); }
-__forceinline void SP::EditorBlockSetupView::Sub_449d40(BoundingBox* bbox) { ViewAs< ::cSPEditorBlock_s0044_8fa0>(this)->A49d40(ViewAs< cSPBoundingBox_s0044_8fa0 >(bbox)); }
+__forceinline void Blk_s0044_9ed0::Sub449d40(BBox* b) { ViewAs< ::cSPEditorBlock_s0044_8fa0>(this)->ComputeModelBounds(ViewAs< cSPBoundingBox_s0044_8fa0 >(b)); }
+__forceinline void SP::EditorBlockSetupView::Sub_449d40(BoundingBox* bbox) { ViewAs< ::cSPEditorBlock_s0044_8fa0>(this)->ComputeModelBounds(ViewAs< cSPBoundingBox_s0044_8fa0 >(bbox)); }
 // ---- items of slice s00448fa0 end
 
 // @ 0x004380a0
@@ -6895,7 +6917,7 @@ Vec3* cSPEditorBlockStub::F3e080(Vec3* out)
 
 namespace SP {
 // @ 0x0043e0f0
-__declspec(noinline) bool cSPEditorBlockStub::F3e0f0(int* out)
+__declspec(noinline) bool cSPEditorBlockStub::FindUnusedAnimIndex(int* out)
 {
     int n = ((AutoRef_3e0f0<IModelWorld>&)p18)->GetAnimCount((AutoRef_3e0f0<cMWModel_s0043_d690>&)mModel, 0);
     if (out != 0 && n > 0) {
@@ -8220,14 +8242,21 @@ void cSPEditorBlock::CreateRotationRingHandle(int index, uint32_t axisID, uint32
 }
 }  // namespace mig_004410d0
 
+static const float kMaxSymmetrySnapDelta = 0.13f;  // 0x013ec2e0
+static const float kMinSymmetrySnapDelta = 0.01f;  // 0x013ec2e4
+static const float kMaxSnapDelta = 0.3f;           // 0x013ec2e8
+static const float kMinSnapDelta = 0.01f;          // 0x013ec2ec
+
 // @ 0x00441440
-bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID, IModelWorld_s0044_1440* pWorld, EditorBlockSetupView* pParent, float field30, bool bInteractive, bool bCreateModel, bool bModelFlag)
+bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID, IModelWorld_s0044_1440* pWorld,
+                                    EditorBlockSetupView* pParent, float field30, bool bInteractive,
+                                    bool bCreateModel, bool bModelFlag)
 {
-    bool result = true;
-    ::IModelManager* modelMgr = (::IModelManager*)SP::ModelManager();
+    bool bSuccess = true;
+    ::IModelManager* modelManagerInfo = (::IModelManager*)SP::ModelManager();
 
     field_30 = field30;
-    mIsFullInit = (bInteractive && bCreateModel) ? true : false;
+    mIsFullInit = bInteractive && bCreateModel;
     field_230 = true;
     mInstanceID = instanceID;
     mGroupID = groupID;
@@ -8246,17 +8275,17 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
     } else {
         if (mpModel) {
             mpModelWorld->SetExternalEffectsTransform(mpModel, 0, 0);
-            mpModel->mpWorld->SetInWorld(mpModel, false);
+            mpModel->SetInWorld(false);
         }
         if (mpEffectsMaskModel)
-            mpEffectsMaskModel->mpWorld->SetInWorld(mpEffectsMaskModel, false);
+            mpEffectsMaskModel->SetInWorld(false);
     }
 
-    if (!pParent) {
-        if (mpClonedFrom)
-            pParent = mpClonedFrom;
-        else
-            mIsFullInit = false;
+    if (pParent) {
+    } else if (mpClonedFrom) {
+        pParent = mpClonedFrom;
+    } else {
+        mIsFullInit = false;
     }
 
     if (mTransformedHull) {
@@ -8265,8 +8294,7 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
     }
 
     ReleasePhysics();
-    if (mpPropList)
-        mpPropList = 0;
+    mpPropList = 0;
 
     if (!bCreateModel) {
         mpPropList = BlockPropertySource()->GetPropertyList(instanceID, groupID);
@@ -8275,34 +8303,34 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
         mpModel = mpModelWorld->CreateModel(instanceID, groupID, flags | 2);
         if (mpModel) {
             mpModelWorld->StallUntilLoaded(mpModel);
-            mpPropList = mpModel->mpPropList;
+            (AutoRefCountI< ::IRefCounted>&)mpPropList = (::IRefCounted*)mpModel->mpPropList;
         }
     }
 
     if (!mpPropList)
-        result = false;
-    cPropertyList_s00dd_85c0* propList = mpPropList;
+        bSuccess = false;
+    cPropertyList_s00dd_85c0* pPropertyList = mpPropList.mpObject;
 
-    if (propList->HasProperty(0x9069c7c8))  // modelUseSkin
-        SetBooleanAttribute(kAttrUseSkin, *GetValueBool(propList->GetPropertyObject(0x9069c7c8)));
-    if (propList->HasProperty(0xafff3a14))  // modelIsVertebra
-        SetBooleanAttribute(kAttrIsVertebra, *GetValueBool(propList->GetPropertyObject(0xafff3a14)));
+    if (pPropertyList->HasProperty(0x9069c7c8))  // modelUseSkin
+        SetBooleanAttribute(kAttrUseSkin, *GetValueBool(pPropertyList->GetPropertyObject(0x9069c7c8)));
+    if (pPropertyList->HasProperty(0xafff3a14))  // modelIsVertebra
+        SetBooleanAttribute(kAttrIsVertebra, *GetValueBool(pPropertyList->GetPropertyObject(0xafff3a14)));
 
     if (mSymmetryType == -2)
         SetBaseJointScale(-2);
 
-    int unused = 0;
-    int blockType = ((::cSPEditorBlock*)this)->GetBlockType(mInstanceID);
-    if (blockType == -2)
-        blockType = mSymmetryType;
-    if (blockType != mSymmetryType && blockType != 0 && mSymmetryType != 0) {
+    int nUnusedValue = 0;
+    int desiredType = ((::cSPEditorBlock*)this)->GetBlockType(mInstanceID);
+    if (desiredType == -2)
+        desiredType = mSymmetryType;
+    if (desiredType != mSymmetryType && desiredType != 0 && mSymmetryType != 0) {
         if (mSymmetryType == 1 && !mpPropList->HasProperty(0x0f48eb09))  // modelLeftFile
-            blockType = mSymmetryType;
+            desiredType = mSymmetryType;
         else if (mSymmetryType == -1 && !mpPropList->HasProperty(0x18c1dbe0))  // modelRightFile
-            blockType = mSymmetryType;
+            desiredType = mSymmetryType;
     }
-    if (blockType != 0 && mSymmetryType != 0 && blockType != mSymmetryType &&
-        Sub_44c5a0(mSymmetryType)) {
+    if (desiredType != 0 && mSymmetryType != 0 && desiredType != mSymmetryType &&
+        ViewAs< ::Blk_s0044_bcf0>(this)->C5a0(mSymmetryType)) {
         field_1C4 = -1;
         field_1C8 = -1;
     } else {
@@ -8310,106 +8338,117 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
         field_1C8 = 1;
     }
     SetBooleanAttribute(kAttr09, true);
-    if (mSymmetryType == 0 || Abs(mPosition[0]) < 0.001f)
+    if (mSymmetryType == 0 || AsValue(Abs(mPosition[0])) < 0.001f)
         SetBooleanAttribute(kAttrOnSymmetryPlane, true);
 
-    if (propList->HasProperty(0x8ffc9e66))  // modelSymmetrySnapDelta
-        mModelSymmetrySnapDelta = *GetValueFloat(propList->GetPropertyObject(0x8ffc9e66));
+    if (pPropertyList->HasProperty(0x8ffc9e66))  // modelSymmetrySnapDelta
+        mModelSymmetrySnapDelta = *GetValueFloat(pPropertyList->GetPropertyObject(0x8ffc9e66));
     mModelReplaceSnapDelta = 0.4f;
-    if (propList->HasProperty(0x049218c6))  // modelReplaceSnapDelta
-        mModelReplaceSnapDelta = *GetValueFloat(propList->GetPropertyObject(0x049218c6));
+    if (pPropertyList->HasProperty(0x049218c6))  // modelReplaceSnapDelta
+        mModelReplaceSnapDelta = *GetValueFloat(pPropertyList->GetPropertyObject(0x049218c6));
     mModelSymmetryRotationSnapAngle = 0.5f;
-    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x046b02c5, mModelSymmetryRotationSnapAngle);  // modelSymmetryRotationSnapAngle
+    SP::GetFloatProperty((const ::SP::cPropertyList*)pPropertyList, 0x046b02c5, mModelSymmetryRotationSnapAngle); ScratchSlots<3>();  // modelSymmetryRotationSnapAngle
 
-    if (propList->HasProperty(0x0f48eb09))  // modelLeftFile
+    if (pPropertyList->HasProperty(0x0f48eb09))  // modelLeftFile
         SetBooleanAttribute(kAttrHasLeftFile, true);
-    if (!TryGetUIntProperty(propList, 0xe305aafb, (uint32_t&)mBlockPack))  // blockPack
+    if (!TryGetUIntProperty(pPropertyList, 0xe305aafb, (uint32_t&)mBlockPack))  // blockPack
         mBlockPack = 0;
+    ScratchSlots<3>();
 
-    if (propList->HasProperty(0x105f54ff))  // modelMinMuscleFile
-        mModelMinMuscleFile = GetValueKey(propList->GetPropertyObject(0x105f54ff))->instanceID;
-    if (propList->HasProperty(0xf061e767))  // modelMaxMuscleFile
-        mModelMaxMuscleFile = GetValueKey(propList->GetPropertyObject(0xf061e767))->instanceID;
+    if (pPropertyList->HasProperty(0x105f54ff))  // modelMinMuscleFile
+    {
+        const ResourceKey* key = GetValueKey(pPropertyList->GetPropertyObject(0x105f54ff));
+        mModelMinMuscleFile = key->instanceID;
+    }
+    if (pPropertyList->HasProperty(0xf061e767))  // modelMaxMuscleFile
+    {
+        const ResourceKey* key = GetValueKey(pPropertyList->GetPropertyObject(0xf061e767));
+        mModelMaxMuscleFile = key->instanceID;
+    }
 
+    {
     const char* soundScale = "creature_size";
-    GetPropertyAsChar8Ptr(propList, 0x02784061, soundScale);  // modelSoundScale
+    GetPropertyAsChar8Ptr(pPropertyList, 0x02784061, soundScale);  // modelSoundScale
     mModelSoundScale = soundScale;
+    }
+    {
     const char* soundRotation = "creature_rotate";
-    GetPropertyAsChar8Ptr(propList, 0x027c3d61, soundRotation);  // modelSoundRotation
+    GetPropertyAsChar8Ptr(pPropertyList, 0x027c3d61, soundRotation);  // modelSoundRotation
     mModelSoundRotation = soundRotation;
+    }
 
-    bool modelHasBallConnector = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x4ff31eec, modelHasBallConnector);
-    SetBooleanAttribute(kAttrHasBallConnector, modelHasBallConnector);
-    bool modelHasSocketConnector = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x6ff31f12, modelHasSocketConnector);
-    SetBooleanAttribute(kAttrHasSocketConnector, modelHasSocketConnector);
-    if (modelHasSocketConnector && modelHasBallConnector)
+    bool hasBallConnector = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x4ff31eec, hasBallConnector); ScratchSlots<3>();  // modelHasBallConnector
+    SetBooleanAttribute(kAttrHasBallConnector, hasBallConnector);
+    bool hasSocketConnector = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x6ff31f12, hasSocketConnector); ScratchSlots<3>();  // modelHasSocketConnector
+    SetBooleanAttribute(kAttrHasSocketConnector, hasSocketConnector);
+    if (hasSocketConnector && hasBallConnector)
         SetBooleanAttribute(kAttrHasBallAndSocket, true);
 
-    bool modelOrientToSurfaces = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x2ff325cd, modelOrientToSurfaces);
-    SetBooleanAttribute(kAttrOrientToSurfaces, modelOrientToSurfaces);
-    bool modelStayAboveGround = false;
-    GetBoolProperty_s00dd_85c0(propList, 0xec611fc7, modelStayAboveGround);
-    SetBooleanAttribute(kAttrStayAboveGround, modelStayAboveGround);
-    bool modelRemainUpright = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0201636b, modelRemainUpright);
-    SetBooleanAttribute(kAttrRemainUpright, modelRemainUpright);
-    bool modelMoveBottomEdgeToSurface = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x657a035c, modelMoveBottomEdgeToSurface);
-    SetBooleanAttribute(kAttrMoveBottomEdgeToSurface, modelMoveBottomEdgeToSurface);
-    bool modelPointForward = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x31b7b15b, modelPointForward);
-    SetBooleanAttribute(kAttrPointForward, modelPointForward);
-    bool modelOrientWhenSnapped = false;
-    GetBoolProperty_s00dd_85c0(propList, 0xb0032aed, modelOrientWhenSnapped);
-    SetBooleanAttribute(kAttrOrientWhenSnapped, modelOrientWhenSnapped);
-    bool modelIsNullBlock = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x02437197, modelIsNullBlock);
-    SetBooleanAttribute(kAttrIsNullBlock, modelIsNullBlock);
-    bool modelUseHullForBBox = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x51365d07, modelUseHullForBBox);
-    SetBooleanAttribute(kAttrUseHullForBBox, modelUseHullForBBox);
-    bool modelUseDummyBlocks = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x023fa66c, modelUseDummyBlocks);
-    SetBooleanAttribute(kAttrUseDummyBlocks, modelUseDummyBlocks);
-    bool modelHasRotationBallHandle = false;
-    GetBoolProperty_s00dd_85c0(propList, 0xb07b21bd, modelHasRotationBallHandle);
-    SetBooleanAttribute(kAttrHasRotationBallHandle, modelHasRotationBallHandle);
-    bool modelIsPlantRoot = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0d8800eb, modelIsPlantRoot);
-    SetBooleanAttribute(kAttrIsPlantRoot, modelIsPlantRoot);
-    bool modelHideDeformHandles = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x9416cea1, modelHideDeformHandles);
-    SetBooleanAttribute(kAttrHideDeformHandles, modelHideDeformHandles);
-    bool modelHideRotationHandles = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0493691f, modelHideRotationHandles);
-    SetBooleanAttribute(kAttrHideRotationHandles, modelHideRotationHandles);
-    bool modelCellApplyBehaviorToUserRotation = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0655296a, modelCellApplyBehaviorToUserRotation);
-    SetBooleanAttribute(kAttrCellApplyBehaviorToUserRotation, modelCellApplyBehaviorToUserRotation);
+    bool orientToSurfaces = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x2ff325cd, orientToSurfaces); ScratchSlots<3>();  // modelOrientToSurfaces
+    SetBooleanAttribute(kAttrOrientToSurfaces, orientToSurfaces);
+    bool stayAboveGround = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0xec611fc7, stayAboveGround); ScratchSlots<3>();  // modelStayAboveGround
+    SetBooleanAttribute(kAttrStayAboveGround, stayAboveGround);
+    bool bStayUpright = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0201636b, bStayUpright); ScratchSlots<3>();  // modelRemainUpright
+    SetBooleanAttribute(kAttrRemainUpright, bStayUpright);
+    bool bottomEdge = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x657a035c, bottomEdge); ScratchSlots<3>();  // modelMoveBottomEdgeToSurface
+    SetBooleanAttribute(kAttrMoveBottomEdgeToSurface, bottomEdge);
+    bool bPointsForward = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x31b7b15b, bPointsForward); ScratchSlots<3>();  // modelPointForward
+    SetBooleanAttribute(kAttrPointForward, bPointsForward);
+    bool bWhenSnapped = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0xb0032aed, bWhenSnapped); ScratchSlots<3>();  // modelOrientWhenSnapped
+    SetBooleanAttribute(kAttrOrientWhenSnapped, bWhenSnapped);
+    bool isNullBlock = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x02437197, isNullBlock); ScratchSlots<3>();  // modelIsNullBlock
+    SetBooleanAttribute(kAttrIsNullBlock, isNullBlock);
+    bool useHullForBBox = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x51365d07, useHullForBBox); ScratchSlots<3>();  // modelUseHullForBBox
+    SetBooleanAttribute(kAttrUseHullForBBox, useHullForBBox);
+    bool bDummyBlocks = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x023fa66c, bDummyBlocks); ScratchSlots<3>();  // modelUseDummyBlocks
+    SetBooleanAttribute(kAttrUseDummyBlocks, bDummyBlocks);
+    bool ballHandle = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0xb07b21bd, ballHandle); ScratchSlots<3>();  // modelHasRotationBallHandle
+    SetBooleanAttribute(kAttrHasRotationBallHandle, ballHandle);
+    bool actsAsPlantRoot = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0d8800eb, actsAsPlantRoot); ScratchSlots<3>();  // modelIsPlantRoot
+    SetBooleanAttribute(kAttrIsPlantRoot, actsAsPlantRoot);
+    bool hideDeformHandles = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x9416cea1, hideDeformHandles); ScratchSlots<3>();  // modelHideDeformHandles
+    SetBooleanAttribute(kAttrHideDeformHandles, hideDeformHandles);
+    bool hideRotationHandles = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0493691f, hideRotationHandles); ScratchSlots<3>();  // modelHideRotationHandles
+    SetBooleanAttribute(kAttrHideRotationHandles, hideRotationHandles);
+    bool bModelCellApplyBehaviorToUserRotation = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0655296a, bModelCellApplyBehaviorToUserRotation); ScratchSlots<3>();  // modelCellApplyBehaviorToUserRotation
+    SetBooleanAttribute(kAttrCellApplyBehaviorToUserRotation, bModelCellApplyBehaviorToUserRotation);
 
     // modelPinningType: instance = pinning mode, group = pinning type group.
     ResourceKey pinningType;
     pinningType.instanceID = 0;
     pinningType.typeID = 0;
     pinningType.groupID = 0;
-    if (propList->HasProperty(0x2e853adb)) {  // modelPinningType
-        GetPropertyAsKey_006a1250(propList, 0x2e853adb, &pinningType);
+    if (pPropertyList->HasProperty(0x2e853adb)) {  // modelPinningType
+        GetPropertyAsKey_006a1250(pPropertyList, 0x2e853adb, &pinningType);
     } else {
         pinningType.groupID = 0xb6f87eb0;     // PinningGeometry
         pinningType.instanceID = 0x5ef161f1;  // PinningNormal
     }
     if (pinningType.groupID == 0x9183dc9b &&  // PinningPhysics
-        !propList->HasProperty(0x00f9efc0))   // modelMeshHull
+        !pPropertyList->HasProperty(0x00f9efc0))   // modelMeshHull
         pinningType.groupID = 0xb6f87eb0;     // PinningGeometry
     mModelPinningTypeGroup = pinningType.groupID;
     mModelPinningAntiAliased = pinningType.instanceID == 0x17cfd48f;  // PinningAntiAliased
 
     uint32_t pinningAgainstType = 0;
-    if (propList->HasProperty(0x04e2bf28)) {  // modelForcePinningAgainstType
-        SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x04e2bf28, &pinningAgainstType);
+    if (pPropertyList->HasProperty(0x04e2bf28)) {  // modelForcePinningAgainstType
+        SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)pPropertyList, 0x04e2bf28, &pinningAgainstType);
         if (pinningAgainstType != 0x2ca33bdb) {  // None
             SetBooleanAttribute(kAttrForcePinningAgainstType, true);
             switch (pinningAgainstType) {
@@ -8427,18 +8466,18 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
     }
 
     mModelScale = 1.0f;
-    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x00fba611, mModelScale);  // modelScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)pPropertyList, 0x00fba611, mModelScale); ScratchSlots<3>();  // modelScale
     mModelShowoffAnimation = 0;
-    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x4f2f2a48, &mModelShowoffAnimation);  // modelShowoffAnimation
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)pPropertyList, 0x4f2f2a48, &mModelShowoffAnimation);  // modelShowoffAnimation
     mModelShowoffEffect = 0;
-    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x06514c0b, &mModelShowoffEffect);  // modelShowoffEffect
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)pPropertyList, 0x06514c0b, &mModelShowoffEffect);  // modelShowoffEffect
     mOwnerLink.SetOwner(this);
 
     mModelRigBlockType.instanceID = 0;
     mModelRigBlockType.groupID = 0;
     mModelRigBlockType.typeID = 0;
-    if (propList->HasProperty(0x0186609d)) {  // modelRigBlockType
-        GetPropertyAsKey_006a1250(propList, 0x0186609d, &mModelRigBlockType);
+    if (pPropertyList->HasProperty(0x0186609d)) {  // modelRigBlockType
+        GetPropertyAsKey_006a1250(pPropertyList, 0x0186609d, &mModelRigBlockType);
         if (mModelRigBlockType.groupID == 0xffffffff || mModelRigBlockType.groupID == 0x2ca33bdb)
             mModelRigBlockType.groupID = 0;
         if (mModelRigBlockType.instanceID == 0xffffffff || mModelRigBlockType.instanceID == 0x2ca33bdb)
@@ -8447,244 +8486,268 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
             mModelRigBlockType.typeID = 0;
     }
 
-    bool modelSnapToParentCenter = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0213a120, modelSnapToParentCenter);
-    SetBooleanAttribute(kAttrSnapToParentCenter, modelSnapToParentCenter);
-    bool modelSnapToParentSnapVectors = false;
-    GetBoolProperty_s00dd_85c0(propList, 0xf87abea3, modelSnapToParentSnapVectors);
-    SetBooleanAttribute(kAttrSnapToParentSnapVectors, modelSnapToParentSnapVectors);
-    bool modelSnapToCenterOfEditor = false;
-    GetBoolProperty_s00dd_85c0(propList, 0xdafbe434, modelSnapToCenterOfEditor);
-    SetBooleanAttribute(kAttrSnapToCenterOfEditor, modelSnapToCenterOfEditor);
-    bool modelCellAllowOnTopOfBody = false;
-    GetBoolProperty_s00dd_85c0(propList, 0xd11cbf2e, modelCellAllowOnTopOfBody);
-    SetBooleanAttribute(kAttrCellAllowOnTopOfBody, modelCellAllowOnTopOfBody);
-    bool modelPreferToBeOnPlaneOfSymmetry = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x5c5e51ec, modelPreferToBeOnPlaneOfSymmetry);
-    SetBooleanAttribute(kAttrPreferToBeOnPlaneOfSymmetry, modelPreferToBeOnPlaneOfSymmetry);
-    bool modelActLikeFinOnPlaneOfSymmetry = false;
-    GetBoolProperty_s00dd_85c0(propList, 0xfb23b7d1, modelActLikeFinOnPlaneOfSymmetry);
-    SetBooleanAttribute(kAttrActLikeFinOnPlaneOfSymmetry, modelActLikeFinOnPlaneOfSymmetry);
-    bool modelStartAsymmetric = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0750dcd1, modelStartAsymmetric);
-    SetBooleanAttribute(kAttrStartAsymmetric, modelStartAsymmetric);
-    bool modelCanBeParentless = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x8e31d974, modelCanBeParentless);
-    SetBooleanAttribute(kAttrCanBeParentless, modelCanBeParentless);
-    bool modelWarpCursorToPinPoint = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0489164a, modelWarpCursorToPinPoint);
-    SetBooleanAttribute(kAttrWarpCursorToPinPoint, modelWarpCursorToPinPoint);
-    bool modelActsLikeFoot = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x04a33896, modelActsLikeFoot);
-    SetBooleanAttribute(kAttrActsLikeFoot, modelActsLikeFoot);
-    bool modelAllowAsymmetricalRotationOnPlaneOfSymmetry = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x04eb8e7a, modelAllowAsymmetricalRotationOnPlaneOfSymmetry);
+    bool snapToParentCenter = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0213a120, snapToParentCenter); ScratchSlots<3>();  // modelSnapToParentCenter
+    SetBooleanAttribute(kAttrSnapToParentCenter, snapToParentCenter);
+    bool bSnapToParentVectors = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0xf87abea3, bSnapToParentVectors); ScratchSlots<3>();  // modelSnapToParentSnapVectors
+    SetBooleanAttribute(kAttrSnapToParentSnapVectors, bSnapToParentVectors);
+    bool bSnapToCenterOfEditor = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0xdafbe434, bSnapToCenterOfEditor); ScratchSlots<3>();  // modelSnapToCenterOfEditor
+    SetBooleanAttribute(kAttrSnapToCenterOfEditor, bSnapToCenterOfEditor);
+    bool allowOnTopOfBody = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0xd11cbf2e, allowOnTopOfBody); ScratchSlots<3>();  // modelCellAllowOnTopOfBody
+    SetBooleanAttribute(kAttrCellAllowOnTopOfBody, allowOnTopOfBody);
+    bool preferPlaneOfSymmetry = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x5c5e51ec, preferPlaneOfSymmetry); ScratchSlots<3>();  // modelPreferToBeOnPlaneOfSymmetry
+    SetBooleanAttribute(kAttrPreferToBeOnPlaneOfSymmetry, preferPlaneOfSymmetry);
+    bool actLikeFinOnPlaneOfSymmetry = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0xfb23b7d1, actLikeFinOnPlaneOfSymmetry); ScratchSlots<3>();  // modelActLikeFinOnPlaneOfSymmetry
+    SetBooleanAttribute(kAttrActLikeFinOnPlaneOfSymmetry, actLikeFinOnPlaneOfSymmetry);
+    bool startAsymmetric = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0750dcd1, startAsymmetric); ScratchSlots<3>();  // modelStartAsymmetric
+    SetBooleanAttribute(kAttrStartAsymmetric, startAsymmetric);
+    bool bParentless = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x8e31d974, bParentless); ScratchSlots<3>();  // modelCanBeParentless
+    SetBooleanAttribute(kAttrCanBeParentless, bParentless);
+    bool warpToPinPoint = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0489164a, warpToPinPoint); ScratchSlots<3>();  // modelWarpCursorToPinPoint
+    SetBooleanAttribute(kAttrWarpCursorToPinPoint, warpToPinPoint);
+    bool actsLikeFoot = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x04a33896, actsLikeFoot); ScratchSlots<3>();  // modelActsLikeFoot
+    SetBooleanAttribute(kAttrActsLikeFoot, actsLikeFoot);
+    bool allowAsymmetricalRotationOnPlaneOfSymmetry = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x04eb8e7a, allowAsymmetricalRotationOnPlaneOfSymmetry); ScratchSlots<3>();  // modelAllowAsymmetricalRotationOnPlaneOfSymmetry
     SetBooleanAttribute(kAttrAllowAsymmetricalRotationOnPlaneOfSymmetry,
-                        modelAllowAsymmetricalRotationOnPlaneOfSymmetry);
-    bool modelDoNotFlipBasedOnSurfaceNormalOnPlaneOfSymmetry = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x05c08c60, modelDoNotFlipBasedOnSurfaceNormalOnPlaneOfSymmetry);
+                        allowAsymmetricalRotationOnPlaneOfSymmetry);
+    bool flip = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x05c08c60, flip); ScratchSlots<3>();  // modelDoNotFlipBasedOnSurfaceNormalOnPlaneOfSymmetry
     SetBooleanAttribute(kAttrDoNotFlipOnPlaneOfSymmetry,
-                        modelDoNotFlipBasedOnSurfaceNormalOnPlaneOfSymmetry);
+                        flip);
 
     mModelNumberOfSnapAxes = -1;
-    TryGetUIntProperty(propList, 0x04ece315, (uint32_t&)mModelNumberOfSnapAxes);  // modelNumberOfSnapAxes
+    TryGetUIntProperty(pPropertyList, 0x04ece315, (uint32_t&)mModelNumberOfSnapAxes); ScratchSlots<3>();  // modelNumberOfSnapAxes
 
-    bool modelRemainUprightOnTop = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x04ed8506, modelRemainUprightOnTop);
-    SetBooleanAttribute(kAttrRemainUprightOnTop, modelRemainUprightOnTop);
-    bool modelAllowTopBehaviors = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x05f98a72, modelAllowTopBehaviors);
-    SetBooleanAttribute(kAttrAllowTopBehaviors, modelAllowTopBehaviors);
-    bool modelIsAllowedOutOfBounds = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x0538a895, modelIsAllowedOutOfBounds);
-    SetBooleanAttribute(kAttrIsAllowedOutOfBounds, modelIsAllowedOutOfBounds);
-    bool modelCircularTopAlignment = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x04ed4c40, modelCircularTopAlignment);
-    SetBooleanAttribute(kAttrCircularTopAlignment, modelCircularTopAlignment);
-    bool modelActsLikeGrasper = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x04a3386d, modelActsLikeGrasper);
-    SetBooleanAttribute(kAttrActsLikeGrasper, modelActsLikeGrasper);
+    bool remainUprightOnTop = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x04ed8506, remainUprightOnTop); ScratchSlots<3>();  // modelRemainUprightOnTop
+    SetBooleanAttribute(kAttrRemainUprightOnTop, remainUprightOnTop);
+    bool allowTopBehaviors = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x05f98a72, allowTopBehaviors); ScratchSlots<3>();  // modelAllowTopBehaviors
+    SetBooleanAttribute(kAttrAllowTopBehaviors, allowTopBehaviors);
+    bool allowOutOfBounds = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x0538a895, allowOutOfBounds); ScratchSlots<3>();  // modelIsAllowedOutOfBounds
+    SetBooleanAttribute(kAttrIsAllowedOutOfBounds, allowOutOfBounds);
+    bool topIsCircular = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x04ed4c40, topIsCircular); ScratchSlots<3>();  // modelCircularTopAlignment
+    SetBooleanAttribute(kAttrCircularTopAlignment, topIsCircular);
+    bool actsLikeGrasper = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x04a3386d, actsLikeGrasper); ScratchSlots<3>();  // modelActsLikeGrasper
+    SetBooleanAttribute(kAttrActsLikeGrasper, actsLikeGrasper);
 
-    mModelDefaultMouseOffset = (*(const Vector3_s0044_1440*)&(*(const Vector3*)&kZeroVec));
-    GetPropertyAsVector3(propList, 0x0520f199, mModelDefaultMouseOffset);  // modelDefaultMouseOffset
-    mModelEditorInitialRotation = *(const Matrix3_s0044_1440*)kMatrix3Identity_15d2428;
-    if (propList->HasProperty(0x05aee941)) {  // modelEditorInitialRotation
+    mModelDefaultMouseOffset = (*(const Vector3_s0044_1440*)&kZeroVec);
+    GetPropertyAsVector3(pPropertyList, 0x0520f199, mModelDefaultMouseOffset);  // modelDefaultMouseOffset
+    mModelEditorInitialRotation = (*(const Matrix3_s0044_1440*)kMatrix3Identity_15d2428);
+    if (pPropertyList->HasProperty(0x05aee941)) {  // modelEditorInitialRotation
         Vector3_s0044_1440 initialRotation;
-        GetPropertyAsVector3(propList, 0x05aee941, initialRotation);
-        float degToRad = 0.017453292f;
-        initialRotation = initialRotation * degToRad;
-        Matrix3_s0044_1440 rotation(Matrix33FromEulerXYZ(initialRotation));
-        mModelEditorInitialRotation = rotation;
+        GetPropertyAsVector3(pPropertyList, 0x05aee941, initialRotation);
+        initialRotation = initialRotation * 0.017453292f;
+        mModelEditorInitialRotation = Matrix3FromEulerXYZ(initialRotation);
     }
 
     mModelBottomEdgeDistanceAdjustment = 0.0f;
-    if (propList->HasProperty(0x165f0e1e))  // modelBottomEdgeDistanceAdjustment
-        SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x165f0e1e, mModelBottomEdgeDistanceAdjustment);
+    if (pPropertyList->HasProperty(0x165f0e1e))  // modelBottomEdgeDistanceAdjustment
+        SP::GetFloatProperty((const ::SP::cPropertyList*)pPropertyList, 0x165f0e1e, mModelBottomEdgeDistanceAdjustment); ScratchSlots<3>();
 
-    bool modelBoundsCheckOnlyForDelete = false;
-    GetBoolProperty_s00dd_85c0(propList, 0x3701d675, modelBoundsCheckOnlyForDelete);
-    SetBooleanAttribute(kAttrBoundsCheckOnlyForDelete, modelBoundsCheckOnlyForDelete);
+    bool isDeleteBoundsCheck = false;
+    GetBoolProperty_s00dd_85c0(pPropertyList, 0x3701d675, isDeleteBoundsCheck); ScratchSlots<3>();  // modelBoundsCheckOnlyForDelete
+    SetBooleanAttribute(kAttrBoundsCheckOnlyForDelete, isDeleteBoundsCheck);
 
     mModelMinScale = 0.2f;
-    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0xf023ed73, mModelMinScale);  // modelMinScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)pPropertyList, 0xf023ed73, mModelMinScale); ScratchSlots<3>();  // modelMinScale
     mModelMaxScale = 3.0f;
-    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0xf023ed79, mModelMaxScale);  // modelMaxScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)pPropertyList, 0xf023ed79, mModelMaxScale); ScratchSlots<3>();  // modelMaxScale
     float defaultScale = GetDefaultScale();
     mModelMinBallConnectorScale = 0.5f;
-    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0xfe0926f6, mModelMinBallConnectorScale);  // modelMinBallConnectorScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)pPropertyList, 0xfe0926f6, mModelMinBallConnectorScale); ScratchSlots<3>();  // modelMinBallConnectorScale
     mModelMaxBallConnectorScale = 2.0f;
-    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x21d55d8c, mModelMaxBallConnectorScale);  // modelMaxBallConnectorScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)pPropertyList, 0x21d55d8c, mModelMaxBallConnectorScale); ScratchSlots<3>();  // modelMaxBallConnectorScale
 
-    if (propList->HasProperty(0x0224fea2)) {  // modelPaletteRotation
-        Vector3_s0044_1440 paletteRotation = *GetValueVector3(propList->GetPropertyObject(0x0224fea2));
-        mModelPaletteRotation = paletteRotation;
+    if (pPropertyList->HasProperty(0x0224fea2)) {  // modelPaletteRotation
+        mModelPaletteRotation = Vector3_s0044_1440(*GetValueVector3(pPropertyList->GetPropertyObject(0x0224fea2)));
     }
 
-    uint32_t modelPrice = 0;
-    TryGetUIntProperty(propList, 0x02166464, modelPrice);  // modelPrice
-    mModelPrice = modelPrice;
+    uint32_t price = 0;
+    TryGetUIntProperty(pPropertyList, 0x02166464, price); ScratchSlots<3>();  // modelPrice
+    mModelPrice = price;
     mModelComplexityScore = 0;
     mModelRunTimeBoneCount = 0;
     mModelBakeLevel = 0;
-    TryGetUIntProperty(propList, 0x3c652302, mModelComplexityScore);   // modelComplexityScore
-    TryGetUIntProperty(propList, 0x51fa9dfa, mModelRunTimeBoneCount);  // modelRunTimeBoneCount
-    TryGetUIntProperty(propList, 0x04460b63, mModelBakeLevel);         // modelBakeLevel
-    field_5F4 = BlockPropertySource()->GetPropertyListFloat(propList);
+    TryGetUIntProperty(pPropertyList, 0x3c652302, mModelComplexityScore); ScratchSlots<3>();   // modelComplexityScore
+    TryGetUIntProperty(pPropertyList, 0x51fa9dfa, mModelRunTimeBoneCount); ScratchSlots<3>();  // modelRunTimeBoneCount
+    TryGetUIntProperty(pPropertyList, 0x04460b63, mModelBakeLevel); ScratchSlots<3>();         // modelBakeLevel
+    field_5F4 = BlockPropertySource()->GetPropertyListFloat(pPropertyList);
 
-    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0xdd94fb65, &mFootType);    // foottype
-    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x0e40c402, &mMouthType);   // mouthtype
-    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x2dc2a89d, &mWeaponType);  // weapontype
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)pPropertyList, 0xdd94fb65, &mFootType);    // foottype
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)pPropertyList, 0x0e40c402, &mMouthType);   // mouthtype
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)pPropertyList, 0x2dc2a89d, &mWeaponType);  // weapontype
 
     // ResourceKey lists
     mModelSnapDownTo.clear();
     {
-        PropertyValue* prop = propList->GetPropertyObject(0x86e4091f);  // modelSnapDownTo
-        int count = prop->GetItemCount();
-        if (count > 0)
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0x86e4091f);  // modelSnapDownTo
+        int keyCount = prop->GetItemCount();
+        if (keyCount > 0)
             SetBooleanAttribute(kAttrHasSnapDownTo, true);
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelSnapDownTo, count, keys);
+        const ResourceKey* keys = prop->GetItems();
+        mModelSnapDownTo.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelSnapDownTo[i] = keys[i];
     }
     mModelSnapToParentTypes.clear();
-    if (propList->HasProperty(0xe3803d2a)) {  // modelSnapToParentTypes
-        PropertyValue* prop = propList->GetPropertyObject(0xe3803d2a);
-        int count = prop->GetItemCount();
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelSnapToParentTypes, count, keys);
+    if (pPropertyList->HasProperty(0xe3803d2a)) {  // modelSnapToParentTypes
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0xe3803d2a);
+        int keyCount = prop->GetItemCount();
+        const ResourceKey* keys = prop->GetItems();
+        mModelSnapToParentTypes.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelSnapToParentTypes[i] = keys[i];
     }
     mModelTypesToInteractWith.clear();
-    if (propList->HasProperty(0x6ffded92)) {  // modelTypesToInteractWith
-        PropertyValue* prop = propList->GetPropertyObject(0x6ffded92);
-        int count = prop->GetItemCount();
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelTypesToInteractWith, count, keys);
+    if (pPropertyList->HasProperty(0x6ffded92)) {  // modelTypesToInteractWith
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0x6ffded92);
+        int keyCount = prop->GetItemCount();
+        const ResourceKey* keys = prop->GetItems();
+        mModelTypesToInteractWith.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelTypesToInteractWith[i] = keys[i];
     }
     mModelTypesNotToInteractWith.clear();
-    if (propList->HasProperty(0x044dcd0a)) {  // modelTypesNotToInteractWith
-        PropertyValue* prop = propList->GetPropertyObject(0x044dcd0a);
-        int count = prop->GetItemCount();
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelTypesNotToInteractWith, count, keys);
+    if (pPropertyList->HasProperty(0x044dcd0a)) {  // modelTypesNotToInteractWith
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0x044dcd0a);
+        int keyCount = prop->GetItemCount();
+        const ResourceKey* keys = prop->GetItems();
+        mModelTypesNotToInteractWith.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelTypesNotToInteractWith[i] = keys[i];
     }
     mModelTypesToSnapReplace.clear();
-    if (propList->HasProperty(0x048e2a2e)) {  // modelTypesToSnapReplace
-        PropertyValue* prop = propList->GetPropertyObject(0x048e2a2e);
-        int count = prop->GetItemCount();
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelTypesToSnapReplace, count, keys);
+    if (pPropertyList->HasProperty(0x048e2a2e)) {  // modelTypesToSnapReplace
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0x048e2a2e);
+        int keyCount = prop->GetItemCount();
+        const ResourceKey* keys = prop->GetItems();
+        mModelTypesToSnapReplace.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelTypesToSnapReplace[i] = keys[i];
     }
     mModelAlignHeightWith.clear();
-    if (propList->HasProperty(0xa3db17be)) {  // modelAlignHeightWith
-        PropertyValue* prop = propList->GetPropertyObject(0xa3db17be);
-        int count = prop->GetItemCount();
-        if (count > 0)
+    if (pPropertyList->HasProperty(0xa3db17be)) {  // modelAlignHeightWith
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0xa3db17be);
+        int keyCount = prop->GetItemCount();
+        if (keyCount > 0)
             SetBooleanAttribute(kAttrHasAlignHeightWith, true);
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelAlignHeightWith, count, keys);
+        const ResourceKey* keys = prop->GetItems();
+        mModelAlignHeightWith.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelAlignHeightWith[i] = keys[i];
     }
     mModelAlignXYWith.clear();
-    if (propList->HasProperty(0x05f57a28)) {  // modelAlignXYWith
-        PropertyValue* prop = propList->GetPropertyObject(0x05f57a28);
-        int count = prop->GetItemCount();
-        if (count > 0)
+    if (pPropertyList->HasProperty(0x05f57a28)) {  // modelAlignXYWith
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0x05f57a28);
+        int keyCount = prop->GetItemCount();
+        if (keyCount > 0)
             SetBooleanAttribute(kAttrHasAlignXYWith, true);
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelAlignXYWith, count, keys);
+        const ResourceKey* keys = prop->GetItems();
+        mModelAlignXYWith.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelAlignXYWith[i] = keys[i];
     }
     mModelAlignLateralWith.clear();
-    if (propList->HasProperty(0x467ef4e0)) {  // modelAlignLateralWith
-        PropertyValue* prop = propList->GetPropertyObject(0x467ef4e0);
-        int count = prop->GetItemCount();
-        if (count > 0)
+    if (pPropertyList->HasProperty(0x467ef4e0)) {  // modelAlignLateralWith
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0x467ef4e0);
+        int keyCount = prop->GetItemCount();
+        if (keyCount > 0)
             SetBooleanAttribute(kAttrHasAlignLateralWith, true);
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelAlignLateralWith, count, keys);
+        const ResourceKey* keys = prop->GetItems();
+        mModelAlignLateralWith.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelAlignLateralWith[i] = keys[i];
     }
     mModelStayAbove.clear();
-    if (propList->HasProperty(0xee0fa2ce)) {  // modelStayAbove
-        PropertyValue* prop = propList->GetPropertyObject(0xee0fa2ce);
-        int count = prop->GetItemCount();
-        if (count > 0)
+    if (pPropertyList->HasProperty(0xee0fa2ce)) {  // modelStayAbove
+        PropertyValue* prop = pPropertyList->GetPropertyObject(0xee0fa2ce);
+        int keyCount = prop->GetItemCount();
+        if (keyCount > 0)
             SetBooleanAttribute(kAttrStayAboveGround, true);
-        const ResourceKey* keys = (const ResourceKey*)prop->GetItems();
-        CopyKeys(mModelStayAbove, count, keys);
+        const ResourceKey* keys = prop->GetItems();
+        mModelStayAbove.resize(keyCount);
+        ScratchSlots<5>();
+        for (int i = 0; i < keyCount; i++)
+            mModelStayAbove[i] = keys[i];
     }
 
     // Capabilities
     mCapabilities.clear();
     for (unsigned int i = 0; i < 0x5b; i++) {
         const CapabilityPropertyDesc* desc = &kCapabilityProperties[i];
-        if (!propList->HasProperty(kCapabilityProperties[i].mPropertyID))
-            continue;
+        if (pPropertyList->HasProperty(kCapabilityProperties[i].mPropertyID)) {
         if (!desc->mIsVariableLevel) {
             Capability capability;
             capability.mPropertyID = kCapabilityProperties[i].mPropertyID;
-            int level;  // left uninitialised when the property is missing or not an int
-            GetIntProperty(propList, desc->mPropertyID, level);
-            CapabilityLevel fixedLevel;
-            fixedLevel.mIsVariableLevel = false;
-            fixedLevel.mMinLevel = level;
-            fixedLevel.mMaxLevel = level;
-            fixedLevel.mDefaultLevel = -1;
-            capability.mLevel = fixedLevel;
+            int propLevel;  // left uninitialised when the property is missing or not an int
+            GetIntProperty(pPropertyList, desc->mPropertyID, propLevel);
+            CapabilityLevel capLevel;
+            capLevel.mIsVariableLevel = false;
+            capLevel.mMinLevel = propLevel;
+            capLevel.mMaxLevel = propLevel;
+            capLevel.mDefaultLevel = -1;
+            capability.mLevel = capLevel;
             mCapabilities.push_back(capability);
+            ScratchSlots<2>();
         } else {
             Capability capability;
             capability.mPropertyID = kCapabilityProperties[i].mPropertyID;
             Vector3_s0044_1440 range;
-            GetPropertyAsVector3(propList, desc->mPropertyID, range);
-            CapabilityLevel variableLevel;
-            variableLevel.mIsVariableLevel = true;
-            variableLevel.mDefaultLevel = (int)range.x;
-            variableLevel.mMinLevel = (int)range.y;
-            variableLevel.mMaxLevel = (int)range.z;
-            capability.mLevel = variableLevel;
+            GetPropertyAsVector3(pPropertyList, desc->mPropertyID, range);
+            CapabilityLevel capLevel;
+            capLevel.mIsVariableLevel = true;
+            capLevel.mDefaultLevel = (int)range.x;
+            capLevel.mMinLevel = (int)range.y;
+            capLevel.mMaxLevel = (int)range.z;
+            capability.mLevel = capLevel;
             mCapabilities.push_back(capability);
+            ScratchSlots<2>();
+        }
         }
     }
 
-    Vector3_s0044_1440 rotationBallOffset(0.0f, -0.5f, 0.0f);
-    if (propList->HasProperty(0xb07b21be)) {  // modelRotationBallHandleOffset
-        Vector3_s0044_1440 offset = *GetValueVector3(propList->GetPropertyObject(0xb07b21be));
-        rotationBallOffset = offset;
+    Vector3_s0044_1440 handleOffset(0.0f, -0.5f, 0.0f);
+    if (pPropertyList->HasProperty(0xb07b21be)) {  // modelRotationBallHandleOffset
+        handleOffset = Vector3_s0044_1440(*GetValueVector3(pPropertyList->GetPropertyObject(0xb07b21be)));
     }
-    mModelRotationBallHandleOffset = rotationBallOffset;
+    mModelRotationBallHandleOffset = handleOffset;
 
-    Vector3_s0044_1440 minSocketOffset(0.0f, 0.0f, 0.0f);
-    Vector3_s0044_1440 maxSocketOffset(0.0f, 0.0f, 0.0f);
-    mBooleanAttributes.test(kAttrHasSocketConnector);  // result unused
-    if (propList->HasProperty(0x3061e2b3)) {  // modelMinSocketConnectorOffset
-        Vector3_s0044_1440 offset = *GetValueVector3(propList->GetPropertyObject(0x3061e2b3));
-        minSocketOffset = offset;
+    Vector3_s0044_1440 socketMinVec(0.0f, 0.0f, 0.0f);
+    Vector3_s0044_1440 maxOffsetPoint(0.0f, 0.0f, 0.0f);
+    if (GetBooleanAttribute(kAttrHasSocketConnector)) {
     }
-    if (propList->HasProperty(0x3061e2b8)) {  // modelMaxSocketConnectorOffset
-        Vector3_s0044_1440 offset = *GetValueVector3(propList->GetPropertyObject(0x3061e2b8));
-        maxSocketOffset = offset;
+    if (pPropertyList->HasProperty(0x3061e2b3)) {  // modelMinSocketConnectorOffset
+        socketMinVec = Vector3_s0044_1440(*GetValueVector3(pPropertyList->GetPropertyObject(0x3061e2b3)));
+    }
+    if (pPropertyList->HasProperty(0x3061e2b8)) {  // modelMaxSocketConnectorOffset
+        maxOffsetPoint = Vector3_s0044_1440(*GetValueVector3(pPropertyList->GetPropertyObject(0x3061e2b8)));
     } else {
-        maxSocketOffset = minSocketOffset;
+        maxOffsetPoint = socketMinVec;
     }
-    mModelMinSocketConnectorOffset = minSocketOffset;
-    mModelMaxSocketConnectorOffset = maxSocketOffset;
+    mModelMinSocketConnectorOffset = socketMinVec;
+    mModelMaxSocketConnectorOffset = maxOffsetPoint;
 
     if (mLimbType == 3)
         SetScaleType(0);
@@ -8708,7 +8771,7 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
     // Socket connector
     if (GetBooleanAttribute(kAttrHasSocketConnector)) {
         if (mpSocketConnectorModel) {
-            mpSocketConnectorModel->mpWorld->SetInWorld(mpSocketConnectorModel, false);
+            mpSocketConnectorModel->SetInWorld(false);
             mpSocketConnectorModel = 0;
         }
         mSocketConnectorOffset = mModelMinSocketConnectorOffset * mModelScale;
@@ -8718,24 +8781,29 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
             mpSocketConnectorModel = mpModelWorld->CreateModel(0xcd09fa6a, kEditorModelGroupID, 0);  // ce_basic_socket
         if (mpSocketConnectorModel) {
             mpSocketConnectorModel->mpOwner = static_cast<IUnknown32*>(this);
-            mpSocketConnectorModel->mGroupFlags.set(modelMgr->GetGroupFlag(0x4ff4af74, 0), true);
-            mpSocketConnectorModel->SetVisible(false);
+            mpSocketConnectorModel->mGroupFlags.set(modelManagerInfo->GetGroupFlag(0x4ff4af74, 0), true);
+            mpSocketConnectorModel->SetVisible(false); ScratchSlots<1>();
         }
     }
 
     if (GetBooleanAttribute(kAttrStayAboveGround) && mModelStayAbove.empty()) {
         mModelStayAbove.resize(1);
+        ScratchSlots<5>();
         mModelStayAbove[0].instanceID = 0x96b84350;  // ground
     }
     if (GetBooleanAttribute(kAttrUseDummyBlocks) && mpSocketConnectorModel)
         mpSocketConnectorModel->SetVisible(false);
+    ScratchSlots<1>();
     if (GetBooleanAttribute(kAttrHasBallAndSocket) && GetBooleanAttribute(kAttrUseSkin) && mpModel)
         mpModel->SetVisible(false);
+    ScratchSlots<1>();
 
     if (bInteractive && mpParent && !GetBooleanAttribute(kAttrIsVertebra) &&
         !GetBooleanAttribute(kAttrHasBallConnector)) {
-        if (0.5f > VectorLength(reinterpret_cast<const BoundsVec3&>(mTriangleDirection)))
+        if (0.5f > VectorLength(reinterpret_cast<const BoundsVec3&>(mTriangleDirection))) {
+            ScratchSlots<1>();
             mTriangleDirection = Sub_4364a0();
+        }
     } else {
         mTriangleDirection = mTotalOrientation.m[1];
     }
@@ -8749,15 +8817,15 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
         mpModel->mpOwner = static_cast<IUnknown32*>(this);
         mpModel->mTransform.SetOffset(mPosition);
         mpModel->mTransform.SetRotation(mTotalOrientation);
-        mpModel->mGroupFlags.set(modelMgr->GetGroupFlag(0x9138fd8d, 0), true);
+        mpModel->mGroupFlags.set(modelManagerInfo->GetGroupFlag(0x9138fd8d, 0), true);
         mpModel->mFlags.set(1, false);
 
         bool modelOverrideBounds = false;
-        GetBoolProperty_s00dd_85c0(mpPropList, 0xd2435f2d, modelOverrideBounds);
+        GetBoolProperty_s00dd_85c0(mpPropList, 0xd2435f2d, modelOverrideBounds); ScratchSlots<3>();  // modelOverrideBounds
         mpModel->mFlags.set(9, modelOverrideBounds);
 
         bool modelUseHullForPicking = false;
-        GetBoolProperty_s00dd_85c0(mpPropList, 0x350f8605, modelUseHullForPicking);
+        GetBoolProperty_s00dd_85c0(mpPropList, 0x350f8605, modelUseHullForPicking); ScratchSlots<3>();  // modelUseHullForPicking
         if (modelUseHullForPicking) {
             SetBooleanAttribute(kAttrUseHullForPicking, true);
             mpModel->mFlags.set(8, true);
@@ -8774,8 +8842,8 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
                 if (mVertebraAnimID)
                     mpModelWorld->AnimAction(mpModel, mVertebraAnimID, 3, 0.0f, 0);
             }
-            mpModel->mGroupFlags.set(modelMgr->GetGroupFlag(0x022fff11, 0), true);
-            mpModel->mGroupFlags.set(modelMgr->GetGroupFlag(0x513cdfc1, 0), true);
+            mpModel->mGroupFlags.set(modelManagerInfo->GetGroupFlag(0x022fff11, 0), true);
+            mpModel->mGroupFlags.set(modelManagerInfo->GetGroupFlag(0x513cdfc1, 0), true);
             mpModel->mFlags.set(1, true);
             mpModel->mColor[3] = 0.0f;
         } else if (GetBooleanAttribute(kAttrHasBallAndSocket) && GetBooleanAttribute(kAttrUseSkin)) {
@@ -8787,12 +8855,10 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
 
     if (!mpPropList->HasProperty(0x8ffc9e66)) {  // modelSymmetrySnapDelta
         BoundingBox bbox = GetBBox(2, false, false);
-        float delta = Clamp_s0044_1440((bbox.mMax[0] - bbox.mMin[0]) * 0.3f, 0.01f, 0.13f);
-        mModelSymmetrySnapDelta = delta;
+        mModelSymmetrySnapDelta = SseClamp((bbox.mMax[0] - bbox.mMin[0]) * 0.3f, kMinSymmetrySnapDelta, kMaxSymmetrySnapDelta);
     }
     BoundingBox bbox = GetBBox(2, false, false);
-    float replaceDelta = Clamp_s0044_1440((bbox.mMax[0] - bbox.mMin[0]) * mModelReplaceSnapDelta, 0.01f, 0.3f);
-    field_224 = replaceDelta;
+    field_224 = SseClamp((bbox.mMax[0] - bbox.mMin[0]) * mModelReplaceSnapDelta, kMinSnapDelta, kMaxSnapDelta);
 
     // Rotation handles
     for (int i = 0; i < 3; i++) {
@@ -8801,9 +8867,9 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
             mAxisHandles[i] = 0;
         }
     }
-    bool createRotationHandles =
-        (!GetBooleanAttribute(kAttrHideRotationHandles) && bInteractive) ? true : false;
-    if (createRotationHandles) {
+    bool bCreateRotationHandles =
+        !GetBooleanAttribute(kAttrHideRotationHandles) && bInteractive;
+    if (bCreateRotationHandles) {
         CreateRotationRingHandle(0, 0x067489dc,  // xaxis
                                  0x04617bf6, 0x98d0ea44, 0x98d0ea45, 0x040cbd94, 0x041295c9,
                                  0x0420dc18, 0x04604b00, 0x04617d3d);
@@ -8814,15 +8880,15 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
                                  0x04617bf8, 0x98d0ea48, 0x98d0ea49, 0x040cbd96, 0x041295cb,
                                  0x0420dc1a, 0x04604b02, 0x04617d3f);
     }
-    if (createRotationHandles && GetBooleanAttribute(kAttrHasRotationBallHandle)) {
+    if (bCreateRotationHandles && GetBooleanAttribute(kAttrHasRotationBallHandle)) {
         if (mpRotationBallHandle) {
             mpRotationBallHandle->Dispose();
             mpRotationBallHandle = 0;
         }
         mpRotationBallHandle = new ("Editor", 0, 0, 0, 0) cSPEditorHandleRotationBall_s0044_1440();
-        mpRotationBallHandle->Init(modelMgr, this, mModelRotationBallHandleOffset, bInteractive);
+        mpRotationBallHandle->Init(modelManagerInfo, this, mModelRotationBallHandleOffset, bInteractive);
         bool modelRotationBallHandleIsHidden = false;
-        GetBoolProperty_s00dd_85c0(mpPropList, 0x04604b03, modelRotationBallHandleIsHidden);
+        GetBoolProperty_s00dd_85c0(mpPropList, 0x04604b03, modelRotationBallHandleIsHidden); ScratchSlots<3>();  // modelRotationBallHandleIsHidden
         mpRotationBallHandle->mIsHidden = modelRotationBallHandleIsHidden;
     }
 
@@ -8830,14 +8896,14 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
         Sub_451e20(pParent);
 
     // Deform handles
-    bool showDeformHandles = !GetBooleanAttribute(kAttrHideDeformHandles);
-    MorphHandleInfo morphHandles[0x20];
-    int numWeights = mMorphHandleWeights.size();
-    int numMorphHandles = 0;
+    bool isDeformHandlesVisible = !GetBooleanAttribute(kAttrHideDeformHandles);
+    MorphHandleInfo handles[0x20];
+    int oldWeightCount = mMorphHandleWeights.size();
+    int countNumMorphHandles = 0;
     if (mpModel)
-        numMorphHandles = mpModelWorld->GetDeformationHandles(mpModel, morphHandles, 0x20);
+        countNumMorphHandles = mpModelWorld->GetDeformationHandles(mpModel, handles, 0x20);
 
-    if (numWeights >= 1 && GetBooleanAttribute(kAttrHasBallAndSocket)) {
+    if (oldWeightCount >= 1 && GetBooleanAttribute(kAttrHasBallAndSocket)) {
         int boneLengthIndex = 0;
         int numChannels = mMorphHandleChannels.size();
         for (int i = 0; i < numChannels; i++) {
@@ -8846,31 +8912,28 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
                 break;
             }
         }
-        float& weight = mMorphHandleWeights[boneLengthIndex];
         mSocketConnectorOffset = mModelMinSocketConnectorOffset +
-            weight * (mModelMaxSocketConnectorOffset - mModelMinSocketConnectorOffset);
+            mMorphHandleWeights[boneLengthIndex] * (mModelMaxSocketConnectorOffset - mModelMinSocketConnectorOffset);
     }
 
-    int i = 0;
-    int numHandles = mMorphHandles.size();
-    for (; i < numHandles; i++) {
+    for (int i = 0, numHandles = mMorphHandles.size(); i < numHandles; i++) {
         if (mMorphHandles[i])
             mMorphHandles[i]->Dispose();
     }
+    ScratchSlots<3>();
     mMorphHandles.clear();
-    mMorphHandles.resize(numMorphHandles);
-    for (int h = 0; h < numMorphHandles; h++) {
+    mMorphHandles.resize(countNumMorphHandles);
+    ScratchSlots<3>();
+    for (int h = 0; h < countNumMorphHandles; h++) {
         mMorphHandles[h] = new ("Editor", 0, 0, 0, 0) cSPEditorHandleDeform_s0044_1440();
-        cSPEditorHandleDeform_s0044_1440* handle = mMorphHandles[h];
-        handle->Init(modelMgr, this, &morphHandles[h], bInteractive);
-        cSPEditorHandleDeform_s0044_1440* created = mMorphHandles[h];
-        SetMorphHandleWeight(h, created->mDefaultWeight, 0, 0, 1);
+        mMorphHandles[h]->Init(modelManagerInfo, this, &handles[h], bInteractive);
+        SetMorphHandleWeight(h, mMorphHandles[h]->mDefaultWeight, 0, 0, 1);
     }
     if (mMorphHandleWeights.empty())
         Sub_43e2b0();
 
-    if (numMorphHandles > 0) {
-        InitializeHandleData(propList);
+    if (countNumMorphHandles > 0) {
+        InitializeHandleData(pPropertyList);
         if (mpModelWorld && mpModel) {
             Sub_43e0f0(&mDeformAnimIndex);
             if (mDeformAnimIndex != -1) {
@@ -8884,22 +8947,25 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
     if (bInteractive) {
         Sub_448b80(0);
         BoundingBox modelBBox;
+        ScratchSlots<9>();
         Sub_449d40(&modelBBox);
         if (mpModel && mpModelWorld && mModelNumberOfSnapAxes > 0) {
-            mpPropList->HasProperty(0x00f9efc0);  // modelMeshHull (result unused)
+            if (mpPropList->HasProperty(0x00f9efc0)) {  // modelMeshHull
+            }
             RebuildPhysics();
             CalculateSnapAxes();
         }
         Sub_4484f0();
     }
 
-    for (int w = 0; w < numMorphHandles; w++) {
-        if (w < numWeights)
+    for (int w = 0; w < countNumMorphHandles; w++) {
+        if (w < oldWeightCount)
             SetMorphHandleWeight(w, mMorphHandleWeights[w], 0, 0, 1);
     }
 
     if (bInteractive && mpModel && mpModelWorld) {
         BoundingBox modelBBox2;
+        ScratchSlots<9>();
         Sub_449d40(&modelBBox2);
         RebuildPhysics();
         Sub_44b640(&mpModel->mDefaultBBox);
@@ -8910,45 +8976,51 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
     field_1A9 = true;
     field_1AC = 0;
 
-    int snapIndex = -2;
+    int index = -2;
+    Vector3_s0044_1440 snapPosition;
+    Vector3_s0044_1440 vSnapNormal;
+    int unusedIndex;  // not used
+    float spareBounds[6];  // not used
     if (bInteractive) {
-        Vector3_s0044_1440 snapA;
-        Vector3_s0044_1440 snapB;
-        bool flag = Sub_492de0((::Owner*)this);
-        float score = Sub_492e70(this, &snapA, &snapB, &snapIndex, 1.0f, flag);
+        float score = Sub_492e70(this, &snapPosition, &vSnapNormal, &index, 1.0f, Sub_492de0((::Owner*)this));
         if (score > -1.0f)
-            Sub_44e7c0(snapIndex);
+            Sub_44e7c0(index);
     }
 
     // "effect" and "csnap" bones
     if (mpModel) {
         int numBones = mpModelWorld->GetNumBones(mpModel);
         fixed_vector_s0044_1440<uint32_t, 64> boneIDs(numBones);
+        ScratchSlots<3>();
         fixed_vector_s0044_1440<BoneTransform_s0044_1440, 64> boneTransforms(numBones);
-        const uint32_t kEffectBone = 0x80d91e9e;  // effect
-        const uint32_t kCSnapBone = 0x2002c980;   // csnap
-        mpModelWorld->GetBoneIDs(mpModel, boneIDs.mpBegin);
+        ScratchSlots<3>();
+        const uint32_t kEffect = 0x80d91e9e;  // effect
+        const uint32_t kSnapID = 0x2002c980;   // csnap
+        mpModelWorld->GetBoneIDs(mpModel, boneIDs.begin());
         for (int bone = 0; bone < numBones; bone++) {
             if (boneIDs[bone] == 0x80d91e9e || boneIDs[bone] == 0x2002c980) {
                 PickSrc worldTransform;
-                PickSrc poseTransform;
-                fixed_vector_s0044_1440<BoneTransform_s0044_1440, 64> transforms(numBones);
-                mpModelWorld->GetBoneTransforms(mpModel, transforms.mpBegin);
-                BoneTransformToTransform(&transforms[bone], &worldTransform);
-                mpModelWorld->GetPoseTransforms(mpModel, transforms.mpBegin, false);
-                BoneTransformToTransform(&transforms[bone], &poseTransform);
-                worldTransform.Accumulate(poseTransform);
+                PickSrc pose;
+                fixed_vector_s0044_1440<BoneTransform_s0044_1440, 64> boneTransforms(numBones);
+                ScratchSlots<40>();
+                mpModelWorld->GetBoneTransforms(mpModel, boneTransforms.begin());
+                BoneTransformToTransform(&boneTransforms[bone], &worldTransform);
+                mpModelWorld->GetPoseTransforms(mpModel, boneTransforms.begin(), false);
+                BoneTransformToTransform(&boneTransforms[bone], &pose);
+                worldTransform.Accumulate(pose);
+                ScratchSlots<17>();
                 worldTransform.AccumulateScaled(*mpModelWorld->GetMeshTransform(mpModel));
+                ScratchSlots<16>();
                 worldTransform.mScale = 1.0f;
                 worldTransform.mChangeCount++;
                 if (boneIDs[bone] == 0x80d91e9e) {
                     SetBooleanAttribute(kAttrHasEffectBone, true);
-                    mEffectsBoneTransform1 = poseTransform;
+                    mEffectsBoneTransform1 = pose;
                     mEffectsBoneTransform2 = worldTransform;
                     mEffectsBoneIndex = bone;
                 } else if (boneIDs[bone] == 0x2002c980) {
                     SetBooleanAttribute(kAttrHasCSnapBone, true);
-                    mCSnapBoneTransform1 = poseTransform;
+                    mCSnapBoneTransform1 = pose;
                     mCSnapBoneTransform2 = worldTransform;
                     mCSnapBoneIndex = bone;
                 }
@@ -8956,7 +9028,7 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
         }
     }
 
-    return result;
+    return bSuccess;
 }
 
 // @ 0x00446ff0
@@ -9510,7 +9582,7 @@ __declspec(noinline) void cSPEditorBlock_s0044_8fa0::FUN_00449ce0()
 }
 
 // @ 0x00449d40
-__declspec(noinline) void cSPEditorBlock_s0044_8fa0::A49d40(cSPBoundingBox_s0044_8fa0* bbox)
+__declspec(noinline) void cSPEditorBlock_s0044_8fa0::ComputeModelBounds(cSPBoundingBox_s0044_8fa0* bbox)
 {
     bool ok;
     bool ok2;
