@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribeTuningData.cpp  ?Init@cTribeTuningData@SP@@QAEXXZ  00ce6af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
