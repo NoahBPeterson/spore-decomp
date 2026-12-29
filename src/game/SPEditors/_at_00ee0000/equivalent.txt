@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/_at_00ee0000.cpp  ?HandleUIMessage@cScenarioEditModeBehaviorUI@SP@@UAE_NPAVIWindow_s00ee_4390@@ABUMessage@@@Z  00ee4390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?DoMessage@cScenarioEditModeBehaviorUI@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  00ee4390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

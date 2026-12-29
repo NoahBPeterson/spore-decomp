@@ -1220,13 +1220,8 @@ class IPanelHandler {
 public:
     virtual void HandleMessage();
 };
-// The window procedure as this class overrides it: the handler gets the address of this base (+0x08).
-class IWinProc_s00ee_4390 {
-public:
-    virtual bool HandleUIMessage(IWindow_s00ee_4390* window, const Message& msg);
-};
 namespace SP {
-class cScenarioEditModeBehaviorUI : public IPanelBase, public IWinProc_s00ee_4390, public IPanelHandler {
+class cScenarioEditModeBehaviorUI : public IPanelBase, public IWinProc, public IPanelHandler {
 public:
     uint32_t     pad10[2];
     cPanelPart*  mpPart;                // +0x18
@@ -1262,7 +1257,7 @@ public:
     void ToggleGridButton();                                              // 0x00eddbe0
     cSPUIPieMenu* GetPieMenu() { return mpPieMenu; }
 
-    virtual bool HandleUIMessage(IWindow_s00ee_4390* window, const Message& msg);
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);
 };
 }
 // ---- items of slice s00ee4390 end
@@ -12675,8 +12670,9 @@ void __cdecl f00ee2960(IWindow_s00ee_2860* win, PaletteItem* item, bool isNext, 
 }
 
 // @ 0x00ee4390
-bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window, const Message& msg)
+bool SP::cScenarioEditModeBehaviorUI::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
 {
+    const ::Message& msg = (const ::Message&)message;
     ScenarioData* data = g_16c7aa4_s00ee_4390->mpData;
     if (data) {
     int act = FUN_00efc520();

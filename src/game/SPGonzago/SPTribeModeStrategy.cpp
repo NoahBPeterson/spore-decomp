@@ -11969,8 +11969,7 @@ static __forceinline void FaceListener(const Vector3& dir)
     ((cAudioListener*)SP::TextureManager_0067ddc0())->SetOrientation(&dir, &n);
 }
 static __forceinline void FaceListenerCopy(Vector3 dir) { FaceListener(dir); }
-namespace s00fe0f40 { struct Vector3_s00fe0f40 { float x, y, z; }; }
-struct cPlanetCenter_s00fe0f40 { s00fe0f40::Vector3_s00fe0f40 GetPosition(); };   // 0x00fb8db0
+struct cPlanetCenter_s00fe0f40 { RwVector3 GetPosition(); };   // 0x00fb8db0
 struct cPlanetSubCenter { virtual void v0(); virtual void v4(); virtual void v8(); virtual void vc(); virtual cPlanetCenter_s00fe0f40* GetCenter(); };
 typedef Simulator::tGameDataVectorT* (__cdecl* CreateDataFn)();
 typedef void (__cdecl* ClearDataFn)(cGameDataVector*);
@@ -12242,7 +12241,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
             ((const SP::cViewer*)camera)->GetTransform((cSPTransform*)&t);
             ((cAudioListener*)SP::TextureManager_0067ddc0())->SetTransform((Vector4*)&t.mOrigin_04);
         }
-        s00fe0f40::Vector3_s00fe0f40 up = ((cPlanetSubCenter*)PlanetModel_00b3d350()->GetSub())->GetCenter()->GetPosition();
+        RwVector3 up = ((cPlanetSubCenter*)PlanetModel_00b3d350()->GetSub())->GetCenter()->GetPosition();
         ((cAudioListener*)SP::TextureManager_0067ddc0())->SetUp((const Vector3*)&up);
         ((cAudioListener*)SP::TextureManager_0067ddc0())->Commit();
     }

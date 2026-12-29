@@ -3862,7 +3862,7 @@ struct cPlanet_s00c8_30f0 { int GetTechLevel(); void FUN_00c70fb0(); int FUN_00c
 struct cPlanet_s00c7_1000 { char* GetItems(); };                                                    // 0x00c71000
 struct S_00c70de0 { void m(void* a); };                                                             // 0x00c70de0
 namespace s00fe0f40 { struct Vector3_s00fe0f40; }
-struct cPlanetCenter_s00fe0f40 { s00fe0f40::Vector3_s00fe0f40 GetPosition(); };                     // 0x00fb8db0
+struct cPlanetCenter_s00fe0f40 { rw::math::fpu::Vector3Template<float, 0> GetPosition(); };                     // 0x00fb8db0
 class cUITimedTooltip { public: void ResetState(); };                                               // 0x00e36de0
 struct cSelf_s00e3_6dd0 { bool FUN_00e36dd0(); };                                                   // 0x00e36dd0
 struct cSelf_s00e3_6e10 { bool FUN_00e36e10(); };                                                   // 0x00e36e10
@@ -8092,7 +8092,7 @@ public:
     virtual bool IsReady();                                                // +0x50
 };
 struct cPlanetCenter_s00fe0f40 {
-    Vector3_s00fe0f40 GetPosition() { return ((::cPlanetCenter_s00fe0f40*)this)->GetPosition(); }                                        // 0x00fb8db0
+    rw::math::fpu::Vector3Template<float, 0> GetPosition() { return ((::cPlanetCenter_s00fe0f40*)this)->GetPosition(); }                                        // 0x00fb8db0
 };
 
 class cPlanetModel_s00fe0f40 {
@@ -8607,8 +8607,8 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
                 ActiveCamera_s00fe0f40()->SetCameraPosition(&xf.mOffset);
             }
             if (((cPlanetModel_s00fe0f40*)SP::PlanetModel()) && ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->mpTerrain) {
-                Vector3_s00fe0f40 center = ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->GetTerrain()->GetCenter()->GetPosition();
-                ActiveCamera_s00fe0f40()->SetTarget(&center);
+                rw::math::fpu::Vector3Template<float, 0> center = ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->GetTerrain()->GetCenter()->GetPosition();
+                ActiveCamera_s00fe0f40()->SetTarget((Vector3_s00fe0f40*)&center);
                 ActiveCamera_s00fe0f40()->Refresh();
             }
         }
