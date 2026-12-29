@@ -1,3 +1,2 @@
 # nonmatching: compiles but is not byte-exact.
 # fields: <va> <diff-bytes> <reason>; flags /O2 ...
-00b7a1d0  588  complete 00b7a1d0 (masked near-sphere query: same preamble, then mask test, obj[0x70] bit 15, first |dir-obj| < obj[0x4c]+obj[0x48], then the projection qP = objPos/|objPos| * (|objPos|+obj[0x4c]), qB = (objPos+qP)/2 and the two 0x698b30 distance compares against obj[0x48]+radius and obj[0x44]+radius before pushing the hit); cl15's 711-byte body matches the floating-point chain but keeps dir in a register, folds the two identical sqrtf calls into one and reloads fewer frame slots than the 715-byte original; equiv WEAK (227 valid, 5.0% coverage)

@@ -7146,82 +7146,85 @@ int SP::cObstacleManager::Count(ObstaclePoint* dir, float radius, char filter)
     return count;
 }
 
+typedef rw::math::fpu::Vector3Value VectorValue;
+
+static __forceinline VectorValue Difference(const RwVector3& a, const RwVector3& b)
+{
+    return VectorValue(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline VectorValue Midpoint(const RwVector3& a, const RwVector3& b)
+{
+    const VectorValue addend(b);
+    const VectorValue sum(a.x + addend.x, a.y + addend.y, a.z + addend.z);
+    return VectorValue(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
+
+static __forceinline float Length(const RwVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static __forceinline float DistanceBetween(const RwVector3& a, const RwVector3& b)
+{
+    const VectorValue delta(Difference(a, b));
+    float squared = delta.y * delta.y;
+    squared += delta.x * delta.x;
+    squared += delta.z * delta.z;
+    return sqrtf(squared);
+}
+
+static __forceinline VectorValue Normalized(const RwVector3& v)
+{
+    const float inverseLength = 1.0f / Length(v);
+    VectorValue unit(v);
+    unit.x = v.x * inverseLength;
+    unit.y *= inverseLength;
+    unit.z *= inverseLength;
+    return unit;
+}
+
+static __forceinline float Reach(const EffectRec* rec)
+{
+    return rec->mHeight + rec->mOuterRadius;
+}
+
+// Collects the obstacles whose upright line, from the base out to the top, passes near a point. The lower half is
+// tested with the base radius and the upper half with the outer radius.
 // @ 0x00b7a1d0
 void SP::cObstacleManager::QueryNear(ObstaclePoint* dir, float radius, unsigned mask, PointerVec* out)
 {
-    if (mpHierGrid->mGrids.empty())
-        return;
+    if (!mpHierGrid->mGrids.empty()) {
+        ObstaclePoint pos;
+        ((PlanetModel_s00b7_94e0*)SP::PlanetModel())->DirectionToSurfacePosition(&pos, dir);
 
-    ObstaclePoint pos;
-    ((PlanetModel_s00b7_94e0*)SP::PlanetModel())->DirectionToSurfacePosition(&pos, dir);
+        cFixedIntVector results(0x100);
+        const int n = ((Grid_s00b7_94e0*)mpHierGrid)->QuerySphereResult(radius, (float*)&pos, 0x100, (void**)results.mpBegin);
+        results.resize(n);
 
-    int zero = 0;
-    int mem[0x100];
-    BufferedVec buf;
-    buf.begin = mem;
-    buf.end = mem;
-    buf.cap = (char*)mem + 0x400;
-    buf.pad0 = 0;
-    buf.pad1 = 0;
-    buf.pad2 = 0;
-    buf.Init(mem, 0x100, &zero);
+        ((IntVector*)out)->clear();
+        out->Reserve(n);
+        for (int i = 0; i < n; ++i) {
+            const uint32_t obstacle = results.mpBegin[i];
+            const EffectRec* const rec = (const EffectRec*)obstacle;
+            if ((mask & (1u << rec->mType)) == 0)
+                continue;
+            if (rec->mpWrapper != 0 && !TestBit(rec->mpWrapper->mFlags, 15))
+                continue;
 
-    int n = ((Grid_s00b7_94e0*)mpHierGrid)->QuerySphereResult(
-        radius, (float*)&pos, 0x100, (void**)&buf);
-    buf.Resize(n);
-
-    memcpy(out->begin, out->end, 0);
-    out->end -= out->end - out->begin;
-    out->Reserve(n);
-
-    for (int i = 0; i < n; ++i) {
-        int o = ((int*)buf.begin)[i];
-        if ((mask & (1u << *(int*)(o + 0x88))) == 0)
-            continue;
-        int w = *(int*)(o + 0x70);
-        if (w != 0 && ((*(unsigned*)(w + 4) >> 15) & 1) == 0)
-            continue;
-
-        float ox = *(float*)(o + 0x38);
-        float oy = *(float*)(o + 0x3c);
-        float oz = *(float*)(o + 0x40);
-        float dx = dir->x - ox;
-        float dy = dir->y - oy;
-        float dz = dir->z - oz;
-        if (sqrtf(dz * dz + (dx * dx + dy * dy)) <
-            *(float*)(o + 0x4c) + *(float*)(o + 0x48)) {
-            float len = sqrtf(oy * oy + oz * oz + ox * ox) + *(float*)(o + 0x4c);
-            float inv = 1.0f / sqrtf(oy * oy + oz * oz + ox * ox);
-            ObstaclePoint qP;
-            qP.x = (ox * inv) * len;
-            qP.y = (inv * oy) * len;
-            qP.z = (inv * oz) * len;
-            ObstaclePoint qB;
-            qB.x = (ox + qP.x) * 0.5f;
-            qB.y = (oy + qP.y) * 0.5f;
-            qB.z = (oz + qP.z) * 0.5f;
-
-            if (SP::DistanceToLine(*(const RwVector3*)dir, *(const RwVector3*)&qB, *(const RwVector3*)&qP) < *(float*)(o + 0x48) + radius ||
-                SP::DistanceToLine(*(const RwVector3*)dir, *(const RwVector3*)(o + 0x38), *(const RwVector3*)&qB) < *(float*)(o + 0x44) + radius) {
-                int* end = out->end;
-                if (end < out->cap) {
-                    out->end = end + 1;
-                    if (end != 0)
-                        *end = o;
-                } else {
-                    out->Push(end, &o);
-                }
+            const RwVector3& point = *(const RwVector3*)dir;
+            const RwVector3& base = *(const RwVector3*)&rec->mPos;
+            if (DistanceBetween(point, base) < Reach((const EffectRec*)obstacle)) {
+                const float topDistance = Length(base) + rec->mHeight;      // from the planet's centre
+                const VectorValue up(Normalized(base));
+                const cSPVector3 top(up.x * topDistance, up.y * topDistance, up.z * topDistance);
+                const cSPVector3 middle(Midpoint(top, base));
+                if (SP::DistanceToLine(point, middle, top) < rec->mOuterRadius + radius
+                    || SP::DistanceToLine(point, base, middle) < rec->mRadius + radius)
+                    ((IntVector*)out)->push_back(obstacle);
             }
         }
     }
-
-    if (buf.begin != 0 && *(int*)((char*)buf.begin - 4) != 0)
-        operator delete(buf.begin);
-}
-
-static __forceinline rw::math::fpu::Vector3Value Difference(const cSPVector3& a, const cSPVector3& b)
-{
-    return rw::math::fpu::Vector3Value(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b)
