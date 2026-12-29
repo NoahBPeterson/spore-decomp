@@ -12,6 +12,9 @@
 #include "EA/Swarm/cBoundingBox.h"
 #include "EA/Swarm/cDecal.h"
 #include "cSPTransform.h"
+#include "cSPVector2.h"
+#include "cSPVector3.h"
+#include "sse_helpers.h"
 #include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
 #include "EA/Swarm/tDecalType.h"
@@ -23,11 +26,9 @@ void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 
-static inline Vec2 MakeVec2(float x, float y) {
-  Vec2 v;
-  v.x = x;
-  v.y = y;
-  return v;
+inline cSPVector2::cSPVector2(float px, float py) {
+  x = px;
+  y = py;
 }
 
 static inline Vec3 MakeVec3(float x, float y, float z) {
@@ -38,16 +39,16 @@ static inline Vec3 MakeVec3(float x, float y, float z) {
   return v;
 }
 
-static inline Vec3 operator+(const Vec3& a, const Vec3& b) {
-  return MakeVec3(a.x + b.x, a.y + b.y, a.z + b.z);
+static inline cSPVector3 operator+(Vec3 a, Vec3 b) {
+  return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
-static inline Vec3 operator-(const Vec3& a, const Vec3& b) {
-  return MakeVec3(a.x - b.x, a.y - b.y, a.z - b.z);
+static inline cSPVector3 operator-(const Vec3& a, const Vec3& b) {
+  return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-static inline Vec3 operator*(const Vec3& a, float s) {
-  return MakeVec3(a.x * s, a.y * s, a.z * s);
+static inline cSPVector3 operator*(const Vec3& a, const float& s) {
+  return cSPVector3(a.x * s, a.y * s, a.z * s);
 }
 
 namespace EA {
@@ -149,6 +150,9 @@ struct DecalCellVector {
   DecalCell** mBegin;  // +0x00
   DecalCell** mEnd;    // +0x04
   DecalCell** mCap;    // +0x08
+
+  DecalCell** begin() const { return mBegin; }
+  int size() const { return (int)(mEnd - mBegin); }
 
   void DoInsertValue(DecalCell** pos, DecalCell** value);  // 0x00a80dd0
 };
@@ -259,27 +263,12 @@ static inline void FastSinCos(float a, float& s, float& c) {
     int i;
   } cvt;
   cvt.f = a * gDecalSinCosInvStep + 12582912.0f;
-  int bits = cvt.i;
-  float r = a - (float)(bits - 0x4b400000) * gDecalSinCosStep;
-  int idx = (bits & 0xf) * 2;
+  int idx = (cvt.i & 0xf) * 2;
+  float r = a - (float)(cvt.i - 0x4b400000) * gDecalSinCosStep;
   float s0 = gSinCosTable[idx];
   float c0 = gSinCosTable[idx + 1];
-  c = c0 - (r * c0 * 0.5f + s0) * r;
-  s = (c0 - r * s0 * 0.5f) * r + s0;
-}
-
-static inline int ToByte(float x) {
-  __m128 v = _mm_max_ss(_mm_set_ss(0.0f), _mm_load_ss(&x));
-  v = _mm_mul_ss(v, _mm_set_ss(255.0f));
-  v = _mm_min_ss(v, _mm_set_ss(255.0f));
-  return _mm_cvtss_si32(v);
-}
-
-static inline void PutVertex(unsigned char* v, const SurfaceDecalQuadSet* fx,
-                             const Vec3& pos, uint32_t color, const Vec2& uv) {
-  memcpy(v + fx->mLayout.posOffset, &pos, sizeof(pos));
-  memcpy(v + fx->mLayout.colorOffset, &color, sizeof(color));
-  memcpy(v + fx->mLayout.uvOffset, &uv, sizeof(uv));
+  s = (c0 - s0 * r * 0.5f) * r + s0;
+  c = c0 - (c0 * r * 0.5f + s0) * r;
 }
 
 static inline void FreeArray(void* p) {
@@ -418,8 +407,8 @@ void cSurfaceDecalManager::UpdateDecal(EA::Swarm::cDecal* decal)
 // @ 0x00a80240
 void SurfaceDecalQuadSet::WriteQuads(EA::Swarm::cITextureParticleRenderer* stream)
 {
-  DecalCell** cur = mCells.mBegin;
-  int remaining = (int)(mCells.mEnd - mCells.mBegin);
+  int remaining = mCells.size();
+  DecalCell** cur = mCells.begin();
   while (remaining > 0) {
     unsigned char* v;
     int stride;
@@ -427,28 +416,48 @@ void SurfaceDecalQuadSet::WriteQuads(EA::Swarm::cITextureParticleRenderer* strea
     if (n == 0)
       break;
     remaining -= n;
-    for (; n > 0; --n) {
-      DecalCell* cell = *cur;
-      Vec3 pos = cell->mPosition;
+    for (int i = 0; i < n; ++i) {
+      const DecalCell* cell = *cur;
+      const EA::Swarm::cDecal& decal = cell->mDecal;
+      const float size = decal.mTransform.mScale;
+      cSPVector3 pos;
+      pos.x = cell->mPosition.x;
+      pos.y = cell->mPosition.y;
+      pos.z = cell->mPosition.z;
+      cSPVector3 axisX(cell->mAxisX);
+      cSPVector3 axisY(cell->mAxisY);
       float s, c;
-      FastSinCos(cell->mDecal.mTurns * gSinCosAngleScale, s, c);
-      Vec3 up = cell->mAxisY * c - cell->mAxisX * s;
-      Vec3 fw = cell->mAxisX * c + cell->mAxisY * s;
-      float sz = cell->mDecal.mTransform.mScale;
-      Vec3 q = up * (cell->mDecal.mAspect * sz);
-      uint32_t color = ((((uint32_t)ToByte(cell->mDecal.mColorAlpha.w) & 0xff) << 8
-                         | (ToByte(cell->mDecal.mColorAlpha.x) & 0xff)) << 8
-                        | (ToByte(cell->mDecal.mColorAlpha.y) & 0xff)) << 8
-                       | (ToByte(cell->mDecal.mColorAlpha.z) & 0xff);
-      Vec3 a = pos - fw * sz;
-      Vec3 b = fw * sz + pos;
-      PutVertex(v, this, a + q, color, MakeVec2(cell->mDecal.mOffsetU, cell->mDecal.mOffsetV));
+      FastSinCos(decal.mTurns * gSinCosAngleScale, s, c);
+      const cSPVector3 up = axisY * c - axisX * s;
+      axisX = axisX * c + axisY * s;
+      axisY = up;
+      const float height = decal.mAspect * size;
+      axisX.x *= size;
+      axisX.y *= size;
+      axisX.z *= size;
+      axisY.x *= height;
+      axisY.y *= height;
+      axisY.z *= height;
+      const uint8_t red = SseSaturate255ToByte(decal.mColorAlpha.x);
+      const uint8_t green = SseSaturate255ToByte(decal.mColorAlpha.y);
+      const uint8_t blue = SseSaturate255ToByte(decal.mColorAlpha.z);
+      const uint8_t alpha = SseSaturate255ToByte(decal.mColorAlpha.w);
+      const uint32_t color = (((uint32_t)alpha << 8 | red) << 8 | green) << 8 | blue;
+      *(Vec3*)(v + mLayout.posOffset) = (pos - axisX) + axisY;
+      *(uint32_t*)(v + mLayout.colorOffset) = color;
+      *(Vec2*)(v + mLayout.uvOffset) = cSPVector2(decal.mOffsetU, decal.mOffsetV);
       v += stride;
-      PutVertex(v, this, a - q, color, MakeVec2(cell->mDecal.mOffsetU, cell->mDecal.mOffsetV + cell->mDecal.mRepeatV));
+      *(Vec3*)(v + mLayout.posOffset) = (pos - axisX) - axisY;
+      *(uint32_t*)(v + mLayout.colorOffset) = color;
+      *(Vec2*)(v + mLayout.uvOffset) = cSPVector2(decal.mOffsetU, decal.mOffsetV + decal.mRepeatV);
       v += stride;
-      PutVertex(v, this, b - q, color, MakeVec2(cell->mDecal.mOffsetU + cell->mDecal.mRepeatU, cell->mDecal.mOffsetV + cell->mDecal.mRepeatV));
+      *(Vec3*)(v + mLayout.posOffset) = (pos + axisX) - axisY;
+      *(uint32_t*)(v + mLayout.colorOffset) = color;
+      *(Vec2*)(v + mLayout.uvOffset) = cSPVector2(decal.mOffsetU + decal.mRepeatU, decal.mOffsetV + decal.mRepeatV);
       v += stride;
-      PutVertex(v, this, b + q, color, MakeVec2(cell->mDecal.mOffsetU + cell->mDecal.mRepeatU, cell->mDecal.mOffsetV));
+      *(Vec3*)(v + mLayout.posOffset) = (pos + axisX) + axisY;
+      *(uint32_t*)(v + mLayout.colorOffset) = color;
+      *(Vec2*)(v + mLayout.uvOffset) = cSPVector2(decal.mOffsetU + decal.mRepeatU, decal.mOffsetV);
       v += stride;
       ++cur;
     }
