@@ -333,39 +333,61 @@ static __forceinline void StrClear(BasicString* s) {
 // ---- items of slice s0094abe0 end
 
 // ---- items of slice s0094bb50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct URL_s0094_bb50 {
-    bool          mbStrictConformance;    // +0x00
-    int           mnMaxComponentLength;   // +0x04
-    bool          mbParsed;               // +0x08
-    int           mURLType;               // +0x0c
-    BasicString msURL;                  // +0x10
-    BasicString msComponent[9];         // +0x20
-
-    void Construct(const char* p);                 // 0x0094a560
-    URL_s0094_bb50& Assign(const URL_s0094_bb50& o);                     // 0x0094a630
-
-    bool FUN_0094bb50(char* a, char* b);
+struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
+    ~MapStr();   // 0x00530670
 };
-static void EaStrAssign(BasicString& s, const char* p) {
-    unsigned int n = (unsigned int)strlen(p);
-    unsigned int size = n + 1;
-    if (size < 2) {
-        s.mpBegin = (char*)0x01667bac;
-        s.mpCapacity = (char*)0x01667bad;
-    } else {
-        s.mpBegin = (char*)operator new[](size, "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-        s.mpCapacity = s.mpBegin + size;
+// A local copy of a C string, built in place.
+struct CopiedString8 : BasicString {
+    __forceinline CopiedString8(const char* p)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(p, p + strlen(p));
     }
-    memcpy(s.mpBegin, p, n);
-    s.mpEnd = s.mpBegin + n;
-    *s.mpEnd = 0;
-}
-static void EaStrFree(BasicString& s) {
-    if ((int)(s.mpCapacity - s.mpBegin) > 1 && s.mpBegin != 0)
-        operator delete[](s.mpBegin);
-}
+    inline ~CopiedString8()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    inline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = g_1667bac;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    static inline char* CopyRange(const char* pBegin, const char* pEnd, char* pDestination)
+    {
+        memcpy(pDestination, pBegin, (unsigned)(pEnd - pBegin));
+        return pDestination + (pEnd - pBegin);
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CopyRange(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// A local copy of another string, made and destroyed out of line.
+struct ScratchString8 : BasicString {
+    inline ScratchString8(const BasicString& x) { CopyFrom(x); }
+    inline ~ScratchString8() { ((MapStr*)this)->~MapStr(); }
+};
+// A local URL: RetailURL itself has no destructor here.
+struct LocalURL : EA::Internet::RetailURL {
+    inline LocalURL(const char* p) : RetailURL(p) {}
+    inline ~LocalURL() { ((SP::Pollen::cURLParts*)this)->~cURLParts(); }
+};
+struct URL_s0094_bb50 : EA::Internet::RetailURL {
+    bool SetFromRelative(char* relative, char* base);
+};
 // ---- items of slice s0094bb50 end
 
 // @ 0x0094a6a0
@@ -935,104 +957,81 @@ BasicString* URL::GetPart(int which)
     return (BasicString*)((which + 2) * 0x10 + (char*)this);
 }
 
+// Sets this URL from one that may be relative: the parts that `relative` lacks are taken from `base`.
 // @ 0x0094bb50
-bool URL_s0094_bb50::FUN_0094bb50(char* a, char* b)
+bool URL_s0094_bb50::SetFromRelative(char* relative, char* base)
 {
-    mbParsed = false;            // +0x08
-    mURLType = 0;                // +0x0c
-    msURL.clear();               // +0x10
-    msComponent[0].clear();      // +0x20
-    msComponent[2].clear();      // +0x40
-    msComponent[3].clear();      // +0x50
-    msComponent[4].clear();      // +0x60
-    msComponent[5].clear();      // +0x70
+    mbParsed = false;
+    mURLType = kURLTypeUndefined;
+    msURL.clear();
+    msComponent[kScheme].clear();
+    msComponent[kPassword].clear();
+    msComponent[kServer].clear();
+    msComponent[kPort].clear();
+    msComponent[kPath].clear();
 
-    // b is null or empty: parse `a` straight into this object.
-    if (b == 0 || *b == 0) {
-        BasicString tmp;
-        EaStrAssign(tmp, a);
-        if (a != 0)
-            msURL.assign(a, a + strlen(a));
-        else
-            msURL.clear();
-        bool r = ((URL*)this)->Fn94b760(tmp);
-        EaStrFree(tmp);
-        return r;
-    }
+    if (base && *base) {
+        if (relative && *relative) {
+            CopiedString8 relativeString(relative);
+            LocalURL url(relative);
+            ((URL*)&url)->Fn94b760(relativeString);
+            url.msURL.clear();
 
-    // a is null or empty: keep `b` verbatim.
-    if (a == 0 || *a == 0) {
-        msURL.assign(b, b + strlen(b));
+            CopiedString8 baseString(base);
+            LocalURL baseURL(base);
+            ((URL*)&baseURL)->Fn94b760(baseString);
+
+            if (((URL*)&url)->GetPart(kScheme)->length()) {
+                msURL.BasicString::assign(relative);   // it is complete
+            } else {
+                url.SetComponent(kScheme, ((URL*)&baseURL)->GetPart(kScheme)->mpBegin);
+                if (!((URL*)&url)->GetPart(kServer)->length())
+                    url.SetComponent(kServer, ((URL*)&baseURL)->GetPart(kServer)->mpBegin);
+                if (!((URL*)&url)->GetPart(kUser)->length())
+                    url.SetComponent(kUser, ((URL*)&baseURL)->GetPart(kUser)->mpBegin);
+                if (!((URL*)&url)->GetPart(kPassword)->length())
+                    url.SetComponent(kPassword, ((URL*)&baseURL)->GetPart(kPassword)->mpBegin);
+                if (strtoul(url.msComponent[kPort].mpBegin, 0, 10) == 0)
+                    ((EA::Internet::URL*)&url)->SetPort(strtoul(baseURL.msComponent[kPort].mpBegin, 0, 10));
+
+                const BasicString* path = ((URL*)&url)->GetPart(kPath);
+                if (path->length() >= 1) {
+                    if (*path->mpBegin != '/') {
+                        // relative to the directory of the base path
+                        ScratchString8 fullPath(*((URL*)&baseURL)->GetPart(kPath));
+                        const unsigned int slash = fullPath.rfind('/', 0xffffffff);
+                        if (slash < fullPath.length())
+                            fullPath.erase(slash + 1, fullPath.length() - slash - 1);
+                        const BasicString* tail = ((URL*)&url)->GetPart(kPath);
+                        fullPath.append(tail->mpBegin, tail->mpEnd);
+                        EA::Internet::RetailURL::CanonicalizePath(fullPath.mpBegin, (eastl::string*)&fullPath);
+                        url.SetComponent(kPath, fullPath.mpBegin);
+                    }
+                } else {
+                    url.SetComponent(kPath, ((URL*)&baseURL)->GetPart(kPath)->mpBegin);
+                    if (!((URL*)&url)->GetPart(kParms)->length()) {
+                        url.SetComponent(kParms, ((URL*)&baseURL)->GetPart(kParms)->mpBegin);
+                        if (!((URL*)&url)->GetPart(kQuery)->length()) {
+                            url.SetComponent(kQuery, ((URL*)&baseURL)->GetPart(kQuery)->mpBegin);
+                            if (!((URL*)&url)->GetPart(kFrag)->length())
+                                url.SetComponent(kFrag, ((URL*)&baseURL)->GetPart(kFrag)->mpBegin);
+                        }
+                    }
+                }
+                ((URL*)&url)->Fn94b8e0();
+                RetailURL::operator=(url);
+            }
+        } else {
+            msURL.assign(base, base + strlen(base));
+        }
         return true;
     }
 
-    // Both present: parse each side, then resolve the relative URL.
-    URL_s0094_bb50 urlA;
-    URL_s0094_bb50 urlB;
-
-    BasicString ta;
-    EaStrAssign(ta, a);
-    urlA.Construct(a);
-    ((URL*)&urlA)->Fn94b760(ta);
-    urlA.msURL.clear();
-
-    BasicString tb;
-    EaStrAssign(tb, b);
-    urlB.Construct(b);
-    ((URL*)&urlB)->Fn94b760(tb);
-
-    if (!((URL*)&urlA)->GetPart(0)->empty()) {
-        msURL.assign(a);
-    } else {
-        ((EA::Internet::RetailURL*)&urlA)->SetComponent(0, ((URL*)&urlB)->GetPart(0)->mpBegin);
-
-        if (((URL*)&urlA)->GetPart(3)->empty())
-            ((EA::Internet::RetailURL*)&urlA)->SetComponent(3, ((URL*)&urlB)->GetPart(3)->mpBegin);
-        if (((URL*)&urlA)->GetPart(1)->empty())
-            ((EA::Internet::RetailURL*)&urlA)->SetComponent(1, ((URL*)&urlB)->GetPart(1)->mpBegin);
-        if (((URL*)&urlA)->GetPart(2)->empty())
-            ((EA::Internet::RetailURL*)&urlA)->SetComponent(2, ((URL*)&urlB)->GetPart(2)->mpBegin);
-
-        unsigned long port = strtoul(urlA.msComponent[4].mpBegin, 0, 10);
-        if (port == 0) {
-            port = strtoul(urlB.msComponent[4].mpBegin, 0, 10);
-            ((EA::Internet::URL*)&urlA)->SetPort((unsigned int)port);
-        }
-
-        BasicString* c5 = ((URL*)&urlA)->GetPart(5);
-        if ((int)(c5->mpEnd - c5->mpBegin) >= 1) {
-            if (*c5->mpBegin != '/') {
-                BasicString path;
-                path.CopyFrom(*((URL*)&urlB)->GetPart(5));
-                unsigned int pos = path.rfind('/', 0xffffffff);
-                unsigned int plen = path.length();
-                if (pos < plen)
-                    path.erase(pos + 1, (plen - pos) - 1);
-                BasicString* ac5 = ((URL*)&urlA)->GetPart(5);
-                path.append(ac5->mpBegin, ac5->mpEnd);
-                EA::Internet::RetailURL::CanonicalizePath(path.mpBegin, (eastl::string*)&path);
-                ((EA::Internet::RetailURL*)&urlA)->SetComponent(5, path.mpBegin);
-                path.Destroy();
-            }
-        } else {
-            ((EA::Internet::RetailURL*)&urlA)->SetComponent(5, ((URL*)&urlB)->GetPart(5)->mpBegin);
-            if (((URL*)&urlA)->GetPart(6)->empty()) {
-                ((EA::Internet::RetailURL*)&urlA)->SetComponent(6, ((URL*)&urlB)->GetPart(6)->mpBegin);
-                if (((URL*)&urlA)->GetPart(7)->empty()) {
-                    ((EA::Internet::RetailURL*)&urlA)->SetComponent(7, ((URL*)&urlB)->GetPart(7)->mpBegin);
-                    if (((URL*)&urlA)->GetPart(8)->empty())
-                        ((EA::Internet::RetailURL*)&urlA)->SetComponent(8, ((URL*)&urlB)->GetPart(8)->mpBegin);
-                }
-            }
-        }
-
-        ((URL*)&urlA)->Fn94b8e0();
-        Assign(urlA);
-    }
-
-    ((SP::Pollen::cURLParts*)&urlB)->~cURLParts();
-    EaStrFree(tb);
-    ((SP::Pollen::cURLParts*)&urlA)->~cURLParts();
-    EaStrFree(ta);
-    return true;
+    CopiedString8 url(relative);
+    if (relative)
+        msURL.assign(relative, relative + strlen(relative));
+    else
+        msURL.clear();
+    return ((URL*)this)->Fn94b760(url);
 }
+

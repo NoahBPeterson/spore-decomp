@@ -84,6 +84,7 @@ public:
     Bits128 GetMask();  // 0x0057a960
     Bits128 GetDefaultMask();  // 0x0057a9e0
     int GetEditorSaveability();  // 0x0057aaa0
+    void HandleRects(eastl::bitset<128> a, eastl::bitset<128> b);  // 0x005721b0
 };
 class cAppModeEditorBase_s0058_9ce0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
 public:
@@ -1306,7 +1307,7 @@ Bits128* AppBase::FUN_00572160(Bits128* out) {
     return out;
 }
 void AppBase::FUN_005721b0(eastl::bitset<128> a, eastl::bitset<128> b) {
-    HandleRects(a, b);
+    ((SP::cAppModeEditorBase_s0057_9e20*)this)->HandleRects(a, b);
 }
 extern "C" AudioSys* __cdecl GetSystemAT() throw(...);   // 0xa206f0
 struct Obj67 { };

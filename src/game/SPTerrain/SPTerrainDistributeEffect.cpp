@@ -210,7 +210,8 @@ struct cTerrainDistributeInfo_s : IUnknown32_s {   // retail layout
         float mMaxEmitMap;
         float mSpriteScale;
         uint64_t mResourceIDs[5];
-        uint32_t mUnknown38[2];
+        uint32_t mModCount;
+        uint32_t mUnknown3c;
     } mTypeInfo[9];
     unsigned short* mpTypes;         // +0x250
     int mLevelSize;                  // +0x254
@@ -400,7 +401,7 @@ class cDistGrid { public:
         return (cIVisualEffect_s*)world->Make(effectInfo.mEffectIndex, mCollectionIndex, 0);   // 0x00a71410
     }
 
-    cDistGrid* UpdateTypes();
+    void UpdateTypes();
     void UpdateTypesWithDebugValues();
     void ActivateCell(cCell* cell, int level, float minHeight, float maxHeight, int face, unsigned x, unsigned y);
     int UpdateCell(int level, int face, unsigned x, unsigned y);
@@ -1073,112 +1074,77 @@ void cDistGrid::DeactivateCell(cCell* cell)
     cell->mActiveSlot = (short)-1;
 }
 
-// @ 0x00f65a90
-cDistGrid* cDistGrid::UpdateTypes()
+// Index of a cell inside its level, as SwizzledCell; 0x00f65a90 needs it in three steps.
+static __forceinline int SwizzledCellIndex(uint8_t x, uint8_t y)
 {
-    cTerrainDistributeInfo_s* pInfo = mDistInfo;
-    if (!pInfo)
-        return 0;
-    int n = pInfo->mLevelSize;
-    if (n == 0)
-        return (cDistGrid*)pInfo;
+    int t = g_swizzle[y >> 4] << 1 | g_swizzle[x >> 4];
+    t = t << 7 | g_swizzle[y & 0xf];
+    return t << 1 | g_swizzle[x & 0xf];
+}
 
-    int blocks = (n + ((n >> 31) & 0xf)) >> 4;
-    uint32_t changed = 0;
-    int offset = 0;
-    int k = 0;
-    uint32_t bit = 0;
-    do {
-        int v = *(int*)((char*)mDistInfo + offset + 0x48);
-        if (mTypeMods[k] != v) {
-            mTypeMods[k] = v;
-            changed |= 1u << bit;
+// Copies the type map of the distribute info into the type masks of level 4 (16 x 16 cells a face) and passes them
+// up. A cell that holds a type whose properties changed gets the bit 0x8000.
+// @ 0x00f65a90
+void cDistGrid::UpdateTypes()
+{
+    if (!mDistInfo || !mDistInfo->mLevelSize)
+        return;
+    const int size = mDistInfo->mLevelSize;
+    const int block = size / 16;
+    uint16_t changed = 0;
+    for (int i = 0; i < 9; i++) {
+        if (mTypeMods[i] != mDistInfo->mTypeInfo[i].mModCount) {
+            changed |= 1 << i;
+            mTypeMods[i] = mDistInfo->mTypeInfo[i].mModCount;
         }
-        v = *(int*)((char*)mDistInfo + offset + 0x88);
-        if (mTypeMods[k + 1] != v) {
-            mTypeMods[k + 1] = v;
-            changed |= 1u << (bit + 1);
-        }
-        v = *(int*)((char*)mDistInfo + offset + 0xc8);
-        if (mTypeMods[k + 2] != v) {
-            mTypeMods[k + 2] = v;
-            changed |= 1u << (bit + 2);
-        }
-        offset += 0xc0;
-        bit += 3;
-        k += 3;
-    } while (offset < 0x240);
-
-    if (blocks < 1) {
-        int per = 0x10 / n;
-        int faceOffset = 0;
-        int face = 0;
-        do {
-            cCell* pCells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
-            const uint16_t* pTypes = mDistInfo->mpTypes + faceOffset / 2;
-            int y = 0;
-            do {
-                int x = 0;
-                do {
-                    for (int i = 0; i < per; i++) {
-                        for (int j = 0; j < per; j++) {
-                            uint32_t a = (uint32_t)(uint8_t)(per * x + j);
-                            uint32_t b = (uint32_t)(uint8_t)(per * y + i);
-                            unsigned idx = (((g_swizzle[a >> 4] | (unsigned)g_swizzle[b >> 4] * 2)
-                                             << 7 | g_swizzle[b & 0xf]) * 2 | g_swizzle[a & 0xf]);
-                            cCell* pCell = pCells + idx;
-                            uint16_t v = *pTypes;
-                            pCell->mTypeMask = v;
-                            if ((v & (uint16_t)changed) != 0)
-                                pCell->mTypeMask = v | 0x8000;
+    }
+    if (block > 0) {
+        // One cell covers block x block entries of the map.
+        for (int face = 0; face < 6; face++) {
+            uint16_t* types = mDistInfo->mpTypes + face * size * size;
+            cCell* const cells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    cCell& cell = cells[SwizzledCellIndex(x, y)];
+                    cell.mTypeMask = 0;
+                    uint16_t* const first = types + (y * size + x) * block;
+                    for (int j = 0; j < block; j++) {
+                        uint16_t* const row = first + j * size;
+                        for (int i = 0; i < block; i++) {
+                            cell.mTypeMask |= row[i];
+                            row[i] &= 0x7fff;
                         }
                     }
-                    *(uint16_t*)pTypes &= 0x7fff;
-                    pTypes++;
-                } while (++x < n);
-            } while (++y < n);
-            UpdateTypesUp(3, face, 0, 0, 0x10, 0x10);
-            faceOffset += n * n * 2;
-            face++;
-        } while (face < 6);
+                    if (cell.mTypeMask & changed)
+                        cell.mTypeMask |= 0x8000;
+                }
+            }
+            UpdateTypesUp(3, face, 0, 0, 16, 16);
+        }
     } else {
-        int face = 0;
-        int faceOffset = 0;
-        do {
-            const uint16_t* pFace = mDistInfo->mpTypes + faceOffset / 2;
-            cCell* pCells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
-            int y = 0;
-            do {
-                const uint16_t* pRow = pFace;
-                int x = 0;
-                do {
-                    unsigned idx = (((g_swizzle[x >> 4] | (unsigned)g_swizzle[y >> 4] * 2)
-                                     << 7 | g_swizzle[y & 0xf]) * 2 | g_swizzle[x & 0xf]);
-                    cCell* pCell = pCells + idx;
-                    pCell->mTypeMask = 0;
-                    const uint16_t* p = pRow;
-                    for (int r = 0; r < blocks; r++) {
-                        for (int c = 0; c < blocks; c++) {
-                            pCell->mTypeMask |= p[c];
-                            ((uint16_t*)p)[c] &= 0x7fff;
+        // The map is coarser than the cells: one entry covers scale x scale cells.
+        const int scale = 16 / size;
+        for (int face = 0; face < 6; face++) {
+            uint16_t* types = mDistInfo->mpTypes + face * size * size;
+            cCell* const cells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    uint16_t& type = types[y * size + x];
+                    for (int j = 0; j < scale; j++) {
+                        for (int i = 0; i < scale; i++) {
+                            cCell& cell = cells[SwizzledCellIndex(x * scale + i, y * scale + j)];
+                            cell.mTypeMask = type;
+                            if (cell.mTypeMask & changed)
+                                cell.mTypeMask |= 0x8000;
                         }
-                        p += n;
                     }
-                    if ((pCell->mTypeMask & changed) != 0)
-                        pCell->mTypeMask |= 0x8000;
-                    pRow += blocks;
-                    x++;
-                } while (x < 0x10);
-                pFace += n * blocks;
-                y++;
-            } while (y < 0x10);
-            UpdateTypesUp(3, face, 0, 0, 0x10, 0x10);
-            faceOffset += n * n * 2;
-            face++;
-        } while (face < 6);
+                    type &= 0x7fff;
+                }
+            }
+            UpdateTypesUp(3, face, 0, 0, 16, 16);
+        }
     }
     mTypeMapModCount = mDistInfo->mModCount;
-    return this;
 }
 
 // @ 0x00f65ec0

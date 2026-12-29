@@ -65,7 +65,6 @@ struct cCoordArray { void* AllocNode(); void DoReallocPtrArray(unsigned int n, i
 struct BoundingBox { void Reset(); };
 namespace mig_s00426430 { struct VectorBase8 { ~VectorBase8(); }; }
 namespace mig_s0042dee0 { struct IntVector_s00568d10 { unsigned int* AllocCopyB(unsigned int n, unsigned int* first, unsigned int* last); }; }
-namespace s00547e90 { struct U32Set_s0055_ce80 { void FreeBuffer(); }; }
 namespace eastl_s00553_cc0 {
 struct vector_allocator_s00553_cc0;
 template <class T> struct less;
@@ -1713,14 +1712,6 @@ struct DBSub {
     void AddIter(void* outIt, void* it);
 };
 }
-template<typename T>
-struct SmallVec {
-    T* mpBegin; T* mpEnd; T* mpCapacity;
-    SmallVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    T* begin() { return mpBegin; }
-    T* end() { return mpEnd; }
-    __forceinline bool Empty() const { return ((const VectorU32*)this)->empty(); }                                  // 0x00526430
-};
 struct ParamEntry {
     uint32_t mValue;    // +0x00  parameter id
     uint32_t mType;     // +0x04  entry kind
@@ -1731,77 +1722,6 @@ struct RBAnchor {
     void* mpNodeLeft;     // +0x04
     void* mpNodeParent;   // +0x08  root
     uint32_t mColor;      // +0x0c
-};
-struct TreeIter {
-    void* mpNode;                                        // +0x00
-    __forceinline void* Deref();                                       // 0x00564f50
-    void Set(void* pNode);                               // 0x00566c50
-    void Copy(const TreeIter* pSrc);                     // 0x005673e0
-};
-struct IterBoolResult { TreeIter mIter; uint8_t mbInserted; uint8_t mPad[3]; };
-struct IterRange { TreeIter mFirst; TreeIter mSecond; };
-struct ParamTree {
-    uint32_t mCompare;    // +0x00  empty eastl::less
-    RBAnchor mAnchor;     // +0x04
-    uint32_t mnSize;      // +0x14
-    uint32_t mAllocator;  // +0x18  empty eastl::allocator
-
-    __forceinline void TreeCtor(const void* pAllocator);                                   // 0x00564cb0
-    __forceinline void TreeDestroy(void* pRoot);                                           // 0x00566900
-    void FindU32(TreeIter* pOut, const void* pKey);                          // 0x00564b50
-    void FindInnerU32(TreeIter* pOut, const void* pKey);                     // 0x00564ab0
-    void FindInnerFloat(TreeIter* pOut, const void* pKey);                   // 0x00564bf0
-    void InsertGroupParam(IterBoolResult* pOut, const void* pValue, char flag);    // 0x00566740
-    void InsertWeightedParam(IterBoolResult* pOut, const void* pValue, char flag); // 0x00566b10
-    __forceinline void InsertIndexU32(IterBoolResult* pOut, const void* pValue, char flag);      // 0x00566600
-    __forceinline void InsertIndexFloat(IterBoolResult* pOut, const void* pValue, char flag);    // 0x00566970
-    void EraseIter(TreeIter* pOut, TreeIter iter);                           // 0x00566570
-};
-struct U32Set_s0055_ce80 {
-    uint32_t* mpBegin;       // +0x00
-    uint32_t* mpEnd;         // +0x04
-    uint32_t* mpCapacity;    // +0x08
-    const char* mpName;      // +0x0c  sp_vector_allocator
-    uint32_t mFlags;         // +0x10
-    uint8_t mCompare;        // +0x14
-    uint8_t mComparePad[3];
-
-    void SetCtor(const void* pAllocator);                // 0x00540470
-    void DoDestroyValues();                              // 0x00553fb0
-    void SetCopy(const U32Set_s0055_ce80* pSrc);                    // 0x00564690
-    __forceinline void FreeBuffer() { ((s00547e90::U32Set_s0055_ce80*)this)->FreeBuffer(); }                                   // 0x00548400
-    __forceinline bool Empty() const { return ((const VectorU32*)this)->empty(); }                                  // 0x00526430
-    void Insert(IterBoolResult* pOut, const void* pKey); // 0x00554020
-    void EqualRange(IterRange* pOut, const void* pKey);  // 0x00555980
-    bool Erase(const void* pKey);                        // 0x005540d0
-};
-struct PairU32Tree {
-    uint32_t mKey;                                       // +0x00
-    ParamTree mValue;                                    // +0x04
-    void PairCtor(const void* pKey, const void* pValue); // 0x005670d0
-    void ValueCopy(const void* pSrcValue);               // 0x005659a0
-};
-struct PairU32Tree2 {
-    uint32_t mKey;                                       // +0x00
-    ParamTree mValue;                                    // +0x04
-    void PairCtor(const void* pKey, const void* pValue); // 0x00567150
-    void ValueCopy(const void* pSrcValue);               // 0x005659c0
-};
-struct PairU32Set {
-    uint32_t mKey;                                       // +0x00
-    U32Set_s0055_ce80 mValue;                                       // +0x04
-    void PairCtor(const void* pKey, const void* pValue); // 0x00567110
-};
-struct PairF32Set {
-    float mKey;                                          // +0x00
-    U32Set_s0055_ce80 mValue;                                       // +0x04
-};
-struct ParamTables {
-    char pad00[0x94];
-    U32Set_s0055_ce80 mKnownGroupIDs;       // +0x94  ids already present in the asset list
-    char padAc[0xf4 - 0xac];
-    ParamTree mGroupParams;      // +0xf4  map<id, map<key, vector_set<index> > >
-    ParamTree mWeightedParams;   // +0x110 map<id, map<float, vector_set<index> > >
 };
 struct IRefObj_s0055_ce80 {
     virtual void v0();
@@ -6530,109 +6450,216 @@ struct RKey_s55cff0 { uint32_t mInstanceID; uint32_t mTypeID; uint32_t mGroupID;
 struct Entry12_s55cff0 { uint32_t mValue; uint32_t mType; uint32_t mKey; };
 typedef bool (__thiscall *GetAt58Fn_s55cff0)(void* self, void* key);
 uint32_t EditorEntityToResourceType(uint32_t code, uint8_t useSpecial);   // 0x004bbd20
-// @ 0x0055d230
+namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(rbtree_node_base const*); }   // 0x009215c0
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide);   // 0x009216a0
 namespace SP {
+// The two parameter tables as 0x0055d230 sees them: eastl's map and vector_set, with the parts it expands.
+namespace otdb_55d230 {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+struct Allocator { Allocator(const char* = 0) {} };
+struct Less { bool operator()(const uint32_t& a, const uint32_t& b) const { return a < b; } };
+struct UniqueKeysTag {};
+template <class T1, class T2> struct Pair {
+    T1 first;
+    T2 second;
+    Pair(const T1& a, const T2& b) : first(a), second(b) {}                                   // 0x005670d0, 0x00567110, 0x00567150
+    template <class U, class V> Pair(const Pair<U, V>& p) : first(p.first), second(p.second) {}
+};
+template <class T1, class T2> inline Pair<T1, T2> MakePair(T1 a, T2 b) { return Pair<T1, T2>(a, b); }
+struct IndexVectorAllocator {
+    const char* mpName;
+    uint32_t mFlags;
+    void deallocate(void* p, size_t) { void* const pMemory = p; operator delete[](pMemory); }
+};
+struct IndexVectorBase {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    IndexVectorAllocator mAllocator;
+    ~IndexVectorBase() { if (mpBegin) mAllocator.deallocate(mpBegin, (size_t)(mpCapacity - mpBegin) * sizeof(uint32_t)); }   // 0x00548400
+};
+struct IndexVector : IndexVectorBase {
+    IndexVector(const Allocator& allocator);                                                   // 0x00540470
+    IndexVector(const IndexVector& x);
+    ~IndexVector() { for (uint32_t* p = mpBegin; p < mpEnd; ++p) {} }                          // 0x00553fb0
+    uint32_t* end() { return mpEnd; }
+};
+uint32_t* LowerBound(uint32_t* first, uint32_t* last, const uint32_t& value, Less compare);    // 0x00555a20
+struct IndexSet : IndexVector {                                                                // eastl::vector_set<uint32_t>
+    typedef uint32_t* iterator;
+    Less mCompare;
+    IndexSet(const IndexSet& x);                                                               // 0x00564690
+    IndexSet(const Allocator& allocator = Allocator()) : IndexVector(allocator) { Less compare; }
+    // Not expanded in 0x0055d230 (it calls 0x00554020), but its locals still take slots in the caller's frame.
+    Pair<iterator, bool> insert(const uint32_t& value) {
+        iterator it = LowerBound(mpBegin, mpEnd, value, mCompare);
+        bool added = it == mpEnd || value < *it;
+        if (added)
+            it = insert(it, value);
+        ScratchSlots<2>();
+        return Pair<iterator, bool>(it, added);
+    }
+    iterator insert(iterator position, const uint32_t& value);                                 // 0x00554f20
+    Pair<iterator, iterator> equal_range(const uint32_t& key);                                 // 0x00555980
+    iterator find(const uint32_t& key) {
+        Pair<iterator, iterator> range = equal_range(key);
+        if (range.first != range.second)
+            return range.first;
+        return end();
+    }
+};
+template <class V> struct NodeIterator {
+    void* mpNode;
+    V* operator->() const;                                                                     // 0x00564f50
+};
+template <class V> struct InsertResult { NodeIterator<V> first; bool second; };
+template <class K, class T> struct Tree {
+    typedef Pair<const K, T> value_type;
+    uint32_t mCompare;
+    RBAnchor mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    Tree(const Allocator& allocator);                                                          // 0x00564cb0
+    Tree(const Tree& x);
+    ~Tree() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    void DoNukeSubtree(void* pNode);                                                           // 0x00566900
+    InsertResult<value_type> DoInsertValue(const value_type& value, UniqueKeysTag);                 // 0x00566740, 0x00566600, 0x00566b10, 0x00566970
+    InsertResult<value_type> insert(const value_type& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+template <class K, class T> struct Map : Tree<K, T> {
+    Map() : Tree<K, T>(Allocator()) {}
+    Map(const Map& x);                                                                         // 0x005659a0, 0x005659c0
+};
+typedef Map<int, IndexSet> KeyTable;
+typedef Map<float, IndexSet> WeightTable;
+struct ParamEntry {
+    uint32_t mValue;                          // +0x00  parameter id
+    uint32_t mType;                           // +0x04  entry kind
+    union { int mKey; float mWeight; };       // +0x08
+};
+struct ParamList {
+    ParamEntry* mpBegin;
+    ParamEntry* mpEnd;
+    ParamEntry* begin() { return mpBegin; }
+    ParamEntry* end() { return mpEnd; }
+};
+struct Tables {
+    char pad00[0x94];
+    IndexSet mKnownGroupIDs;                  // +0x94   ids already present in the asset list
+    char padac[0xf4 - 0xac];
+    Map<uint32_t, KeyTable> mGroupParams;       // +0xf4   parameter -> key -> asset indices
+    Map<uint32_t, WeightTable> mWeightedParams; // +0x110  parameter -> weight -> asset indices
+};
+}  // namespace otdb_55d230
+// @ 0x0055d230
 char cSPObjectTemplateDB_s0055_ce80::FUN_0055d230(int index, void* pList)
 {
-    char result = 0;
-    ParamTables* tables = reinterpret_cast<ParamTables*>(this);
-    SmallVec<ParamEntry>* list = reinterpret_cast<SmallVec<ParamEntry>*>(pList);
-    eastl::allocator_s0055_ce80 allocator_s0055_ce80;
-
-    ParamEntry* it = list->mpBegin;
-    ParamEntry* last = list->mpEnd;
+    using namespace otdb_55d230;
+    bool added = false;
+    IndexSet& assetGroups = (IndexSet&)mAssetList[index].mGroupIDs;
+    otdb_55d230::ParamEntry* it = ((ParamList*)pList)->begin();
+    otdb_55d230::ParamEntry* last = ((ParamList*)pList)->end();
     for (; it != last; ++it) {
-        ParamEntry* entry = it;
-        if (entry->mType == 0x2e1a75d) {
-            // tables->mGroupParams[entry->mValue][entry->mKey].insert(index)
-            ParamTree emptyInner;
-            emptyInner.TreeCtor(&allocator_s0055_ce80);
-            PairU32Tree tmpPair;
-            tmpPair.PairCtor(&entry->mValue, &emptyInner);
-            emptyInner.TreeDestroy(emptyInner.mAnchor.mpNodeParent);
-
-            PairU32Tree pairCopy;
-            pairCopy.mKey = tmpPair.mKey;
-            pairCopy.ValueCopy(&tmpPair.mValue);
-            IterBoolResult inserted;
-            tables->mGroupParams.InsertGroupParam(&inserted, &pairCopy, 0);
-            ParamTree* inner = &reinterpret_cast<PairU32Tree*>(inserted.mIter.Deref())->mValue;
-            pairCopy.mValue.TreeDestroy(pairCopy.mValue.mAnchor.mpNodeParent);
-            tmpPair.mValue.TreeDestroy(tmpPair.mValue.mAnchor.mpNodeParent);
-
-            U32Set_s0055_ce80 emptySet;
-            emptySet.SetCtor(&allocator_s0055_ce80);
-            PairU32Set tmpSetPair;
-            tmpSetPair.PairCtor(&entry->mKey, &emptySet);
-            emptySet.DoDestroyValues();
-
-            PairU32Set setPairCopy;
-            setPairCopy.mKey = tmpSetPair.mKey;
-            setPairCopy.mValue.SetCopy(&tmpSetPair.mValue);
-            IterBoolResult insertedSet;
-            inner->InsertIndexU32(&insertedSet, &setPairCopy, 0);
-            U32Set_s0055_ce80* set = &reinterpret_cast<PairU32Set*>(insertedSet.mIter.Deref())->mValue;
-            setPairCopy.mValue.DoDestroyValues();
-            tmpSetPair.mValue.DoDestroyValues();
-
-            IterBoolResult insertedIndex;
-            set->Insert(&insertedIndex, &index);
-
-            // Subtype 0x2dc9d1e records the entry key as the asset's model subtype.
-            if (entry->mValue == 0x2dc9d1e)
-                this->mAssetList[index].mnModelSubtype = entry->mKey;
-
+        otdb_55d230::ParamEntry& entry = *it;
+        switch (entry.mType) {
+        case 0x2e1a75d: {
+            KeyTable& params = ((Tables*)this)->mGroupParams.insert(MakePair(entry.mValue, KeyTable())).first->second;
+            IndexSet& indices = params.insert(MakePair(entry.mKey, IndexSet())).first->second;
+            indices.insert((uint32_t&)index);
+            // Parameter 0x2dc9d1e carries the asset's model subtype.
+            if (entry.mValue == 0x2dc9d1e)
+                mAssetList[index].mnModelSubtype = entry.mKey;
             // Groups already known to the DB also copy the key into the asset's group set.
-            IterRange known;
-            tables->mKnownGroupIDs.EqualRange(&known, &entry->mValue);
-            if (known.mFirst.mpNode != known.mSecond.mpNode) {
-                IterBoolResult addedGroup;
-                U32Set_s0055_ce80* groupIDs = reinterpret_cast<U32Set_s0055_ce80*>(&this->mAssetList[index].mGroupIDs);
-                groupIDs->Insert(&addedGroup, &entry->mKey);
-            }
-            result = 1;
-        } else if (entry->mType == 0x2e1a7ff) {
-            // tables->mWeightedParams[entry->mValue][entry->mWeight].insert(index)
-            ParamTree emptyInner;
-            emptyInner.TreeCtor(&allocator_s0055_ce80);
-            PairU32Tree2 tmpPair;
-            tmpPair.PairCtor(&entry->mValue, &emptyInner);
-            emptyInner.TreeDestroy(emptyInner.mAnchor.mpNodeParent);
-
-            PairU32Tree2 pairCopy;
-            pairCopy.mKey = tmpPair.mKey;
-            pairCopy.ValueCopy(&tmpPair.mValue);
-            IterBoolResult inserted;
-            tables->mWeightedParams.InsertWeightedParam(&inserted, &pairCopy, 0);
-            ParamTree* inner = &reinterpret_cast<PairU32Tree2*>(inserted.mIter.Deref())->mValue;
-            pairCopy.mValue.TreeDestroy(pairCopy.mValue.mAnchor.mpNodeParent);
-            tmpPair.mValue.TreeDestroy(tmpPair.mValue.mAnchor.mpNodeParent);
-
-            U32Set_s0055_ce80 emptySet;
-            emptySet.SetCtor(&allocator_s0055_ce80);
-            PairF32Set tmpWeightPair;
-            tmpWeightPair.mKey = entry->mWeight;
-            tmpWeightPair.mValue.SetCopy(&emptySet);
-            emptySet.DoDestroyValues();
-
-            PairF32Set weightPairCopy;
-            weightPairCopy.mKey = tmpWeightPair.mKey;
-            weightPairCopy.mValue.SetCopy(&tmpWeightPair.mValue);
-            IterBoolResult insertedSet;
-            inner->InsertIndexFloat(&insertedSet, &weightPairCopy, 0);
-            U32Set_s0055_ce80* set = &reinterpret_cast<PairF32Set*>(insertedSet.mIter.Deref())->mValue;
-            weightPairCopy.mValue.DoDestroyValues();
-            for (uint32_t* p = tmpWeightPair.mValue.mpBegin; p < tmpWeightPair.mValue.mpEnd; ++p) {
-            }
-            tmpWeightPair.mValue.FreeBuffer();
-
-            IterBoolResult insertedIndex;
-            set->Insert(&insertedIndex, &index);
-            result = 1;
+            if (((Tables*)this)->mKnownGroupIDs.find(entry.mValue) != ((Tables*)this)->mKnownGroupIDs.end())
+                assetGroups.insert(entry.mKey);
+            added = true;
+            break;
+        }
+        case 0x2e1a7ff: {
+            WeightTable& params = ((Tables*)this)->mWeightedParams.insert(MakePair(entry.mValue, WeightTable())).first->second;
+            IndexSet& indices = params.insert(MakePair(entry.mWeight, IndexSet())).first->second;
+            indices.insert((uint32_t&)index);
+            added = true;
+            break;
+        }
         }
     }
+    return added;
+}
+
+// Retail's linker merged the helpers below with other instantiations of the same code (the addresses are at their
+// declarations); here they are functions of their own, so they need bodies.
+namespace otdb_55d230 {
+uint32_t* LowerBound(uint32_t* first, uint32_t* last, const uint32_t& value, Less compare)
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        uint32_t* middle = first;
+        const int half = count >> 1;
+        middle += half;
+        if (compare(*middle, value)) {
+            first = ++middle;
+            count -= half + 1;
+        } else
+            count = half;
+    }
+    return first;
+}
+template <class V> struct Node {
+    RBAnchor mLinks;
+    V mValue;
+    Node(const V& value) : mValue(value) {}
+};
+template <class K, class T> Tree<K, T>::Tree(const Allocator&) : mCompare(0), mnSize(0), mAllocator(0)
+{
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+}
+template <class K, class T> void Tree<K, T>::DoNukeSubtree(void* pNode)
+{
+    Node<value_type>* node = (Node<value_type>*)pNode;
+    while (node) {
+        DoNukeSubtree(node->mLinks.mpNodeRight);
+        Node<value_type>* const left = (Node<value_type>*)node->mLinks.mpNodeLeft;
+        node->~Node<value_type>();
+        operator delete[](node);
+        node = left;
+    }
+}
+template <class K, class T> InsertResult<Pair<const K, T> > Tree<K, T>::DoInsertValue(const value_type& value, UniqueKeysTag)
+{
+    typedef Node<value_type> NodeType;
+    NodeType* current = (NodeType*)mAnchor.mpNodeParent;
+    void* parent = &mAnchor;
+    bool isLess = true;
+    while (current) {
+        isLess = value.first < current->mValue.first;
+        parent = current;
+        current = (NodeType*)(isLess ? current->mLinks.mpNodeLeft : current->mLinks.mpNodeRight);
+    }
+    InsertResult<value_type> result;
+    // The only node that can hold the key is the last one not greater than it.
+    if (!isLess || parent != mAnchor.mpNodeLeft) {
+        void* candidate = isLess ? eastl::RBTreeDecrement((eastl::rbtree_node_base*)parent) : parent;
+        if (!(((NodeType*)candidate)->mValue.first < value.first)) {
+            result.first.mpNode = candidate;
+            result.second = false;
+            return result;
+        }
+    }
+    void* const node = EASTL_Allocate(&mAllocator, sizeof(NodeType), 4, 0);
+    if (node)
+        new (node) NodeType(value);
+    const bool atLeft = parent == &mAnchor || value.first < ((NodeType*)parent)->mValue.first;
+    RBTreeInsert_009216a0(node, parent, &mAnchor, atLeft ? 0 : 1);
+    ++mnSize;
+    result.first.mpNode = node;
+    result.second = true;
     return result;
 }
+}  // namespace otdb_55d230
 }  // namespace SP
 
 namespace SP {
@@ -10173,8 +10200,6 @@ typedef eastl::vector_s0056_34e0<eastl::pair_s0056_34e0<uint32_t, float>, eastl:
 typedef eastl::vector_s0056_46b0<Record50, eastl::allocator_s0056_46b0> RecordVector_v100;
 typedef eastl::vector_set_s0056_46b0<uint32_t, eastl::less_s0056_46b0<uint32_t>, eastl::allocator_s0056_46b0, eastl::vector_s0056_46b0<uint32_t, eastl::allocator_s0056_46b0> > IdSet_v100;
 __forceinline void SP::otdb_560c30::AssetVec::push_back() { ((RecordVector_v100*)this)->push_back(); }
-typedef m46::eastl::multiset<unsigned int, unsigned int, m46::eastl::less<unsigned int> > Multiset_v100;
-__forceinline void ParamTree::TreeCtor(const void* pAllocator) { ((Multiset_v100*)this)->::m46::eastl::multiset<unsigned int, unsigned int, ::m46::eastl::less<unsigned int> >::multiset(*(const m46::eastl::allocator_s005646b0*)pAllocator); }
 __forceinline void ClearableTable::Clear() { ((m46::eastl::rbtree<unsigned int, unsigned int, m46::eastl::less<unsigned int>, m46::eastl::use_self<unsigned int> >*)this)->clear(); }
 typedef m46::eastl::vector<m46::Elem28, m46::eastl::allocator_s005646b0> Elem28Vector_v100;
 namespace eastl {
@@ -10183,7 +10208,6 @@ template<> __forceinline SP::cSPObjectTemplateDB_s0056_1970::PriorityConstraint*
 }
 __forceinline SP::cAssetSummary* SP::object_cast_summary(IntrusivePtr_s0055_aac0<EA::ResourceMan::IResource>& res) { return (cAssetSummary*)::FUN_00564ed0((IObjV**)&res); }
 __forceinline char* SP::otdb_55d790::It::Deref() { return (char*)((const ::mig_v100::ValueIter46*)this)->operator->(); }
-__forceinline void* TreeIter::Deref() { return (void*)((const ::mig_v100::ValueIter46*)this)->operator->(); }
 __forceinline void idx_55ec70::cJob_s55ec70::SetOwner(void* o) { ((::cJob_s55ec70*)this)->SetOwner((unsigned int)o); }
 typedef m46::eastl::vectorI<m46::Pod10, m46::eastl::allocator_s005646b0> Pod10Vector_v100;
 typedef m46::eastl::vector_multiset<unsigned int, m46::eastl::less<unsigned int>, m46::eastl::allocator_s005646b0, m46::eastl::vector<unsigned int, m46::eastl::allocator_s005646b0> > Multi46_v100;
@@ -10195,9 +10219,6 @@ namespace eastl {
 }
 namespace eastl {
 }
-__forceinline void ParamTree::InsertIndexU32(IterBoolResult* pOut, const void* pValue, char flag) { *(::m57::eastl::pair< ::m57::eastl::rbtree_iterator<int, const int*>, bool>*)pOut = ((::m57::eastl::rbtree<int, int, ::m57::eastl::less<int>, ::m57::eastl::use_self<int>, ::m57::eastl::rbtree_iterator<int, const int*> >*)this)->DoInsertKey(*(const int*)pValue, ::m57::eastl::true_type()); }
-__forceinline void ParamTree::TreeDestroy(void* pRoot) { ((::m57::eastl::rbtree<unsigned int, ::m57::MapValueU, ::m57::eastl::less<unsigned int>, ::m57::eastl::use_first< ::m57::MapValueU >, ::m57::eastl::rbtree_iterator< ::m57::MapValueU, const ::m57::MapValueU*> >*)this)->DoNukeSubtree((::m57::eastl::rbtree_node< ::m57::MapValueU >*)pRoot); }
-__forceinline void ParamTree::InsertIndexFloat(IterBoolResult* pOut, const void* pValue, char flag) { *(::m69::eastl::pair< ::m69::eastl::rbtree_iterator<float, const float*>, bool>*)pOut = ((::m69::eastl::rbtree<float, float, ::m69::eastl::less<float>, ::m69::eastl::use_self<float>, ::m69::eastl::rbtree_iterator<float, const float*> >*)this)->DoInsertKey(*(const float*)pValue, ::m69::eastl::true_type()); }
 __forceinline void C_005677f0_s005632d0::FUN_005677f0() { ((::m69::eastl::DequeIterator2< ::m69::Pod8>*)this)->operator++(); }
 namespace eastl { template<> __forceinline void vector_s0056_34e0<WeightedID, sp_vector_allocator_s0056_34e0>::DoInsertValues(WeightedID* position, size_t n, const WeightedID& value) { ((::Vec12Stub*)this)->DoInsertValue(position, (int)n, (void*)&value); } }
 namespace s69_ { __forceinline X568110Base::X568110Base(const X568110Base& x) { ((::m69::X568110Base*)this)->::m69::X568110Base::X568110Base(*(const ::m69::X568110Base*)&x); } }

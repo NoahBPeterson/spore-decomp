@@ -89,7 +89,12 @@ typedef void (__thiscall* InterpResetFn)(Interpolator*);
 // External RenderWare / engine helpers (addresses in comments)
 struct KeyShape { unsigned char m_quats; unsigned char m_floats; unsigned char m_extra; unsigned char m_pad; };
 struct cMultiBlender {
-    unsigned char* FrameAt(unsigned int index);                                                                    // 0x011fda50
+    // 0x011fda50; the callers see what it reads, so its body is visible here
+    __declspec(noinline) unsigned char* FrameAt(unsigned int index)
+    {
+        const unsigned char* const self = (const unsigned char*)this;
+        return *(unsigned char* const*)(self + 8) + *(const unsigned int*)(self + 0x10) * index;
+    }
     int Alloc(unsigned int baseOff, unsigned int slots, unsigned int tracks, KeyShape desc, unsigned int hasData); // 0x011fda60
 };
 static __forceinline void* Interpolator_GetNode(Interpolator* self, int, int node) { return ((::cMultiBlender*)self)->FrameAt(node); }
@@ -980,58 +985,139 @@ cMultiBlender* __cdecl cMultiBlender_RebuildWrapper(void** slot, int numFrames, 
     return obj;
 }
 
+// Vector and quaternion helpers of the additive blend (rotations are x, y, z, w).
+struct BlendTriple {
+    float x, y, z;
+    BlendTriple(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct __declspec(align(16)) BlendAxis {
+    float x, y, z;
+    BlendAxis(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct __declspec(align(16)) BlendRotation {
+    float x, y, z, w;
+    BlendRotation(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+
+static __forceinline void Add(BlendTriple& a, const BlendTriple& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+}
+static __forceinline BlendTriple Difference(const BlendTriple& a, const BlendTriple& b)
+{
+    return BlendTriple(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline BlendAxis AxisOf(const BlendRotation& q)
+{
+    const float x = q.x, y = q.y, z = q.z;
+    return BlendAxis(x, y, z);
+}
+static __forceinline BlendAxis CrossProduct(const BlendAxis& a, const BlendAxis& b)
+{
+    return BlendAxis(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline BlendAxis Scaled(const BlendAxis& a, const float& s)
+{
+    return BlendAxis(a.x * s, a.y * s, a.z * s);
+}
+static __forceinline BlendAxis Sum(const BlendAxis& a, const BlendAxis& b)
+{
+    return BlendAxis(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline float DotProduct(const BlendAxis& a, const BlendAxis& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static __forceinline BlendRotation Conjugate(const BlendRotation& q)
+{
+    return BlendRotation(-q.x, -q.y, -q.z, q.w);
+}
+static __forceinline BlendRotation Multiply(const BlendRotation& p, const BlendRotation& q)
+{
+    const BlendAxis qv = AxisOf(q);
+    const BlendAxis pv = AxisOf(p);
+    const BlendAxis v = Sum(Sum(Scaled(qv, p.w), Scaled(pv, q.w)), CrossProduct(pv, qv));
+    const float w = p.w * q.w - DotProduct(pv, qv);
+    return BlendRotation(v.x, v.y, v.z, w);
+}
+
+// The animations' interpolators and the pose keys are plain arrays; `bank` 0 is the only one there is.
+static __forceinline ::cMultiBlender* InterpolatorIn(char* interpolators, int index, int stride, int bank)
+{
+    switch (bank) {
+    case 0: return (::cMultiBlender*)(interpolators + index * stride);
+    default: return 0;
+    }
+}
+static __forceinline ::cMultiBlender* InterpolatorAt(char* interpolators, int index, const int& stride)
+{
+    return (::cMultiBlender*)(interpolators + index * stride);
+}
+static __forceinline const char* PoseKeyIn(const char* keys, unsigned node, unsigned nodeSize, int bank)
+{
+    switch (bank) {
+    case 0: return keys + nodeSize * node;
+    default: return 0;
+    }
+}
+static __forceinline const unsigned char* FrameIn(::cMultiBlender* interpolator, unsigned node, int bank)
+{
+    switch (bank) {
+    case 0: return interpolator->FrameAt(node);
+    default: return 0;
+    }
+}
+
 // @ 0x0075ca60
 void cMultiBlender::UpdateBlend() {
+    const unsigned numNodes = m_numNodes;
     int firstBlend = mFirstBlend;
-    unsigned numNodes = m_numNodes;
     float baseWeight = 0.0f;
-    FormatWord fw;
-    fw.fmt = m_outputFormat;
-
-    if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
-        baseWeight = mWeights[firstBlend];
-        memcpy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
-        firstBlend++;
-    } else {
-        if (firstBlend != mMaxAnims) {
+    if (firstBlend != mMaxAnims) {
+        if (mTotalWeight >= 1.0f) {
+            baseWeight = mWeights[mFirstBlend];
+            memcpy(OutputBuf(), InterpNode(mFirstBlend, 0), m_maxNodeSize * numNodes);
+            ++firstBlend;
+        } else {
             baseWeight = 1.0f - mTotalWeight;
+            if (mPoseKeys)
+                memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+            else
+                SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
         }
-        if (mPoseKeys)
-            memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
-        else
-            SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
-    }
+    } else if (mPoseKeys)
+        memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+    else
+        SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
 
     Pose* dst = (Pose*)OutputBuf();
     for (unsigned n = 0; n < numNodes; n++) {
-        int numAnims = mNumAnims;
         float total = baseWeight;
-        for (int a = firstBlend; a < numAnims; a++) {
+        const int count = mNumAnims;
+        for (int a = firstBlend; a < count; ++a) {
             if (mBlending[a]) {
-                float w = mWeights[a];
-                total = w + total;
-                if (0.0f < w)
-                    BlendNodes(dst, dst, InterpNode(a, (int)n), fw.word, w / total);
+                const float weight = mWeights[a];
+                total += weight;
+                if (weight > 0.0f) {
+                    ::cMultiBlender* const interpolator = InterpolatorIn(mInterpolators, a, (int)mInterpolatorStride, 0);
+                    BlendNodes(dst, dst, (Pose*)interpolator->FrameAt(n), *(const unsigned*)&m_outputFormat, weight / total);
+                }
             }
         }
-        for (int a = mFirstAdd; a < mNumAnims; a++) {
+        int addCount = 0;
+        int a = mFirstAdd;
+        addCount = mNumAnims;
+        for (; a < addCount; ++a) {
             if (!mBlending[a]) {
-                Pose* k = (Pose*)(m_maxNodeSize * n + mPoseKeys);
-                Pose* p = InterpNode(a, (int)n);
-                float p0 = p->q[0], p1 = p->q[1], p2 = p->q[2], p3 = p->q[3];
-                float k0 = -k->q[0], k1 = -k->q[1], k2 = -k->q[2], k3 = k->q[3];
-                float q0 = (k3 * p0 + p3 * k0) + (p2 * k1 - p1 * k2);
-                float q1 = (p1 * k3 + p3 * k1) + (k2 * p0 - p2 * k0);
-                float q2 = (p2 * k3 + p3 * k2) + (p1 * k0 - p0 * k1);
-                float qw = p->q[3] * k->q[3] - ((p2 * k2 + p0 * k0) + p1 * k1);
-                dst->p[0] = dst->p[0] + (p->p[0] - k->p[0]);
-                dst->p[1] = (p->p[1] - k->p[1]) + dst->p[1];
-                dst->p[2] = (p->p[2] - k->p[2]) + dst->p[2];
-                float r1 = dst->q[1], r2 = dst->q[2], r0 = dst->q[0], r3 = dst->q[3];
-                dst->q[0] = (r3 * q0 + qw * r0) + (r1 * q2 - r2 * q1);
-                dst->q[1] = (r3 * q1 + r1 * qw) + (r2 * q0 - r0 * q2);
-                dst->q[2] = (r3 * q2 + r2 * qw) + (r0 * q1 - r1 * q0);
-                dst->q[3] = dst->q[3] * qw - ((r1 * q1 + r2 * q2) + r0 * q0);
+                const int stride = (int)mInterpolatorStride;
+                const Pose* const key = (const Pose*)PoseKeyIn(mPoseKeys, n, m_maxNodeSize, 0);
+                const Pose* const pose = (const Pose*)FrameIn(InterpolatorAt(mInterpolators, a, stride), n, 0);
+                const BlendRotation inverse = Conjugate(*(const BlendRotation*)key->q);
+                const BlendRotation delta = Multiply(inverse, *(const BlendRotation*)pose->q);
+                Add(*(BlendTriple*)dst->p, Difference(*(const BlendTriple*)pose->p, *(const BlendTriple*)key->p));
+                *(BlendRotation*)dst->q = Multiply(*(const BlendRotation*)dst->q, delta);
             }
         }
         dst = (Pose*)((char*)dst + m_maxNodeSize);
@@ -1042,59 +1128,57 @@ void cMultiBlender::UpdateBlend() {
 // Same blend as UpdateBlend, for formats with a scale triple (numReals > 3): the generic blend at 0x011fed20
 // and a per-node scale multiply.
 __declspec(noinline) void cMultiBlender::Rebuild() {
+    const unsigned numNodes = m_numNodes;
     int firstBlend = mFirstBlend;
-    unsigned numNodes = m_numNodes;
     float baseWeight = 0.0f;
-    FormatWord fw;
-    fw.fmt = m_outputFormat;
-
-    if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
-        baseWeight = mWeights[firstBlend];
-        memcpy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
-        firstBlend++;
-    } else {
-        if (firstBlend != mMaxAnims) {
+    if (firstBlend != mMaxAnims) {
+        if (mTotalWeight >= 1.0f) {
+            baseWeight = mWeights[mFirstBlend];
+            memcpy(OutputBuf(), InterpNode(mFirstBlend, 0), m_maxNodeSize * numNodes);
+            ++firstBlend;
+        } else {
             baseWeight = 1.0f - mTotalWeight;
+            if (mPoseKeys)
+                memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+            else
+                SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
         }
-        if (mPoseKeys)
-            memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
-        else
-            SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
-    }
+    } else if (mPoseKeys)
+        memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+    else
+        SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
 
     PoseS* dst = (PoseS*)OutputBuf();
     for (unsigned n = 0; n < numNodes; n++) {
-        int numAnims = mNumAnims;
         float total = baseWeight;
-        for (int a = firstBlend; a < numAnims; a++) {
+        const int count = mNumAnims;
+        for (int a = firstBlend; a < count; ++a) {
             if (mBlending[a]) {
-                float w = mWeights[a];
-                total = w + total;
-                if (0.0f < w)
-                    BlendNodesGeneric((Pose*)dst, (Pose*)dst, InterpNode(a, (int)n), fw.word, w / total);
+                const float weight = mWeights[a];
+                total += weight;
+                if (weight > 0.0f) {
+                    rw::oldanimation::BlendSlerpLerp((float*)dst, (const float*)dst,
+                        (const float*)InterpolatorIn(mInterpolators, a, (int)mInterpolatorStride, 0)->FrameAt(n),
+                        *(const rw::oldanimation::BlendCounts*)&m_outputFormat, weight / total);
+                }
             }
         }
-        for (int a = mFirstAdd; a < mNumAnims; a++) {
+        int addCount = 0;
+        int a = mFirstAdd;
+        addCount = mNumAnims;
+        for (; a < addCount; ++a) {
             if (!mBlending[a]) {
-                PoseS* k = (PoseS*)(m_maxNodeSize * n + mPoseKeys);
-                PoseS* p = (PoseS*)InterpNode(a, (int)n);
-                float p0 = p->q[0], p1 = p->q[1], p2 = p->q[2], p3 = p->q[3];
-                float k0 = -k->q[0], k1 = -k->q[1], k2 = -k->q[2], k3 = k->q[3];
-                float q0 = (k3 * p0 + p3 * k0) + (p2 * k1 - p1 * k2);
-                float q1 = (p1 * k3 + p3 * k1) + (k2 * p0 - p2 * k0);
-                float q2 = (p2 * k3 + p3 * k2) + (p1 * k0 - p0 * k1);
-                float qw = p->q[3] * k->q[3] - ((p2 * k2 + p0 * k0) + p1 * k1);
-                dst->p[0] = dst->p[0] + (p->p[0] - k->p[0]);
-                dst->p[1] = (p->p[1] - k->p[1]) + dst->p[1];
-                dst->p[2] = (p->p[2] - k->p[2]) + dst->p[2];
-                float r1 = dst->q[1], r2 = dst->q[2], r0 = dst->q[0], r3 = dst->q[3];
-                dst->q[0] = (r3 * q0 + qw * r0) + (r1 * q2 - r2 * q1);
-                dst->q[1] = (r3 * q1 + r1 * qw) + (r2 * q0 - r0 * q2);
-                dst->q[2] = (r3 * q2 + r2 * qw) + (r0 * q1 - r1 * q0);
-                dst->q[3] = dst->q[3] * qw - ((r1 * q1 + r2 * q2) + r0 * q0);
-                dst->s[0] = dst->s[0] * p->s[0];
-                dst->s[1] = dst->s[1] * p->s[1];
-                dst->s[2] = dst->s[2] * p->s[2];
+                const int stride = (int)mInterpolatorStride;
+                const PoseS* const key = (const PoseS*)PoseKeyIn(mPoseKeys, n, m_maxNodeSize, 0);
+                const PoseS* const pose = (const PoseS*)InterpolatorAt(mInterpolators, a, stride)->FrameAt(n);
+                const BlendRotation inverse = Conjugate(*(const BlendRotation*)key->q);
+                const BlendRotation delta = Multiply(inverse, *(const BlendRotation*)pose->q);
+                const float scale[3] = { pose->s[0], pose->s[1], pose->s[2] };
+                Add(*(BlendTriple*)dst->p, Difference(*(const BlendTriple*)pose->p, *(const BlendTriple*)key->p));
+                *(BlendRotation*)dst->q = Multiply(*(const BlendRotation*)dst->q, delta);
+                dst->s[0] *= scale[0];
+                dst->s[1] *= scale[1];
+                dst->s[2] *= scale[2];
             }
         }
         dst = (PoseS*)((char*)dst + m_maxNodeSize);

@@ -42,3 +42,5 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?CountHeights@PlanetColor_s00fbb1a0@@QAEXPAI@Z  00fbafa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetTerraformValues@cPlanetLike@@QAEXMM_N@Z  00fbddb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?ExportRampTexture@PlanetColor_s00fbb1a0@@QAE_NXZ  00fbb8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?UpdateLightColors@cTerrainStateMgr_00fbc130@@QAEXM_N@Z  00fbc770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?ComputeLightColors@cTerrainStateMgr_00fbc130@@QAEXPAULightColor_00fbc290@@_N@Z  00fbc290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
