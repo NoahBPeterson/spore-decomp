@@ -6455,13 +6455,13 @@ static __forceinline void KillAudio(uint32_t id) {
   void* r = at ? at->Get20() : 0;
   RecordEvent2(id, (uint32_t)r);
 }
-static __forceinline void PostCivEvent(uint32_t ev, Civ_s00be_88d0* oldCiv, ResKey& k) {
-  int idOld = oldCiv->sub3c.f4;
-  Civ3c* ps = NounManager_s00be_88d0()->GetPlayerCivilization()->GetSub();
-  int idPlayer = ps->f4;
-  k.a = k.b = k.c = 0;
-  FUN_00e3c7c0(ev, (Vector3*)((char*)NounManager_s00be_88d0()->GetPlayerCivilization()->GetProfile() + 0x504),
-               (Vector3*)((char*)oldCiv->GetProfile() + 0x504), (Vector3*)&k, idPlayer, idOld, 0);
+static __forceinline Vector3* AsVector(const ResKey& key) { return (Vector3*)&key; }
+static __forceinline SP::cCivilization_s00be_eb70* SpeciesOf(void* civ) { return (SP::cCivilization_s00be_eb70*)civ; }
+// The value at +0x04 of a civilization's +0x3c sub-object.
+static __forceinline int CivKeyOf(void* civ)
+{
+  const Civ3c& sub = ((Civ_s00be_88d0*)civ)->sub3c;
+  return sub.f4;
 }
 // ---- items of slice s00be88d0 end
 
@@ -17092,16 +17092,16 @@ void cCity_s00be_7bf0::Setup(const cSPVector3& pos, float radius, int citizens, 
 
 // @ 0x00be88d0  (2428 bytes)
 void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
-  Civ_s00be_88d0* oldCiv = civ;
   b2e0 = 0;
+  Civ_s00be_88d0* oldCiv = civ;
   if (oldCiv) oldCiv->AddRef();
-  Civ_s00be_88d0* newCiv = NounManager_s00be_88d0()->GetCivById(newId);
+  Civ_s00be_88d0* newCiv = (Civ_s00be_88d0*)SP::NounManager()->GetCivilizationById(newId);
   int oldId = civ->GetID();
   SpatialSub* sp = &spatial;
   bool wasPlayer = sp->Query58();
   bool bNew = (newCiv == NounManager_s00be_88d0()->GetPlayerCivilization());
   bool bRel = RelationshipManager_s00be_88d0()->Relation(oldId, newId, 1) <= 1;
-  if (GetCurrentGameMode() == 0x1654c05) FUN_00bd8fe0((cCity*)this, 0, (void*)oldId, (void*)newId);
+  if (GetCurrentGameMode() == 0x1654c05) ((void (__thiscall*)(void*, void*, void*))::FUN_00bd8fe0)(this, (void*)oldId, (void*)newId);
   oldCiv->F_bf45f0(this, 0);
   newCiv->F_bf4370(this);
   switch (type) {
@@ -17112,14 +17112,15 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
   bIsPlayer = bNew;
   if (bNew) b518 = 1; else b58c = 0;
   if (GetCurrentGameMode() == 0x1654c04) {
-    uint32_t h = EA::Hash::FNV1_String16(name.GetName(), 0x811c9dc5, 1);
-    EventLog_s00be_88d0()->RemoveAllEventsOfSameType(0x38320b95, 0, h);
+    const wchar_t* cityName = name.GetName();
+    uint32_t h = EA::Hash::FNV1_String16(cityName, 0x811c9dc5, 1);
+    ((EventLog_s00dd_7620*)SP::EventLog())->Fn(0x38320b95, false, h);
     if (wasPlayer) {
       if (!bNew && !oldCiv->Query2c()) newCiv->F_bf0b00(this);
     } else if (bNew) {
       ((MsgServer*)SP::MessageServer())->Post(0x6579712, 0x2887b6de, 0);
       if (!oldCiv->Query2c()) {
-        if (type == 0 || type == 1) newCiv->F_bf0be0(this);
+        switch (type) { case 0: newCiv->F_bf0be0(this); break; case 1: newCiv->F_bf0be0(this); break; }
       }
     } else {
       newCiv->F_bf0b70(this);
@@ -17127,52 +17128,41 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
     if (!bIsPlayer) {
       int n = newCiv->F_bf0f40();
       if (n != 1 || (int)::SP::sMathRandom.RandomUint32Uniform(100) < 0x32)
-        ((City*)this)->F73d0(FUN_00bef920(newCiv->F_bf0f40()), 0);
+        ((City*)this)->F73d0(FUN_00bef920(((cCivilization*)newCiv)->FUN_00bf0f40()), 0);
       if (wasPlayer) {
-        Effect* e = GetEffMgr()->Spawn(7, *sp->GetPosition());
+        Effect* e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(7, *sp->GetPosition());
         e->F_7eb820(10);
         e->inner->f24 = vehSpec;
-        KillAudio(0x96379456);
-        VecPtr* v = oldCiv->GetVec();
-        if (v->begin == v->end) KillAudio(0xf155cbac);
       }
     } else {
       Effect* e = 0;
-      int idx = 0;
-      bool valid = true;
       switch (type) {
         case 0:
-          e = GetEffMgr()->Spawn(3, *sp->GetPosition());
-          ((CivStrategy_s00be_88d0*)CivModeStrategy())->DoNextCivTutorial(0xe9b77b0b, 1);
-          idx = 0;
+          e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(3, *sp->GetPosition());
+          ((Strat*)CivModeStrategy())->DoNext((int)0xe9b77b0b, 1);
+          SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504), 0);
           break;
         case 1:
-          e = GetEffMgr()->Spawn(4, *sp->GetPosition());
-          ((CivStrategy_s00be_88d0*)CivModeStrategy())->DoNextCivTutorial(0x9a2cac7f, 1);
-          idx = 1;
+          e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(4, *sp->GetPosition());
+          ((Strat*)CivModeStrategy())->DoNext((int)0x9a2cac7f, 1);
+          SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504), 1);
           break;
         case 2:
-          e = GetEffMgr()->Spawn(5, *sp->GetPosition());
-          ((CivStrategy_s00be_88d0*)CivModeStrategy())->DoNextCivTutorial(0x92a23f21, 1);
-          idx = 2;
-          break;
-        default:
-          valid = false;
+          e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(5, *sp->GetPosition());
+          ((Strat*)CivModeStrategy())->DoNext((int)0x92a23f21, 1);
+          SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504), 2);
           break;
       }
-      if (valid) {
-        SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)oldCiv->GetProfile() + 0x504), (uint32_t)idx);
-        if (e) {
-          e->F_7eb820(10);
-          e->inner->f24 = vehSpec;
-        }
+      if (e) {
+        e->F_7eb820(10);
+        e->inner->f24 = vehSpec;
       }
       ((CivStrategy_s00be_88d0*)CivModeStrategy())->F_cf9ba0();
-      if (wasPlayer) {
-        KillAudio(0x96379456);
-        VecPtr* v = oldCiv->GetVec();
-        if (v->begin == v->end) KillAudio(0xf155cbac);
-      }
+    }
+    if (wasPlayer) {
+      KillAudio(0x96379456);
+      VecPtr* v = oldCiv->GetVec();
+      if (v->begin == v->end) KillAudio(0xf155cbac);
     }
     if (!bNew) KillAudio(0xcc8b5a12);
     if (arg3) ((City*)this)->F73d0(type, 0);
@@ -17185,7 +17175,7 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
     cultureInfo[i * 0x80 + 0x20] = 1;
     targetsBegin[i]->Notify(newId);
   }
-  VecPtr* all = NounManager_s00be_88d0()->GetAll();
+  VecPtr* all = ((VecPtr* (__thiscall*)(void*))::FUN_00b25ca0)(SP::NounManager());
   int na = (int)((all->end - all->begin) >> 2);
   for (int i = 0; i < na; i++) {
     Civ_s00be_88d0* o = ((Civ_s00be_88d0**)all->begin)[i];
@@ -17197,15 +17187,15 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
     if (pm) pm->F_b7e4b0();
   }
   b2e4 = 0;
-  GetUiCtl()->F_ac8cd0(this, 1);
+  ((cCastingManager*)SP::CastingManager())->FUN_00ac8cd0((int)this, 1);
   if (b2e3) ((cCity*)this)->TriggerSomething((IObj*)newCiv);
   if (b2e1) {
     if (!arg2) {
-      if (!wasPlayer || bNew || oldCiv->F_bf01e0() > 0) {
+      if (!wasPlayer || bNew == true || oldCiv->F_bf01e0() > 0) {
         b2e1 = 0;
         if (type >= 0 && type < 3) {
           UiSt* us = GetUiSt();
-          if (us->f2c == 1 || us->f2c == 2 || GetUiCtl()->F_ac8d60(this)) {
+          if (us->f2c == 1 || us->f2c == 2 || ((cCastingManager*)SP::CastingManager())->FUN_00ac8d60((int)this)) {
             b6c0 = 0;
             timer6c8.Restart();
             b2a0 = 1;
@@ -17228,27 +17218,50 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
   m.w[4] = newCiv->sub3c.B6f310();
   ((MsgServer2*)EA::Messaging::GetServer())->Post(m.w[12], &m, 0);
   if (GetCurrentGameMode() != 0x1654c05 && bIsPlayer && b762) b762 = 0;
-  PlanetModel_s00be_88d0()->F_b841a0(PlanetModel_s00be_88d0()->F_b7ea80(sp->GetPosition()), newId, this);
+  ((ColorPanel_841a0*)SP::PlanetModel())->SetColor(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->FUN_ea80((const ::Vec3*)spatial.GetPosition()), (uint32_t)newId, (int)this);
   if (GetCurrentGameMode() == 0x1654c04 && !arg2) {
-    ResKey ka, kb, kc;
     if (bNew) {
       switch (type) {
-        case 0: PostCivEvent(0x83cc488e, oldCiv, kc); break;
-        case 1: PostCivEvent(0xfc3a94cc, oldCiv, kb); break;
-        case 2: PostCivEvent(0x38612d40, oldCiv, ka); break;
+        case 0:
+          FUN_00e3c7c0(0x83cc488e, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
+        case 1:
+          FUN_00e3c7c0(0xfc3a94cc, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
+        case 2:
+          FUN_00e3c7c0(0x38612d40, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
       }
-      if (oldCiv->F_bf01e0() == 0 && bRel) PostCivEvent(0x9810ca0b, oldCiv, kc);
+      if (oldCiv->F_bf01e0() == 0 && bRel)
+        FUN_00e3c7c0(0x9810ca0b, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+          (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+          AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
     } else if (wasPlayer) {
       switch (type) {
-        case 0: PostCivEvent(0x4a408125, oldCiv, kb); break;
-        case 1: PostCivEvent(0xdd884571, oldCiv, kc); break;
+        case 0:
+          FUN_00e3c7c0(0x4a408125, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
+        case 1:
+          FUN_00e3c7c0(0xdd884571, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
       }
     }
   }
   m.w[0] = (uint32_t)vtbl_SlotMessage;
   {
+    int i = 0;
     uint32_t bit = 1;
-    for (int i = 0; i < 32; i++) {
+    for (; i < 32; i++) {
       if ((m.w[14] & bit) != 0) {
         Civ_s00be_88d0* p = (Civ_s00be_88d0*)(*(&m.w[2] + i * 2));
         if (p) p->Release();
