@@ -21,6 +21,7 @@ extern "C" char g_1458714[];
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include <math.h>
+#include "sse_helpers.h"
 #include <xmmintrin.h>
 #include <stdlib.h>
 #include <intrin.h>
@@ -48,17 +49,10 @@ extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour ba
 
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kDegToRad;                           // 0x01678ffc
-extern const float g_13ebca0;   // 0x013ebca0  0.0001f
-extern const float g_13eb8b0;   // 0x013eb8b0  sign mask (0x80000000)
-extern const float g_13f0620;   // 0x013f0620  10000.0f
-extern const float g_1458c2c;   // 0x01458c2c  0.06666667f
-extern const float g_1458c30;   // 0x01458c30  -999.0f
-extern const float DAT_01471064;   // 0x01471064  0.5f
-extern const float g_1485378;   // 0x01485378  0.0f
-extern "C" const float DAT_01485720;   // 0x01485720  1.0f
 struct Vector3_s00a9_ce00 {
   float x, y, z;
   Vector3_s00a9_ce00() {}
+  Vector3_s00a9_ce00(float a, float b, float c) : x(a), y(b), z(c) {}
   Vector3_s00a9_ce00(const Vector3_s00a9_ce00& v) : x(v.x), y(v.y), z(v.z) {}
 };
 struct Matrix33_s00a9_ce00 {
@@ -94,7 +88,9 @@ struct SwarmPath {
   PathView mAlt;                                      // +0x1c
   uint32_t mUnknown24[3];                             // +0x24
 };
-extern "C" const Vector3_s00a9_ce00 g_axis_x;                    // 0x01678f44
+extern const float kOriginX;                            // 0x01678f44  0.0f
+extern const float kOriginY;                            // 0x01678f48  0.0f
+extern const float kOriginZ;                            // 0x01678f4c  0.0f
 extern const Matrix33_s00a9_ce00 kTransformIdentity;               // 0x01679010
 struct cTransform_s00a9_ce00 {
   uint16_t mFlags;                                      // +0x00
@@ -103,8 +99,10 @@ struct cTransform_s00a9_ce00 {
   float mScale;                                         // +0x10
   Matrix33_s00a9_ce00 mRotation;                                   // +0x14
   cTransform_s00a9_ce00()
-      : mFlags(0), mModCount(0), mOffset(g_axis_x), mScale(1.0f),
-        mRotation(kTransformIdentity) {}
+      : mModCount(0), mFlags(0), mOffset(kOriginX, kOriginY, kOriginZ), mRotation(kTransformIdentity) {}
+  void SetScale(float scale) { mScale = scale; ++mModCount; }
+  void SetRotation(const Matrix33_s00a9_ce00& rotation) { mRotation = rotation; mFlags |= 2; ++mModCount; }
+  void SetOffset(const Vector3_s00a9_ce00& offset) { mOffset = offset; mFlags |= 4; ++mModCount; }
   void PreRotateX(float angle);                         // @ 0x005a2d90
 };
 struct cSPTransform_s00a9_ce00 {
@@ -167,16 +165,54 @@ Vector3_s00a9_ce00* __cdecl RotateByQuat(Vector3_s00a9_ce00* out, const Vector3_
 extern "C" float __cdecl FUN_00a9af40(const Matrix33_s00a9_ce00* m) throw(...);                                   // @ 0x00a9af40
 void __cdecl WigglePoint(float time, const CurveVector<Wiggle>* wiggles, const Vector3_s00a9_ce00* center,
                          Vector3_s00a9_ce00* pos);                                         // @ 0x00a9aff0
-__forceinline float EvalCurve(const CurveVector<float>& v, float t) {
-  size_t n = v.size() - 1;
-  if (n == 0)
-    return v.mpBegin[0];
-  float f = (float)n * t;
-  int i = (int)f;
-  float frac = f - (float)i;
-  if (frac > g_1485378)
-    return (v.mpBegin[i + 1] - v.mpBegin[i]) * frac + v.mpBegin[i];
-  return v.mpBegin[i];
+static __forceinline bool HasBit(const uint32_t& flags, int bit) { return ((flags >> bit) & 1) != 0; }
+static __forceinline bool AlignsToVelocity(uint8_t mode)
+{
+    if (mode < 2)
+        return false;
+    if (mode > 4)
+        return false;
+    return true;
+}
+static __forceinline float Lerp(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline float EvalCurve(const CurveVector<float>& v, float t)
+{
+    const size_t last = v.size() - 1;
+    if (last == 0)
+        return v.mpBegin[0];
+    const float place = (float)last * t;
+    const int i = SseTruncToInt(place);
+    const float frac = place - (float)i;
+    if (frac > 0.0f)
+        return Lerp(v.mpBegin[i], v.mpBegin[i + 1], frac);
+    return v.mpBegin[i];
+}
+static __forceinline void Conjugate(Quat& r, const Quat& q)
+{
+    const float x = -q.x, y = -q.y, z = -q.z, w = q.w;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    r.w = w;
+}
+static __forceinline float LengthOf(const Vector3_s00a9_ce00& v)
+{
+    return (float)sqrt(v.z * v.z + v.y * v.y + v.x * v.x);
+}
+static __forceinline void Multiply(Matrix33_s00a9_ce00& r, const Matrix33_s00a9_ce00& a, const Matrix33_s00a9_ce00& b)
+{
+    { float* const o = r.m[0]; const float* const v = a.m[0];
+    o[0] = v[2] * b.m[2][0] + v[1] * b.m[1][0] + v[0] * b.m[0][0];
+    o[1] = v[2] * b.m[2][1] + v[1] * b.m[1][1] + v[0] * b.m[0][1];
+    o[2] = v[2] * b.m[2][2] + v[1] * b.m[1][2] + v[0] * b.m[0][2]; }
+    { float* const o = r.m[1]; const float* const v = a.m[1];
+    o[0] = v[2] * b.m[2][0] + v[1] * b.m[1][0] + v[0] * b.m[0][0];
+    o[1] = v[2] * b.m[2][1] + v[1] * b.m[1][1] + v[0] * b.m[0][1];
+    o[2] = v[2] * b.m[2][2] + v[1] * b.m[1][2] + v[0] * b.m[0][2]; }
+    { float* const o = r.m[2]; const float* const v = a.m[2];
+    o[0] = v[2] * b.m[2][0] + v[1] * b.m[1][0] + v[0] * b.m[0][0];
+    o[1] = v[2] * b.m[2][1] + v[1] * b.m[1][1] + v[0] * b.m[0][1];
+    o[2] = v[2] * b.m[2][2] + v[1] * b.m[1][2] + v[0] * b.m[0][2]; }
 }
 struct cParticlesEffect_s00a9_ce00 {
   uint32_t pad00[3];
@@ -194,97 +230,87 @@ struct cParticlesEffect_s00a9_ce00 {
 // @ 0x00a9ce00
 void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p, float t, float size, Vector3_s00a9_ce00* pos, cSPTransform_s00a9_ce00* out)
 {
-  cTransform_s00a9_ce00 tr;
-  ++tr.mModCount;
-  tr.mScale = size;
-  cParticlesDescription_s00a9_ce00* d = mDesc;
-  uint8_t mode = d->mAlignMode;
-  if (mode < 2 || mode > 4) {
-    ((SP::cTransform*)&tr)->RotateZ(p->mRotation * kDegToRad);
-  } else {
-    Matrix33_s00a9_ce00 m(kTransformIdentity);
-    Vector3_s00a9_ce00 v = p->mVelocity;
-    float len = (float)sqrt((v.z * v.z + v.y * v.y) + v.x * v.x);
-    if (len > g_13ebca0) {
-      float inv = DAT_01485720 / len;
-      v.x = inv * v.x;
-      v.y = v.y * inv;
-      v.z = v.z * inv;
+    cTransform_s00a9_ce00 tr;
+    const cParticlesDescription_s00a9_ce00* d = mDesc;
+    const uint8_t mode = d->mAlignMode;
+    tr.SetScale(size);
+    if (AlignsToVelocity(mode)) {
+        Matrix33_s00a9_ce00 m(kTransformIdentity);
+        Vector3_s00a9_ce00 v(p->mVelocity);
+        const float len = LengthOf(v);
+        if (len > 0.0001f) {
+            const float inv = 1.0f / len;
+            v.x = inv * v.x;
+            v.y = v.y * inv;
+            v.z = v.z * inv;
+        } else {
+            v.x *= 10000.0f;
+            v.y *= 10000.0f;
+            v.z *= 10000.0f;
+            (&v.x)[mDesc->mAlignMode - 2] = (1.0f - len * 10000.0f) + (&v.x)[mDesc->mAlignMode - 2];
+        }
+        d = mDesc;
+        if (HasBit(d->mFlags, 2)) {
+            Quat q;
+            Conjugate(q, p->mOrientation);
+            Vector3_s00a9_ce00 tmp;
+            v = *RotateByQuat(&tmp, &v, &q);
+        }
+        switch (d->mAlignMode) {
+        case 2: BuildBasisMode2((const cSPVector3*)&v, (Matrix3*)&m); break;
+        case 3: BuildBasisMode3((const cSPVector3*)&v, (Matrix3*)&m); break;
+        case 4: FUN_00a81b80((float*)&v, (float*)&m); break;
+        }
+        tr.mRotation = m;
+        const float lag = mDesc->mAlignLag;
+        tr.mFlags |= 2;
+        ++tr.mModCount;
+        if (lag > 0.0f) {
+            const float cur = FUN_00a9af40(&m);
+            float old = p->mRotation;
+            float target;
+            if (old == -999.0f) {
+                target = cur;
+            } else {
+                if (cur < old - 0.5f)
+                    old -= 1.0f;
+                else if (cur > old + 0.5f)
+                    old += 1.0f;
+                target = (cur - old) / lag * 0.06666667f + old;
+            }
+            ((SP::cTransform*)&tr)->RotateZ((target - cur) * kDegToRad);
+            p->mRotation = target;
+        }
+        d = mDesc;
+        if (d->mAlignSpin != 0.0f) {
+            switch (d->mAlignMode) {
+            case 2: tr.PreRotateX(p->mSpin); break;
+            case 3: ((MatX*)&tr)->Rotate(p->mSpin); break;
+            case 4: ((SP::cTransform*)&tr)->RotateZ(p->mSpin); break;
+            }
+        }
     } else {
-      v.x = v.x * g_13f0620;
-      v.y = v.y * g_13f0620;
-      v.z = v.z * g_13f0620;
-      (&v.x)[mode - 2] = (DAT_01485720 - len * g_13f0620) + (&v.x)[mode - 2];
+        ((SP::cTransform*)&tr)->RotateZ(p->mRotation * kDegToRad);
+    }
+    if (HasBit(d->mFlags, 2)) {
+        Matrix33_s00a9_ce00 q;
+        SP::QuaternionToMatrix(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>&>(q), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(p->mOrientation));
+        Matrix33_s00a9_ce00 r;
+        Multiply(r, tr.mRotation, q);
+        tr.SetRotation(r);
     }
     d = mDesc;
-    if ((d->mFlags >> 2) & 1) {
-      Quat q;
-      q.x = _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(p->mOrientation.x), _mm_set_ss(g_13eb8b0)));
-      q.y = _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(p->mOrientation.y), _mm_set_ss(g_13eb8b0)));
-      q.z = _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(p->mOrientation.z), _mm_set_ss(g_13eb8b0)));
-      q.w = p->mOrientation.w;
-      Vector3_s00a9_ce00 tmp;
-      v = *RotateByQuat(&tmp, &v, &q);
-    }
-    switch (d->mAlignMode) {
-    case 2: BuildBasisMode2((const cSPVector3*)&v, (Matrix3*)&m); break;
-    case 3: BuildBasisMode3((const cSPVector3*)&v, (Matrix3*)&m); break;
-    case 4: FUN_00a81b80((float*)&v, (float*)&m); break;
-    }
-    tr.mRotation = m;
-    tr.mFlags |= 2;
-    ++tr.mModCount;
-    float lag = mDesc->mAlignLag;
-    if (lag > g_1485378) {
-      float cur = FUN_00a9af40(&m);
-      float old = p->mRotation;
-      float target;
-      if (old == g_1458c30) {
-        target = cur;
-      } else {
-        if (old - DAT_01471064 > cur)
-          old = old - DAT_01485720;
-        else if (cur > old + DAT_01471064)
-          old = old + DAT_01485720;
-        target = ((cur - old) / lag) * g_1458c2c + old;
-      }
-      ((SP::cTransform*)&tr)->RotateZ((target - cur) * kDegToRad);
-      p->mRotation = target;
-    }
+    const float rotY = EvalCurve(d->mRotYCurve, t);
     d = mDesc;
-    if (d->mAlignSpin != g_1485378) {
-      switch (d->mAlignMode) {
-      case 2: tr.PreRotateX(p->mSpin); break;
-      case 3: ((MatX*)&tr)->Rotate(p->mSpin); break;
-      case 4: ((SP::cTransform*)&tr)->RotateZ(p->mSpin); break;
-      }
-    }
-  }
-  if ((d->mFlags >> 2) & 1) {
-    Matrix33_s00a9_ce00 q;
-    SP::QuaternionToMatrix(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>&>(q), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(p->mOrientation));
-    Matrix33_s00a9_ce00 r;
-    for (int i = 0; i < 3; ++i)
-      for (int j = 0; j < 3; ++j)
-        r.m[i][j] = (tr.mRotation.m[i][0] * q.m[0][j] + tr.mRotation.m[i][1] * q.m[1][j]) +
-                    tr.mRotation.m[i][2] * q.m[2][j];
-    tr.mRotation = r;
-    tr.mFlags |= 2;
-    ++tr.mModCount;
-  }
-  d = mDesc;
-  ((MatX*)&tr)->Rotate((p->mRotYVary * EvalCurve(d->mRotYCurve, t) + d->mRotYOffset) * kDegToRad);
-  d = mDesc;
-  tr.PreRotateX((p->mRotXVary * EvalCurve(d->mRotXCurve, t) + d->mRotXOffset) * kDegToRad);
-  d = mDesc;
-  ((SP::cTransform*)&tr)->RotateZ((p->mRotZVary * EvalCurve(d->mRotZCurve, t) + d->mRotZOffset) * kDegToRad);
-  if (!d->mWiggles.empty())
-    WigglePoint((float)(d->mRateCurveTime * mOverallTime), &d->mWiggles, &mCenter,
-                pos);
-  tr.mOffset.x = pos->x;
-  tr.mOffset.y = pos->y;
-  tr.mOffset.z = pos->z;
-  tr.mFlags |= 4;
-  ++tr.mModCount;
-  *out = tr;
+    ((MatX*)&tr)->Rotate((p->mRotYVary * rotY + d->mRotYOffset) * kDegToRad);
+    const float rotX = EvalCurve(d->mRotXCurve, t);
+    d = mDesc;
+    tr.PreRotateX((p->mRotXVary * rotX + d->mRotXOffset) * kDegToRad);
+    const float rotZ = EvalCurve(d->mRotZCurve, t);
+    d = mDesc;
+    ((SP::cTransform*)&tr)->RotateZ((p->mRotZVary * rotZ + d->mRotZOffset) * kDegToRad);
+    if (!d->mWiggles.empty())
+        WigglePoint((float)(d->mRateCurveTime * mOverallTime), &d->mWiggles, &mCenter, pos);
+    tr.SetOffset(*pos);
+    *out = tr;
 }
