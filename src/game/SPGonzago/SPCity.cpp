@@ -3416,7 +3416,6 @@ struct cCity_s00bd_de70
 
     __forceinline int GetHousingAmount() { return ((int (__thiscall*)(void*))&::FUN_00bd8960)(this); }                                            // 0x00bd8960
     __forceinline bool FUN_00c004c0(int which) { return ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(this, which); }                                      // 0x00c004c0
-    int* FUN_00bde4a0();                                               // 0x00bde4a0 (__fastcall, this in ecx)
 };
 // eastl::string16 built from a C string, with the eastl members that retail inlines.
 struct cString16_s00bd_de70 : eastl::string16 {
@@ -11448,148 +11447,168 @@ void SP::cCity::UpdateCursorAttachment(cSPUIRolloverCivCityHall* pUI)
     pUI->Refresh();
 }
 
-// @ 0x00bde4a0
-int* cCity_s00bd_de70::FUN_00bde4a0()
+// The cities, vehicles and civilization as the function below sees them.
+struct Unit_00bde4a0;
+struct Units_00bde4a0 {
+    Unit_00bde4a0** mpBegin;
+    Unit_00bde4a0** mpEnd;
+    Unit_00bde4a0** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Unit_00bde4a0*& operator[](int i) { return mpBegin[i]; }
+};
+struct Civilization_00bde4a0 {
+    char mPad000[0xb0];
+    Units_00bde4a0 mUnits;              // +0x0b0
+    char mPad0bc[0x298 - 0xbc];
+    int mLevel;                         // +0x298
+    char mPad29c[0x4b0 - 0x29c];
+    float mMoney;                       // +0x4b0
+};
+struct Order_00bde4a0 { Unit_00bde4a0* mpCity; char mPad04[0xc]; int mKind; };
+struct Unit_00bde4a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54();
+    virtual cSPVector3 GetGroundPosition();   // +0x58
+    char mPad004[0x120 - 0x4];
+    char mSpatial[0x32c - 0x120];       // +0x120, an SP::cSpatialObject
+    cSPVector3 mHarbor;                 // +0x32c, zero for a city without one (the name is a guess)
+    char mPad338[0x540 - 0x338];
+    int mSpecialty;                     // +0x540
+    char mPad544[0x590 - 0x544];
+    Civilization_00bde4a0* mpOwner;     // +0x590
+    char mPad594[0x708 - 0x594];
+    char mTimer[0xb1c - 0x708];         // +0x708, an SP::cSPTimer in a city
+    int mMovement;                      // +0xb1c, in a vehicle: 0 by land, 1 by sea
+    int mState;                         // +0xb20
+    const SP::cSpatialObject& Spatial() const { return *(const SP::cSpatialObject*)mSpatial; }
+    void FUN_00bde4a0();                // 0x00bde4a0
+    Order_00bde4a0* GetOrder() { return (Order_00bde4a0*)((CityObj*)this)->FUN_00ca71d0(); }
+};
+static __forceinline bool HasEvent_00bde4a0(void* city, int which) { return ((bool (__thiscall*)(void*, int))&FUN_00c004c0)(city, which); }
+static __forceinline bool Differs_00bde4a0(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
 {
-    CivView* civ = (CivView*)mpCivilization;
-    if (civ->field4b0 < kTickLimit)
-        return (int*)civ;
+    return a.x != b.x || a.y != b.y || a.z != b.z;
+}
+static __forceinline int CountAllowed_00bde4a0(void* owner, int specialty) { return ((cSPSimulatorSpaceGame_s00bf_1ba0*)owner)->SpaceTelemetry_Add(specialty); }
+static __forceinline bool IsSame_00bde4a0(unsigned int a, unsigned int b) { return a == b; }
+static __forceinline int* Build_00bde4a0(void* city, int specialty, int which, const Key3& key, bool inSpace)
+{
+    return (((CCity*)city)->*(int* (CCity::*)(int, int, Key3, bool))&CCity::FUN_00bddda0)(specialty, which, key, inSpace);
+}
+static __forceinline int TechLevel_00bde4a0() { return ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex(); }
 
-    if (SP::NounManager() && ((cCivilization_s00bd_de70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())) {
-        if (!((CivView_s00be_f870*)((cCivilization_s00bd_de70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization()))->FUN_00bef870())
-            return 0;
+// @ 0x00bde4a0
+// Now and then, while its civilization has at least 1,000 to spend and no vehicle on its way here by land or sea: picks
+// the best of the civilization's cities that can reach this one, by distance, and has it build a vehicle for this city.
+void Unit_00bde4a0::FUN_00bde4a0()
+{
+    Civilization_00bde4a0* const owner = mpOwner;
+    if (owner->mMoney < kThousand)
+        return;
+    {
+        void* const player = SP::NounManager()->GetPlayerCivilization();
+        if (player && !((CivView_s00be_f870*)player)->FUN_00bef870())
+            return;
+    }
+    SP::cSPTimer& timer = *(SP::cSPTimer*)mTimer;
+    if (timer.GetElapsedTime() > 90000) {
+        timer.Restart();
+        return;
     }
 
-    long long t = mTimer.GetElapsedTime();
-    unsigned lo = (unsigned)(t & 0xffffffffu);
-    unsigned hi = (unsigned)((unsigned long long)t >> 32);
-    if (hi != 0 || lo > 90000) {
-        ((SP::cSPTimer*)&mTimer)->Restart();
-        return (int*)this;
+    switch (TechLevel_00bde4a0()) {
+    case 0:
+        if (SP::sMathRandom.RandomUint32Uniform(100) != 0)
+            return;
+        break;
+    case 1:
+        if (SP::sMathRandom.RandomUint32Uniform(10) != 0)
+            return;
+        break;
     }
+    if (SP::sMathRandom.RandomUint32Uniform((HasEvent_00bde4a0(this, 0) || HasEvent_00bde4a0(this, 1)) ? 20 : 60) != 0)
+        return;
 
-    cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
-    int tkind = ((cTerrainSphereStub*)((SP::cTerrainEditor*)te)->GetCurrentTerrainSphere())->FUN_00c75420();
-    if (tkind == 0) {
-        if (::SP::sMathRandom.RandomUint32Uniform(100) != 0)
-            return 0;
-    } else if (tkind == 1) {
-        if (::SP::sMathRandom.RandomUint32Uniform(10) != 0)
-            return 0;
-    }
-
-    unsigned n;
-    if (!FUN_00c004c0(0) && !FUN_00c004c0(1))
-        n = 0x3c;
-    else
-        n = 0x14;
-    if (::SP::sMathRandom.RandomUint32Uniform(n) != 0)
-        return 0;
-
-    // scan the civilization's city list for the viewer city
-    bool hasKind0 = false, hasKind1 = false;
-    CityKind* chosen = 0;
-    void** pb = ((CivView*)mpCivilization)->cities.b;
-    void** pe = ((CivView*)mpCivilization)->cities.e;
-    for (void** it = pb; it != pe; ++it) {
-        CityObj* c = (CityObj*)*it;
-        if (!c)
-            continue;
-        if (c->fieldb20 != 0 && c->fieldb20 != 1)
-            continue;
-        CityKind* k = c->FUN_00ca71d0();
-        if (k->kind != 7)
-            continue;
-        k = c->FUN_00ca71d0();
-        if (k->owner != this)
-            continue;
-        if (c->fieldb1c == 0)
-            hasKind0 = true;
-        else if (c->fieldb1c == 1)
-            hasKind1 = true;
-    }
-    if (hasKind0) {
-        if (hasKind1)
-            return (int*)chosen;
-        if (!rw::math::fpu::operator!=(*(const rw::math::fpu::Vector3Template<float, 0>*)&mPosX, *(const rw::math::fpu::Vector3Template<float, 0>*)kEmpty3))
-            return 0;
-    }
-    bool flag2 = !hasKind0;
-    bool flag16 = hasKind1;
-    CityObj* pBestCity = 0;
-    float bestScore = 0.0f;
-    if (flag2 && !flag16) {
-        if (rw::math::fpu::operator!=(*(const rw::math::fpu::Vector3Template<float, 0>*)&mPosX, *(const rw::math::fpu::Vector3Template<float, 0>*)kEmpty3) &&
-            ::SP::sMathRandom.RandomUint32Uniform(3) == 0)
-            flag2 = false;
-    }
-
-    CivVec* list = ((CivView*)mpCivilization)->FUN_00bef6c0();
-    int count = (int)((char*)list->e - (char*)list->b) / 4;
-    for (int i = 0; i < count; ++i) {
-        CityObj* c = (CityObj*)list->b[i];
-        int spec = c->specialty;
-        if (spec != 0 && spec != 1)
-            continue;
-        bool near;
-        if (flag2) {
-            Vector3 posA;
-            Vector3 posB;
-            int cb = PlanetModel()->GetContinent(((SpaceObj*)c)->v58(&posB));
-            int ca = PlanetModel()->GetContinent(((SpaceObj*)this)->v58(&posA));
-            near = (ca == cb);
-        } else {
-            near = !(c->posX == kEmpty3[0] && c->posY == kEmpty3[1] &&
-                     c->posZ == kEmpty3[2]);
+    // Is a vehicle already on its way here, by land or by sea?
+    bool land = false;
+    bool sea = false;
+    Units_00bde4a0& units = mpOwner->mUnits;
+    for (Unit_00bde4a0 **it = units.mpBegin, **end = units.mpEnd; it != end; ++it) {
+        Unit_00bde4a0* const unit = *it;
+        if (unit) {
+            const int state = unit->mState;
+            if ((state == 0 || state == 1) && unit->GetOrder()->mKind == 7 && unit->GetOrder()->mpCity == this) {
+                if (unit->mMovement == 0)
+                    land = true;
+                else if (unit->mMovement == 1)
+                    sea = true;
+            }
         }
-        if (near) {
-            Vector3* outa = mSpatial120.v2c();
-            Vector3* outb = c->mSpatial120.v2c();
-            float d = PlanetModel()->DistanceBetweenPoints(outb, outa);
-            float scale = ((SP::cPlanetModel*)PlanetModel())->GetMinAltitude();
-            float score = (2.0f - d / (scale * kCityPi)) * kC2;
+    }
+    if (land) {
+        if (sea)
+            return;
+        if (!rw::math::fpu::operator!=(mHarbor, *(const rw::math::fpu::Vector3Template<float, 0>*)kEmpty3))
+            return;
+    }
+
+    // From here on, land says how the new vehicle is to come.
+    Unit_00bde4a0* best = 0;
+    float bestScore = 0.0f;
+    land = land == false;
+    if (land && !sea && rw::math::fpu::operator!=(mHarbor, *(const rw::math::fpu::Vector3Template<float, 0>*)kEmpty3)
+        && SP::sMathRandom.RandomUint32Uniform(3) == 0)
+        land = false;
+
+    Units_00bde4a0* const cities = (Units_00bde4a0*)((CivView*)mpOwner)->FUN_00bef6c0();
+    const int count = cities->size();
+    for (int i = 0; i < count; ++i) {
+        Unit_00bde4a0* const city = (*cities)[i];
+        if (city->mSpecialty != 0 && city->mSpecialty != 1)
+            continue;
+        int canReach;
+        if (land)
+            canReach = ((SP::cPlanetModel_s00b8_7dc0*)SP::PlanetModel())->GetCellValue((const Vector3*)&(const cSPVector3&)city->GetGroundPosition())
+                       == ((SP::cPlanetModel_s00b8_7dc0*)SP::PlanetModel())->GetCellValue((const Vector3*)&(const cSPVector3&)GetGroundPosition());
+        else
+            canReach = Differs_00bde4a0(city->mHarbor, *(const rw::math::fpu::Vector3Template<float, 0>*)kEmpty3);
+        if (canReach) {
+            float distance = SP::PlanetModel()->DistanceBetweenPoints(city->Spatial().GetPosition(), Spatial().GetPosition());
+            const float score = (2.0f - distance / (SP::PlanetModel()->GetMinAltitude() * kCityPi)) * 100.0f;
             if (bestScore < score) {
-                pBestCity = c;
+                best = city;
                 bestScore = score;
             }
         }
     }
+    if (!best)
+        return;
 
-    if (pBestCity) {
-        int rank = ((CivView*)mpCivilization)->field298;
-        int which;
-        if (rank >= 2 && !flag2) {
-            which = 1;
-        } else {
-            if (rank < 1)
-                return 0;
-            if (!flag2)
-                return 0;
-            which = 0;
+    Civilization_00bde4a0* const civ = mpOwner;
+    int which;
+    if (civ->mLevel >= 2 && !land)
+        which = 1;
+    else if (civ->mLevel >= 1 && land)
+        which = 0;
+    else
+        return;
+
+    const int specialty = best->mSpecialty;
+    if (specialty == 4 || (specialty != -1 && ((CStub*)best)->FUN_00bdb880(which))) {
+        const float cost = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf2170(specialty, which);
+        if (owner->mMoney >= cost && CountAllowed_00bde4a0(mpOwner, best->mSpecialty) > 0) {
+            const int kind = best->mSpecialty;
+            Civilization_00bde4a0* const buyer = mpOwner;
+            const Key3& key = (((ModelHolder_s00bf_9770*)buyer)->*(const Key3& (ModelHolder_s00bf_9770::*)(unsigned int))&ModelHolder_s00bf_9770::GetModelTypeKey)(RadiusTableValue(kind, which));
+            int* const vehicle = Build_00bde4a0(best, kind, which, key, IsSame_00bde4a0(SP::GetCurrentGameMode(), 0x1654c05));
+            if (!vehicle)
+                return;
+            ((CityObj*)vehicle)->FUN_00cac000(this, 7, 0);
+            owner->mMoney = owner->mMoney - (int)cost;
         }
-        int spec = pBestCity->specialty;
-        if (spec != 4 && spec != -1) {
-            if (!((CStub*)pBestCity)->FUN_00bdb880(which))
-                return 0;
-        }
-        float fv = ((cCivilization_s00bf_1ba0*)mpCivilization)->FUN_00bf2170(spec, which);
-        if (((CivView*)mpCivilization)->field4b0 < fv)
-            return 0;
-        int add = ((cSPSimulatorSpaceGame_s00bf_1ba0*)mpCivilization)->SpaceTelemetry_Add(pBestCity->specialty);
-        if (add <= 0)
-            return 0;
-        int spec2 = pBestCity->specialty;
-        Key3 key;
-        int* kp = ((CivView*)mpCivilization)->FUN_00bf9770(RadiusTableValue((int)spec2, (int)which));
-        key.a = kp[0]; key.b = kp[1]; key.c = kp[2];
-        int isTag = (SP::GetCurrentGameMode() == SP::kSpaceMode);
-        int* city = pBestCity->FUN_00bddda0(spec2, which, key, isTag);
-        if (!city)
-            return 0;
-        ((CityObj*)city)->FUN_00cac000(this, 7, 0);
-        ((CivView*)mpCivilization)->field4b0 -= (float)(int)bestScore;
     }
-    return (int*)pBestCity;
 }
 
 struct R_s00bde910 {

@@ -246,3 +246,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?EmitBubbles@cCommunity_s00bd_fd30@@QAEXXZ  00bdfd30  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?sub_beabb0@Sim_s00be_a930@@QAEXXZ  00beabb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be5740@cRaidBeh@S00be5740@@QAEXXZ  00be5740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bde4a0@Unit_00bde4a0@@QAEXXZ  00bde4a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
