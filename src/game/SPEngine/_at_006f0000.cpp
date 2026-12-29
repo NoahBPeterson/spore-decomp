@@ -1706,17 +1706,6 @@ struct IVertexSink {
     virtual int  Lock(int wanted, char** pDst, int* pStride);
     virtual void Unlock();
 };
-struct sInstance {
-    float pad0;          // +0x00
-    float pos[3];        // +0x04
-    float scale;         // +0x10
-    float m[9];          // +0x14
-};
-struct V3 {
-    float x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
-};
 struct ModelSetVector {
     void* mpBegin;
     void* mpEnd;
@@ -1757,52 +1746,50 @@ public:
 
 static inline void** Vt3410(void* p) { return *(void***)p; }
 
-// Expands one instance into a vertex.
-static __forceinline void WriteInstance3410(char* dst, int matOff, int colOff, const sInstance* in,
-                                         const float*& color, const float* white) {
-    float sc = in->scale;
-    *(V3*)(dst + matOff + 0x00) = V3(in->m[0] * sc, in->m[1] * sc, in->m[2] * sc);
-    *(V3*)(dst + matOff + 0x10) = V3(in->m[3] * sc, in->m[4] * sc, in->m[5] * sc);
-    *(V3*)(dst + matOff + 0x20) = V3(in->m[6] * sc, in->m[7] * sc, in->m[8] * sc);
-    ((float*)(dst + matOff + 0x30))[0] = in->pos[0];
-    ((float*)(dst + matOff + 0x30))[1] = in->pos[1];
-    ((float*)(dst + matOff + 0x30))[2] = in->pos[2];
-    float* c = (float*)(dst + colOff);
-    if (color) {
-        c[0] = color[0]; c[1] = color[1]; c[2] = color[2]; c[3] = color[3];
-        color += 4;
-    } else {
-        c[0] = white[0]; c[1] = white[1]; c[2] = white[2]; c[3] = white[3];
-    }
-}
+// One row of three floats and one colour of an instance.
+struct InstanceRow { float x, y, z; InstanceRow(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {} };
+struct InstanceColor { float r, g, b, a; InstanceColor(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {} };
+struct InstanceRotation { InstanceRow r[3]; };
+struct InstanceTransform { int mFlags; InstanceRow pos; float scale; InstanceRotation rot; };   // 0x38 bytes
+struct TransformVector {                                                        // eastl::vector<InstanceTransform>
+    InstanceTransform* mpBegin;
+    InstanceTransform* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    InstanceTransform* begin() { return mpBegin; }
+};
+static __forceinline InstanceRow ScaleRow(const InstanceRow& v, float s) { return InstanceRow(v.x * s, v.y * s, v.z * s); }
 
-// @ 0x006f3410  (expand the instance vector into vertices handed out by pSink, 4 at a time)
+// Writes every instance into the vertex buffer: its scaled rotation, its position and its colour (white without colours).
+// @ 0x006f3410
 void cModelInstanceSet::v0(IVertexSink* pSink) {
-    int matOff = *(unsigned char*)&m5c;
-    int remaining = (int)(((char*)mTransforms.mpEnd - (char*)mTransforms.mpBegin) / 0x38);
-    const float* color = (const float*)mColors.mpBegin;
+    int remaining = ((TransformVector&)mTransforms).size();
     int colOff = *((unsigned char*)&m5c + 1);
-    float white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    const sInstance* src = (const sInstance*)mTransforms.mpBegin;
+    int matOff = *(unsigned char*)&m5c;
+    const InstanceColor white(1.0f, 1.0f, 1.0f, 1.0f);
+    const InstanceTransform* src = ((TransformVector&)mTransforms).begin();
+    const InstanceColor* color = (const InstanceColor*)mColors.mpBegin;
+    char* dst;
+    int stride;
     while (remaining > 0) {
-        char* dst;
-        int stride;
         int n = pSink->Lock(remaining, &dst, &stride);
         remaining -= n;
-        int i = 0;
-        for (; i <= n - 4; i += 4) {
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
+        for (int i = 0; i < n; ++i) {
+            const float scale = src->scale;
+            const InstanceRotation& rot = src->rot;
+            char* row = dst + matOff;
+            *(InstanceRow*)row = ScaleRow(rot.r[0], scale);
+            row += 0x10;
+            *(InstanceRow*)row = ScaleRow(rot.r[1], scale);
+            row += 0x10;
+            *(InstanceRow*)row = ScaleRow(src->rot.r[2], scale);
+            row += 0x10;
+            *(InstanceRow*)row = src->pos;
+            if (color)
+                *(InstanceColor*)(dst + colOff) = *color++;
+            else
+                *(InstanceColor*)(dst + colOff) = white;
             dst += stride;
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
-        }
-        for (; i < n; ++i) {
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
+            ++src;
         }
         pSink->Unlock();
     }

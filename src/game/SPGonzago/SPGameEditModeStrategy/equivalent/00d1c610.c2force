@@ -1,3 +1,0 @@
-# 0x00d1c610: c2's choices that make cl 15.00 build retail's bytes from SPGameEditModeStrategy.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg _FUN_00d1c610 vtable ebx

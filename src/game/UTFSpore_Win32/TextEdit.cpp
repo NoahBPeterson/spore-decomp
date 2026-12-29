@@ -16,6 +16,7 @@
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
+#include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -38,7 +39,11 @@ struct WindowIface_s0095_fa40 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void SetBaseStyle(int);  // 0x0095fa40
 };
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();                    // 0x0095bb20
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+struct DropShadowText {  // defined in UTFSpore_Win32/DropShadowDescriptor.cpp
+    void draw(int* sink, void* a, void* glyphs, unsigned count, unsigned color, short flag, unsigned char mode);  // 0x0096e740
 };
 struct UIMessage;
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -231,9 +236,6 @@ struct Batch2D;
 }  // namespace UTFWin
 }  // namespace EA
 
-struct RenderCtxStandIn {
-};
-
 namespace eastl {
 template <typename T>
 inline const T& max_alt(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -312,6 +314,93 @@ struct DequePtrBase : public DequeBase<void*, allocator, 64> {
 };
 }  // namespace eastl
 
+struct RbtNode;
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
+struct FixedPool { void init(unsigned char*, unsigned, unsigned, unsigned, unsigned); };  // 0x00921260
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* node);  // 0x00921580
+namespace EA { namespace Text {
+struct RectSet;
+struct LineLayoutExt {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+    unsigned int GetGlyphSelection(unsigned int, unsigned int, EA::Text::RectSet*);  // 0x0089c110
+};
+}}
+namespace eastl {
+struct Link { Link* mpNext; };
+}
+namespace eastl {
+struct fixed_pool_base {
+    Link* mpHead;
+    Link* mpNext;
+    fixed_pool_base() : mpHead(0) {}
+};
+}
+namespace eastl {
+class fixed_pool_with_overflow : public fixed_pool_base { public:
+    void* mpPoolBegin;     // +8
+    void* mpPoolEnd;       // +0xc
+    uint32_t mnNodeSize;   // +0x10
+    __forceinline fixed_pool_with_overflow(void* pMemory)
+    {
+        ((::FixedPool*)this)->init((unsigned char*)pMemory, 0x80, 0x20, 4, 0);
+        mpPoolBegin = pMemory;
+        mpPoolEnd = (char*)pMemory + 0x80;
+        mnNodeSize = 0x20;
+    }
+};
+}
+namespace EA {
+namespace Text {
+struct Rectangle { float mLeft, mTop, mRight, mBottom; };
+}
+}
+namespace EA {
+namespace Text {
+struct RectNode { RectNode* mpRight; RectNode* mpLeft; RectNode* mpParent; unsigned char mColor; };
+}
+}
+namespace EA {
+namespace Text {
+struct RectNodeV : RectNode { Rectangle mValue; };   // value at +0x10
+}
+}
+namespace EA {
+namespace Text {
+typedef eastl::fixed_pool_with_overflow RectAlloc;
+}
+}
+namespace EA {
+namespace Text {
+struct RectTree {
+    int pad0;
+    RectNode mAnchor;                  // +4
+    unsigned mnSize;                   // +0x14
+    RectAlloc mAlloc;                  // +0x18
+
+    __forceinline RectTree(const RectAlloc& a)
+        : mAnchor(), mnSize(0), mAlloc(a.mpHead)
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~RectTree() { ((RbtreeMap*)this)->DoNukeSubtree((RbtNode*)mAnchor.mpParent); }
+};
+}
+}
+namespace EA {
+namespace Text {
+struct RectSet : RectTree {
+    char mBuffer[0xa0];                // +0x2c, four nodes and room to align them
+    __forceinline RectSet() : RectTree(RectAlloc(mBuffer)) {}
+};
+}
+}
+
 namespace EA {
 namespace UTFWinControls {
 
@@ -357,6 +446,8 @@ struct WindowMgrIface {
     virtual void* GetFocus(int context);                                                                       // 0x54
     virtual void SetFocus(int context, void* win);                                                             // 0x58
     virtual void ReleaseCapture(int context, void* win);                                                       // 0x5c
+    VSLOT8 VSLOT2 VSLOT1
+    virtual bool ColorLocalized();                                                                             // 0x8c
 };
 
 struct WindowIface {
@@ -389,22 +480,6 @@ struct WindowIface {
     virtual bool HasCapture(int context) = 0;                                                                      // 0x100
     VSLOT4
     virtual void Notify(void* msg) = 0;                                                                            // 0x114
-};
-
-struct Batch2DCanvas {
-    VSLOT1
-    virtual void AddDrawable(void* drawable);                                                                  // 0x04
-    VSLOT2 VSLOT1
-    virtual void SetClipRect(EA::RectT<float>* rect);                                                          // 0x14
-    VSLOT8
-    virtual void DrawRect(float x0, float y0, float x1, float y1);                                             // 0x38
-};
-
-struct ImeCompositionObj {
-    VSLOT4 VSLOT1
-    virtual void SetClipRect(EA::RectT<float>* rect);                                                          // 0x14
-    VSLOT16 VSLOT8 VSLOT1
-    virtual void SetState(int style, int flags);                                                               // 0x7c
 };
 
 struct RetailWinScrollbar {
@@ -630,7 +705,7 @@ struct RetailWindowBase : public RetailWindowV0, public WindowIface {
     uint32_t mTextStyle;                                                                                       // +0x0c0
     uint32_t mTransforms[0x44];                                                                                // +0x0c4
     uint32_t mRenderState[3];                                                                                  // +0x1d4
-    ImeCompositionObj* mpImeComposition;                                                                       // +0x1e0
+    EA::UTFWin::IDrawable* mpDrawable;                                                                         // +0x1e0
     void* mpShader;                                                                                            // +0x1e4
     void* mpRenderer;                                                                                          // +0x1e8
     uint32_t mUserData[8];                                                                                     // +0x1ec
@@ -868,7 +943,7 @@ public:
     bool OnMouseDown(float x, float y, uint32_t button, uint8_t extend);                                       // 0x0098d420
     bool OnMouseMove(float x, float y, uint32_t flags);                                                        // 0x0098d540
     bool OnAutoSize(uint32_t query, float* out);                                                               // 0x0098d5b0
-    void OnRebuild(EA::UTFWin::IRenderMode* mode);                                                             // 0x0098d630
+    bool OnRebuild(EA::UTFWin::RenderContext& context);                                                        // 0x0098d630
     void UpdateScrollbars();                                                                                   // 0x0098dff0
     Point2 GetCursorPoint(int index);                                                                          // 0x0098e3a0
     void SetTextStyle(uint32_t id);                                                                            // 0x0098e690
@@ -3535,46 +3610,182 @@ bool EA::UTFWinControls::WinTextEdit::OnAutoSize(uint32_t, float* out)
     return true;
 }
 
-// @ 0x0098d630
-void EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::IRenderMode* mode)
+// What a drawable needs to know about the window that it draws.
+struct EA::UTFWin::DrawParams {
+    uint32_t mnFlags;                                                                                          // +0x00
+    uint32_t mnComponent;                                                                                      // +0x04
+    uint32_t mnUserData[2];                                                                                    // +0x08
+};
+
+static __forceinline void DrawShadowedGlyphs(EA::UTFWin::cDropShadowDescriptor& shadow, EA::UTFWin::Draw2D& draw,
+                                             unsigned short* glyphs, EA::Text::GlyphLayoutInfo* layout, unsigned count,
+                                             uint32_t color, wchar_t ch, bool localized)
 {
-    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>((EA::UTFWin::Batch2D*)((RenderCtx*)(mode))->Begin2D(0))));
-    float dx0 = 0.0f, dy0 = 0.0f;
-    float dw = mVisibleArea.mRight - mVisibleArea.mLeft;
-    float dh = mVisibleArea.mBottom - mVisibleArea.mTop;
+    ((DropShadowText*)&shadow)->draw((int*)&draw, glyphs, layout, count, color, ch, localized);
+}
+
+// The caret is drawn after the text; its rectangle is copied field by field.
+struct CaretArea {
+    float mLeft, mTop, mRight, mBottom;
+    CaretArea(float left, float top, float right, float bottom)
+        : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+    CaretArea& operator=(const CaretArea& other) {
+        mLeft = other.mLeft;
+        mTop = other.mTop;
+        mRight = other.mRight;
+        mBottom = other.mBottom;
+        return *this;
+    }
+};
+
+// @ 0x0098d630
+bool EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::RenderContext& context)
+{
+    EA::UTFWin::Draw2D& draw = *(EA::UTFWin::Draw2D*)((RenderCtx*)&context)->Begin2D(0);
+    EA::RectT<float> area;
+    area.mLeft = 0.0f;
+    area.mTop = 0.0f;
+    area.mRight = mArea.mRight - mArea.mLeft;
+    area.mBottom = mArea.mBottom - mArea.mTop;
 
     WindowIface* win = AsWindowIface();
-    bool hasFocus = win->HasFocus(0);
-    bool enabled = ((win->GetFlags() >> 1) & 1) != 0;
-
+    const bool hasFocus = win->HasFocus(0);
+    const bool enabled = ((win->GetFlags() >> 1) & 1) != 0;
     bool showSelection = true;
-    if (!hasFocus && (mTextEditFlags & 0x10))
+    if (!hasFocus && (mTextEditFlags & kEditFlagHideInactiveSelection))
         showSelection = false;
-    (void)showSelection;
     if (mDirtyFlags & 4)
         RecalculateLineBreaks();
 
-    if (mpImeComposition != 0) {
-        WindowMgrIface* mgr = win->GetManager();
-        bool atEnd = (mgr->GetFocus(1) == win);
-        int style = 0;
+    if (mpDrawable != 0) {
+        const bool focused = win->GetManager()->GetFocus(1) == win;
+        EA::UTFWin::DrawParams params;
+        params.mnFlags = 0;
+        params.mnComponent = 0;
+        params.mnUserData[0] = mRenderState[2];
+        params.mnUserData[1] = mRenderState[1];
         if (!enabled)
-            style = 1;
-        else if (atEnd)
-            style = 3;
-        mpImeComposition->SetClipRect(&mVisibleArea);
-        mpImeComposition->SetState(style, 0);
+            params.mnFlags = 1;
+        else if (focused)
+            params.mnFlags = 3;
+        mpDrawable->CreateRenderables(context, area, params);
     } else {
-        uint32_t bgColor = mColors[enabled ? 1 : 3];
-        if (bgColor != 0) {
-            batch->AddDrawable(static_cast<void*>(&mColors[enabled ? 1 : 3]));
-            batch->DrawRect(dx0, dy0, dw, dh);
+        int colorIndex = kColorBackground;
+        if (!enabled)
+            colorIndex = kColorBackgroundDisabled;
+        const uint32_t color = mColors[colorIndex];
+        if (color != 0) {
+            draw.SetColor(color);
+            draw.Fill(area.mLeft, area.mTop, area.mRight, area.mBottom);
+        }
+    }
+    draw.IntersectClip(mVisibleArea);
+
+    int selBegin = static_cast<int>(MinVal(mCursorIndex, mAnchorIndex));
+    int selEnd = static_cast<int>(MaxVal(mCursorIndex, mAnchorIndex));
+    if (AsEditIface()->mCursorIndex == AsEditIface()->mAnchorIndex)
+        ++selEnd;
+
+    const Paragraph* end = mParagraphs.mpEnd;
+    const float top = mScroll.mScrollY;
+    const Paragraph* begin = mParagraphs.mpBegin;
+    const Paragraph* first = FindFirstBelowY(begin, end, top) - 1;
+    const Paragraph* last = FindFirstBelowY(begin, end, mVisibleArea.Height() + top);
+    EA::Text::Typesetter* ts = GetTypesetter();
+    CaretArea caret(0.0f, 0.0f, 0.0f, 0.0f);
+
+    for (const Paragraph* p = first; p != last; ++p) {
+        ts->Reset(true);
+        ts->SetDefaultTextStyle(&mActualStyle);
+        ts->AddTextRun(mText.mpBegin + p->mTextIndex, p->mTextLength);
+        EA::Text::LineLayout& layout = ts->GetLineLayout();
+        float y = GetVAlignmentOffset() + ((p->mYPos + mVisibleArea.mTop) - mScroll.mScrollY) + static_cast<float>(mExtraHeight);
+        float x = mVisibleArea.mLeft - mScroll.mScrollX;
+        int charBase = 0;
+        while (ts->GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
+            ts->SetLayoutSpace(mVisibleArea.Width() - mCaretRect.Width(), x, y);
+            ts->FinalizeLine();
+            int selStart = selBegin - static_cast<int>(p->mTextIndex) - charBase;
+            int selStop = selEnd - static_cast<int>(p->mTextIndex) - charBase;
+            const int lineChars = SseTruncToInt(static_cast<float>(
+                static_cast<uint32_t>(layout.mCharArray.mpEnd - layout.mCharArray.mpBegin)));
+            const int nextBase = charBase + lineChars;
+            const float bottom = static_cast<float>(mLineHeight) + y;
+            const bool localized = win->GetManager()->ColorLocalized();
+            const wchar_t ch = mText.mpBegin[0];
+
+            if ((mCaretVisible || (mCursorIndex != mAnchorIndex && showSelection))
+                && ((selStart < lineChars && selStop > 0)
+                    || (selStart == lineChars
+                        && charBase + selStart == SseTruncToInt(static_cast<float>(p->mTextLength))))) {
+                if (mCursorIndex == mAnchorIndex && !(mTextEditFlags & kEditFlagOverwrite)) {
+                    DrawShadowedGlyphs(mDropShadow, draw, layout.mGlyphArray.mpBegin, layout.mGlyphLayoutInfoArray.mpBegin,
+                        layout.mGlyphLayoutInfoArray.size(), mColors[kColorText], ch, localized);
+                    float cx = x;
+                    if (lineChars > 0) {
+                        float pos = layout.GetDisplayPositionFromTextPosition(
+                            static_cast<unsigned>(selStart), EA::Text::kGlyphSideBefore, EA::Text::kDirectionLTR);
+                        float zero = 0.0f;
+                        cx = MaxVal(zero, pos);
+                    }
+                    if (selStart > 0)
+                        cx -= 1.0f;
+                    caret = CaretArea(cx, y, mCaretRect.Width() + cx, bottom);
+                } else if (selStart <= 0 && selStop >= lineChars && selStop != nextBase) {
+                    draw.SetColor(mColors[kColorBackgroundSelected]);
+                    draw.Fill(mVisibleArea.mLeft, y, layout.mLineMetrics.mfSpace + mVisibleArea.mLeft, bottom);
+                    draw.SetColor(mColors[kColorTextSelected]);
+                    draw.DrawTextGlyphs(layout);
+                } else {
+                    selStart = MaxVal(selStart, 0);
+                    selStop = MinVal(selStop, lineChars);
+                    if (selStart < selStop) {
+                        EA::Text::RectSet rects;
+                        ((EA::Text::LineLayoutExt&)layout).GetGlyphSelection(selStart, selStop, &rects);
+                        draw.SetColor(mColors[kColorBackgroundSelected]);
+                        for (EA::Text::RectNode* it = rects.mAnchor.mpLeft; it != &rects.mAnchor;
+                             it = (EA::Text::RectNode*)RBTreeIncrement((RBNode*)it)) {
+                            const EA::Text::Rectangle& rc = static_cast<EA::Text::RectNodeV*>(it)->mValue;
+                            draw.Fill(rc.mLeft, y, rc.mRight, static_cast<float>(mLineHeight) + y);
+                        }
+                    }
+                    const unsigned glyph0 = layout.GetGlyphIndexFromCharIndex(0);
+                    const unsigned glyph1 = layout.GetGlyphIndexFromCharIndex(selStart);
+                    const unsigned glyph2 = layout.GetGlyphIndexFromCharIndex(selStop);
+                    const unsigned glyph3 = layout.GetGlyphIndexFromCharIndex(lineChars);
+                    if (glyph1 > glyph0)
+                        DrawShadowedGlyphs(mDropShadow, draw, layout.mGlyphArray.mpBegin + glyph0,
+                            layout.mGlyphLayoutInfoArray.mpBegin + glyph0, glyph1 - glyph0, mColors[kColorText], ch, localized);
+                    if (glyph3 > glyph2)
+                        DrawShadowedGlyphs(mDropShadow, draw, layout.mGlyphArray.mpBegin + glyph2,
+                            layout.mGlyphLayoutInfoArray.mpBegin + glyph2, glyph3 - glyph2, mColors[kColorText], ch, localized);
+                    if (glyph2 > glyph1) {
+                        if (mCursorIndex == mAnchorIndex)
+                            draw.SetColor(mColors[kColorTextCaret]);
+                        else
+                            draw.SetColor(mColors[kColorTextSelected]);
+                        draw.DrawTextGlyphs(layout.mGlyphArray.mpBegin + glyph1, layout.mGlyphLayoutInfoArray.mpBegin + glyph1,
+                                              glyph2 - glyph1);
+                    }
+                }
+            } else {
+                DrawShadowedGlyphs(mDropShadow, draw, layout.mGlyphArray.mpBegin, layout.mGlyphLayoutInfoArray.mpBegin,
+                    layout.mGlyphLayoutInfoArray.size(), mColors[kColorText], ch, localized);
+            }
+            y = static_cast<float>(mLineHeight) + y;
+            charBase = nextBase;
+            ts->SetLayoutSpace(mVisibleArea.Width() - mCaretRect.Width(),
+                               mVisibleArea.mLeft, y);
+            ts->NextLine(false);
         }
     }
 
-    batch->SetClipRect(&mVisibleArea);
-    if (mScroll.mScrollbars[1].scrollbar != 0)
-        (void)hasFocus;
+    if (caret.mLeft != caret.mRight && caret.mTop != caret.mBottom) {
+        draw.SetColor(mColors[kColorBackgroundCaret]);
+        draw.Fill(caret.mLeft, caret.mTop, caret.mRight, caret.mBottom);
+    }
+    ((RenderCtx*)&context)->End2D();
+    return true;
 }
 
 // @ 0x0098dff0

@@ -5405,13 +5405,16 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::Init(Key_s005f_4310* key, void* a
   if (mInfo) {
     mDisplay3DModel = mInfo->mUseModelKey;
     if (mInfo->mUnk1c) {
-      mCamera = mInfo->mUnk1c;
+      const uint32_t camera = mInfo->mUnk1c;
+      mCamera = camera;
       mHasBeenFramed = false;
     }
 
     bool available = false;
-    if (mInfo && mInfo->mCollectableItems)
-      available = available || item->CheckMatches((SwatchInfo*)mInfo->mCollectableItems);
+    if (mInfo && mInfo->mCollectableItems) {
+      SwatchInfo* const items = (SwatchInfo*)mInfo->mCollectableItems;
+      available = available || item->CheckMatches(items);
+    }
     if (mInfo && mInfo->mEconomy)
       available = available || mInfo->mEconomy->FUN_v5(&item->mKey);
 
