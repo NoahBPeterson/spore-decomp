@@ -58,3 +58,4 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?Setup@ResonanceCore@@QAEXM@Z  01155690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_011526a0@@YAHHHD@Z  011526a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?Read@QueuedBlock@@QAEHPAXH@Z  0115d180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?Process@FftStream_s0115de20@@QAEXPBUSampleBuffer_s0115de20@@PAU2@HPAI@Z  0115de20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

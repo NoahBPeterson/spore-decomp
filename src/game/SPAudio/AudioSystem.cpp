@@ -14815,12 +14815,19 @@ bool cSystem::ShutdownAT()
     HookDC();
     Hook80(1);
 
-    if (mPromptList.mpNext != (ListNode_s00a3_1170*)&mPromptList) {
-        for (mpPromptIter = mPromptList.mpNext; mpPromptIter != (ListNode_s00a3_1170*)&mPromptList; )
-        {
-            ListNode_s00a3_1170* node = mpPromptIter;
-            ((IPrompt*)node->mpData)->Release(kPromptReleaseTime, kPromptReleaseTime);
-            mpPromptIter = node->mpNext;
+    {
+        EaList* plist = &mPromptList;
+        if (plist->mpNext != (ListNode_s00a3_1170*)plist) {
+            _ReadWriteBarrier();
+            for (mpPromptIter = plist->mpNext; mpPromptIter != (ListNode_s00a3_1170*)plist; )
+            {
+                ListNode_s00a3_1170* node = mpPromptIter;
+                ((IPrompt*)node->mpData)->Release(kPromptReleaseTime, kPromptReleaseTime);
+                if (mpPromptIter == node) {
+                    _ReadWriteBarrier();
+                    mpPromptIter = mpPromptIter->mpNext;
+                }
+            }
         }
     }
 
@@ -14843,97 +14850,120 @@ bool cSystem::ShutdownAT()
     }
 
     if (mpRWAC) {
-        unsigned int ctrl = _controlfp(0, 0);
-        bool restore = (ctrl & 0x30000) != 0x10000;
-        if (restore)
-            _controlfp(0x10000, 0x30000);
-        ((System*)mpRWAC)->shutdown();
-        mpRWAC = 0;
-        if (restore)
-            _controlfp(ctrl, 0x30000);
+        struct AutoControlFP {
+            unsigned int mOld;
+            __forceinline AutoControlFP()
+                : mOld(_controlfp(0, 0))
+            {
+                if ((mOld & 0x30000) != 0x10000)
+                    _controlfp(0x10000, 0x30000);
+            }
+            __forceinline ~AutoControlFP()
+            {
+                if ((mOld & 0x30000) != 0x10000)
+                    _controlfp(mOld, 0x30000);
+            }
+        };
+        {
+            AutoControlFP fp;
+            ((System*)mpRWAC)->shutdown();
+            mpRWAC = 0;
+        }
     }
 
     FUN_011e5d30();
 
-    if (mPromptList.mpNext != (ListNode_s00a3_1170*)&mPromptList) {
-        for (mpPromptIter = mPromptList.mpNext; mpPromptIter != (ListNode_s00a3_1170*)&mPromptList; )
-        {
-            ListNode_s00a3_1170* node = mpPromptIter;
-            Hook74(node->mpData);
-            mpPromptIter = node->mpNext;
+    {
+        EaList* plist = &mPromptList;
+        if (plist->mpNext != (ListNode_s00a3_1170*)plist) {
+            _ReadWriteBarrier();
+            for (mpPromptIter = plist->mpNext; mpPromptIter != (ListNode_s00a3_1170*)plist; )
+            {
+                ListNode_s00a3_1170* node = mpPromptIter;
+                Hook74(node->mpData);
+                if (mpPromptIter == node) {
+                    _ReadWriteBarrier();
+                    mpPromptIter = mpPromptIter->mpNext;
+                }
+            }
+            ((PoolList*)plist)->FreeNodes();
+            plist->mpNext = (ListNode_s00a3_1170*)plist;
+            plist->mpPrev = (ListNode_s00a3_1170*)plist;
         }
-        ((PoolList*)&mPromptList)->FreeNodes();
-        mPromptList.mpNext = (ListNode_s00a3_1170*)&mPromptList;
-        mPromptList.mpPrev = (ListNode_s00a3_1170*)&mPromptList;
     }
 
-    mHash404.DoFreeNodes(mHash404.mpBegin, mHash404.mpEnd);
-    mHash404.mCount = 0;
-    mHash13f4.FreeBuckets((void**)mHash13f4.mpBegin, (uint32_t)(intptr_t)mHash13f4.mpEnd);
-    mHash13f4.mCount = 0;
-    mHash23e4.DoFreeNodes(mHash23e4.mpBegin, mHash23e4.mpEnd);
-    mHash23e4.mCount = 0;
-    mHash33d4.DoFreeNodes(mHash33d4.mpBegin, mHash33d4.mpEnd);
-    mHash33d4.mCount = 0;
-    mHash80424.FreeSubNodes((void**)mHash80424.mpBegin, (uint32_t)(intptr_t)mHash80424.mpEnd);
-    mHash80424.mCount = 0;
-    mFdf1189fc.FreeFdfNodes(mFdf1189fc.mpBegin, mFdf1189fc.mpEnd);
-    mFdf1189fc.mCount = 0;
-    mIdTable.FreeFdfNodes(mIdTable.mpBegin, mIdTable.mpEnd);
-    mIdTable.mCount = 0;
+    { EaTable* t = &mHash404; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash13f4; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash23e4; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash33d4; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash80424; t->FreeSubNodes((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mFdf1189fc; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mIdTable; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
     mTree118a5c.Clear();
-    mEmitterMap.FreeNodes(mEmitterMap.mpBegin, mEmitterMap.mpEnd);
-    mEmitterMap.mCount = 0;
-    ((ResTable*)&mRes118b90)->DoFreeNodes((ResNode**)((void**)mRes118b90.mpBegin), (uint32_t)(intptr_t)mRes118b90.mpEnd);
-    mRes118b90.mCount = 0;
-    mHash118bb0.DoFreeNodes(mHash118bb0.mpBegin, mHash118bb0.mpEnd);
-    mHash118bb0.mCount = 0;
+    { EmitterMap* t = &mEmitterMap; t->FreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mRes118b90; ((ResTable*)t)->DoFreeNodes((ResNode**)((void**)t->mpBegin), (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash118bb0; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
 
-    if (mpLogReporterList) {
-        mpLogReporterList->Destroy();
-        operator delete[](mpLogReporterList);
+    {
+        LogReporterList* logList = mpLogReporterList;
+        if (logList) {
+            logList->Destroy();
+            operator delete[](logList);
+        }
+        mpLogReporterList = 0;
     }
-    mpLogReporterList = 0;
-    mReporterVec.erase(mReporterVec.mpBegin, mReporterVec.mpEnd);
+    { EaVec* rvec = &mReporterVec; rvec->erase(rvec->mpBegin, rvec->mpEnd); }
 
-    mHash119bb8.FreeBuckets((void**)mHash119bb8.mpBegin, (uint32_t)(intptr_t)mHash119bb8.mpEnd);
-    mHash119bb8.mCount = 0;
-    mHash11a3d8.DoFreeNodes(mHash11a3d8.mpBegin, mHash11a3d8.mpEnd);
-    mHash11a3d8.mCount = 0;
-    mFloat11b3c8.FreeFloatNodes(mFloat11b3c8.mpBegin, mFloat11b3c8.mpEnd);
-    mFloat11b3c8.mCount = 0;
-    mMisc1277b4.FreeMiscNodes(mMisc1277b4.mpBegin, mMisc1277b4.mpEnd);
-    mMisc1277b4.mCount = 0;
-    mProf128ae0.FreeProfBuckets(mProf128ae0.mpBegin, (uint32_t)(intptr_t)mProf128ae0.mpEnd);
-    mProf128ae0.mCount = 0;
+    { EaTable* t = &mHash119bb8; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash11a3d8; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mFloat11b3c8; t->FreeFloatNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mMisc1277b4; t->FreeMiscNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mProf128ae0; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing12d968.mpBegin = mpProfPool;
     mRing12d968.mpEnd = mpProfPool;
     mRing12d968.mpCapacity = 0;
-    mProf12d974.FreeProfBuckets(mProf12d974.mpBegin, (uint32_t)(intptr_t)mProf12d974.mpEnd);
-    mProf12d974.mCount = 0;
+    { EaTable* t = &mProf12d974; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing1327fc.mpBegin = mIdRing.mpBegin;
     mRing1327fc.mpEnd = mIdRing.mpBegin;
     mRing1327fc.mpCapacity = 0;
-    mProf132808.FreeProfBuckets(mProf132808.mpBegin, (uint32_t)(intptr_t)mProf132808.mpEnd);
-    mProf132808.mCount = 0;
+    { EaTable* t = &mProf132808; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing137690.mpBegin = mpProfPool2;
     mRing137690.mpEnd = mpProfPool2;
     mRing137690.mpCapacity = 0;
-    mBits13769c.EraseAll();
+    _ReadWriteBarrier();
+    {
+        uint32_t* first = mBits13769c.mpBegin;
+        uint32_t* last = mBits13769c.mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mBits13769c.mpEnd - (char*)last));
+        mBits13769c.mpEnd -= (last - first);
+    }
 
-    mList157438.Clear();
-    mProf157440.FreeProfBuckets(mProf157440.mpBegin, (uint32_t)(intptr_t)mProf157440.mpEnd);
-    mProf157440.mCount = 0;
+    {
+        EaList* list = &mList157438;
+        ListNode_s00a3_1170* node = list->mpNext;
+        while (node != (ListNode_s00a3_1170*)list) {
+            ListNode_s00a3_1170* next = node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            node = next;
+        }
+        list->mpPrev = (ListNode_s00a3_1170*)list;
+        list->mpNext = (ListNode_s00a3_1170*)list;
+    }
+    { EaTable* t = &mProf157440; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
-    mBits15bb7c.EraseAll();
+    {
+        uint32_t* first = mBits15bb7c.mpBegin;
+        uint32_t* last = mBits15bb7c.mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mBits15bb7c.mpEnd - (char*)last));
+        mBits15bb7c.mpEnd -= (last - first);
+    }
 
-    mFdf118a3c.FreeFdfNodes(mFdf118a3c.mpBegin, mFdf118a3c.mpEnd);
-    mFdf118a3c.mCount = 0;
-    mHash13777c.DoFreeNodes(mHash13777c.mpBegin, mHash13777c.mpEnd);
-    mHash13777c.mCount = 0;
+    { EaTable* t = &mFdf118a3c; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash13777c; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
 
     if (mpFactoryB) {
         IFactory* old = mpFactoryB;
@@ -14941,8 +14971,7 @@ bool cSystem::ShutdownAT()
         old->Release();
     }
 
-    mPolyphonyMap.FreeNodes(mPolyphonyMap.mpBucketArray, (void*)(intptr_t)mPolyphonyMap.mnBucketCount);
-    mPolyphonyMap.mnNodeCount = 0;
+    { PolyphonyMap* t = &mPolyphonyMap; t->FreeNodes(t->mpBucketArray, (void*)(intptr_t)t->mnBucketCount); t->mnNodeCount = 0; }
 
     g_tid2 = 0;
     return true;

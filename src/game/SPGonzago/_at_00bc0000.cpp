@@ -1415,7 +1415,8 @@ typedef unsigned short char16;
 extern wchar_t gEmptyString16[];                              // 0x01667bac
 struct string16 : eastl::string16 {
     string16() {
-        mpBegin = mpEnd = (wchar_t*)gEmptyString16;
+        mpBegin = (wchar_t*)gEmptyString16;
+        mpEnd = (wchar_t*)gEmptyString16;
         mpCapacity = mpBegin + 1;
     }
     ~string16() {
@@ -1482,10 +1483,11 @@ virtual void vf10();
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s00bc_5730** out);  // slot 11
 };
 static inline uint32_t PropUInt32(cPropertyList_s00bc_5730* list, uint32_t id, uint32_t def) {
+    uint32_t r = def;
     Property_s00bc_5730* p;
     if (list && list->GetProperty(id, &p) && p->mType == 10)
-        return PropData<uint32_t>(p);
-    return def;
+        r = PropData<uint32_t>(p);
+    return r;
 }
 static inline float PropFloat(cPropertyList_s00bc_5730* list, uint32_t id, float def) {
     Property_s00bc_5730* p;
@@ -1505,7 +1507,7 @@ bool GetPropertyAsUint32Array(cPropertyList_s00bc_5730* list, uint32_t id, int* 
 extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector2_s00bc_5730** out) throw(...); // 0x006a0920
 bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, cSPVector3** out); // 0x006a0ae0
 extern "C" bool FUN_006a0760(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out) throw(...);       // 0x006a0760
-struct random_access_iterator_tag {};
+struct random_access_iterator_tag { random_access_iterator_tag() {} };
 template <typename T> struct is_pod_copy { enum { value = 0 }; };
 template <> struct is_pod_copy<uint32_t> { enum { value = 1 }; };
 template <> struct is_pod_copy<float> { enum { value = 1 }; };
@@ -1533,19 +1535,27 @@ struct fixed_vector_s00bc_5730 {
     void insert(T* position, const T* first, const T* last) {
         DoInsertFromIterator(position, first, last, random_access_iterator_tag());
     }
-    T* erase(T* first, T* last) {
+    template <typename U>
+    static __forceinline U* eastl_copy_s00bc_5730(U* first, U* last, U* result) {
+        while (first != last) {
+            *result = *first;
+            ++first;
+            ++result;
+        }
+        return result;
+    }
+    __forceinline T* erase(T* first, T* last) {
         if (is_pod_copy<T>::value) {
             memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
         } else {
-            T* dst = first;
-            for (T* src = last; src != mpEnd; ++src, ++dst)
-                *dst = *src;
+            T* const p = eastl_copy_s00bc_5730(last, mpEnd, first);
+            for (T* q = p; q != mpEnd; ++q) q->~T();
         }
         mpEnd -= (last - first);
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
-    void resize_inline(size_type n) {
+    __forceinline void resize_inline(size_type n) {
         if (n > (size_type)(mpEnd - mpBegin))
             DoInsertValues(mpEnd, n - (size_type)(mpEnd - mpBegin), value_type());
         else
@@ -5406,169 +5416,180 @@ PropRecord* PropRecord::copyFrom(const PropRecord& src)
 // @ 0x00bc5730
 bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* out)
 {
+    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     AutoRefCount<cPropertyList_s00bc_5730> list;
-    if (!((IPropertyManager*)SP::PropertyManager())->GetPropertyList(instance, group, &list.mpObject))
-        return false;
-
-    string16 name;
-    int count = 0;
-    for (int i = 1; i <= 12; ++i) {
-        if (list.mpObject->HasProperty(0x0486668f + i))
-            count = i;
-    }
-    if (count <= 0)
-        return false;
-
-    out->mValue0 = PropUInt32(list.mpObject, 0x048665c7, 0);
-    if (GetPropertyAsString16(list.mpObject, 0x04ab07c9, name)) {
-        string8 name8;
-        EA::ConvertToString8(&name8, name);
-        out->mName = name8.c_str();
-    }
-
-    out->mLists.resize(count);
-    for (int k = 0; k < count; ++k) {
-        Elem98_s00bc_5730& e = out->mLists[k];
-        int n = 0;
-        uint32_t* values = 0;
-        if (GetPropertyAsUint32Array(list.mpObject, 0x04866690 + k, &n, &values)) {
-            e.resize(n);
-            for (int i = 0; i < n; ++i)
-                e[i].a = values[i];
-
-            int m = 0;
-            uint32_t* v1;
-            if (GetPropertyAsUint32Array(list.mpObject, 0x048666a0 + k, &m, &v1)) {
-                if (m > n)
-                    m = n;
-                for (int i = 0; i < m; ++i)
-                    e[i].b = v1[i];
+    if (pm->GetPropertyList(instance, group, &list.mpObject)) {
+        string16 name;
+        int count = 0;
+        for (int i = 0; i < 12; ++i) {
+            if (list.mpObject->HasProperty(0x04866690 + i))
+                count = i + 1;
+        }
+        if (count > 0) {
+            out->mValue0 = PropUInt32(list.mpObject, 0x048665c7, 0);
+            if (GetPropertyAsString16(list.mpObject, 0x04ab07c9, name)) {
+                string8 name8;
+                out->mName = EA::ConvertToString8(&name8, name)->mpBegin;
             }
-            for (int i = m; i < n; ++i)
-                e[i].b = 0;
 
-            m = 0;
-            uint32_t* v2;
-            if (GetPropertyAsUint32Array(list.mpObject, 0x048666b0 + k, &m, &v2)) {
-                if (m > n)
-                    m = n;
-                for (int i = 0; i < m; ++i)
-                    e[i].c = v2[i];
-            }
-            for (int i = m; i < n; ++i)
-                e[i].c = 0xffffffff;
+            out->mLists.resize(count);
+            for (int k = 0; k < count; ++k) {
+                Elem98_s00bc_5730& e = out->mLists[k];
+                uint32_t* values = 0;
+                int n = 0;
+                if (GetPropertyAsUint32Array(list.mpObject, 0x04866690 + k, &n, &values)) {
+                    e.resize(n);
+                    for (int i = 0; i < n; ++i)
+                        e[i].a = values[i];
 
-            uint32_t* v3;
-            if (GetPropertyAsUint32Array(list.mpObject, 0x048666c0 + k, &m, &v3)) {
-                if (m > n)
-                    m = n;
-                for (int i = 0; i < m; ++i)
-                    e[i].d = v3[i];
+                    int m = 0;
+                    uint32_t* v1;
+                    if (GetPropertyAsUint32Array(list.mpObject, 0x048666a0 + k, &m, &v1)) {
+                        if (m > n)
+                            m = n;
+                        for (int i = 0; i < m; ++i)
+                            e[i].b = v1[i];
+                    }
+                    for (int i = m; i < n; ++i)
+                        e[i].b = 0;
+
+                    m = 0;
+                    uint32_t* v2;
+                    if (GetPropertyAsUint32Array(list.mpObject, 0x048666b0 + k, &m, &v2)) {
+                        if (m > n)
+                            m = n;
+                        for (int i = 0; i < m; ++i)
+                            e[i].c = v2[i];
+                    }
+                    for (int i = m; i < n; ++i)
+                        e[i].c = 0xffffffff;
+
+                    uint32_t* v3;
+                    if (GetPropertyAsUint32Array(list.mpObject, 0x048666c0 + k, &m, &v3)) {
+                        if (m > n)
+                            m = n;
+                        for (int i = 0; i < m; ++i)
+                            e[i].d = v3[i];
+                    }
+                    for (int i = m; i < n; ++i)
+                        e[i].d = 0;
+                }
             }
-            for (int i = m; i < n; ++i)
-                e[i].d = 0;
+
+            int total;
+            uint32_t* indices;
+            if (GetPropertyAsUint32Array(list.mpObject, 0x04877bf5, &total, &indices)) {
+                out->mCount = total;
+                out->mIndices.insert(out->mIndices.begin(), indices, indices + total);
+            } else {
+                out->mCount = count;
+                total = count;
+                out->mIndices.resize_inline(count);
+                for (int i = 0; i < total; ++i)
+                    out->mIndices[i] = i;
+            }
+
+            int n;
+            out->mVec2A.resize_inline(total);
+            Vector2_s00bc_5730* vec2;
+            if (GetPropertyAsVector2Array_006a0920(list.mpObject, 0x04879d5a, &n, &vec2)) {
+                if (n > total)
+                    n = total;
+                int i;
+                for (i = 0; i < n; ++i)
+                    out->mVec2A[i] = vec2[i];
+                for (; i < total; ++i) {
+                    Vector2_s00bc_5730& v = out->mVec2A[i];
+                    v.x = 0.0f;
+                    v.y = 0.0f;
+                }
+            }
+
+            out->mAngles.resize_inline(total);
+            float* angles;
+            if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list.mpObject, 0x049a2146, &n, &angles)) {
+                if (n > total)
+                    n = total;
+                int i;
+                if (n > 0) {
+                    const float kScale_a = kAngleScale;
+                    const float kInv360 = 0.0027777778f;
+                    for (i = 0; i < n; ++i)
+                        out->mAngles[i] = angles[i] * kScale_a * kInv360;
+                } else {
+                    i = 0;
+                }
+                for (; i < total; ++i)
+                    out->mAngles[i] = 0.0f;
+            }
+
+            out->mFlags.resize_inline(total);
+            bool* flags;
+            int i = 0;
+            if (FUN_006a0760(list.mpObject, 0x0611b46c, &n, &flags)) {
+                if (n > total)
+                    n = total;
+                for (; i < n; ++i)
+                    out->mFlags[i] = flags[i];
+            }
+            for (; i < total; ++i)
+                out->mFlags[i] = false;
+
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x048a40a6, &p) && p->mType == 13) out->mF78C = PropData<float>(p); else out->mF78C = 0.0f; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x048a40a7, &p) && p->mType == 13) out->mF790 = PropData<float>(p); else out->mF790 = 100.0f; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x049a3514, &p) && p->mType == 10) out->mU794 = PropData<uint32_t>(p); else out->mU794 = 0; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x04f38120, &p) && p->mType == 10) out->mU798 = PropData<uint32_t>(p); else out->mU798 = 0; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x04f38139, &p) && p->mType == 10) out->mU7A0 = PropData<uint32_t>(p); else out->mU7A0 = 0; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x05107c07, &p) && p->mType == 1) out->mB79C = PropData<bool>(p); else out->mB79C = false; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x0564cc3e, &p) && p->mType == 10) out->mU7A4 = PropData<uint32_t>(p); else out->mU7A4 = 0xffffffff; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x0564e207, &p) && p->mType == 10) out->mU7A8 = PropData<uint32_t>(p); else out->mU7A8 = 0; }
+            { Property_s00bc_5730* p; if (list.mpObject && list.mpObject->GetProperty(0x05b05121, &p) && p->mType == 1) out->mB79D = PropData<bool>(p); else out->mB79D = false; }
+
+            out->mFourCC = 0;
+            string16 code;
+            if (GetPropertyAsString16(list.mpObject, 0x057fb0b6, code)) {
+                string8 code8;
+                EA::ConvertToString8(&code8, code);
+                char buf[256];
+                strcpy(buf, code8.c_str());
+                out->mFourCC = ((((uint32_t)(uint8_t)buf[3] << 8 | (uint8_t)buf[2]) << 8 |
+                                 (uint8_t)buf[1]) << 8) | (uint8_t)buf[0];
+            }
+
+            out->mBitMask = 0;
+            int nBits = 0;
+            uint32_t* bits = 0;
+            if (GetPropertyAsUint32Array(list.mpObject, 0x056cd5ea, &nBits, &bits)) {
+                for (int b = 0; b < nBits; ++b)
+                    out->mBitMask |= 1 << bits[b];
+            }
+
+            int nPos;
+            cSPVector3* pos;
+            if (GetPropertyAsVector3Array(list.mpObject, 0x0508d625, &nPos, &pos)) {
+                out->mVec3.clear();
+                out->mVec3.insert(out->mVec3.begin(), pos, pos + nPos);
+                out->mVec2B.resize_inline(nPos);
+                int nUV;
+                Vector2_s00bc_5730* uv;
+                if (GetPropertyAsVector2Array_006a0920(list.mpObject, 0x0508d626, &nUV, &uv)) {
+                    if (nUV > nPos)
+                        nUV = nPos;
+                    int j;
+                    for (j = 0; j < nUV; ++j)
+                        out->mVec2B[j] = uv[j];
+                    // The original's zero-fill writes into mVec2A (+0x40), not mVec2B.
+                    for (; j < nPos; ++j) {
+                        Vector2_s00bc_5730& v = out->mVec2A[j];
+                        v.x = 0.0f;
+                        v.y = 0.0f;
+                    }
+                }
+            }
+            return true;
         }
     }
-
-    int total;
-    uint32_t* indices;
-    if (GetPropertyAsUint32Array(list.mpObject, 0x04877bf5, &total, &indices)) {
-        out->mCount = total;
-        out->mIndices.insert(out->mIndices.begin(), indices, indices + total);
-    } else {
-        out->mCount = count;
-        total = count;
-        out->mIndices.resize_inline(count);
-        for (int i = 0; i < total; ++i)
-            out->mIndices[i] = i;
-    }
-
-    int n;
-    out->mVec2A.resize_inline(total);
-    Vector2_s00bc_5730* vec2;
-    if (GetPropertyAsVector2Array_006a0920(list.mpObject, 0x04879d5a, &n, &vec2)) {
-        if (n > total)
-            n = total;
-        int i;
-        for (i = 0; i < n; ++i)
-            out->mVec2A[i] = vec2[i];
-        for (; i < total; ++i)
-            out->mVec2A[i] = Vector2_s00bc_5730(0.0f, 0.0f);
-    }
-
-    out->mAngles.resize_inline(total);
-    float* angles;
-    if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list.mpObject, 0x049a2146, &n, &angles)) {
-        if (n > total)
-            n = total;
-        int i;
-        for (i = 0; i < n; ++i)
-            out->mAngles[i] = angles[i] * kAngleScale * 0.0027777778f;
-        for (; i < total; ++i)
-            out->mAngles[i] = 0.0f;
-    }
-
-    out->mFlags.resize_inline(total);
-    bool* flags;
-    int i = 0;
-    if (FUN_006a0760(list.mpObject, 0x0611b46c, &n, &flags)) {
-        if (n > total)
-            n = total;
-        for (; i < n; ++i)
-            out->mFlags[i] = flags[i];
-    }
-    for (; i < total; ++i)
-        out->mFlags[i] = false;
-
-    out->mF78C = PropFloat(list.mpObject, 0x048a40a6, 0.0f);
-    out->mF790 = PropFloat(list.mpObject, 0x048a40a7, 100.0f);
-    out->mU794 = PropUInt32(list.mpObject, 0x049a3514, 0);
-    out->mU798 = PropUInt32(list.mpObject, 0x04f38120, 0);
-    out->mU7A0 = PropUInt32(list.mpObject, 0x04f38139, 0);
-    out->mB79C = PropBool(list.mpObject, 0x05107c07, false);
-    out->mU7A4 = PropUInt32(list.mpObject, 0x0564cc3e, 0xffffffff);
-    out->mU7A8 = PropUInt32(list.mpObject, 0x0564e207, 0);
-    out->mB79D = PropBool(list.mpObject, 0x05b05121, false);
-
-    out->mFourCC = 0;
-    string16 code;
-    if (GetPropertyAsString16(list.mpObject, 0x057fb0b6, code)) {
-        string8 code8;
-        EA::ConvertToString8(&code8, code);
-        char buf[256];
-        strcpy(buf, code8.c_str());
-        out->mFourCC = ((((uint32_t)(uint8_t)buf[3] << 8 | (uint8_t)buf[2]) << 8 |
-                         (uint8_t)buf[1]) << 8) | (uint8_t)buf[0];
-    }
-
-    out->mBitMask = 0;
-    int nBits = 0;
-    uint32_t* bits = 0;
-    if (GetPropertyAsUint32Array(list.mpObject, 0x056cd5ea, &nBits, &bits)) {
-        for (int b = 0; b < nBits; ++b)
-            out->mBitMask |= 1 << bits[b];
-    }
-
-    int nPos;
-    cSPVector3* pos;
-    if (GetPropertyAsVector3Array(list.mpObject, 0x0508d625, &nPos, &pos)) {
-        out->mVec3.clear();
-        out->mVec3.insert(out->mVec3.begin(), pos, pos + nPos);
-        out->mVec2B.resize_inline(nPos);
-        int nUV;
-        Vector2_s00bc_5730* uv;
-        if (GetPropertyAsVector2Array_006a0920(list.mpObject, 0x0508d626, &nUV, &uv)) {
-            if (nUV > nPos)
-                nUV = nPos;
-            int j;
-            for (j = 0; j < nUV; ++j)
-                out->mVec2B[j] = uv[j];
-            // The original's zero-fill writes into mVec2A (+0x40), not mVec2B.
-            for (; j < nPos; ++j)
-                out->mVec2A[j] = Vector2_s00bc_5730(0.0f, 0.0f);
-        }
-    }
-    return true;
+    return false;
 }
 
 // @ 0x00bc6360
