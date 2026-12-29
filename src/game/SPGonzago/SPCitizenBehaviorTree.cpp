@@ -4833,6 +4833,40 @@ bool __cdecl Protest_Activate(Simulator_cCreatureBase* pCitizen, double, uint32_
 
 // @ 0x00d964a0
 namespace SP { namespace CitizenTree {
+// A vector that is copied component by component.
+struct PoliceVector : Vector3 {
+    PoliceVector() {}
+    PoliceVector(float a, float b, float c) { x = a; y = b; z = c; }
+    PoliceVector(const PoliceVector& v) { x = v.x; y = v.y; z = v.z; }
+    PoliceVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+__forceinline PoliceVector operator*(const PoliceVector& v, float s) { PoliceVector r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+__forceinline PoliceVector operator+(const PoliceVector& a, const PoliceVector& b) { PoliceVector r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+__forceinline PoliceVector operator-(const PoliceVector& a, const PoliceVector& b) { PoliceVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+__forceinline void Store(Vector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+__forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float LengthSquared(const Vector3& v) { return Dot(v, v); }
+__forceinline float Length(const Vector3& v) { return (float)sqrt(LengthSquared(v)); }
+__forceinline PoliceVector Normalized(const PoliceVector& v, float length) { return v * (1.0f / length); }
+struct PoliceBox { PoliceVector lower, upper; };
+__forceinline PoliceVector Center(const float* bounds)
+{
+    const PoliceBox& box = *(const PoliceBox*)bounds;
+    return (box.lower + box.upper) * 0.5f;
+}
+struct MatrixData { float m[9]; };
+struct EffectTransform {                 // Transform with the matrix as plain data
+    uint16_t     mnFlags;
+    uint16_t     mnCount;
+    PoliceVector mOffset;
+    float        mfScale;
+    MatrixData   mRotation;
+    __forceinline EffectTransform() : mnFlags(0), mnCount(0), mOffset(sZeroVector), mfScale(1.0f)
+    {
+        ((Matrix3*)&mRotation)->Matrix3::Matrix3(sIdentityMatrix);
+    }
+};
+
 bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, PolicemanState* st, int a7, float dt)
 {
     Target* newTarget = c->mpOwner->mpTarget;
@@ -4848,44 +4882,24 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
     if (!st->mpTarget)
         return false;
 
-    const Vector3* tp = st->mpTarget->GetSpatial()->GetPosition();
-    Vector3 tpos = *tp;
+    const PoliceVector targetPos(*st->mpTarget->GetSpatial()->GetPosition());
+    const PoliceVector position(*c->mLoco.GetPosition());
+    float distance;
+    PoliceVector direction;
+    {
+        const PoliceVector delta(targetPos - position);
+        distance = Length(delta);
+        Store(direction, Normalized(delta, distance));
+    }
     RouteLocomotion* loco = &c->mLoco;
-    const Vector3* mp = loco->GetPosition();
-    Vector3 mpos = *mp;
-    Vector3 d;
-    d.x = tpos.x - mpos.x;
-    d.y = tpos.y - mpos.y;
-    d.z = tpos.z - mpos.z;
-    float dist = sqrtf((d.x * d.x + d.z * d.z) + d.y * d.y);
-    float inv = 1.0f / dist;
-    Vector3 dir;
-    dir.x = inv * d.x;
-    dir.y = d.y * inv;
-    dir.z = d.z * inv;
-    bool far = dist > 12.0f;
-    Vector3 ftmp;
-    const Vector3* fwd = loco->GetForward(&ftmp);
-    bool notFacing = 0.9f > (fwd->z * dir.z + fwd->y * dir.y) + dir.x * fwd->x;
+    bool far = distance > 12.0f;
+    bool notFacing;
+    {
+        PoliceVector buffer;
+        notFacing = 0.9f > Dot(*loco->GetForward(&buffer), direction);
+    }
 
-    if (far)
-    {
-        const Vector3* goal = loco->GetPath()->Back();
-        float gx = goal->x - tpos.x;
-        float gy = goal->y - tpos.y;
-        float gz = goal->z - tpos.z;
-        if (sqrtf((gx * gx + gz * gz) + gy * gy) > 12.0f)
-        {
-            Vector3 rnd;
-            PolicePlanet()->MakeRandomWorldPosition(&rnd, &tpos, 6.0f, 10.0f);
-            c->MoveToPointAndFacingAtSpeed(2, &rnd, &dir, 1.0f, 2.0f);
-        }
-    }
-    else if (notFacing)
-    {
-        c->MoveToPointAndFacingAtSpeed(2, &mpos, &dir, 1.0f, 2.0f);
-    }
-    else
+    if (!far && !notFacing)
     {
         loco->StopMoving();
         if (!st->mpEffect)
@@ -4903,57 +4917,59 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
         }
         if (st->mpEffect)
         {
-            uint32_t buf[12];
-            const float* b = loco->GetBoundingBox(buf);
-            Vector3 ctmp;
-            ctmp.x = (b[0] + b[3]) * 0.5f;
-            ctmp.y = (b[4] + b[1]) * 0.5f;
-            ctmp.z = (b[5] + b[2]) * 0.5f;
-            Vector3 C = ctmp;
-            uint32_t buf2[12];
-            const float* b2 = st->mpTarget->GetSpatial()->GetBoundingBox(buf2);
-            float tx = (b2[0] + b2[3]) * 0.5f;
-            float ty = (b2[4] + b2[1]) * 0.5f;
-            float tz = (b2[5] + b2[2]) * 0.5f;
-            float ex = tx - C.x;
-            float ey = ty - C.y;
-            float ez = tz - C.z;
-            float len = sqrtf((ez * ez + ey * ey) + ex * ex);
-            float ilen = 1.0f / len;
-            float step = len * 0.14285715f;
-            float sx = (ilen * ex) * step;
-            float sy = (ey * ilen) * step;
-            float sz = (ez * ilen) * step;
-            Vector3 pts[8];
-            pts[0] = C;
-            pts[1].x = sx + C.x;  pts[1].y = sy + C.y;  pts[1].z = sz + C.z;
-            pts[2].x = sx * 2.0f + C.x;  pts[2].y = sy * 2.0f + C.y;  pts[2].z = sz * 2.0f + C.z;
-            pts[3].x = sx * 3.0f + C.x;  pts[3].y = sy * 3.0f + C.y;  pts[3].z = sz * 3.0f + C.z;
-            pts[4].x = sx * 4.0f + C.x;  pts[4].y = sy * 4.0f + C.y;  pts[4].z = sz * 4.0f + C.z;
-            pts[5].x = sx * 5.0f + C.x;  pts[5].y = sy * 5.0f + C.y;  pts[5].z = sz * 5.0f + C.z;
-            pts[6].x = sx * 6.0f + C.x;  pts[6].y = sy * 6.0f + C.y;  pts[6].z = sz * 6.0f + C.z;
-            pts[7].x = sx * 7.0f + C.x;  pts[7].y = sy * 7.0f + C.y;  pts[7].z = sz * 7.0f + C.z;
-            st->mpEffect->SetPoints(13, pts, 8);
+            // Eight evenly spaced points from this creature's centre to the target's.
+            PoliceVector points[8];
+            {
+                float bounds[6];
+                points[0] = Center(loco->GetBoundingBox(bounds));
+            }
+            PoliceVector end;
+            {
+                float bounds[6];
+                end = Center(st->mpTarget->GetSpatial()->GetBoundingBox(bounds));
+            }
+            const PoliceVector delta(end - points[0]);
+            const float length = Length(delta);
+            const PoliceVector along(Normalized(delta, length));
+            const float spacing = length * 0.14285715f;
+            for (int i = 1; i < 8; ++i)
+            {
+                const PoliceVector step(along * spacing);
+                Store(points[i], points[0] + step * (float)i);
+            }
+            st->mpEffect->SetPoints(13, points, 8);
 
-            Transform xf((Transform::InlineInit()));
-            xf.mRotation = sIdentityMatrix;
-            xf.SetOffset(C);
+            EffectTransform xf;
+            xf.mRotation = *(const MatrixData*)&sIdentityMatrix;
+            xf.mOffset = points[0];
+            xf.mnFlags = 4;
+            xf.mnCount = 1;
             xf.mfScale = 1.0f;
-            st->mpEffect->SetTransform(&xf);
+            st->mpEffect->SetTransform((const Transform*)&xf);
         }
 
-        float mag = (st->mpTarget->GetScale() * dt) * 0.1f;
-        Vector3 away;
-        away.x = mpos.x - tpos.x;
-        away.y = mpos.y - tpos.y;
-        away.z = mpos.z - tpos.z;
-        float ia = 1.0f / sqrtf(((away.z * away.z + away.y * away.y) + away.x * away.x) + 1e-8f);
-        Vector3 u;
-        u.x = ia * away.x;
-        u.y = away.y * ia;
-        u.z = away.z * ia;
-        st->mpTarget->ApplyImpulse(mag, c->GetSource(), 1, &u, &c->mField5a8);
+        float magnitude = (st->mpTarget->GetScale() * dt) * 0.1f;
+        {
+            const PoliceVector away(position - targetPos);
+            const PoliceVector push(Normalized(away, (float)sqrt(LengthSquared(away) + 1e-8f)));
+            st->mpTarget->ApplyImpulse(magnitude, c->GetSource(), 1, &push, &c->mField5a8);
+        }
         return true;
+    }
+    if (far)
+    {
+        const Vector3* goal = loco->GetPath()->Back();
+        const float x = goal->x - targetPos.x, y = goal->y - targetPos.y, z = goal->z - targetPos.z;
+        if ((float)sqrt(y * y + (z * z + x * x)) > 12.0f)
+        {
+            PoliceVector around;
+            PolicePlanet()->MakeRandomWorldPosition(&around, &targetPos, 6.0f, 10.0f);
+            c->MoveToPointAndFacingAtSpeed(2, &around, &direction, 1.0f, 2.0f);
+        }
+    }
+    else if (notFacing)
+    {
+        c->MoveToPointAndFacingAtSpeed(2, &position, &direction, 1.0f, 2.0f);
     }
 
     if (st->mpEffect)
