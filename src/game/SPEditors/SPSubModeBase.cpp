@@ -19,5 +19,5 @@
 void SP::cSPPlayModeSubModeBase::Init(SP::SubModeParams_t * params)
 {
     mSubModeParams = (SP::SubModeParams_t*)params;
-    mPlayMode = *(SP::cSPPlayMode**)((char*)params + 0x24);
+    mPlayMode = params->playMode;
 }

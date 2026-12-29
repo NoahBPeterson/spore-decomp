@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 005ce9b0 1609 complete belt-of-circles arc walker (kinds 0/1/2, tangent search); not byte-exact: x87/SSE mix scheduling differs
-005cf4f0 487 complete handle extrusion helper; not byte-exact: fabs/sqrt x87 interleave and vec3 copy via int regs differ
 005d27e0 1755 complete (spine grow: phantom probe + block/body build); SSE math/regalloc differs from original; difftest WEAK (3.8% coverage: the entry guard needs src == this->+0xe8 or +0xec, which random inputs never produce, even with --alias 1.0; resolved by moving the deallocateChunk "// 0x0107db10" annotation onto the method line) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 005d36e0 1392 complete (walls, vertebra loop, handles); retail find/ctor inlines and x87 order differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 005d47c0 71 CircleVec::DoInsertValue: complete; equivalence UNSUPPORTED (0/400 inputs valid -- the harness never builds a well-formed CircleVec, so every input faults before reaching the body). The no-realloc path is byte-identical; the residual diff is MSVC register allocation only (the original keeps `position` in ebx / `mpBegin` in ebp and spills `buf`+`nNewSize` to the stack; ours holds them in different registers) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

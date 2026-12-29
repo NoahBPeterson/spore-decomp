@@ -107,16 +107,15 @@ struct cMultiBlender
     int   InitSimple(u32 size, KeyShape desc, u32 hasData);
     int   BuildKeys(u32 handle);
     __declspec(noinline) int   Advance2(float dt);
-    __declspec(noinline) void* KeyOf(u32 index);
+    // Key object for a track index. Defined in the class so that callers assume it changes
+    // every scratch register, as the original does.
+    // @ 0x011fd860
+    __declspec(noinline) void* KeyOf(u32 index)
+    {
+        u8* s = (u8*)this;
+        return (u8*)(*(u32*)(s + 0x24) * index + *(u32*)(s + 0x2c));
+    }
 };
-
-// 011fd860 -- Controller helper: key object for a track index (via the controller handle)
-// @ 0x011fd860
-void* cMultiBlender::KeyOf(u32 index)
-{
-    u8* s = (u8*)this;
-    return (u8*)(*(u32*)(s + 0x24) * index + *(u32*)(s + 0x2c));
-}
 
 // 011fd870 -- shift the controller's pointers forward after a track was reallocated
 // @ 0x011fd870
@@ -403,65 +402,72 @@ void* __cdecl ControllerCreate(void** handle, u32 size, u32 desc, u32 hasData)
 }
 
 // 011fdd70 -- walk all tracks and emit keys for the current frame
+typedef void (__cdecl *ControllerEmitFn)(u32, void*, u32, float, u32, void*);
+typedef void (__cdecl *ControllerBlendFn)(u32, u32, u32, u32, float);
+
+// 1 when the low bit of the controller's flags is set, else 0.
+__forceinline u32 ControllerFlagBit(cMultiBlender* ctrl)
+{
+    if (*((u8*)ctrl + 0x1c) & 1)
+        return 1;
+    return 0;
+}
+
+// Optional track -> key index table.
+struct ControllerRemap
+{
+    u32  m_id;       // +0x00
+    u32  m_count;    // +0x04
+    u32* m_table;    // +0x08
+};
+
+static inline u32 ControllerKeyIndex(ControllerRemap* remap, u32 track)
+{
+    if (remap != 0 && remap->m_count != 0)
+        return remap->m_table[track];
+    return track;
+}
+
 // @ 0x011fdd70
 void __fastcall ControllerEvaluate(void* self)
 {
     u8* s = (u8*)self;
-    if (*(u32*)(s + 0x18) != 0)
+    if (*(u32*)(s + 0x18) == 0)
     {
-        *(u32*)(s + 0x18) = 1;
-        return;
-    }
+        u32 tracks = *(u32*)(s + 0x14);
+        u32 out = *(u32*)(s + 8);
+        cMultiBlender* ctrl = *(cMultiBlender**)(s + 0x1c);
+        u32 flags = (ControllerFlagBit(ctrl) << 3) | 4;
+        u32 i = 0;
 
-    u32 tracks = *(u32*)(s + 0x14);
-    u32 out = *(u32*)(s + 8);
-    u32 ctrl = *(u32*)(s + 0x1c);
-    u32 flags = ((*(u8*)(ctrl + 0x1c) & 1) << 3) | 4;
-    u32 i = 0;
-
-    if (*(float*)(s + 0x20) < *(float*)(s + 0x44))
-    {
-        float t = (*(float*)(s + 0x44) - *(float*)(s + 0x20)) / *(float*)(s + 0x44);
-        u32 l0 = *(u32*)(s + 0x3c);
-        if (tracks != 0)
+        if (*(float*)(s + 0x20) >= *(float*)(s + 0x44))
         {
-            do
+            for (; i < tracks; ++i)
             {
-                u32 key = 0;
-                u32 tbl = *(u32*)s;
-                if (tbl != 0 && *(u32*)(tbl + 4) != 0)
-                    key = *(u32*)(*(u32*)(tbl + 8) + i * 4);
-                void* k = ((cMultiBlender*)ctrl)->KeyOf(key);
-                typedef void (__cdecl *Emit)(u32, void*, u32, float, u32, void*);
-                ((Emit)*(void**)(s + 0x2c))(*(u32*)(s + 0x40), (void*)(*(u32*)(s + 0x28) + key * 8),
-                                            *(u32*)((u8*)k + 4) - flags, *(float*)(s + 0x20),
-                                            *(u32*)(ctrl + 0xc), k);
-                typedef void (__cdecl *Emit2)(u32, u32, u32, u32, float);
-                ((Emit2)*(void**)(s + 0x38))(out, *(u32*)(s + 0x40), l0, *(u32*)(s + 0xc), t);
-                l0 += *(u32*)(s + 0x10);
+                u32 key = ControllerKeyIndex(*(ControllerRemap**)s, i);
+                void* k = ctrl->KeyOf(key);
+                (*(ControllerEmitFn*)(s + 0x2c))(out, (void*)(*(u32*)(s + 0x28) + key * 8),
+                                                 *(u32*)((u8*)k + 4) - flags, *(float*)(s + 0x20),
+                                                 *(u32*)((u8*)ctrl + 0xc), k);
                 out += *(u32*)(s + 0x10);
-                ++i;
-            } while (i < tracks);
-            *(u32*)(s + 0x18) = 1;
-            return;
+            }
         }
-    }
-    else if (tracks != 0)
-    {
-        do
+        else
         {
-            u32 key = 0;
-            u32 tbl = *(u32*)s;
-            if (tbl != 0 && *(u32*)(tbl + 4) != 0)
-                key = *(u32*)(*(u32*)(tbl + 8) + i * 4);
-            void* k = ((cMultiBlender*)ctrl)->KeyOf(key);
-            typedef void (__cdecl *Emit)(u32, void*, u32, float, u32, void*);
-            ((Emit)*(void**)(s + 0x2c))(out, (void*)(*(u32*)(s + 0x28) + key * 8),
-                                        *(u32*)((u8*)k + 4) - flags, *(float*)(s + 0x20),
-                                        *(u32*)(ctrl + 0xc), k);
-            out += *(u32*)(s + 0x10);
-            ++i;
-        } while (i < tracks);
+            float t = (*(float*)(s + 0x44) - *(float*)(s + 0x20)) / *(float*)(s + 0x44);
+            u32 l0 = *(u32*)(s + 0x3c);
+            for (; i < tracks; ++i)
+            {
+                u32 key = ControllerKeyIndex(*(ControllerRemap**)s, i);
+                void* k = ctrl->KeyOf(key);
+                (*(ControllerEmitFn*)(s + 0x2c))(*(u32*)(s + 0x40), (void*)(*(u32*)(s + 0x28) + key * 8),
+                                                 *(u32*)((u8*)k + 4) - flags, *(float*)(s + 0x20),
+                                                 *(u32*)((u8*)ctrl + 0xc), k);
+                (*(ControllerBlendFn*)(s + 0x38))(out, *(u32*)(s + 0x40), l0, *(u32*)(s + 0xc), t);
+                out += *(u32*)(s + 0x10);
+                l0 += *(u32*)(s + 0x10);
+            }
+        }
     }
     *(u32*)(s + 0x18) = 1;
 }
@@ -790,37 +796,34 @@ public:
 // @ 0x011fe3f0
 void Interpolator_s011fe2c0::EmitCurrent()
 {
-    if (m_done != 0)
+    if (m_done == 0)
     {
-        m_done = 1;
-        return;
-    }
-    u32 tracks = m_tracks;
-    u32 flags = ((m_ctrl->m_flags & 1) << 3) | 4;
-    u8* dest = (u8*)m_dest;
-    u32 i = 0;
-    if (m_map != NULL && m_map->m_count != 0)
-    {
-        while (i < tracks)
+        u32 tracks = m_tracks;
+        u32 flags = (ControllerFlagBit((cMultiBlender*)m_ctrl) << 3) | 4;
+        u8* dest = (u8*)m_dest;
+        u32 i = 0;
+        if (m_map != NULL && m_map->m_count != 0)
         {
-            u32 key = m_map->m_keys[i];
-            u8* k = (u8*)m_ctrl->KeyOf(key);
-            ((KeyEmitter)m_emit)(dest, m_keys + key * 2, *(u32*)(k + 4) - flags, m_cur,
-                                 m_ctrl->m_id, k);
-            dest += m_stride;
-            ++i;
+            for (; i < tracks; ++i)
+            {
+                u32 key = m_map->m_keys[i];
+                u8* k = (u8*)m_ctrl->KeyOf(key);
+                ((KeyEmitter)m_emit)(dest, m_keys + key * 2, *(u32*)(k + 4) - flags, m_cur,
+                                     m_ctrl->m_id, k);
+                dest += m_stride;
+            }
         }
-        m_done = 1;
-        return;
-    }
-    KeySlot* slot = (KeySlot*)m_keys;
-    while (i < tracks)
-    {
-        u8* k = (u8*)m_ctrl->KeyOf(i);
-        ((KeyEmitter)m_emit)(dest, slot, *(u32*)(k + 4) - flags, m_cur, m_ctrl->m_id, k);
-        dest += m_stride;
-        ++slot;
-        ++i;
+        else
+        {
+            KeySlot* slot = (KeySlot*)m_keys;
+            for (; i < tracks; ++i)
+            {
+                u8* k = (u8*)m_ctrl->KeyOf(i);
+                ((KeyEmitter)m_emit)(dest, slot, *(u32*)(k + 4) - flags, m_cur, m_ctrl->m_id, k);
+                dest += m_stride;
+                ++slot;
+            }
+        }
     }
     m_done = 1;
 }

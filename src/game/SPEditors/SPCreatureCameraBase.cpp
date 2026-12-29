@@ -1169,7 +1169,7 @@ __declspec(noinline) void cCreatureCameraBase::CalculateCameraToWorldMatrix()
   }
   PostTranslateBy(t, (cSPVector3&)((Depends*)&mDepends)->mActualCameraPositionOffset);
   *(cTransform*)mCameraToWorld = t;
-  *(uint8_t*)((char*)this + 0x1cc) = 0;
+  mTransformNeedsUpdating = false;
 }
 
 // Same rotation and pre-translation as above; only the order of the sums differs.
@@ -1218,7 +1218,7 @@ void cCreatureCameraBase::SetInitialCameraValues(float theta, float pitch, float
   PreTranslateByXZY(t, t.mScale, translate);
   PostTranslateBy(t, (cSPVector3&)((Depends*)&mDepends)->mActualCameraPositionOffset);
   *(cTransform*)mCameraToWorld = t;
-  *(uint8_t*)((char*)this + 0x1cc) = 0;
+  mTransformNeedsUpdating = false;
   mCameraData.bTransitioning = true;
 }
 

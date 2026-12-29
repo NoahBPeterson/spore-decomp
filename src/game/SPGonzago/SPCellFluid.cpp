@@ -40,18 +40,18 @@ extern "C" unsigned char g_016b39b0[];
 SP::FluidIndex FUN_00e4dbc0(SP::cSPFluidParticles* fluid, const FluidVector3* position, const FluidVector3* velocity,
                             float density, unsigned int cellId)
 {
-    int t1002 = *(int*)((char*)fluid + 114004);
+    int t1002 = fluid->countUsedParticles;
     int t1003 = t1002 + 1;
     if (t1003 == 1500) {
         return (SP::FluidIndex)((-1));
     }
-    int t1006 = *(int*)((char*)fluid + 114008);
-    *(int*)((char*)fluid + 114004) = t1003;
+    int t1006 = fluid->maxUsedParticles;
+    fluid->countUsedParticles = t1003;
     if (t1002 == t1006) {
-        *(int*)((char*)fluid + 114008) = (t1006 + 1);
+        fluid->maxUsedParticles = (t1006 + 1);
     } else {
-        t1003 = *(int*)((char*)fluid + 114012);
-        *(int*)((char*)fluid + 114012) = (int)(((int)(*(int*)((char*)fluid + t1003*4 + 108004))));
+        t1003 = fluid->firstFreeParticle;
+        fluid->firstFreeParticle = (int)(((int)(*(int*)((char*)fluid + t1003*4 + 108004))));
     }
     int t1014 = (int)fluid + ((t1003 + (t1003 * 2)) * 4);
     *(il2c_so3_s00e4dbc0*)((char*)t1014 + 4) = *(il2c_so3_s00e4dbc0*)(char*)position;
