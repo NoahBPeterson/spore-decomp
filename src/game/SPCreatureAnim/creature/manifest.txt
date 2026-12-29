@@ -147,3 +147,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?InitWiggleSpatialInfo@nSPCreatureAnim@@YAXPAUcreature_anim@1@PAUwiggle_data@1@@Z  009ba590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b83b0@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b83b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FinalizeCreature@nSPCreatureAnim@@YA_NPAUcreature_static_data_s009c_4a30@1@@Z  009c4a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?InitCreatureInstance@nSPCreatureAnim@@YA_NPAUcreature_static_data_s009c_1f60@1@PAUcreature_instance_data@1@Vvector_3_s009b_d340@checkerlib@@Vvector_4_s009b_c580@5@PAUcreature_ground_sampler_data@1@@Z  009c52a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

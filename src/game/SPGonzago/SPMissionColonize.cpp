@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "SP/cSPMission.h"
 #include "EA/Variant.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "SP/GonzagoSystems.h"
+#include "SPGonzago/PlanetSearch.h"
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
@@ -116,3 +119,105 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
     (*(void(__thiscall**)(void*))(*(char**)ecx_this + 0x170))(ecx_this);
     return 1;
 }
+
+namespace SP {
+extern EA::Random::RandomLinearCongruential sMathRandom;                    // 0x01601760
+void* GetUFOSimulator();                                                    // 0x00ffbe50
+}
+struct cSPSimulatorPlayerUFO { float GetMaxTravelDistance(); };             // 0x00ffbfc0
+namespace ba5650 { void __stdcall FUN_00ba6310(int, int, unsigned int); }   // 0x00ba6310
+extern float const kMinusOne;                                           // 0x013eb1bc
+extern float const kMaxDistance;                                        // 0x0146dfa0, defined below
+
+struct cMissionColonize : SP::cSPMission {
+    enum { kColonizeMissionID = 0x398aca5e };
+    SP::cPlanetRecord* PickPlanet(PlanetSearch::Preferences* preferences);
+};
+
+// @ 0x00c4e570
+// Picks the planet to colonize: the best scored one around the mission's planet, the nearest of equal ones.
+SP::cPlanetRecord* cMissionColonize::PickPlanet(PlanetSearch::Preferences* preferences)
+{
+    using namespace PlanetSearch;
+    SP::cPlanetRecord* picked = 0;
+    if (mMissionID == kColonizeMissionID) {
+        const float minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
+        const float maxRange = ((::cSPMissionMultiDelivery_s00c4_5bd0*)this)->ReadMaxRange();
+        const unsigned jumps = ((::H_00c45c20*)this)->f();
+
+        SP::cStarManager::tStarSearchCriteria criteria;
+        criteria.acceptableStarTypes = 0x1ff1;
+        criteria.acceptableSolarTech = preferences->mSolarTech.mWord;
+        criteria.miscFilters = 4;
+        if (minRange >= 0.0f)
+            criteria.minRadius = minRange;
+        if (maxRange > 0.0f)
+            criteria.maxRadius = maxRange;
+        criteria.maxTravelDistance = ((::cSPSimulatorPlayerUFO*)SP::GetUFOSimulator())->GetMaxTravelDistance();
+        criteria.numJumps = jumps;
+
+        Star* const origin = GetStar(((LoadedPlanet*)mpSourcePlanet.mpObject)->mpPlanetRecord);
+        const cSPVector3 position = GetPosition(origin);
+        Stars stars;
+        GetStarRecords(position, criteria, stars);
+
+        const int count = stars.size();
+        SP::cPlanetRecord* best = 0;
+        float closest = kMaxDistance;
+        float bestScore = kMinusOne;
+        for (int i = 0; i < count; i++) {
+            Star* const star = stars.mpBegin[i];
+            if (TestFlag(star, 1))
+                continue;
+            if (!preferences->mSolarTech[GetSolarTech(star)])
+                continue;
+            if (origin == star)
+                continue;
+            const cSPVector3& p = GetPosition(star);
+            const float x = position.x - p.x;
+            const float y = position.y - p.y;
+            const float z = position.z - p.z;
+            const float distance = z * z + y * y + x * x;
+            if (!(char)((n00bb9950::cStarRecord*)star)->HasRare())
+                ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, (int)preferences);
+            const Planets& planets = GetPlanets(star);
+            const int planetCount = planets.size();
+            for (int j = 0; j < planetCount; j++) {
+                SP::cPlanetRecord* const planet = planets.mpBegin[j];
+                if (!preferences->mPlanetTypes[planet->type])
+                    continue;
+                if (!preferences->mPlanetTech[GetPlanetTech(planet)])
+                    continue;
+                ScoreFlags flags;
+                const float score = ((Scorer*)this)->ScorePlanet(planet, &flags);
+                if (score <= 0.0f)
+                    continue;
+                if (score == bestScore) {
+                    if (closest > distance) {
+                        bestScore = score;
+                        closest = distance;
+                        best = planet;
+                    }
+                } else if (score > bestScore) {
+                    bestScore = score;
+                    closest = distance;
+                    best = planet;
+                }
+            }
+        }
+        picked = best;
+    }
+    if (!picked)
+        picked = (SP::cPlanetRecord*)((::s00c47e20::cSPMission*)this)->PickPlanet((::s00c47e20::tGenerationPreferences*)preferences);
+    if (mMissionID == kColonizeMissionID && picked) {
+        const unsigned names[13] = {
+            0xb4fe6c1d, 0xef9a0e5d, 0x6c836e17, 0x6fbf28c4, 0x09f1a11b, 0x7fb9baf3, 0xcb3c5ecb,
+            0x524a8dc4, 0xd84910a0, 0xdf5be6d5, 0x4c7c77a7, 0x618e762a, 0x1b917be2
+        };
+        const unsigned pick = SP::sMathRandom.RandomUint32Uniform(13);
+        ((void (__thiscall*)(void*, void*, unsigned, int))ba5650::FUN_00ba6310)(SP::StarManager(), picked, names[pick], 0xa6);
+    }
+    return picked;
+}
+
+extern float const kMaxDistance = 3.402823466e+38f;   // 0x0146dfa0

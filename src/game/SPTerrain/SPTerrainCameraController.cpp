@@ -746,22 +746,29 @@ void Spring3f::b0fae0(const SpringVec3& v, bool force)
   }
 }
 
+static __forceinline SpringVec3 Scaled(const SpringVec3& v, float scale)
+{
+  SpringVec3 result;
+  result.x = v.x * scale;
+  result.y = v.y * scale;
+  result.z = v.z * scale;
+  return result;
+}
+static __forceinline void Assign(SpringVec3& out, const SpringVec3& v)
+{
+  out.x = v.x;
+  out.y = v.y;
+  out.z = v.z;
+}
+
 // @ 0x00b0fbe0
 void SP::Spring1f::Reset(float v)
 {
   m8 = v;
-  float* d = &m48;
-  float x = d[0];
-  float y = d[1];
-  float z = d[2];
-  _ReadWriteBarrier();
-  d[0] = x * 0.0f;
-  d[1] = y * 0.0f;
-  d[2] = z * 0.0f;
-  *(int*)&m24 = *(int*)&m30;
-  *(int*)&m28 = *(int*)&m34;
-  m4 = 0;
-  *(int*)&m2c = *(int*)&m38;
+  SpringVec3& velocity = *reinterpret_cast<SpringVec3*>(&m48);
+  Assign(velocity, Scaled(velocity, 0.0f));
+  m4 = 0.0f;
+  *reinterpret_cast<SpringVec3*>(&m24) = *reinterpret_cast<const SpringVec3*>(&m30);
   mb0 = 0;
 }
 

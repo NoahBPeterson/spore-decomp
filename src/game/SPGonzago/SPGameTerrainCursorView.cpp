@@ -21,6 +21,10 @@
 #include "SP/cGameData.h"
 #include "SP/cMWModel.h"
 #include "Simulator/cSpatialObjectView.h"
+#include "SP/cIModelWorld.h"
+#include "EA/RectT.h"
+#include "cSPColorRGBA.h"
+#include <new>
 class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP { class cPlanetModel; }
@@ -140,7 +144,6 @@ public:
         mpFrame = 0;
     }
     ~cGameTerrainCursorView();
-    void HandleSimulationUpdate(float dt, float dtGame);        // 0x00e8d880
     void SetFlag(char bSet);
     char GetFlag();
 };
@@ -157,59 +160,44 @@ rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::
 extern "C" float* DefaultColor() throw(...);                                       // 0x006bb610
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                           // 0x009512c0
 
-struct PlanetModelView_s00e8_d880 {
-    uint8_t mPad00[0x24];
-    void* mpInner24;                                            // +0x24
-};
 void* GetCursorTable();                                         // 0x0067cab0
-struct Matrix3_s00e8_d880 {
-    float m[9];
+extern "C" rw::math::fpu::Matrix33Template<float, 0> g_16c52f0;   // 0x016c52f0, the identity rotation
+extern "C" cSPVector3 g_016c53ac;                               // 0x016c53ac, the zero vector
+namespace EA { namespace UTFWinControls {
+class FrameDrawable {                                           // 0x60 bytes, UTFSpore_Win32/FrameDrawable.cpp
+public:
+    FrameDrawable() throw();                                         // 0x0096fe30
+    void* mpVtbl;                                               // +0x00
+    uint32_t mPad04[2];
+    int mFrameType;                                             // +0x0c
+    uint32_t mFillColor;                                        // +0x10
+    uint32_t mFrameColors[14];
+    float mBorderLeft;                                          // +0x4c
+    float mBorderTop;                                           // +0x50
+    float mBorderRight;                                         // +0x54
+    float mBorderBottom;                                        // +0x58
+    uint32_t mFlags5c;
 };
-Matrix3_s00e8_d880 g_16c52f0;                            // 0x016c52f0
-struct TransformOps_s00e8_d880 {
-    uint8_t mPad00[0x38];
-};
-struct SpatialTransform_s00e8_d880 {                            // layout of cSPTransform, built field by field
-    uint16_t mFlags;                                            // +0x00
-    uint16_t mModificationCount;                                // +0x02
-    float mTranslation[3];                                      // +0x04
-    float mScale;                                               // +0x10
-    Matrix3_s00e8_d880 mRotation;                               // +0x14
-};
-struct SpatialRecord_s00e8_d880 {                               // the object at cGameTerrainCursorView+0x38
-    void* mpOwner;                                              // +0x00
-    uint32_t mFlags;                                            // +0x04
-    TransformOps_s00e8_d880 mTransform;                         // +0x08
-    uint8_t mPad40[0x18];                                       // +0x40
-    float mScale58;                                             // +0x58
-    void SetVisible(bool bVisible) { ((cDispatchObject*)mpOwner)->Call(0x16c, (void*)this, (uint32_t)bVisible); }   // owner slot 0x16c
-};
-struct FrameDrawable_s00e8_d880 {
-    uint8_t mPad00[0x0c];
-    uint32_t mMode0c;                                           // +0x0c
-    uint32_t mColor10;                                          // +0x10
-    uint8_t mPad14[0x38];
-    float mSize4c;                                              // +0x4c
-    float mSize50;                                              // +0x50
-    float mSize54;                                              // +0x54
-    float mSize58;                                              // +0x58
-    FrameDrawable_s00e8_d880* ctor();                           // 0x0096fe30
-};
-struct WindowBase_s00e8_d880 {
-    WindowBase_s00e8_d880* ctor();                              // 0x00962a10
-};
-static const float* VariantColor(const EA::Variant& v)          // inline of EA::Variant::GetColorRGBA (0x006a1000)
+} }
+struct WindowLayout { WindowLayout() throw(); };                        // 0x00962a10, EA::UTFWin::Window, defined in UTFSpore_Win32/Window.cpp
+
+static __forceinline const float* VariantColor(const EA::Variant& v)          // inline of EA::Variant::GetColorRGBA (0x006a1000)
 {
     uint16_t type = v.mTypeId;
-    if (type == 0x34 || type == 0x10)
-        return (v.mFlags & 0x30) ? (const float*)v.mPointer.mpData
-                                 : (const float*)((type != 0 ? -1 : 0) & (int32_t)&v);
+    if (type == 0x34 || type == 0x10) {
+        const void* data;
+        if (v.mFlags & 0x30)
+            data = v.mPointer.mpData;
+        else
+            data = type != 0 ? (const void*)&v : 0;
+        return (const float*)data;
+    }
     return DefaultColor();
 }
 // ---- items of slice s00e8d0e0 end
 
 // @ 0x00e8d6b0
-uint32_t PackColor(float fAlpha, float fRed, float fGreen, float fBlue)
+__declspec(noinline) uint32_t PackColor(float fAlpha, float fRed, float fGreen, float fBlue)
 {
     const int nBlue = SseTruncToInt(fBlue * 255.0f);
     const int nGreen = SseTruncToInt(fGreen * 255.0f);
@@ -249,7 +237,9 @@ class cGameTerrainCursorView : public cSpatialObjectView_s00e8d770 {
 public:
     cGameTerrainCursorView();                               // 0x00e8d770
     virtual ~cGameTerrainCursorView();
-    virtual void HandleSimulationUpdate(unsigned int, unsigned int);
+    virtual void HandleSimulationUpdate(unsigned int, unsigned int);   // 0x00e8d880
+    cDispatchObject* Cursor() { return (cDispatchObject*)mpCursor.mpObject; }
+    cSpatialObject* CursorSpatial() { return (cSpatialObject*)((char*)mpCursor.mpObject + 0x34); }
     EA::AutoRefCount<cGameData> mpCursor;                  // 0x34
     EA::AutoRefCount<cMWModel> mpModel;                    // 0x38
     EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow;        // 0x3c
@@ -409,112 +399,111 @@ cGameTerrainCursorView::~cGameTerrainCursorView()
     ((Simulator::cSpatialObjectView*)t1003)->Simulator::cSpatialObjectView::~cSpatialObjectView();
 }
 
-// @ 0x00e8d880
-void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
+inline bool SP::cMWModel::IsInWorld() { return (*(const uint32_t*)mFlags >> 15 & 1) != 0; }
+inline void SP::cMWModel::AddToWorld() { mWorld->SetInWorld(this, true); }
+inline void SP::cMWModel::RemoveFromWorld() { mWorld->SetInWorld(this, false); }
+inline cSPMatrix3::cSPMatrix3() {}
+namespace rw { namespace math { namespace fpu {
+// 0x0041cb40, defined in SPGonzago/SPBlobShadow.cpp: only writes this matrix, which retail's callers rely on.
+template <> inline __declspec(noinline) Matrix33Template<float, 0>& Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m)
 {
-    cDispatchObject* pActor = (cDispatchObject*)mpAnimated;
-    SpatialRecord_s00e8_d880* pRecord = (SpatialRecord_s00e8_d880*)mpObject;
+    xAxis = m.xAxis;
+    yAxis = m.yAxis;
+    zAxis = m.zAxis;
+    return *this;
+}
+} } }
+namespace rw { namespace math { namespace fpu { __declspec(noalias) bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b); } } }   // 0x0041dd30
+extern "C" __declspec(noalias) bool __cdecl NotEqual(const void* a, const void* b) throw(...);          // 0x0041dd90
+// 0x00537dc0, defined in SPGonzago/SPBlobShadow.cpp: visible here too, as it does not keep the transform it is given.
+inline __declspec(noinline) cSPTransform& cSPTransform::operator=(const cSPTransform& x)
+{
+    if (mFlags != x.mFlags
+        || mTranslation != x.mTranslation
+        || mScale != x.mScale
+        || ((mFlags & kHasRotation) != 0 && NotEqual(&mRotation, &x.mRotation))) {
+        ++mModificationCount;
+        mFlags = x.mFlags;
+        mTranslation = x.mTranslation;
+        mScale = x.mScale;
+        mRotation = x.mRotation;
+    }
+    return *this;
+}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(g_016c53ac), mScale(1.0f)
+{
+    mRotation.Assign(g_16c52f0);
+}
 
-    if (!pActor->CallChar(0xbc) && (pRecord->mFlags >> 15 & 1))
-        pRecord->SetVisible(false);                                   // owner slot 0x16c
-    if (pActor->CallChar(0xbc) && !(pRecord->mFlags >> 15 & 1))
-        pRecord->SetVisible(true);
+template <class T> static __forceinline const T& Smaller_s00e8_d880(const T& a, const T& b) { return b < a ? b : a; }   // eastl::min
+template <class T> static __forceinline const T& Larger_s00e8_d880(const T& a, const T& b) { return a < b ? b : a; }    // eastl::max
 
-    if (((PlanetModelView_s00e8_d880*)SP::PlanetModel())->mpInner24 != 0) {
-        cDispatchObject* pSub = (cDispatchObject*)((uint8_t*)mpAnimated + 0x34);
-        SpatialTransform_s00e8_d880 xform;
-        cSPVector3* pPos = (cSPVector3*)pSub->Call(0x2c);
-        cSPQuaternion orient = ((SP::cPlanetModel*)SP::PlanetModel())->BuildSurfaceOrientation(*pPos);   // 0x00b7f190
-        Matrix3_s00e8_d880 rotation;
-        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
-                                  *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&orient);   // 0x0059c190
-        pRecord->mScale58 = pActor->CallFloat(0xb4);
-        xform.mFlags = 0;
-        xform.mModificationCount = 0;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&xform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16c52f0)));                            // 0x0041cb40
-        const float* pCur = (const float*)((cDispatchObject*)((uint8_t*)mpAnimated + 0x34))->Call(0x2c);
-        xform.mFlags |= 4;
-        xform.mModificationCount++;
-        xform.mTranslation[0] = pCur[0];
-        xform.mTranslation[1] = pCur[1];
-        xform.mTranslation[2] = pCur[2];
-        xform.mRotation = rotation;
-        xform.mFlags |= 2;
-        uint16_t nCount = xform.mModificationCount + 1;
-        xform.mScale = ((cDispatchObject*)((uint8_t*)mpAnimated + 0x34))->CallFloat(0x70);
-        xform.mModificationCount = nCount + 1;
-        *(cSPTransform*)&pRecord->mTransform = *(const cSPTransform*)&xform;                           // 0x00537dc0
+// @ 0x00e8d880
+// Places the cursor model on the planet's surface and, while the cursor drags a selection, spans a framed window from the
+// point where the drag began to the mouse.
+void SP::cGameTerrainCursorView::HandleSimulationUpdate(unsigned int, unsigned int)
+{
+    if (!Cursor()->CallChar(0xbc) && mpModel->IsInWorld())
+        mpModel->RemoveFromWorld();
+    if (Cursor()->CallChar(0xbc) && !mpModel->IsInWorld())
+        mpModel->AddToWorld();
+
+    if (SP::PlanetModel()->mpISphere) {
+        cSPMatrix3 rotation;
+        SP::Matrix3FromQuaternion(&rotation, SP::PlanetModel()->BuildSurfaceOrientation(CursorSpatial()->GetPosition()));
+        cMWModel* const model = mpModel;
+        model->mAlpha = Cursor()->CallFloat(0xb4);
+        cSPTransform transform;
+        transform.SetTranslation(CursorSpatial()->GetPosition());
+        transform.SetRotation(rotation);
+        transform.SetScale(CursorSpatial()->GetRadius());
+        mpModel->mTransform = transform;
     }
 
-    if (!pActor->CallChar(0xa8)) {
-        if (mpFrame != nullptr) {
-            ((cDispatchObject*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa))->Call(0xe0, (void*)mpFrame);
-            if (mpFrame != nullptr) {
-                Frame* pOld = mpFrame;
-                mpFrame = nullptr;
-                ((cDispatchObject*)pOld)->Call(0x04);
+    if (Cursor()->CallChar(0xa8)) {
+        if (!mpWindow) {
+            const cSPColorRGBA outlineColor = *(const cSPColorRGBA*)VariantColor(SP::sAppProperties->GetProperty(0x42c3672));
+            const cSPColorRGBA fillColor = *(const cSPColorRGBA*)VariantColor(SP::sAppProperties->GetProperty(0x67ce649));
+            const float outlineWidth = SP::sAppProperties->GetFloatProperty(0x42c38ab);
+
+            EA::UTFWinControls::FrameDrawable* const frame = new (AllocAligned(0x60, 4, "UI/GameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) EA::UTFWinControls::FrameDrawable;
+            frame->mBorderBottom = outlineWidth;
+            frame->mBorderTop = outlineWidth;
+            frame->mBorderRight = outlineWidth;
+            frame->mBorderLeft = outlineWidth;
+            frame->mFrameType = 2;
+            frame->mFillColor = PackColor(outlineColor.w, outlineColor.x, outlineColor.y, outlineColor.z);
+
+            WindowLayout* const window = new (AllocAligned(0x20c, 4, "UI/SPGameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) WindowLayout;
+            mpWindow = window ? (EA::UTFWin::IWindow*)((char*)window + 4) : 0;
+            mpWindow->SetFill((EA::UTFWin::IDrawable*)frame);
+            mpWindow->SetFillColor(PackColor(fillColor.w, fillColor.x, fillColor.y, fillColor.z));
+            SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa)->ChildAdd(mpWindow);
+        }
+        if (mpWindow) {
+            const float* const start = (const float*)Cursor()->Call(0x88);
+            int x, y;
+            ((cDispatchObject*)GetCursorTable())->Call(0x34, &x, &y);
+            float right = (float)x;
+            float bottom = (float)y;
+            const float left = Smaller_s00e8_d880(start[0], right);
+            const float top = Smaller_s00e8_d880(start[1], bottom);
+            right = Larger_s00e8_d880(start[0], right);
+            bottom = Larger_s00e8_d880(start[1], bottom);
+            const EA::RectT<float>& area = mpWindow->GetArea();
+            if (area.mLeft != left || area.mTop != top || area.mRight != right || area.mBottom != bottom) {
+                EA::RectT<float> newArea;
+                newArea.mLeft = left;
+                newArea.mTop = top;
+                newArea.mRight = right;
+                newArea.mBottom = bottom;
+                mpWindow->SetArea(newArea);
             }
         }
-        return;
-    }
-
-    if (mpFrame == nullptr) {
-        const float* pColor = VariantColor(SP::sAppProperties->GetProperty(0x42c3672));
-        float aColor[4] = { pColor[0], pColor[1], pColor[2], pColor[3] };
-        const float* pColor2 = VariantColor(SP::sAppProperties->GetProperty(0x67ce649));
-        float aColor2[4] = { pColor2[0], pColor2[1], pColor2[2], pColor2[3] };
-        float fSize = SP::sAppProperties->GetFloatProperty(0x42c38ab);  // 0x006a2710
-
-        FrameDrawable_s00e8_d880* pFrame = (FrameDrawable_s00e8_d880*)AllocAligned(0x60, 4, "UI/GameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-        if (pFrame != nullptr)
-            pFrame = pFrame->ctor();                                  // 0x0096fe30
-        pFrame->mSize58 = fSize;
-        pFrame->mSize50 = fSize;
-        pFrame->mSize54 = fSize;
-        pFrame->mSize4c = fSize;
-        pFrame->mMode0c = 2;
-        pFrame->mColor10 = PackColor(aColor[3], aColor[0], aColor[1], aColor[2]);
-
-        WindowBase_s00e8_d880* pWindowMem = (WindowBase_s00e8_d880*)AllocAligned(0x20c, 4, "UI/SPGameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-        void* pWindow = nullptr;
-        if (pWindowMem != nullptr) {
-            WindowBase_s00e8_d880* pBuilt = pWindowMem->ctor();       // 0x00962a10
-            if (pBuilt != nullptr)
-                pWindow = (uint8_t*)pBuilt + 4;
-        }
-        Frame* pOldFrame = mpFrame;
-        if (pWindow != (void*)pOldFrame) {
-            if (pWindow != nullptr)
-                ((cDispatchObject*)pWindow)->Call(0x00);
-            mpFrame = (Frame*)pWindow;
-            if (pOldFrame != nullptr)
-                ((cDispatchObject*)pOldFrame)->Call(0x04);
-        }
-        ((cDispatchObject*)mpFrame)->Call(0xb0, (void*)pFrame);
-        ((cDispatchObject*)mpFrame)->Call(0xac, PackColor(aColor2[3], aColor2[0], aColor2[1], aColor2[2]));
-        ((cDispatchObject*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa))->Call(0xd8, (void*)mpFrame);
-        if (mpFrame == nullptr)
-            return;
-    }
-
-    const float* pPoint = (const float*)pActor->Call(0x88);
-    int aCursor[2];
-    ((cDispatchObject*)GetCursorTable())->Call(0x34, (void*)&aCursor[1], (void*)&aCursor[0]);   // 0x0067cab0
-    float fMouseX = (float)aCursor[1];
-    float fMouseY = (float)aCursor[0];
-    float aNew[4];
-    aNew[0] = pPoint[0] > fMouseX ? fMouseX : pPoint[0];
-    aNew[1] = pPoint[1] > fMouseY ? fMouseY : pPoint[1];
-    aNew[2] = fMouseX > pPoint[0] ? fMouseX : pPoint[0];
-    aNew[3] = fMouseY > pPoint[1] ? fMouseY : pPoint[1];
-    const float* pRect = (const float*)((cDispatchObject*)mpFrame)->Call(0x34);
-    if (pRect[0] != aNew[0] || pRect[1] != aNew[1] || pRect[2] != aNew[2] || pRect[3] != aNew[3]) {
-        float aRect[4];
-        aRect[0] = aNew[0];
-        aRect[1] = aNew[1];
-        aRect[2] = aNew[2];
-        aRect[3] = aNew[3];
-        ((cDispatchObject*)mpFrame)->Call(0x60, aRect);
+    } else if (mpWindow) {
+        SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa)->ChildDelete(mpWindow);
+        mpWindow.Reset();
     }
 }
 
