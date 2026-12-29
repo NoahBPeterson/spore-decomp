@@ -18,6 +18,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cViewer.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cHerd.h"
+#include "SP/cNounDefinition.h"
+#include "SP/cSpeciesArchetype.h"
+#include <new>
 #include "SP/cSpeciesProfile.h"
 #include "SP/cSPCreatureAnimal.h"
 #include "SP/cPlanetModel.h"
@@ -354,7 +357,9 @@ class cNest_s00c6_a550
 
     unsigned char pad000[0x2c];
     RefObj* mpOwner2c;                          // 0x2c
-    unsigned char pad030[0xd0 - 0x30];
+    unsigned char pad030[0xa9 - 0x30];
+    bool mbEnabled;                             // 0xa9
+    unsigned char pad0aa[0xd0 - 0xaa];
     void* mp0d0;                                // 0xd0
     unsigned char pad0d4[0x120 - 0xd4];
     u8 mbShowPlacement;                         // 0x120
@@ -519,12 +524,12 @@ extern "C" bool  __cdecl FUN_00c8a550(void* so, void* modelWorld) throw(...);   
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef          int   s32;
-void* __cdecl FUN_00b20e40(void* self, void*, void*); // 0x00b20e40 cGameNounManager::CreateDebugNoun
-void* __cdecl FUN_00b5f950(void* self, void*);    // 0x00b5f950 AutoRefCount::operator=<IWinText>
-
+#include "SPGameNounManagerCallees.h"
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template<> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*); // 0x00b5f950
+SP::cSpeciesProfile_s004d_f2d0* FUN_00b9a750(unsigned group, unsigned archetype, unsigned generation, int previous, bool* found);
 float __cdecl PickScaledValue(float x);           // 0x00c6a180 herd-scale helper
-void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
-void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
 extern const u8 kAxisPermutations[24] = {0,1,2,0, 1,2,0,0, 2,0,1,0, 0,1,2,0, 2,0,1,0, 1,2,0,0};   // 0x014718b8 component order per dominant axis
 // ---- items of slice s00c6e710 end
 
@@ -3463,161 +3468,107 @@ void SP::cHerd::SetupEggs(int count)
     }
 }
 
-// @ 0x00c6e8f0
-u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, char* owner)
+// Herd-specific fields of the noun construction data.
+struct HerdInitData {
+    unsigned group;
+    unsigned reserved[2];
+    int size, personality;
+    unsigned skipNest;
+    float scale, hitpoints, damage, radius;
+    int activateLevel, deactivateLevel;
+};
+
+static __forceinline void AppendSpeciesKey(SP::HerdKeyList& keys, const EA::ResourceMan::Key& key)
 {
-  char* p = (char*)self;
-  float p0, p1, p2;
-  float* src = (float*)((owner != 0) ? owner : (p + 0x34));
-  p0 = src[0]; p1 = src[1]; p2 = src[2];
-  float a0 = (p0 < 0.0f) ? -p0 : p0;
-  float a1 = (p1 < 0.0f) ? -p1 : p1;
-  float a2 = (p2 < 0.0f) ? -p2 : p2;
-
-  // Choose the dominant axis and quantise the other two into [0,127].
-  s32 q0, q1; u32 axis;
-  if (a0 >= a2 && a1 >= a2) {
-    q0 = (s32)((p0 / p2 + 1.0f) * 64.0f);
-    q1 = (s32)((p1 / p2 + 1.0f) * 64.0f);
-    axis = (p2 < 0.0f) ? 1u : 0u;
-  } else if (a0 >= a1) {
-    q0 = (s32)((p2 / p1 + 1.0f) * 64.0f);
-    q1 = (s32)((p0 / a1 + 1.0f) * 64.0f);
-    axis = (p1 < 0.0f) ? 5u : 4u;
-  } else {
-    q0 = (s32)((p1 / p0 + 1.0f) * 64.0f);
-    q1 = (s32)((p2 / a0 + 1.0f) * 64.0f);
-    axis = (p0 < 0.0f) ? 3u : 2u;
-  }
-  if (q0 == 0x80) q0 = 0x7f;
-  if (q1 == 0x80) q1 = 0x7f;
-
-  // Turn the quantised pair back into a unit direction on the chosen axis.
-  u32 off = (axis >> 1) * 4;
-  const u8* perm = kAxisPermutations + off;
-  float c0 = (float)q0;
-  float c1 = (float)q1;
-  float v = (c0 + 0.5f) * 0.015625f - 1.0f;
-  float w = (c1 + 0.5f) * 0.015625f - 1.0f;
-  float inv = 1.0f / (float)sqrtf(v * v + w * w + 1.0f);
-  float sgn = (axis & 1) ? -v : v;
-  float dir[4];
-  dir[perm[0]] = sgn * inv;
-  dir[perm[1]] = w * inv;
-  dir[perm[2]] = sgn;
-  (void)sgn;
-  // Re-normalise the two quantised components by the unit length.
-  dir[0] = v * inv;
-  dir[1] = w * inv;
-
-  // Scale the orientation vector by the planet radius at that direction.
-  float local[3];
-  local[0] = dir[0];
-  local[1] = dir[1];
-  local[2] = dir[2];
-  void* pm = SP::PlanetModel();
-  float radius = ((cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)local);
-  local[0] = local[0] * radius;
-  local[1] = local[1] * radius;
-  local[2] = local[2] * radius;
-
-  u8 ok = ((SP::cGameData_s00b1_81d0*)self)->Init(def, (int)keys, (int)local);
-  if (ok == 0) return ok;
-
-  void* defv = def;
-  *(float*)(p + 0x34) = local[0];
-  *(float*)(p + 0x38) = local[1];
-  *(float*)(p + 0x3c) = local[2];
-  *(u32*)(p + 0x8c) = 0;
-  *(u32*)(p + 0xf0) = 0;
-
-  char* k = (char*)keys;
-  if (k != 0) {
-    *(u32*)(p + 0xf4) = *(u32*)(k + 0xc);
-    *(u32*)(p + 0x15c) = *(u32*)(k + 0x10);
-    if (*(u32*)(k + 0x14) == 0 && defv != 0) {
-      void* nm = SP::NounManager();
-      void* dbg = FUN_00b20e40(nm, defv, local);
-      FUN_00b5f950(p + 0x160, dbg);
+    EA::ResourceMan::Key* end = (EA::ResourceMan::Key*)keys.mpEnd;
+    if (end < (EA::ResourceMan::Key*)keys.mpCapacity) {
+        ++keys.mpEnd;
+        new (end) EA::ResourceMan::Key(key);
+    } else {
+        ((KeyVector*)&keys)->DoInsertValue(end, key);
     }
-    *(u32*)(p + 0x8c) = *(u32*)k;
-    if (*(float*)(k + 0x18) > 0.0f) *(float*)(p + 0x150) = *(float*)(k + 0x18);
-    if (*(float*)(k + 0x1c) > 0.0f) *(float*)(p + 0x154) = *(float*)(k + 0x1c);
-    if (*(float*)(k + 0x20) > 0.0f) *(float*)(p + 0x158) = *(float*)(k + 0x20);
-    if (*(float*)(k + 0x24) > 0.0f) *(float*)(p + 0x108) = *(float*)(k + 0x24);
-    u32 v0 = *(u32*)(k + 0x28);
-    u32 v1 = *(u32*)(k + 0x2c);
-    *(u32*)(p + 0x120) = v0;
-    *(u32*)(p + 0x124) = v1;
-    if (v0 == 0 && v1 == 0) *(u32*)(p + 0x124) = 5;
-  }
+}
 
-  // Build the object from the definition view.
-  u32 defArg = *(u32*)((char*)def + 8);
-  u32 idA = *(u32*)(p + 0x8c);
-  u8 localFlag = 0;
-  void* obj = FUN_00b9a750(idA, (void*)defArg, 0, 0, &localFlag);
-  *(void**)(p + 0xa4) = obj;
-  void* arch = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(defArg, 0);
-  FUN_00c6e200(self, arch, 0);
-  if (*(void**)(p + 0xa4) == 0) return 0;
+// @ 0x00c6e8f0
+bool SP::cHerd::InitFromDefinition(cNounDefinition* def, cNounConstructionData* construction, const cSPVector3* pos)
+{
+    // Snap to the centre of the herd's cube-map cell before creating the nest.
+    const cSPVector3* source = pos ? pos : &mInitialPosition;
+    Vec3 position;
+    position.x = source->x;
+    position.y = source->y;
+    position.z = source->z;
+    HerdCubeCell cell;
+    DirectionToCubeCell(cell, position, 128, 64.0f);
+    Vec3 dir;
+    CubeFaceDirection(cell.face, CubeCellCenter(cell.x), CubeCellCenter(cell.y), &dir.x);
+    position = dir;
+    const float radius = ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&position);
+    position.x *= radius;
+    position.y *= radius;
+    position.z *= radius;
 
-  char* o = *(char**)(p + 0xa4);
-  *(u32*)(p + 0x98) = *(u32*)(o + 0x504);
-  *(u32*)(p + 0x9c) = *(u32*)(o + 0x508);
-  *(u32*)(p + 0xa0) = *(u32*)(o + 0x50c);
-  *(u32*)(p + 0x88) = *(u32*)((char*)def + 8);
-  ((void(__thiscall*)(void*))(*(void***)p)[0x54 / 4])(p);
-  void* dbg = *(void**)(p + 0x160);
-  *(u8*)(p + 0x218) = 0;
-  if (dbg != 0) *(u8*)((char*)dbg + 0xa9) = 0;
-
-  // Append the archetype key list to the mKeys vector at +0xa8.
-  char* src2 = *(char**)(p + 0xa4);
-  u32* beg = *(u32**)(p + 0xa8);
-  u32* end = *(u32**)(p + 0xac);
-  src2 += 0x504;
-  if ((u32)end < *(u32*)(p + 0xb0)) {
-    *(u32*)(p + 0xac) = (u32)(end + 3);
-    if (end != 0) {
-      end[0] = *(u32*)(src2 + 0);
-      end[1] = *(u32*)(src2 + 4);
-      end[2] = *(u32*)(src2 + 8);
-    }
-  } else {
-    ((KeyVector*)(p + 0xa8))->DoInsertValue((EA::ResourceMan::Key*)end, *(const EA::ResourceMan::Key*)src2);
-  }
-  (void)beg;
-
-  char* keyList = (char*)keys;
-  u32 n = (u32)((*(u32**)(keyList + 0x3c8) - *(u32**)(keyList + 0x3c4)) >> 2);
-  u32 idx = 0;
-  if (n > 0) {
-    do {
-      u32 kA = *(u32*)(p + 0x88);
-      u32 kB = *(u32*)(p + 0x8c);
-      u8 flag2 = 0;
-      void* obj2 = FUN_00b9a750(kB, (void*)kA, (int)(idx + 1), *(u32*)(p + 0xa4), &flag2);
-      if (obj2 == 0) {
-        *(u8*)(p + 0x85) = 0;
-        break;
-      }
-      u32* e2 = *(u32**)(p + 0xac);
-      char* s3 = (char*)obj2 + 0x504;
-      if ((u32)e2 < *(u32*)(p + 0xb0)) {
-        *(u32*)(p + 0xac) = (u32)(e2 + 3);
-        if (e2 != 0) {
-          e2[0] = *(u32*)(s3 + 0);
-          e2[1] = *(u32*)(s3 + 4);
-          e2[2] = *(u32*)(s3 + 8);
+    if (((cGameData_s00b1_81d0*)this)->Init(def, (int)construction, (int)&position)) {
+        mArchetypeGroup = 0;
+        mGeneration = 0;
+        mInitialPosition = (const cSPVector3&)position;
+        const HerdInitData* data = (const HerdInitData*)construction;
+        if (data) {
+            mTargetHerdSize = data->size;
+            mCreaturePersonality = (eCreaturePersonality)data->personality;
+            if (!data->skipNest && pos) {
+                // The out-of-line refcount assignment is shared across specializations.
+                typedef EA::UTFWinControls::IWinText SharedObject;
+                (EA::AutoRefCount<SharedObject>&)mpNest = (SharedObject*)
+                    ((::cGameNounManager_s00b1_fd50*)SP::NounManager())->CreateDebugNoun((unsigned)&position, this);
+            }
+            mArchetypeGroup = data->group;
+            if (data->scale > 0) mScaleMultiplier = data->scale;
+            if (data->hitpoints > 0) mHitpointOverride = data->hitpoints;
+            if (data->damage > 0) mDamageMultiplier = data->damage;
+            if (data->radius > 0) mTerritoryRadius = data->radius;
+            mActivateBrainLevel = data->activateLevel;
+            mDeactivateBrainLevel = data->deactivateLevel;
+            if (!mActivateBrainLevel && !mDeactivateBrainLevel)
+                mDeactivateBrainLevel = 5;
         }
-      } else {
-        ((KeyVector*)(p + 0xa8))->DoInsertValue((EA::ResourceMan::Key*)e2, *(const EA::ResourceMan::Key*)s3);
-      }
-      idx++;
-    } while (idx < n);
-  }
-  return 1;
+
+        bool found = false;
+        mpOwnerSpecies = (cSpeciesProfile*)FUN_00b9a750(mArchetypeGroup, def->mResourceID, 0, 0, &found);
+        cSpeciesArchetype* arch = (cSpeciesArchetype*)((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())
+            ->GetSpeciesArchetype(def->mResourceID, mGeneration);
+        UpdateFromArchetype(arch, false);
+        if (mpOwnerSpecies) {
+            mOwnerSpeciesKey = mpOwnerSpecies->animatedCreatureKey;
+            mArchetype = def->mResourceID;
+            // The equal arms keep def in a register until the archetype ID is
+            // copied. MSVC merges them after allocation (codegen.md, 20.8).
+            if ((unsigned)def & 0x100)
+                ((HerdNoun*)this)->Slot54();
+            else
+                ((HerdNoun*)this)->Slot54();
+            mbEnabled = false;
+            if (mpNest)
+                ((cNest_s00c6_a550*)mpNest.get())->mbEnabled = false;
+
+            // Each generation is derived from the preceding species profile.
+            HerdKeyList& keys = (HerdKeyList&)mEvolvedSpeciesProfileKeys;
+            AppendSpeciesKey(keys, mpOwnerSpecies->animatedCreatureKey);
+            const unsigned count = arch->archetypeGenerations.size();
+            cSpeciesProfile* profile = mpOwnerSpecies;
+            for (unsigned i = 0; i < count; ++i) {
+                bool evolved = false;
+                profile = (cSpeciesProfile*)FUN_00b9a750(mArchetypeGroup, mArchetype, i + 1, (int)profile, &evolved);
+                if (!profile) {
+                    mbShouldEvolve = false;
+                    break;
+                }
+                AppendSpeciesKey(keys, profile->animatedCreatureKey);
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x0134cf40
