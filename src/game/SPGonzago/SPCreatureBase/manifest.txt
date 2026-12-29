@@ -293,4 +293,6 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?SwapItems@CCreature@@QAE_NII@Z  00c13db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateAbilities@cCreatureBase_s00c1_2640@@QAEXM@Z  00c15310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c159c0@cSPCreatureBase_s00c1_5310@@QAEEIIE@Z  00c159c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateGlideMotion@Simulator_cCreatureBase@@QAEXI_N@Z  00c0eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateNetDirection@cSPCreatureBase_s00c1_7de0@@QAEXXZ  00c18370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?SetSpatialObjectPosRotCallback@SP@@YA_NPAVIUnknown32@COM@EA@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV?$Matrix33Template@M$0A@@678@@Z  00c111b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

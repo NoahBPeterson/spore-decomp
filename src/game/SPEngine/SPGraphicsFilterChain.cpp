@@ -978,11 +978,33 @@ void** FUN_006f4450(void** first, void** last, void** destEnd)
     return destEnd;}
 
 struct HtIter_s006f_7430 { void* node; void** bucket; };
+struct HtNode_s006f_7430 { unsigned short mKey; void* mpValue; HtNode_s006f_7430* mpNext; };
+struct HtFound_s006f_7430 {               // an iterator as the lookup returns it
+    void* node;
+    void** bucket;
+    HtFound_s006f_7430() {}
+    HtFound_s006f_7430(const HtFound_s006f_7430& other) : node(other.node), bucket(other.bucket) {}
+};
 struct KeyHashtable {
     char     pad[4];
     void**   mpBuckets;     // +0x04
     unsigned mBucketCount;  // +0x08
-    HtIter_s006f_7430* find(HtIter_s006f_7430* out, const unsigned& key);   // 0x892970
+    // Defined here, as the hash table's template was: the caller then knows that the key's address goes nowhere.
+    __declspec(noinline) HtFound_s006f_7430 find(const unsigned short& key)  // 0x892970
+    {
+        void** const bucket = mpBuckets + key % mBucketCount;
+        for (HtNode_s006f_7430* node = (HtNode_s006f_7430*)*bucket; node; node = node->mpNext)
+            if (node->mKey == key) {
+                HtFound_s006f_7430 found;
+                found.node = node;
+                found.bucket = bucket;
+                return found;
+            }
+        HtFound_s006f_7430 none;
+        none.bucket = mpBuckets + mBucketCount;
+        none.node = *none.bucket;
+        return none;
+    }
     HtIter_s006f_7430 end() const
     {
         HtIter_s006f_7430 it;
@@ -2082,19 +2104,20 @@ __forceinline bool cScreenFilter::Resolve(u64 k)
 bool cFilterChain2::Resolve(u64 key)
 {
     if (key != (u64)-1) {
-        HtIter_s006f_7430 tmp;
-        const HtIter_s006f_7430 it = *mTable.find(&tmp, (unsigned short)key);
+        const HtIter_s006f_7430 it = (const HtIter_s006f_7430&)mTable.find((unsigned short)key);
         if (it.node == mTable.end().node) {
             ResRef ref;
             if (FUN_006f4500(key, (cImageHost*)&ref)) {
                 mRefs.push_back(ref);
                 *mIndex.FUN_006f6630(key) = mRefs.size() - 1;
-            } else if (FUN_006f44c0(key, (cImageHost*)&ref)) {
+                return true;
+            }
+            if (FUN_006f44c0(key, (cImageHost*)&ref)) {
                 mRefs.push_back(ref);
                 *mIndex.FUN_006f6630(key) = mRefs.size() - 1;
-            } else {
-                return false;
+                return true;
             }
+            return false;
         }
         return true;
     }

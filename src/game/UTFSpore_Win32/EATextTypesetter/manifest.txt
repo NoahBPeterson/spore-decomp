@@ -87,3 +87,4 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?SubstituteEllipsis@Typesetter@Text@EA@@QAEXXZ  0089cf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?UpdateLineState@Typesetter@Text@EA@@QAEXXZ  00898820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ReverseGlyphs@Typesetter@Text@EA@@QAEXPAUGlyphLayoutInfo@23@0MM@Z  008978b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?LayoutParagraph@Typesetter_lift@ns0089d3b0@@QAEHPB_WIMMMMPBUTextStyle_lift@2@PAULineLayoutBase_lift@2@PAX@Z  0089dc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
