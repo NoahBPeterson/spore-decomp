@@ -899,6 +899,7 @@ class hkBool_s0110_b3a0 {
 public:
     char m_bool;
     hkBool_s0110_b3a0() {}
+    hkBool_s0110_b3a0(bool b) : m_bool(b) {}
     operator bool() const { return m_bool != 0; }
 };
 class __declspec(align(16)) hkVector4_s00b6_5b10 {
@@ -2923,7 +2924,7 @@ static __forceinline void hkAddBitIfClear(unsigned int* bits, unsigned int index
 }
 
 // @ 0x01108460
-void buildSectionBits(int value, unsigned int* bits, int n)
+static __declspec(noinline) void buildSectionBits(int value, unsigned int* bits, int n)
 {
     const unsigned int t = value >> 4;
     const unsigned int b3 = (~(t >> 3)) & 1u;
@@ -2938,7 +2939,7 @@ void buildSectionBits(int value, unsigned int* bits, int n)
 }
 
 // @ 0x011084f0
-void buildSelectedBit(int value, unsigned int* bits)
+static __declspec(noinline) void buildSelectedBit(int value, unsigned int* bits)
 {
     const unsigned int t = value >> 4;
     const unsigned int b3 = (~(t >> 3)) & 1u;
@@ -2953,6 +2954,20 @@ void buildSelectedBit(int value, unsigned int* bits)
         hkAddBitIfClear(bits, b3 + 2 * b2 + 8);
 }
 
+// The side a mask selects: 0, 1 or 2.
+static __forceinline int getSelectedSide(int mask)
+{
+    const int bits = mask >> 4;
+    return (bits & 8) ? 0 : ((bits & 4) ? 1 : 2);
+}
+
+// True while either body still has a section with only its lower bit set.
+static __forceinline hkBool_s0110_b3a0 hasOpenSection(int bitsA, int bitsB)
+{
+    const int lowerBits = 0x555555;
+    return (bitsA & lowerBits) > 0 || (bitsB & lowerBits) > 0;
+}
+
 // @ 0x01108550
 void hkBoxBoxCollisionDetection_s0110_b3a0::checkCompleteness(hkBoxBoxManifold_s0110_b3a0& manifold, int maskA, int maskB) const
 {
@@ -2960,32 +2975,32 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::checkCompleteness(hkBoxBoxManifold_s
         return;
     if (manifold.m_faceVertexFeatureCount >= 4)
     {
-        manifold.m_isComplete.m_bool = 1;
+        manifold.m_isComplete = true;
         return;
     }
 
-    const int shiftedA = maskA >> 4;
-    const int selA = (shiftedA & 8) ? 0 : ((shiftedA & 4) ? 1 : 2);
-    const int shiftedB = maskB >> 4;
-    const int selB = (shiftedB & 8) ? 0 : ((shiftedB & 4) ? 1 : 2);
-
-    unsigned int bitsLo = 0;
-    unsigned int bitsHi = 0;
+    const int sideA = getSelectedSide(maskA);
+    const int sideB = getSelectedSide(maskB);
+    unsigned int bitsA = 0;
+    unsigned int bitsB = 0;
     for (int i = 0; i < manifold.m_numPoints; ++i)
     {
-        const unsigned int cls = manifold.m_contactPoints[i].m_featureIdA;
-        const unsigned int val = manifold.m_contactPoints[i].m_featureIdB;
-        if (cls <= 2)
-            buildSectionBits(val, &bitsHi, selB);
-        else if (cls <= 6)
-            buildSectionBits(val, &bitsLo, selA);
+        const hkFeatureContactPoint_s0110_b3a0& point = manifold.m_contactPoints[i];
+        if (point.m_featureIdA <= 2)
+            buildSectionBits(point.m_featureIdB, &bitsB, sideB);
+        else if (point.m_featureIdA <= 6)
+            buildSectionBits(point.m_featureIdB, &bitsA, sideA);
         else
         {
-            buildSelectedBit(cls, &bitsLo);
-            buildSelectedBit(val, &bitsHi);
+            buildSelectedBit(point.m_featureIdA, &bitsA);
+            buildSelectedBit(point.m_featureIdB, &bitsB);
         }
     }
-    manifold.m_isComplete.m_bool = ((bitsLo & 0x555555u) || (bitsHi & 0x555555u)) ? 0 : 1;
+
+    const hkBool_s0110_b3a0 isOpen = hasOpenSection(bitsA, bitsB);
+    hkBool_s0110_b3a0 isComplete;
+    isComplete = !isOpen;
+    manifold.m_isComplete = isComplete;
 }
 
 // @ 0x01108660
