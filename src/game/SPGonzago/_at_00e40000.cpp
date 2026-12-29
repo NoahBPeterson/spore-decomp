@@ -34,6 +34,9 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/Messaging/Server.h"
+#include "SPGonzago/TimelineCallees.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/Point2DT.h"
 #include "EA/ResourceMan/Manager.h"
@@ -430,6 +433,31 @@ struct ColorRGB_s00e4_61c0 {
     ColorRGB_s00e4_61c0(float r_, float g_, float b_) : r(r_), g(g_), b(b_) {}
 };
 struct ObjA8;
+struct TimelineItem_s00e4_5760 : cCameraManager_s0098_f940 {
+    struct Fade { uint8_t pad00[0x64]; float mAlpha; };          // +0x64
+    struct Controller { uint8_t pad00[0x0c]; Fade* mpFade; };    // +0x0c
+    uint8_t       pad00[0xe4];
+    uint32_t      mType;                    // +0xe4
+    uint8_t       pade8[0x0c];              // +0xe8
+    bool          mbSelected;               // +0xf4
+};
+struct TimelineItemList_s00e4_5760 {
+    TimelineItem_s00e4_5760** mpBegin;
+    TimelineItem_s00e4_5760** mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+    TimelineItem_s00e4_5760*& operator[](int i) const { return mpBegin[i]; }
+    TimelineItem_s00e4_5760* at(int i) const { return mpBegin[i]; }
+};
+// the window message, with the fields the timeline reads
+struct TimelineMessage_s00e4_5760 {
+    uint32_t      mPad00[2];                // +0x00
+    uint32_t      mType;                    // +0x08
+    union { float mX; uint32_t mControlId; };   // +0x0c
+    int           mKey;                     // +0x10
+    int           mModifiers;               // +0x14
+    union { int mButton; RenderCtx* mpContext; };   // +0x18
+};
+static __forceinline float AreaWidth(const EA::RectT<float>& area) { return area.mRight - area.mLeft; }
 struct cSPUITimeline_s00e4_5760 {
     uint8_t       pad000[0x0c];             // +0x00
     cSPUILayout*  mpLayout0c;               // +0x0c
@@ -438,18 +466,17 @@ struct cSPUITimeline_s00e4_5760 {
     uint8_t       pad018[0x08];             // +0x18
     EA::UTFWin::IWindow*      mpWin20;                  // +0x20
     uint8_t       pad024[0x14];             // +0x24
-    EA::UTFWin::IWindow*      mpWindow1;                // +0x38
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow1;    // +0x38
     uint8_t       pad03c[0x0c];             // +0x3c
-    EA::UTFWin::IWindow*      mpWindow2;                // +0x48
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow2;    // +0x48
     uint8_t       pad04c[0x04];             // +0x4c
-    ColorRGB_s00e4_61c0* mpField50;         // +0x50
-    EA::UTFWin::IWindow*   mpView54;                 // +0x54
-    EA::UTFWin::IWindow*   mpView58;                 // +0x58
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpField50;    // +0x50
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpView54;     // +0x54
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpView58;     // +0x58
     uint8_t       pad05c[8];                // +0x5c
     void*         mpProps;                  // +0x64
     uint8_t       pad068[0x1c];             // +0x68
-    float         m_f84;                    // +0x84
-    float         m_f88;                    // +0x88
+    EA::Point2DT<float> mOrigin;            // +0x84
     uint8_t       pad08c[0x1c];             // +0x8c
     ObjA8*        mpEntry;                  // +0xa8
     uint8_t       pad0ac[0x30];             // +0xac
@@ -460,29 +487,28 @@ struct cSPUITimeline_s00e4_5760 {
     uint8_t       pad0e8[0x20];             // +0xe8
     uint8_t       mb108;                    // +0x108
     uint8_t       pad109[0x77];             // +0x109
-    int*          mpArr180;                 // +0x180
-    int*          mpArr184;                 // +0x184
+    TimelineItemList_s00e4_5760 mItems;     // +0x180
     uint8_t       pad188[0xbd];             // +0x188
-    uint8_t       mb245;                    // +0x245
+    bool          mb245;                    // +0x245
     uint8_t       pad246[0x02];             // +0x246
     float         m_f248;                   // +0x248
     uint8_t       pad24c[0x1c];             // +0x24c
-    uint8_t       mb268;                    // +0x268
-    uint8_t       mb269;                    // +0x269
+    bool          mb268;                    // +0x268
+    bool          mb269;                    // +0x269
     uint8_t       pad26a[0x02];             // +0x26a
     float         m_f26c;                   // +0x26c
     float         m_f270;                   // +0x270
     uint8_t       pad274[0xd8];             // +0x274
-    LimitStopwatch m_stopwatch;             // +0x34c
-    uint8_t       pad350[0x1c];             // +0x350
-    uint8_t       mb36c;                    // +0x36c
-    uint8_t       mb36d;                    // +0x36d
+    uint8_t       mStopwatchBytes[0x20];    // +0x34c (a LimitStopwatch; this view starts 4 bytes into the object, so its 8-byte alignment is off here)
+    LimitStopwatch& Stopwatch() { return *(LimitStopwatch*)mStopwatchBytes; }
+    bool          mb36c;                    // +0x36c
+    bool          mb36d;                    // +0x36d
     uint8_t       pad36e[0xe6];             // +0x36e
     cSPUIAnimator* mpAnimator;              // +0x454
     uint8_t       pad458[0x30];             // +0x458
-    uint8_t       mb488;                    // +0x488
+    bool          mb488;                    // +0x488
 
-    bool  DoMessage(int cmd, int* msg);                     // 0x00e45760
+    bool  DoMessage(EA::UTFWin::IWindow* pWindow, const TimelineMessage_s00e4_5760* pMessage);   // 0x00e45760
     float FUN_00e460d0();                                   // 0x00e460d0
     char  FUN_00e46140(void* out);                          // 0x00e46140
     char  FUN_00e46180(void* out);                          // 0x00e46180
@@ -492,11 +518,12 @@ struct cSPUITimeline_s00e4_5760 {
 namespace SP { class cSPUITimeline { public: bool FUN_00e37750(); void BeginCloseTimeline(); double FUN_00e37d70(float v); double FUN_00e37f30(int idx); }; }   // 0x00e37f30
 static __forceinline SP::cSPUITimeline* Ui(void* self) { return (SP::cSPUITimeline*)self; }
 struct cTimelinePanel {
-    void  FUN_00e37f90(void* out, int idx, int which);      // 0x00e37f90
+    EA::Point2DT<float> FUN_00e37f90(int idx, int which);   // 0x00e37f90
     void* FUN_00e37e50(int idx, int which);                 // 0x00e37e50
     void  FUN_00e400f0(float v);                            // 0x00e400f0
-    bool  FUN_00e3c1a0(void* a, void* b, void* c, void* d,
-                       int e, int f, int g, float h);       // 0x00e3c1a0
+    bool  FUN_00e3c1a0(const EA::Point2DT<float>& a, const EA::Point2DT<float>& b,
+                       const EA::Point2DT<float>& c, const EA::Point2DT<float>& d,
+                       Batch2D* e, bool f, bool g, float h);   // 0x00e3c1a0
     void  FUN_00e423a0(int a);                              // 0x00e423a0
     void  FUN_00e38240();                                   // 0x00e38240
     void  Show(int a);                                      // 0x00e44200
@@ -2052,253 +2079,171 @@ void EditorValidity::Tick()
 }
 
 // @ 0x00e45760
-bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
+// The timeline's window procedure: escape closes it, dragging the two tracks
+// scrolls them, and the rebuild message draws the visible links.
+bool cSPUITimeline_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, const TimelineMessage_s00e4_5760* pMessage)
 {
-    cTimelinePanel* base = BASE(this);
-    uint32_t uVar10 = *(uint32_t*)((char*)msg + 8);
-    bool bVar11;
+    typedef EA::Point2DT<float> Point2;
 
-    if (uVar10 < 7) {
-        if (uVar10 == 6) {
-            if (*(int*)((char*)msg + 0x18) != 1000)
+    switch (pMessage->mType) {
+    case EA::UTFWin::Message::kTypeKeyDown:
+        if ((pMessage->mKey == 0x1b || pMessage->mKey == 0x54) && pMessage->mModifiers == 0 && !mb36d) {
+            Ui(BASE(this))->BeginCloseTimeline();
+            return true;
+        }
+        break;
+
+    case EA::UTFWin::Message::kTypeMouseDown:
+        if (pMessage->mButton == 1000 && !Ui(BASE(this))->FUN_00e37750()) {
+            if (pWindow == mpWindow1) {
+                m_f270 = pMessage->mX;
+                SP::WindowManager()->SetCaptureTarget(1, mpWindow1);
+                mb268 = true;
                 return false;
-            if (Ui(base)->FUN_00e37750())
-                return false;
-            if (cmd == (int)(uintptr_t)mpWindow1) {
-                m_f270 = *(float*)((char*)msg + 0xc);
-                int* piVar2 = (int*)SP::WindowManager();
-                ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x58))(piVar2, 1, (int)(uintptr_t)mpWindow1);
-                mb268 = 1;
-                return false;
-            }
-            if (cmd != (int)(uintptr_t)mpWindow2)
-                return false;
-            {
-                int* piVar2 = (int*)SP::WindowManager();
-                ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x58))(piVar2, 1, (int)(uintptr_t)mpWindow2);
-                Point p = *(Point*)((char*)msg + 0xc);
-                Point* r = ((Point*(__thiscall*)(void*, Point))*(void**)(*(int*)mpWindow2 + 0xc4))(mpWindow2, p);
-                base->FUN_00e400f0(r->x);
-                mb269 = 1;
+            } else if (pWindow == mpWindow2) {
+                SP::WindowManager()->SetCaptureTarget(1, mpWindow2);
+                BASE(this)->FUN_00e400f0(mpWindow2->ScreenToWindow(Point2(pMessage->mX, 0.0f)).x);
+                mb269 = true;
                 return false;
             }
         }
-        if (uVar10 != 1)
-            return false;
-        if (*(int*)((char*)msg + 0x10) != 0x1b && *(int*)((char*)msg + 0x10) != 0x54)
-            return false;
-        if (*(int*)((char*)msg + 0x14) != 0)
-            return false;
-        bVar11 = mb36d == 0;
-    } else {
-        if (uVar10 > 0x287259f6u)
-            return false;
-        if (uVar10 != 0x287259f6u) {
-            switch (uVar10 - 7) {
-            case 0:
-                goto code_r0x00e45bff;
-            case 1:
-                if (Ui(base)->FUN_00e37750())
-                    return false;
-                if (mb268 != 0 && cmd == (int)(uintptr_t)mpWindow1) {
-                    m_f26c = (m_f270 - *(float*)((char*)msg + 0xc)) + m_f26c;
-                    m_f270 = *(float*)((char*)msg + 0xc);
-                }
-                if (mb269 == 0)
-                    return false;
-                if (cmd != (int)(uintptr_t)mpWindow2)
-                    return false;
-                {
-                    Point p = *(Point*)((char*)msg + 0xc);
-                    Point* r = ((Point*(__thiscall*)(void*, Point))*(void**)(*(int*)mpWindow2 + 0xc4))(mpWindow2, p);
-                    base->FUN_00e400f0(r->x);
-                    return false;
-                }
-            case 2:
-                if (Ui(base)->FUN_00e37750())
-                    return false;
-                if (cmd != (int)(uintptr_t)mpWindow1 && cmd != (int)(uintptr_t)mpWindow2)
-                    return false;
-                m_f26c = (float)*(int*)((char*)msg + 0x18) + m_f26c;
-                return false;
-            case 5:
-                if (cmd == (int)(uintptr_t)mpWindow1) {
-                    uint8_t* gm = (uint8_t*)SP::GetCurrentGameMode();
-                    if (gm != (uint8_t*)0x01654c00)
-                        return false;
-                    base->FUN_00e423a0(0x14);
-                    return false;
-                }
-                if (mb36c != 0) {
-                    if (mb488 == 0) {
-                        base->FUN_00e38240();
-                        return false;
+        break;
+
+    case EA::UTFWin::Message::kTypeRebuild:
+        if (pWindow == mpField50 && mpField50 && !mb36d) {
+            const float fScreenWidth = AreaWidth(SP::WindowManager()->GetMainWindow()->GetPhysicalArea());
+            mb245 = false;
+
+            // the range of items whose position is on the screen
+            int first = mItems.size(), last = 0;
+            const int nCount = mItems.size();
+            for (int i = 0; i < nCount; ++i) {
+                if (mItems[i]->ActiveControllerIndex()) {
+                    const Point2 position = BASE(this)->FUN_00e37f90(i, 0);
+                    if (position.x >= 0.0f && position.x <= AreaWidth(SP::WindowManager()->GetMainWindow()->GetPhysicalArea())) {
+                        if (i < first)
+                            first = i;
+                        if (i > last)
+                            last = i;
                     }
-                    ((EditorValidity*)base)->Tick();
-                    ((cSPUITimeline_s00e3_a990*)base)->UpdateState();
-                    mpAnimator->Update();
-                    return false;
                 }
-                if (mb36d == 0)
-                    return false;
-                if (!m_stopwatch.IsTimeUp())
-                    return false;
-                mb36d = 0;
-                base->Show(0);
-                {
-                    int* ms = (int*)SP::MessageServer();
-                    ((void(__thiscall*)(int*, int, int, int))*(void**)(*ms + 0x14))(ms, 0x4471c60, 0, 0);
-                }
-                {
-                    int* ms = (int*)SP::MessageServer();
-                    ((void(__thiscall*)(int*, int, int, int))*(void**)(*ms + 0x14))(ms, 0x445f729, 0, 0);
-                }
-                return false;
-            case 6:
-                break;   // big body below
-            default:
-                return false;
             }
 
-            // case 6 -- 0x00e4587b
-            if (cmd != (int)(uintptr_t)mpField50)
-                return false;
-            if (mpField50 == 0)
-                return false;
-            if (mb36d != 0)
-                return false;
+            if (mpView58) {
+                Point2 origin;
+                origin = mpView58->WindowToScreen(Point2(0.0f, 0.0f));
+                SetGlobalProperty(0x2f304a54, (mOrigin.x - origin.x) / fScreenWidth);
+                mOrigin = origin;
+            }
 
-            {
-                int* piVar2 = (int*)SP::WindowManager();
-                int* p2 = (int*)((int*(__thiscall*)(int*))*(void**)(*piVar2 + 4))(piVar2);
-                float* pfVar4 = (float*)((float*(__thiscall*)(int*))*(void**)(*p2 + 0x38))(p2);
-                float fStack_4c = pfVar4[2] - pfVar4[0];
-                mb245 = 0;
-
-                int iVar8 = (int)(mpArr184 - mpArr180);
-                uint32_t uStack_58 = (uint32_t)iVar8;
-                int iStack_54 = 0;
-                if (iVar8 > 0) {
-                    uint32_t u = 0;
-                    do {
-                        int iVar5 = ((cCameraManager*)mpArr180[u])->ActiveControllerIndex();
-                        if (iVar5 != 0) {
-                            float fStack_38;
-                            base->FUN_00e37f90(&fStack_38, u, 0);
-                            if (0.0f <= fStack_38) {
-                                int* wm = (int*)SP::WindowManager();
-                                int* wp = (int*)((int*(__thiscall*)(int*))*(void**)(*wm + 4))(wm);
-                                float* rf = (float*)((float*(__thiscall*)(int*))*(void**)(*wp + 0x38))(wp);
-                                if (fStack_38 <= rf[2] - rf[0]) {
-                                    if ((int)u < (int)uStack_58)
-                                        uStack_58 = u;
-                                    if (iStack_54 < (int)u)
-                                        iStack_54 = (int)u;
-                                }
-                            }
+            RenderCtx* const pContext = pMessage->mpContext;
+            Batch2D* const pBatch = pContext->Begin2D(0);
+            const int nEnd = last + 1;
+            for (int i = first - 1; i <= nEnd; ++i) {
+                if (i > 0 && i < mItems.size())
+                    DAT_015a5a85 = mItems.at(i)->ActiveControllerIndex() != 0;
+                if (DAT_015a5a85) {
+                    bool bSelected = false;
+                    float fAlpha = 1.0f;
+                    TimelineItem_s00e4_5760* const pItem = (TimelineItem_s00e4_5760*)BASE(this)->FUN_00e37e50(i, 0);
+                    if (pItem) {
+                        bSelected = pItem->mbSelected;
+                        if (pItem->mType == 0xbeb528cb) {
+                            TimelineItem_s00e4_5760::Controller* const pController = (TimelineItem_s00e4_5760::Controller*)pItem->ActiveControllerIndex();
+                            if (pController)
+                                fAlpha = SseClamp01(pController->mpFade->mAlpha);
                         }
-                        ++u;
-                    } while ((int)u < iVar8);
+                    }
+                    Point2 before2 = BASE(this)->FUN_00e37f90(i, -2);
+                    Point2 before = BASE(this)->FUN_00e37f90(i, -1);
+                    Point2 current = BASE(this)->FUN_00e37f90(i, 0);
+                    Point2 after = BASE(this)->FUN_00e37f90(i, 1);
+                    if (current.x == after.x) {
+                        after.y = current.y;
+                        after.x += 300.0f;
+                    }
+                    if (BASE(this)->FUN_00e3c1a0(before2, before, current, after, pBatch, true, bSelected, fAlpha))
+                        BASE(this)->FUN_00e3c1a0(before2, before, current, after, pBatch, false, bSelected, fAlpha);
                 }
+            }
+            pContext->End2D();
 
-                float fStack_34 = 0.0f;
-                if (mpView58 != 0) {
-                    int* pv = (int*)mpView58;
-                    float* pfVar4b = (float*)((float*(__thiscall*)(void*, int, int))*(void**)(*pv + 0xc0))(pv, 0, 0);
-                    fStack_34 = pfVar4b[1];
-                    float fStack_38 = pfVar4b[0];
-                    SetGlobalProperty(0x2f304a54, (m_f84 - fStack_38) / fStack_4c);
-                    m_f84 = fStack_38;
-                    m_f88 = fStack_34;
+            if (mpView58 && mpView54 && !mb245) {
+                if (mpView54->GetPhysicalArea().mLeft > fScreenWidth * 0.5f) {
+                    mpView58->SetPhysicalPosition(mpView58->GetPhysicalArea().mLeft, m_f248);
+                    return false;
                 }
+            }
+        }
+        break;
 
-                RenderCtx* pRVar9 = *(RenderCtx**)((char*)msg + 0x18);
-                void* uStack_50 = pRVar9->Begin2D(0);
-                int iStack_48 = iStack_54 + 1;
-                int j = (int)uStack_58 - 1;
-                if (j <= iStack_48) {
-                    do {
-                        if (j > 0 && j < (int)(mpArr184 - mpArr180)) {
-                            int iVar5 = ((cCameraManager*)mpArr180[j])->ActiveControllerIndex();
-                            DAT_015a5a85 = iVar5 != 0 ? 1 : 0;
-                        }
-                        if (DAT_015a5a85 != 0) {
-                            float fStack_54 = 1.0f;
-                            cCameraManager* pcVar6 = (cCameraManager*)base->FUN_00e37e50(j, 0);
-                            if (pcVar6 != 0 && *(int*)((char*)pcVar6 + 0xe4) == (int)0xbeb528cb) {
-                                int idx = ((cCameraManager*)pcVar6)->ActiveControllerIndex();
-                                if (idx != 0) {
-                                    fStack_54 = (float)SseClamp01(*(float*)(*(int*)(idx + 0xc) + 100));
-                                }
-                            }
-                            float fStack_3c, fStack_40, fStack_38;
-                            base->FUN_00e37f90(&fStack_38, j, -2);
-                            base->FUN_00e37f90(&fStack_3c, j, -1);
-                            base->FUN_00e37f90(&uStack_50, j, 0);
-                            base->FUN_00e37f90(&fStack_40, j, 1);
-                            if (fStack_38 == fStack_40) {
-                                fStack_40 = fStack_40 + 300.0f;
-                                fStack_3c = fStack_34;
-                            }
-                            bool cVar1 = base->FUN_00e3c1a0(&fStack_38, &fStack_38, &fStack_38, &fStack_40,
-                                                            (int)(uintptr_t)uStack_50, 1, (int)uStack_58, fStack_54);
-                            if (cVar1 != 0) {
-                                base->FUN_00e3c1a0(&fStack_38, &fStack_38, &fStack_38, &fStack_40,
-                                                   (int)(uintptr_t)uStack_50, 0, (int)uStack_58, fStack_54);
-                            }
-                        }
-                        ++j;
-                    } while (j <= iStack_48);
-                }
-                pRVar9->End2D();
-
-                if (mpView58 == 0)
-                    return false;
-                if (mpView54 == 0)
-                    return false;
-                if (mb245 != 0)
-                    return false;
-                {
-                    int* pv = (int*)mpView54;
-                    float* pfVar4c = (float*)((float*(__thiscall*)(void*))*(void**)(*pv + 0x38))(pv);
-                    if (*pfVar4c <= fStack_4c * 0.5f)
-                        return false;
-                }
-                {
-                    int* p58 = *(int**)&mpView58;
-                    int iVar8b = *p58;
-                    float* puVar3 = (float*)((float*(__thiscall*)(int*))*(void**)(iVar8b + 0x38))(p58);
-                    ((void(__thiscall*)(void*, float, float))*(void**)(iVar8b + 0x70))(p58, puVar3[0], m_f248);
-                }
+    case EA::UTFWin::Message::kTypeMouseUp:
+        if (pMessage->mButton == 1000 && !Ui(BASE(this))->FUN_00e37750()) {
+            if (pWindow == mpWindow1) {
+                SP::WindowManager()->ReleaseCapture(1, mpWindow1);
+                mb268 = false;
+                return false;
+            } else if (pWindow == mpWindow2) {
+                SP::WindowManager()->ReleaseCapture(1, mpWindow2);
+                mb269 = false;
                 return false;
             }
         }
-        bVar11 = *(int*)((char*)msg + 0xc) == 0x446e560;
-    }
-    if (!bVar11)
-        return false;
-    Ui(base)->BeginCloseTimeline();
-    return true;
+        break;
 
-code_r0x00e45bff:
-    if (*(int*)((char*)msg + 0x18) != 1000)
-        return false;
-    if (Ui(base)->FUN_00e37750())
-        return false;
-    if (cmd == (int)(uintptr_t)mpWindow1) {
-        int* piVar2 = (int*)SP::WindowManager();
-        ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x5c))(piVar2, 1, (int)(uintptr_t)mpWindow1);
-        mb268 = 0;
-        return false;
+    case EA::UTFWin::Message::kTypeMouseMove:
+        if (!Ui(BASE(this))->FUN_00e37750()) {
+            if (mb268 && pWindow == mpWindow1) {
+                m_f26c += m_f270 - pMessage->mX;
+                m_f270 = pMessage->mX;
+            }
+            if (mb269 && pWindow == mpWindow2) {
+                BASE(this)->FUN_00e400f0(mpWindow2->ScreenToWindow(Point2(pMessage->mX, 0.0f)).x);
+                return false;
+            }
+        }
+        break;
+
+    case EA::UTFWin::Message::kTypeMouseWheel:
+        if (!Ui(BASE(this))->FUN_00e37750() && (pWindow == mpWindow1 || pWindow == mpWindow2)) {
+            m_f26c += pMessage->mButton;
+            return false;
+        }
+        break;
+
+    case EA::UTFWin::Message::kTypeTick:
+        if (pWindow == mpWindow1) {
+            if ((int)SP::GetCurrentGameMode() == kCellUpgradeHead) {
+                BASE(this)->FUN_00e423a0(0x14);
+                return false;
+            }
+        } else if (mb36c) {
+            if (mb488) {
+                ((EditorValidity*)BASE(this))->Tick();
+                ((cSPUITimeline_s00e3_a990*)BASE(this))->UpdateState();
+                mpAnimator->Update();
+                return false;
+            } else {
+                BASE(this)->FUN_00e38240();
+                return false;
+            }
+        } else if (mb36d && Stopwatch().IsTimeUp()) {
+            mb36d = false;
+            BASE(this)->Show(0);
+            SP::MessageServer()->MessageSend(0x4471c60, 0, 0);
+            SP::MessageServer()->MessageSend(0x445f729, 0, 0);
+            return false;
+        }
+        break;
+
+    case 0x287259f6:                                                 // a button was pressed
+        if (pMessage->mControlId == 0x446e560) {
+            Ui(BASE(this))->BeginCloseTimeline();
+            return true;
+        }
+        break;
     }
-    if (cmd != (int)(uintptr_t)mpWindow2)
-        return false;
-    {
-        int* piVar2 = (int*)SP::WindowManager();
-        ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x5c))(piVar2, 1, (int)(uintptr_t)mpWindow2);
-        mb269 = 0;
-        return false;
-    }
+    return false;
 }
 
 struct QueryObject {
@@ -2494,7 +2439,7 @@ ColorRGB_s00e4_61c0 cSPUITimeline_s00e4_5760::GetItemColor(uint32_t idx)
 {
     ColorRGB_s00e4_61c0 color(gDefaultTimelineItemColor.r, gDefaultTimelineItemColor.g, gDefaultTimelineItemColor.b);
     if (idx <= 2)
-        color = mpField50[idx];
+        color = ((ColorRGB_s00e4_61c0*)mpField50.mpObject)[idx];
     return color;
 }
 

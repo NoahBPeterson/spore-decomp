@@ -11040,6 +11040,68 @@ int cTerrainSphere_s00fa_3860::FUN_00fa3ba0()
     return t1020;
 }
 
+// Reads one property, if it is there and has the right type.
+static inline bool GetBoolValue(cPropertyList* props, uint32_t id, bool* out)
+{
+    EA::Variant const* p;
+    if (props && props->GetProperty(id, &p) && p->mTypeId == 1) {
+        *out = *p->GetBool();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool ReadFloatValue(cPropertyList* props, uint32_t id, float& out)
+{
+    EA::Variant const* p;
+    if (props && props->GetProperty(id, &p) && p->mTypeId == 0xd) {
+        out = *p->GetFloat();
+        return true;
+    }
+    return false;
+}
+struct DecalTint {
+    float r, g, b;
+    DecalTint(float x, float y, float z) : r(x), g(y), b(z) {}
+    DecalTint(const DecalTint& o) : r(o.r), g(o.g), b(o.b) {}
+    __forceinline DecalTint operator-(const DecalTint& o) const { return DecalTint(r - o.r, g - o.g, b - o.b); }
+    __forceinline DecalTint operator+(const DecalTint& o) const { return DecalTint(r + o.r, g + o.g, b + o.b); }
+    __forceinline DecalTint operator*(float s) const { return DecalTint(r * s, g * s, b * s); }
+    __forceinline DecalTint operator*(const DecalTint& o) const { return DecalTint(r * o.r, g * o.g, b * o.b); }
+};
+// Goes from one colour to the other.
+static __forceinline DecalTint MixTint(const DecalTint& from, const DecalTint& to, float t)
+{
+    return (to - from) * t + from;
+}
+struct DecalColor { float r, g, b, a; DecalColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
+struct cCountedResource {
+    void* vtbl;
+    int pad;
+    volatile long mnRefCount;             // +0x08
+    __forceinline int AddRef() { return _InterlockedIncrement(&mnRefCount); }
+    __forceinline int GetRefCount() { return _InterlockedExchangeAdd(&mnRefCount, 0); }
+    __forceinline int Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (GetRefCount() < 1)
+            return _InterlockedIncrement(&mnRefCount);
+        return GetRefCount();
+    }
+};
+struct cCountedResourcePtr {
+    cCountedResource* mpObject;
+    __forceinline cCountedResourcePtr(void* p) : mpObject((cCountedResource*)p) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~cCountedResourcePtr() { if (mpObject) mpObject->Release(); }
+};
+
+static __forceinline void DropRef(void* o)
+{
+    long volatile* const count = &((cCountedResource*)o)->mnRefCount;
+    if (_InterlockedDecrement(count), _InterlockedExchangeAdd(count, 0) < 1)
+        _InterlockedIncrement(count);
+    else
+        _InterlockedExchangeAdd(count, 0);
+}
 // @ 0x00fa3c10
 void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform, cPropertyList* props, void* a3, float* faceBoxes, bool bDecal)
 {
@@ -11049,96 +11111,96 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
 
     Vector3 fp = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsVector3(props, 0x3b28c1d, &fp)) {
-        float width = fp.x;
-        float angle = fp.y * kPi * 2.0f;
-        float z = fp.z;
+        const float width = fp.x;
+        const float angle = fp.y * kPi * 2.0f;
+        const float z = fp.z;
         Transform xform(*modelXform);
-        bool flag = bSpecial;
-        if (props) {
-            EA::Variant const* p;
-            if (props->GetProperty(0x589e78c, &p) && p->mTypeId == 1)
-                flag = *p->GetBool();
-        }
+        bool flag = false;
+        GetBoolValue(props, 0x589e78c, &flag);
         Vector2 off = { 0.0f, 0.0f };
         GetPropertyAsVector2(props, 0x3b28c1e, &off);
         xform.RotateY(angle);
         xform.ScaleBy(width);
-        cImgRes img;
-        img.mpImage = 0;
-        cImage* image = 0;
-        if (GetPropertyAsKey(props, 0x442151e, &key)) {
-            void* res = GetResourceManager()->GetResource(key, 2);
-            img.GetImageResource(res);
-            image = img.mpImage;
+        {
+            cImgRes img;
+            img.mpImage = 0;
+            cImage* image = 0;
+            if (GetPropertyAsKey(props, 0x442151e, &key)) {
+                void* res = GetResourceManager()->GetResource(key, 2);
+                img.GetImageResource(res);
+                image = img.mpImage;
+            }
+            if (image)
+                DrawFootprint(&xform, z, image, &off, flag, faceBoxes, a3);
+            else
+                DrawFootprint(&xform, z, 0, &off, flag, faceBoxes, a3);
+            bFootprintDone = true;
+            if (image) DropRef(image);
         }
-        DrawFootprint(&xform, z, image, &off, flag, faceBoxes, a3);
-        bFootprintDone = true;
-        if (image) ReleaseRef(image);
     }
 
     Vector3 fp2 = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsKey(props, 0x3b28c1b, &key)) {
         GetPropertyAsVector3(props, 0x3b28c1c, &fp2);
-        void* res = GetResourceManager()->GetResource(key, 2);
-        if (res) {
-            AddRef(res);
-            float angle = fp2.y * kPi * 2.0f;
+        cCountedResourcePtr resource(GetResourceManager()->GetResource(key, 2));
+        if (resource.mpObject) {
+            void* const res = resource.mpObject;
+            float width = fp2.x;
+            float angle = fp2.y * 2.0f * kPi;
             float z = fp2.z;
             Transform xform(*modelXform);
             xform.RotateY(angle);
-            xform.ScaleBy(fp2.x);
+            xform.ScaleBy(width);
             DrawResource(&xform, z, res, a3);
-            ReleaseRef(res);
         }
     }
 
     if (bDecal && GetPropertyAsKey(props, 0x3abc381, &key)) {
         Vector3 dv = { 10.0f, 0.0f, 1.0f };
         GetPropertyAsVector3(props, 0x3abc382, &dv);
-        void* res = GetResourceManager()->GetResource(key, 2);
+        cImage* res = (cImage*)GetResourceManager()->GetResource(key, 2);
         if (res) {
             Transform xform(*modelXform);
             xform.ScaleBy(dv.x);   // scale first, as in the original
-            float angle = dv.y * kPi * 2.0f;
+            float angle = dv.y * 2.0f * kPi;
             xform.RotateY(angle);
             cTerrainSphereDecal* decal = CreateDecal(res, &xform, 0.0f, 0);
 
             if (faceBoxes && !bFootprintDone) {
-                for (int face = 0; face < 6; face++) {
+                float* dest = faceBoxes;
+                int face;
+                for (face = 0; face < 6; face++, dest += 4) {
                     float box[4];
                     if (decal->GetBBoxForFace(face, box)) {
-                        faceBoxes[face * 4 + 0] = box[0];
-                        faceBoxes[face * 4 + 1] = box[1];
-                        faceBoxes[face * 4 + 2] = box[2];
-                        faceBoxes[face * 4 + 3] = box[3];
+                        dest[0] = box[0];
+                        dest[1] = box[1];
+                        dest[2] = box[2];
+                        dest[3] = box[3];
                     }
                     else {
-                        faceBoxes[face * 4 + 0] = 0.0f;
-                        faceBoxes[face * 4 + 1] = 0.0f;
-                        faceBoxes[face * 4 + 2] = 0.0f;
-                        faceBoxes[face * 4 + 3] = 0.0f;
+                        dest[0] = 0.0f;
+                        dest[1] = 0.0f;
+                        dest[2] = 0.0f;
+                        dest[3] = 0.0f;
                     }
                 }
             }
 
             float col[3] = { 1.0f, 1.0f, 1.0f };
             if (GetPropertyAsColorRGB(props, 0x3abc383, col)) {
-                decal->r = col[0];
-                decal->g = col[1];
-                decal->b = col[2];
+                *(DecalColor*)&decal->r = DecalColor(col[0], col[1], col[2], decal->a);
             }
-            if (props) {
-                EA::Variant const* p;
-                if (props->GetProperty(0x3abc384, &p) && p->mTypeId == 0xd)
-                    decal->a = *p->GetFloat();
-                if (props->GetProperty(0x3abc385, &p) && p->mTypeId == 1 && *p->GetBool() && mpLight) {
-                    float t = 1.0f;
-                    GetFloatProperty(props, 0x3abc386, &t);
-                    LightInfo* li = mpLight;
-                    decal->r = ((li->color[0] - kLerpBase[0]) * t + kLerpBase[0]) * decal->r;
-                    decal->g = decal->g * ((li->color[1] - kLerpBase[1]) * t + kLerpBase[1]);
-                    decal->b = decal->b * ((li->color[2] - kLerpBase[2]) * t + kLerpBase[2]);
-                }
+            ReadFloatValue(props, 0x3abc384, decal->a);
+            bool bTint = false;
+            GetBoolValue(props, 0x3abc385, &bTint);
+            if (bTint && mpLight) {
+                float t = 1.0f;
+                GetFloatProperty(props, 0x3abc386, &t);
+                const DecalTint tint = MixTint(*(const DecalTint*)kLerpBase, *(const DecalTint*)mpLight->color, t);
+                const DecalTint tinted = *(const DecalTint*)&decal->r * tint;
+                decal->r = tinted.r;
+                decal->g = tinted.g;
+                decal->b = tinted.b;
             }
         }
     }
@@ -14334,6 +14396,15 @@ void cQuadVec::Append()
 
 // @ 0x00fab2b0
 namespace SP {
+static __forceinline cSPVector3 UnitCorner(const cSPVector3& v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    cSPVector3 r(v);
+    float* const f = &r.x;
+    for (int i = 0; i < 3; ++i)
+        f[i] *= inv;
+    return r;
+}
 static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSPVector3* pos, const cSPTexCoord* tc, const float* alpha, const cRibbonPolyInfo* info)
 {
     cCubeMapCoord_s00fa_b2b0 c0 = ToCubeMapCoord(pos[0]);
@@ -14370,16 +14441,16 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
     {
         cBrushVertex verts[16];
         int numVerts = 4;
-        verts[0].mPosition = Normalized(pos[0]);
+        verts[0].mPosition = UnitCorner(pos[0]);
         verts[0].mUV = tc[0];
         verts[0].mIntensity = alpha[0];
-        verts[1].mPosition = Normalized(pos[1]);
+        verts[1].mPosition = UnitCorner(pos[1]);
         verts[1].mUV = tc[1];
         verts[1].mIntensity = alpha[1];
-        verts[2].mPosition = Normalized(pos[2]);
+        verts[2].mPosition = UnitCorner(pos[2]);
         verts[2].mUV = tc[2];
         verts[2].mIntensity = alpha[2];
-        verts[3].mPosition = Normalized(pos[3]);
+        verts[3].mPosition = UnitCorner(pos[3]);
         verts[3].mUV = tc[3];
         verts[3].mIntensity = alpha[3];
 
@@ -14407,16 +14478,18 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
             float s2 = flip[axes[2]];
 
             float p[3];
+            float& pU = p[axes[0]];
+            float& pV = p[axes[1]];
+            float& pW = p[axes[2]];
             for (int j = 0; j < numVerts; ++j)
             {
-                p[axes[0]] = verts[j].mPosition.x * s0;
-                p[axes[1]] = s1 * verts[j].mPosition.y;
-                p[axes[2]] = verts[j].mPosition.z * s2;
-                float inv = 1.0f / p[2];
-                cSPVector2_s00fa_b2b0 uv;
-                uv.x = (inv * p[0] + 1.0f) * 0.5f;
-                uv.y = (inv * p[1] + 1.0f) * 0.5f;
-                poly[j].mPos = uv;
+                pU = verts[j].mPosition.x * s0;
+                pV = s1 * verts[j].mPosition.y;
+                pW = verts[j].mPosition.z * s2;
+                const float inv = 1.0f / p[2];
+                cSPVector2_s00fa_b2b0& to = poly[j].mPos;
+                to.x = (inv * p[0] + 1.0f) * 0.5f;
+                to.y = (inv * p[1] + 1.0f) * 0.5f;
                 poly[j].mTC = verts[j].mUV;
                 poly[j].mAlpha = verts[j].mIntensity;
             }

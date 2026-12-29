@@ -1,0 +1,22 @@
+{
+  "SP::cIGraphicsSystem": {
+    "decl_overrides": [
+      {
+        "decl": "virtual void SetShadowDarkness(float);",
+        "replace": "virtual void SetModeDistances(float, float, float, float);",
+        "evidence": "retail vtable 0x0140f7c0 slot 61 (+0xf4) = 0x007a4ac0 stores four float arguments at 0x17c, 0x178, 0x184, 0x180 and ends in ret 0x10; the dev name SetShadowDarkness(float) does not fit. Called with the four distances of the game mode by 0x00b5e3f0. Descriptive name."
+      },
+      {
+        "decl": "virtual float GetEnvDarkness() const;",
+        "replace": "virtual void SetInGameMode(bool);",
+        "evidence": "retail vtable 0x0140f7c0 slot 64 (+0x100) = 0x007a4a70 stores one byte argument at 0x188 and ends in ret 4; the dev name GetEnvDarkness() does not fit. Called with true or false by 0x00b5e3f0. Descriptive name."
+      },
+      {
+        "decl": "virtual void RegisterEditorShadowLayers();",
+        "replace": "virtual void SetInUniverse(int);",
+        "evidence": "retail vtable 0x0140f7c0 slot 66 (+0x108) = 0x007a4ab0 stores one dword argument at 0x18c and ends in ret 4; the dev name RegisterEditorShadowLayers() does not fit. Called with 1 or 0 by 0x00b5e3f0. Descriptive name."
+      }
+    ],
+    "evidence": "signatures of three virtual slots; the layout and the slot count stay as they are"
+  }
+}

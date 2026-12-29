@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006aba80  486  D3D9ShaderGeneric3DMorphingInitialize: complete (564 bytes vs 518); local FUN_006ab760 stub called 5x; equiv WEAK (320 valid, 37.3% cov); flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

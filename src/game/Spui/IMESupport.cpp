@@ -450,7 +450,6 @@ struct ImeView_s007f31e0_5 {
 
 extern "C" unsigned char g_01541f8c[];
 extern "C" int __cdecl FUN_00885bd0(...);
-extern "C" int __fastcall FUN_00894280(char* self, int edx_unused, int a4);      // EATextStyle.cpp
 namespace EA { namespace Text {
 class TextStyleManager {
 public:
@@ -539,7 +538,7 @@ void __fastcall IMEProxy_SetupDefaultFonts(char* self, int edx_unused)
     (*(int*)&v_l1264[145]) = (int)((int)0);
     (*(int*)&v_l1264[146]) = (int)((int)1);
     (*(float*)&v_l1264[157]) = (float)(t1066);
-    ((void(__thiscall*)(void*, int))&FUN_00894280)((void*)t1068, t1067);
+    *(EA::Text::TextStyle*)t1068 = *(const EA::Text::TextStyle*)t1067;
     t1072 = (int)(*(int*)((char*)(t1004) + 48));
     if (t1072 != (int)0) {
         t1076 = (int)((int)(*(int*)g_01541f8c));

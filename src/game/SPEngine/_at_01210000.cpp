@@ -169,13 +169,6 @@ void* __cdecl s01211270_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01211360
-void* __cdecl s01211360_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x54), g_013eb8a4);
-    return 0;
-}
-
 // @ 0x01211400
 void* __cdecl s01211400_cleanup(Frame fp)
 {
@@ -289,13 +282,6 @@ void* __cdecl s01211c30_cleanup(Frame fp)
 }
 
 // @ 0x01211c60 (source in src/game/SPEngine/SPGraphicsModelManager.cpp)
-
-// @ 0x01211d00
-void* __cdecl s01211d00_cleanup(Frame fp)
-{
-    eh_vector_destructor_iterator((char*)fp - 0x24, 4, 6, (void (*)(void*))0x0073a820);
-    return 0;
-}
 
 // @ 0x01211d60
 struct Alloc_01211d60;
@@ -441,14 +427,6 @@ static void __forceinline release_ref_01214320(void* fp, int off)
 {
     RefObj_s01214320* p = *(RefObj_s01214320**)((char*)fp + off);
     if (p) p->release();
-}
-
-// @ 0x01214320
-void Unwind_01214320(Frame fp)
-{
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-    cleanup_delete(Slot(fp, 0x10), g_013eb8a4);
 }
 
 // @ 0x01214420

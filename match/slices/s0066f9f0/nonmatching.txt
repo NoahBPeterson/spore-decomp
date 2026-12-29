@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
-0066f9f0  1132  card view builder: complete behaviour; equiv WEAK (379 valid, 10.7% cov); register/frame allocation and the two-temp rect-centering schedule differ; low coverage is fault(read) on unmapped generated card slots

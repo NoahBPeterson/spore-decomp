@@ -349,9 +349,7 @@ struct cEapdMessage {  // defined in SPGonzago/SPLinkMissingB.cpp
 struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00aca360(void*);  // 0x00aca360
 };
-struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
-    void FUN_00acd2d0(void*);  // 0x00acd2d0
-};
+#include "SPGonzago/SpawnTribesmenCallees.h"
 namespace SP {
 struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
     cActionCircle_s00af_ab70();   // 0x00afba10
@@ -18951,4 +18949,148 @@ extern "C" bool __cdecl FUN_00dabbe0(int a4, int a8)
     }
     t1013 = false;
     return (bool)(t1013);
+}
+
+// A citizen approaches a tribal tool, reserves a place beside it and equips it on the animation event.
+struct EquipToolState {
+    int phase;
+    nTribeAttack::cBuilding* tool;
+    cSPVector3 start;
+    bool equipped;
+    int slot;
+    int retry;
+};
+
+static inline float ToolDistanceSquared(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return dz * dz + dy * dy + dx * dx;
+}
+
+// @ 0x00dab510
+bool EquipToolTick(nTribeAttack::cAttacker* c, int, int, int, int, EquipToolState* state)
+{
+    SP::cSPCreatureCitizen* citizen = (SP::cSPCreatureCitizen*)c;
+    const float range = ((Tribe_s00da_b1f0*)citizen->GetTribe())->FUN_v60();
+    nTribeAttack::cBuilding* tool = state->tool;
+    if (tool && !tool->IsDestroyed() && tool->AsCombatant()->GetDamageState() != 2) {
+        nTribeAttack::cSpatial* object = &tool->mSpatial;
+        const cSPVector3& position = object->GetPosition();
+        const float dx = position.x - state->start.x;
+        const float dy = position.y - state->start.y;
+        const float dz = position.z - state->start.z;
+        float separation = dx * dx;
+        separation += dz * dz;
+        separation += dy * dy;
+        if (separation > 1.0f)
+            return false;
+
+        switch (state->phase) {
+        case 2: {
+            if (citizen->IsLeader() && ToolDistanceSquared(c->mLocomotion.GetPosition(),
+                    *(const cSPVector3*)((Tribe_s00da_b1f0*)citizen->GetTribe())->mPos.GetPosition()) < range * range) {
+                c->mLocomotion.StopMoving();
+                c->InterruptAnimation(0x57662a6);
+                state->phase = 8;
+                break;
+            }
+            state->phase = 3;
+            nTribeAttack::cSpatial* self = &c->mLocomotion;
+            const float toolRadius = object->GetRadius();
+            const float selfRadius = self->GetRadius();
+            const float radii = toolRadius + selfRadius;
+            const float distance = ToolDistanceSquared(self->GetPosition(), object->GetPosition());
+            const float reach = radii + range;
+            if (distance > reach * reach)
+                ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed(
+                    (void*)2, (Vec3f*)&object->GetPosition(), range * 0.5f + radii, 2.0f);
+            break;
+        }
+        case 3: {
+            const float toolRadius = object->GetRadius();
+            const float selfRadius = c->mLocomotion.GetRadius();
+            const float radii = toolRadius + selfRadius;
+            const float distance = ToolDistanceSquared(c->mLocomotion.GetPosition(), object->GetPosition());
+            const float reach = radii + range;
+            if (distance <= reach * reach) {
+                state->phase = 4;
+                if (citizen->GetSpecializedTool() == tool->GetToolType())
+                    return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 3);
+                if (citizen->IsLeader()) {
+                    c->mLocomotion.StopMoving();
+                    c->InterruptAnimation(0x57662a6);
+                    state->phase = 8;
+                    return true;
+                }
+            }
+            break;
+        }
+        case 5:
+            if (state->retry-- < 1)
+                state->phase = 2;
+            break;
+        case 4: {
+            Tribe_s00da_b1f0* tribe = ((Tribe_s00da_b1f0*)citizen->GetTribe());
+            const cSPVector3* slot = (const cSPVector3*)((SP::cTribe_s00c9_82a0*)tribe)->ReserveToolSlot(
+                tool->GetToolType(), &state->slot, (SP::cGameData_s00c9_82a0*)c);
+            if (state->slot < 0) {
+                const cSPVector3& origin = c->mLocomotion.GetPosition();
+                const cSPVector3* __restrict target = &object->GetPosition();
+                cSPVector3 delta = SP::vsub_b1f0(*target, origin);
+                rwVec3 normal;
+                ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed(
+                    (void*)2, (Vec3f*)&c->mLocomotion.GetPosition(),
+                    (Vec3f*)SP::normalized_safe(&normal, &delta), 1.0f, 2.0f);
+                state->retry = 45;
+                state->phase = 5;
+                break;
+            }
+            const float toolRadius = object->GetRadius();
+            const float selfRadius = c->mLocomotion.GetRadius();
+            const float radii = toolRadius + selfRadius;
+            cSPVector3 direction = SP::dirto_b1f0(*slot, object->GetPosition());
+            cSPVector3 goal = SP::vadd_b1f0(object->GetPosition(), SP::vmul_b1f0(direction, radii + 0.1f));
+            ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed(
+                (void*)2, (Vec3f*)&goal, (Vec3f*)&cSPVector3(SP::vneg_b1f0(direction)),
+                kPartyWalkSpeedA, gGroupMaxSpeed);
+            state->phase = 1;
+            break;
+        }
+        case 1:
+            if (((CLocoObject*)&c->mLocomotion)->IsNearGoal())
+                state->phase = 6;
+            break;
+        case 6:
+            if (c->AnimationFinished()) {
+                ((int (__thiscall*)(void*, unsigned, nTribeAttack::cSpatial*, int, unsigned))FUN_00c14940)(
+                    c, 0x3cdacc0, object, -1, citizen->GetFavoredGrasperlikeAppendage());
+                state->phase = 7;
+            }
+            break;
+        case 7: {
+            unsigned event = -1;
+            if (((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0x7d7502fc, &event, -1, 0, 1)) {
+                ((cCreatureCitizen_s00c2_78e0*)c)->SetSpecializedTool(tool->GetToolType());
+                ((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c26310((void*)event);
+                unsigned effect;
+                switch (tool->GetToolType()) {
+                case 8: effect = 0xcad01625; break;
+                case 7: effect = 0x85a02492; break;
+                case 4: case 5: case 6: effect = 0x21c934a7; break;
+                default: effect = 0xfbeaecdb; break;
+                }
+                ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d460(effect, 0x55559ef);
+                state->equipped = true;
+                state->phase = 8;
+            }
+            break;
+        }
+        case 8:
+            if (c->AnimationFinished())
+                return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 3);
+            break;
+        }
+        return true;
+    }
+    return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 3);
 }
