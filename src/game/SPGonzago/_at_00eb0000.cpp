@@ -4697,11 +4697,14 @@ struct WorldMap_s00ebc2f0 {
     unsigned mCompare; RbtreeNodeBase_s00ebc2f0 mAnchor; unsigned mnSize; unsigned mAllocator;
     struct InsertResult { void* mpNode; bool mbInserted; char pad05[3]; };
     void InsertUnique(InsertResult* out, const unsigned* key, int reserved); // 0x00ebbe70
+    InsertResult InsertUnique(const unsigned& key, eastl::true_type);        // 0x00ebbe70
 };
 struct FeedbackEventMap_s00ebc2f0 {
     unsigned mCompare; RbtreeNodeBase_s00ebc2f0 mAnchor; unsigned mnSize; unsigned mAllocator;
     FeedbackNode_s00ebc2f0* End() { return (FeedbackNode_s00ebc2f0*)&mAnchor; }
     void Find(FeedbackNode_s00ebc2f0** out, const unsigned* key);       // 0x00e5c780
+    struct Iterator { FeedbackNode_s00ebc2f0* mpNode; };
+    Iterator Find(const unsigned& key);                                 // 0x00e5c780
     AutoRefCount_s00ebc2f0<cFeedbackEvent_s00ebc2f0>* GetOrInsert(const unsigned* key) { return (AutoRefCount_s00ebc2f0<cFeedbackEvent_s00ebc2f0>*)&((EventMap_s00dd_85c0*)this)->GetOrInsert(*key); } // 0x00dd85c0
 };
 
@@ -4849,35 +4852,81 @@ struct PropertyList_s00ebc2f0 {
     PVC2F0(6) PVC2F0(7) PVC2F0(8)
     virtual bool GetVariant(unsigned id, EA::Variant** out);
 };
-struct Box_s00ebc2f0 { Vec3_s00b82470 min; Vec3_s00b82470 max; };
+typedef EA::AutoRefCount<cFeedbackEvent_s00ebc2f0> FeedbackEventRef;
+inline bool ReadFloat_s00ebc2f0(PropertyList_s00ebc2f0* list, unsigned id, float& out)
+{
+    EA::Variant* value;
+    if (list && list->GetVariant(id, &value) && value->mTypeId == 13) {
+        out = *(const float*)VariantPayload_s00ebc2f0(value);
+        return true;
+    }
+    return false;
+}
+inline bool ReadBool_s00ebc2f0(PropertyList_s00ebc2f0* list, unsigned id, bool& out)
+{
+    EA::Variant* value;
+    if (list && list->GetVariant(id, &value) && value->mTypeId == 1) {
+        out = *(const bool*)VariantPayload_s00ebc2f0(value);
+        return true;
+    }
+    return false;
+}
+inline float GetPushSpeed(PropertyList_s00ebc2f0* list)
+{
+    EA::Variant* value;
+    if (list && list->GetVariant(0x60b0498, &value) && value->mTypeId == 13)
+        return *value->GetFloat();
+    return 0.0f;
+}
+
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+inline cSPVector3 Product(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 Quotient(const cSPVector3& v, float d) { const float s = 1.0f / d; return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline RwVector3 ScaledBy(const RwVector3& v, const float& s) { RwVector3 out; out.x = v.x * s; out.y = v.y * s; out.z = v.z * s; return out; }
+inline cSPVector3 Negative(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+inline cSPVector3 Normalized(const cSPVector3& v) { const float s = 1.0f / VectorLength(v); return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
+struct Box_s00ebc2f0 {
+    cSPVector3 min; cSPVector3 max;
+    cSPVector3 GetCenter() const { return Product(Sum(min, max), 0.5f); }
+};
 struct IEffectSource_s00ebc2f0 {
     PVC2F0(0) PVC2F0(1) PVC2F0(2) PVC2F0(3) PVC2F0(4) PVC2F0(5) PVC2F0(6)
     PVC2F0(7) PVC2F0(8) PVC2F0(9) PVC2F0(10) PVC2F0(11) PVC2F0(12) PVC2F0(13)
     PVC2F0(14) PVC2F0(15) PVC2F0(16) PVC2F0(17) PVC2F0(18) PVC2F0(19) PVC2F0(20) PVC2F0(21)
     PVC2F0(22) PVC2F0(23) PVC2F0(24) PVC2F0(25)
-    virtual const Box_s00ebc2f0* GetCapsule();
-    virtual Box_s00ebc2f0* GetBox(Box_s00ebc2f0* out);
+    virtual const Box_s00ebc2f0& GetCapsule();
+    virtual Box_s00ebc2f0 GetBox();
 };
 struct ICandidate_s00ebc2f0 {
-    unsigned mPad00[3]; Vec3_s00b82470 pos; unsigned mPad18[(0x90 - 0x18) / 4];
+    unsigned mPad00[3]; cSPVector3 mPosition; unsigned mPad18[(0x90 - 0x18) / 4];
     PropertyList_s00ebc2f0* mpProperties;
 };
+// the groups of objects a query looks at
 struct ObjectFilter_s00ebc2f0 {
-    unsigned mBits[5]; unsigned char mB14; unsigned char mB15;
+    unsigned mBits[5]; bool mB14; bool mB15;
+    ObjectFilter_s00ebc2f0()
+    {
+        mBits[0] = 0; mBits[1] = 0; mBits[2] = 0; mBits[3] = 0; mBits[4] = 0;
+        mB14 = true;
+        mB15 = false;
+    }
+    void SetGroup(unsigned group) { if (group < 64) mBits[group >> 5] |= 1 << (group & 31); }
 };
+// eastl::fixed_vector<ICandidate*, 16> with its constructor and destructor inlined
 struct CandidateVec_s00ebc2f0 {
     ICandidate_s00ebc2f0** mpBegin; ICandidate_s00ebc2f0** mpEnd; ICandidate_s00ebc2f0** mpCap;
     unsigned mPad0c; ICandidate_s00ebc2f0** mpBuffer; unsigned mPad14;
     ICandidate_s00ebc2f0* mInline[16];
-};
-struct QueryContext_s00ebc2f0 {
-    void* mpKeyInstance; unsigned mKey; void* mpCreature; void* mpUfo;
+    __forceinline CandidateVec_s00ebc2f0() { mpBuffer = mInline; mpBegin = mpEnd = mInline; mpCap = mInline + 16; }
+    __forceinline ~CandidateVec_s00ebc2f0() { if (mpBegin && mpBegin != mpBuffer) operator delete[](mpBegin); }
 };
 struct ICandidateQuery_s00ebc2f0 {
     PVC2F0(0) PVC2F0(1) PVC2F0(2) PVC2F0(3) PVC2F0(4) PVC2F0(5) PVC2F0(6)
     PVC2F0(7) PVC2F0(8) PVC2F0(9) PVC2F0(10) PVC2F0(11) PVC2F0(12) PVC2F0(13)
-    virtual void Query(QueryContext_s00ebc2f0* ctx, float height, CandidateVec_s00ebc2f0* out,
-                       const ObjectFilter_s00ebc2f0* filter);
+    virtual void Query(const cSPVector3& center, float radius, CandidateVec_s00ebc2f0& out,
+                       const ObjectFilter_s00ebc2f0& filter);
 };
 struct ModelManager_s00ebc2f0 {
     PVC2F0(0) PVC2F0(1) PVC2F0(2) PVC2F0(3) PVC2F0(4) PVC2F0(5) PVC2F0(6)
@@ -4885,178 +4934,126 @@ struct ModelManager_s00ebc2f0 {
     PVC2F0(8) PVC2F0(9)
     virtual unsigned GetFilterIndex(unsigned id, int param);
 };
-__forceinline ModelManager_s00ebc2f0* GetModelManager_s00ebc2f0() { return (ModelManager_s00ebc2f0*)SP::ModelManager(); } // 0x0067dd80
 struct Creature_s00ebc2f0 {
     unsigned char mPad000[0x137]; unsigned char mB137;
     unsigned char mPad138[0xb58 - 0x138]; unsigned mB58;
+    bool GetFlag(int bit) const { return (mB58 >> bit) & 1; }
     void SpawnEffects(int a, int b, int c, int d, float e, int f, int g, void* h, int i, int j, int k);
 };
-__forceinline void GetPropertyAsKeyInstance_s00ebc2f0(PropertyList_s00ebc2f0* props, unsigned id, void** out) { SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)props, id, (unsigned int*)out); } // 0x006a12a0
 extern Vec3_s00b82470 g_16c7440;    // 0x016c7440 zero vector
 extern Matrix3 g_16c741c; // 0x016c741c identity matrix
+// cSPTransform with its constructor inlined
 struct XformMessage_s00ebc2f0 {
-    unsigned short flags; unsigned short count; Vec3_s00b82470 pos; float scale; Matrix3 rot;
-    void SetPos(const Vec3_s00b82470& v) { pos = v; flags |= 4; ++count; }
+    unsigned short flags; unsigned short count; cSPVector3 pos; float scale; Matrix3 rot;
+    XformMessage_s00ebc2f0() : flags(0), count(0), pos(*(const cSPVector3*)&g_16c7440), scale(1.0f) { rot.Assign(g_16c741c); }
+    void SetPos(const cSPVector3& v) { pos = v; flags |= 4; ++count; }
     void SetRot(const Matrix3& m) { rot = m; flags |= 2; ++count; }
 };
+template <class T> inline T* GetComponentAs(ICombatant_s00ebc2f0* object, unsigned id) { return object ? (T*)object->GetComponent(id) : 0; }
 
+// Plays the effects of the objects around a combatant: pushes or damages it, runs the behavior the object asks for
+// and starts or moves the object's effect.
 // @ 0x00ebc2f0
 void Effects_s00ebc2f0::CreateToolEffect(ICombatant_s00ebc2f0* target, float scale)
 {
-    IEffectSource_s00ebc2f0* source = 0;
-    cSPGameDataUFO_s00c3_ae70* ufo = 0;
-    Creature_s00ebc2f0* creature = 0;
-    if (target != 0)
-    {
-        target->GetComponent(0x1186577);
-        ufo = (cSPGameDataUFO_s00c3_ae70*)target->GetComponent(0xb033b403);
-        creature = (Creature_s00ebc2f0*)target->GetComponent(0xce9f6639);
-        source = (IEffectSource_s00ebc2f0*)target->GetComponent(0x1186577);
+    GetComponentAs<IEffectSource_s00ebc2f0>(target, 0x1186577);
+    cSPGameDataUFO_s00c3_ae70* const ufo = GetComponentAs<cSPGameDataUFO_s00c3_ae70>(target, 0xb033b403);
+    Creature_s00ebc2f0* const creature = GetComponentAs<Creature_s00ebc2f0>(target, 0xce9f6639);
+    IEffectSource_s00ebc2f0* const source = GetComponentAs<IEffectSource_s00ebc2f0>(target, 0x1186577);
+
+    cSPVector3 center;
+    center = source->GetBox().GetCenter();
+    const Box_s00ebc2f0& capsule = source->GetCapsule();
+    float radius = (capsule.max.z - capsule.min.z) * 0.5f;
+    bool isIdle = false;
+    bool isParked = false;
+    if (ufo) {
+        isIdle = ufo->state == 0;
+        isParked = ufo->state == 0 || ufo->state == 3;
+        radius = ufo->GetScaleRadius();
     }
-    Box_s00ebc2f0 box;
-    source->GetBox(&box);
-    Vec3_s00b82470 mid;
-    mid.x = (box.min.x + box.max.x) * 0.5f;
-    mid.y = (box.min.y + box.max.y) * 0.5f;
-    mid.z = (box.min.z + box.max.z) * 0.5f;
-    const Box_s00ebc2f0* capsule = source->GetCapsule();
-    float height = (capsule->max.z - capsule->min.z) * 0.5f;
-    bool isZero = false;
-    bool parked = false;
-    if (ufo != 0)
-    {
-        int state = ufo->state;
-        isZero = (state == 0);
-        parked = (state == 0 || state == 3);
-        height = ufo->GetScaleRadius();
+    if (creature) {
+        if (!creature->mB137)
+            return;
+        isIdle = creature->GetFlag(9);
+        isParked = isIdle || creature->GetFlag(8);
     }
-    if (creature != 0)
-    {
-        if (creature->mB137 == 0) return;
-        unsigned flags = creature->mB58;
-        isZero = (flags >> 9) & 1;
-        parked = isZero || ((flags >> 8) & 1) != 0;
-    }
-    ModelManager_s00ebc2f0* modelMgr = GetModelManager_s00ebc2f0();
-    unsigned filterIndex = modelMgr->GetFilterIndex(0x6086e65, 0);
-    ICandidateQuery_s00ebc2f0* query = modelMgr->GetQuery(0x3fbae24);
+
+    ModelManager_s00ebc2f0* const models = (ModelManager_s00ebc2f0*)SP::ModelManager();
+    const unsigned group = models->GetFilterIndex(0x6086e65, 0);
+    ICandidateQuery_s00ebc2f0* const query = models->GetQuery(0x3fbae24);
     ObjectFilter_s00ebc2f0 filter;
-    filter.mBits[0]=0; filter.mBits[1]=0; filter.mBits[2]=0; filter.mBits[3]=0; filter.mBits[4]=0;
-    filter.mB14 = 1; filter.mB15 = 0;
-    if (filterIndex < 0x40)
-        filter.mBits[filterIndex >> 5] |= 1u << (filterIndex & 0x1f);
-    CandidateVec_s00ebc2f0 vec;
-    vec.mpBegin = vec.mInline; vec.mpEnd = vec.mInline; vec.mpCap = vec.mInline + 16; vec.mpBuffer = vec.mInline;
-    QueryContext_s00ebc2f0 ctx;
-    ctx.mpKeyInstance = 0; ctx.mKey = 0; ctx.mpCreature = creature; ctx.mpUfo = ufo;
-    query->Query(&ctx, height, &vec, &filter);
-    if (vec.mpBegin != vec.mpEnd)
-    {
-        Quat quat;
-        Quat* orient = GetPlanetModel_s00ebc2f0()->BuildSurfaceOrientation(&quat, &mid);
-        Matrix3 rot;
-        Matrix3FromQuaternion_s00ebc2f0(&rot, orient);
-        unsigned keyId = isZero ? 0x0687b789u : 0x06932a26u;
-        for (ICandidate_s00ebc2f0** it = vec.mpBegin; it != vec.mpEnd; ++it)
+    filter.SetGroup(group);
+    CandidateVec_s00ebc2f0 found;
+    query->Query(center, radius, found, filter);
+    if (found.mpBegin != found.mpEnd) {
+        Matrix3 rotation;
         {
-            ICandidate_s00ebc2f0* cand = *it;
-            WorldMap_s00ebc2f0::InsertResult touched;
-            ctx.mKey = (unsigned)cand;
-            mWorlds.InsertUnique(&touched, &ctx.mKey, 0);
-            Vec3_s00b82470 delta;
-            delta.x = cand->pos.x - mid.x; delta.y = cand->pos.y - mid.y; delta.z = cand->pos.z - mid.z;
-            float distance = (float)sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-            Vec3_s00b82470 dir;
-            if (distance <= 0.0000152587890625f)
-            {
-                float inv = (float)(1.0 / sqrt(mid.x * mid.x + mid.y * mid.y + mid.z * mid.z));
-                dir.x = -(mid.x * inv); dir.y = -(mid.y * inv); dir.z = -(mid.z * inv);
+            rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&center));
+        }
+        for (ICandidate_s00ebc2f0** it = found.mpBegin; it != found.mpEnd; ++it) {
+            ICandidate_s00ebc2f0* const object = *it;
+            const unsigned key = (unsigned)object;
+            mWorlds.InsertUnique(key, eastl::true_type());
+            const cSPVector3 delta = Difference(object->mPosition, center);
+            const float distance = VectorLength(delta);
+            const cSPVector3 direction = distance > 1.52587890625e-05f ? Quotient(delta, distance) : Negative(Normalized(center));
+            const float targetScale = target->GetScale();
+            float amount = 0.0f;
+            bool bOverTime = false;
+            bool bWithSize = false;
+            float movingFactor = 1.0f;
+            float creatureFactor = 1.0f;
+            ReadFloat_s00ebc2f0(object->mpProperties, 0x61329ab, amount);
+            ReadBool_s00ebc2f0(object->mpProperties, 0x7a143d4, bOverTime);
+            ReadBool_s00ebc2f0(object->mpProperties, 0x7a143d8, bWithSize);
+            ReadFloat_s00ebc2f0(object->mpProperties, 0x7a143db, movingFactor);
+            ReadFloat_s00ebc2f0(object->mpProperties, 0x7a14405, creatureFactor);
+            if (bOverTime)
+                amount *= scale;
+            if (bWithSize)
+                amount *= targetScale;
+            if (!isParked)
+                amount *= movingFactor;
+            if (creature)
+                amount *= creatureFactor;
+            if (bOverTime && amount != 0.0f)
+                target->ApplyImpulse(amount, -1, 8, (const Vec3_s00b82470*)&direction, 0);
+            if (ufo) {
+                const float push = GetPushSpeed(object->mpProperties);
+                if (push != 0.0f)
+                    ufo->ApplyVelocity((const Vec3_s00b82470&)cSPVector3(ScaledBy(direction, -push)), scale);
             }
-            else
-            {
-                float inv = 1.0f / distance;
-                dir.x = delta.x * inv; dir.y = delta.y * inv; dir.z = delta.z * inv;
+            if (creature) {
+                unsigned behavior = 0;
+                SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)object->mpProperties, 0x7a13cca, &behavior);
+                if (behavior)
+                    creature->SpawnEffects(0, 0x20000, 0x1000, 0, 1.0f, 0, 0x4000000, (void*)behavior, 0, 0, 0);
             }
-            float objectScale = target->GetScale();
-            unsigned char scaleByInput = 0;
-            unsigned char scaleByObject = 0;
-            float noParkMul = 1.0f;
-            float creatureMul = 1.0f;
-            float magnitude = 0.0f;
-            PropertyList_s00ebc2f0* props = cand->mpProperties;
-            EA::Variant* value;
-            if (props != 0 && props->GetVariant(0x61329ab, &value) && value->mTypeId == 0x0d)
-                magnitude = *(float*)VariantPayload_s00ebc2f0(value);
-            if (props != 0 && props->GetVariant(0x7a143d4, &value) && value->mTypeId == 0x01)
-                scaleByInput = *(unsigned char*)VariantPayload_s00ebc2f0(value);
-            if (props != 0 && props->GetVariant(0x7a143d8, &value) && value->mTypeId == 0x01)
-                scaleByObject = *(unsigned char*)VariantPayload_s00ebc2f0(value);
-            if (props != 0 && props->GetVariant(0x7a143db, &value) && value->mTypeId == 0x0d)
-                noParkMul = *(float*)VariantPayload_s00ebc2f0(value);
-            if (props != 0 && props->GetVariant(0x7a14405, &value) && value->mTypeId == 0x0d)
-                creatureMul = *(float*)VariantPayload_s00ebc2f0(value);
-            if (scaleByInput) magnitude *= scale;
-            if (scaleByObject) magnitude *= objectScale;
-            if (!parked) magnitude *= noParkMul;
-            if (creature != 0) magnitude *= creatureMul;
-            if (scaleByInput && magnitude != 0.0f)
-                target->ApplyImpulse(magnitude, -1, 8, &dir, 0);
-            if (ufo != 0 && props != 0)
-            {
-                if (props->GetVariant(0x60b0498, &value) && value->mTypeId == 0x0d)
-                {
-                    float kick = *value->GetFloat();
-                    if (kick != 0.0f)
-                    {
-                        Vec3_s00b82470 vel;
-                        kick = -kick;
-                        vel.x = dir.x * kick; vel.y = dir.y * kick; vel.z = dir.z * kick;
-                        ufo->ApplyVelocity(vel, scale);
-                    }
+            unsigned effect = 0;
+            SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)object->mpProperties, isIdle ? 0x5e7c589 : 0x6932a26, &effect);
+            if (effect) {
+                const FeedbackEventMap_s00ebc2f0::Iterator node = mEvents.Find(key);
+                FeedbackEventRef event = node.mpNode == mEvents.End() ? FeedbackEventRef() : (FeedbackEventRef&)node.mpNode->mpEvent;
+                if (!event) {
+                    if (GetEffectsManager_s00ebc2f0()->PlayEffect(effect, 0, event.AsPPTypeParam()))
+                        (FeedbackEventRef&)((EventMap_s00dd_85c0*)&mEvents)->GetOrInsert(key) = event;
+                    if (!bOverTime && amount != 0.0f)
+                        target->ApplyImpulse(amount, -1, 8, (const Vec3_s00b82470*)&direction, 0);
+                }
+                if (event) {
+                    if (!event->IsValid())
+                        event->Stop(0);
+                    XformMessage_s00ebc2f0 transform;
+                    transform.SetPos(center);
+                    transform.SetRot(rotation);
+                    event->SetTransform(&transform);
                 }
             }
-            if (creature != 0)
-            {
-                void* keyInstance = 0;
-                GetPropertyAsKeyInstance_s00ebc2f0(props, 0x7a13cca, &keyInstance);
-                if (keyInstance != 0)
-                    creature->SpawnEffects(0, 0x20000, 0x1000, 0, 1.0f, 0, 0x4000000, keyInstance, 0, 0, 0);
-            }
-            GetPropertyAsKeyInstance_s00ebc2f0(props, keyId, &ctx.mpKeyInstance);
-            if (ctx.mpKeyInstance == 0) continue;
-            cFeedbackEvent_s00ebc2f0* ev = 0;
-            FeedbackNode_s00ebc2f0* node;
-            mEvents.Find(&node, &ctx.mKey);
-            if (node != mEvents.End())
-            {
-                ev = node->mpEvent;
-                if (ev) ev->AddRef();
-            }
-            else
-            {
-                EffectsManager_s00ebc2f0* effects = GetEffectsManager_s00ebc2f0();
-                AutoRefCount_s00ebc2f0<cFeedbackEvent_s00ebc2f0> created;
-                created.mpObject = 0;
-                if (effects->PlayEffect((unsigned)ctx.mpKeyInstance, 0, &created.mpObject))
-                {
-                    AutoRefCount_s00ebc2f0<cFeedbackEvent_s00ebc2f0>* slot = mEvents.GetOrInsert(&ctx.mKey);
-                    *slot = created;
-                }
-                if (!scaleByInput && magnitude != 0.0f)
-                    target->ApplyImpulse(magnitude, -1, 8, &dir, 0);
-                ev = created.mpObject;
-                if (!ev) continue;
-            }
-            if (!ev->IsValid()) ev->Stop(0);
-            XformMessage_s00ebc2f0 xf;
-            xf.flags = 0; xf.count = 0; xf.pos = g_16c7440; xf.scale = 1.0f; xf.rot.Assign(g_16c741c);
-            xf.SetPos(mid); xf.SetRot(rot);
-            ev->SetTransform(&xf);
-            ev->Release();
         }
     }
-    if (vec.mpBegin != 0 && vec.mpBegin != vec.mpBuffer)
-        operator delete[](vec.mpBegin);
 }
 
 // ---- s00ebd220: pre-update spawn pass + creature anim viewer ---------------------------------
