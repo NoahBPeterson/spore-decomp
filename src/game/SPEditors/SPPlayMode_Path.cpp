@@ -177,12 +177,11 @@ void cSPCasual_Path::BlockCircle(float x, float y, float radius, bool blocked)
 {
   uint8_t value = 2;
   if (blocked) value = 1;
-  Vec2 center;
-  center.x = x;
-  center.y = y;
   Vec2 p;
   p.x = x;
   p.y = y;
+  const float& startX = mStartingOffset.x;
+  const float& startY = mStartingOffset.y;
   const float hw = mWidthIncr * 0.5f;
   const float hl = mLengthIncr * 0.5f;
   if (p.x < mStartingOffset.x - hw) p.x = mStartingOffset.x;
@@ -191,13 +190,15 @@ void cSPCasual_Path::BlockCircle(float x, float y, float radius, bool blocked)
   if (maxX + hw < p.x) p.x = maxX;
   const float maxY = mLength + mStartingOffset.y;
   if (maxY + hl < p.y) p.y = maxY;
-  const Vec2 rel = PathDifference(p, mStartingOffset);
-  PathNode* const node = &mGrid[(int)((rel.x + hw) / mWidthIncr)][(int)((rel.y + hl) / mLengthIncr)];
+  PathNode* const node = &mGrid[(int)((p.x - startX + hw) / mWidthIncr)][(int)((p.y - startY + hl) / mLengthIncr)];
   if (node) node->mPassable = value;
   PathNode* n = &mGrid[0][0];
   for (int i = 0; i < 64; i++) {
     for (int j = 0; j < 64; j++) {
-      const Vec2 d = PathDifference(PathSum(mPositionOffset, n->mPosition), center);
+      const Vec2 pos = PathSum(mPositionOffset, n->mPosition);
+      Vec2 d;
+      d.x = pos.x - x;
+      d.y = pos.y - y;
       if (PathDistance(d) <= radius) n->mPassable = value;
       n++;
     }

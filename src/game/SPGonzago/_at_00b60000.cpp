@@ -1869,7 +1869,7 @@ void FUN_00b6cde0(Event* e, char flag, const Vec2* pos, float dt);
 void FUN_00b6cf70(Event* e, char flag, const Vec2* pos, float dt);
 void FUN_00b6d060(Event* e, char flag, const Vec2* pos, float dt);
 void FUN_00b6ca10(Event* e, char flag, const Vec2* pos, float dt);
-void FUN_00b6cba0(Event* e, char flag, const Vec2* pos, float dt);
+void UpdateFixedColorLabel(Event* e, char flag, const Vec2* pos, float dt);
 #define PVCAT(a, b) a##b
 #define PVCAT2(a, b) PVCAT(a, b)
 #define PVQ virtual void PVCAT2(pvq_, __COUNTER__)();
@@ -8693,23 +8693,22 @@ __declspec(noinline) void __cdecl FUN_00b6ca10(Label* e, char flag, const Vec2* 
     item->Apply(1, vis);
 }
 
-// @ 0x00b6cba0
-__declspec(noinline) void __cdecl FUN_00b6cba0(Label* e, char flag, const Vec2* pos, float dt)
+static __forceinline Vec3 MakeLabelColor(float r, float g, float b)
 {
-    cTool_s00b6ca10* P = (cTool_s00b6ca10*)e;
-    Vec3 vec;
-    vec.x = 0.28f;
-    vec.y = 0.375f;
-    vec.z = 0.41f;
+    Vec3 color;
+    color.x = r;
+    color.y = g;
+    color.z = b;
+    return color;
+}
 
+// @ 0x00b6cba0
+// A label whose object has no colour, level or number of its own: always the same blue-grey.
+__declspec(noinline) void __cdecl UpdateFixedColorLabel(Label* e, char flag, const Vec2* pos, float dt)
+{
+    VObj* const pObj = (VObj*)((cTool_s00b6ca10*)e)->mpA;
     LabelName text;
-    VObj* const pObj = (VObj*)P->mpA;
-    const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
-    if (!FUN_00b69010(0.0f, dt, (Obj_s00b6_8720*)e)) {
-        FUN_00b686a0((int*)e->mpObj0);
-        return;
-    }
-    FUN_00b6a720(e, pos, flag, name, &vec, 0, 0);
+    UpdateLabel(e, flag, pos, 0.0f, FUN_00b6baf0(&text, pObj)->c_str(), MakeLabelColor(0.28f, 0.375f, 0.41f), 0, 0, dt);
 }
 
 // @ 0x00b6cc50
@@ -9099,7 +9098,7 @@ void ProcessLabelEvents(float dt)
             FUN_00b6ca10(e, flag, &pos, dt);
             break;
         case 16:
-            FUN_00b6cba0(e, flag, &pos, dt);
+            UpdateFixedColorLabel(e, flag, &pos, dt);
             break;
         case 1:
         case 15:

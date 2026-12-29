@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/_at_00e30000.cpp  ??0cSPUITooltipPanel@@QAE@MPAVcSPUILayout_s00e3_6150@@PAX1@Z  00e36150  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

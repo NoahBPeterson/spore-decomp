@@ -542,3 +542,5 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e59c10@@YA_NPAUCbRec@@M@Z  00e59c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sPlayEffect@SP@@YAXHPBIPBV?$Vector3Template@M$0A@@fpu@math@rw@@1@Z  00e61b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sUpdateInteraction@@YAXPAUcCellInteraction@SP@@M@Z  00e7e6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?AddCellEvent@@YAHHMHHHHHHMMPAM00HEH@Z  00e51ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sRandomDirection2@SP@@YA?AUcSPVector3@@XZ  00e5cae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

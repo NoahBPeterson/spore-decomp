@@ -4983,8 +4983,14 @@ template class sp_vector<PathIntersection>;
 // @ 0x005d59c0
 __declspec(noinline) cPathSegmentList::~cPathSegmentList()
 {
-  for (unsigned int i = 0; i < mSegments.size(); i++)
-    operator delete[](mSegments[i]);
+  const volatile eastl::sp_vector<cPathSegment*>& segments = mSegments;
+  unsigned int i = 0;
+  unsigned int count = mSegments.size();
+  while (i < count) {
+    operator delete[](segments.mpBegin[i]);
+    ++i;
+    count = static_cast<unsigned int>(segments.mpEnd - mSegments.mpBegin);
+  }
   {
     cPathSegment** first = mSegments.mpBegin;
     cPathSegment** last = mSegments.mpEnd;

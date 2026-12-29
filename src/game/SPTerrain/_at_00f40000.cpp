@@ -401,7 +401,6 @@ void* __stdcall FUN_00f3e8a0(int nounId);
 void  __cdecl   operator_delete(void* p);
 void* __cdecl   FUN_00b18e00(void* p);
 void  __cdecl   FUN_00f21850(Noun* n, float* a, float* b, float* c, float* d, float* e);
-void  __cdecl   FUN_00f3b5e0(void* p, float f);
 struct UIntVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -498,7 +497,7 @@ struct C {
     bool  FUN_00f40240(Noun* n, uint32_t* pstart);
     uint8_t FUN_00f40370();
     uint8_t FUN_00f40500(int idx, int* p, char flag);
-    int   FUN_00f40ae0(void* e);
+    int   AddPosseMember(void* species);                 // 0x00f40ae0
     void  FUN_00f40c20(uint32_t key, UIntVec* out);
     void  FUN_00f40bb0(int* a, void* b);
 };
@@ -753,17 +752,23 @@ float __cdecl FUN_00f409a0(int* p, int a, float value, int b, float* out)
     return f00eed3f0((cNoun *)a, value, b, 0, out);
 }
 
+} namespace ns_f42a50b { struct FmTriple; struct FmPosseAnimal;
+// 0x00f3b5e0, defined further down; retail passes the species key in ecx
+static FmPosseAnimal* FUN_00f3b5e0(const FmTriple& species, const cSPVector3& center, float radius);
+} namespace ns_f3fd90 {
 // @ 0x00f40ae0
-int C::FUN_00f40ae0(void* e)
+// Adds a posse entry for the species and returns its index, or -1 when the posse is full. With the
+// avatar's marker placed, the animal is created next to it at once.
+int C::AddPosseMember(void* species)
 {
     int result = -1;
     const int index = (*(Entry38List*)&world->v38).size();
     if (index < world->n238) {
         (*(Entry38List*)&world->v38).push_back();
-        *(EntryKey*)&(*(Entry38List*)&world->v38).back() = *(const EntryKey*)e;
-        if (m8c != 0)
-            FUN_00f3b5e0((char*)m8c + 4, m8c->f20);
+        *(EntryKey*)&(*(Entry38List*)&world->v38).back() = *(const EntryKey*)species;
         result = index;
+        if (m8c != 0)   // m8c + 4: the marker's position, f20: its scale
+            ::ns_f42a50b::FUN_00f3b5e0(*(const ::ns_f42a50b::FmTriple*)species, *(const cSPVector3*)((char*)m8c + 4), m8c->f20);
     }
     return result;
 }

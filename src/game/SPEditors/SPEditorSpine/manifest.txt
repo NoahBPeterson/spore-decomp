@@ -69,3 +69,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?NearestParam@SpineHandle@SP@@QAEPAUVec2@2@PAU32@PAUSpineNode@2@@Z  005cf110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1f30@cSpine76@SP@@QAEXXZ  005d1f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Extrude@SpineHandle@SP@@QAEXPAUBlock@2@MMH@Z  005cf4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ??1cPathSegmentList@@QAE@XZ  005d59c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

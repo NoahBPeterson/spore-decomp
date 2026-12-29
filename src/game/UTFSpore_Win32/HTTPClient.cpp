@@ -2075,6 +2075,15 @@ void String_00944250::push_back(char c)
 }
 }}
 
+namespace EA { namespace Thread {
+struct MutexParameters;
+class Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+public:
+    int mData[12];
+    Mutex_s0092_15c0(const MutexParameters* pParameters, bool bDefault) throw();  // 0x009222a0
+};
+}}
+
 // Stand-ins carried over from the s00943f60 slice; these are not header-defined classes.
 namespace EA { namespace Internet {
 
@@ -2082,73 +2091,128 @@ namespace EA { namespace Internet {
 
 namespace EA { namespace Internet {
 
-struct MutexCtor_s00943f60 {
-    void Init(const void* params, bool lock);   // 0x009222a0
+// Constructor view of EA::Internet::HTTPClient: names and offsets are those of EA/Internet/HTTPClient.h, whose string, list
+// and address members have no constructors to inline.
+struct UnknownBase_s00943f60 {
+    UnknownBase_s00943f60() {}
+    virtual void AddRef();
 };
-
-class HTTPClientCtor_s00943f60 {
+struct RefCountBase_s00943f60 {
+    volatile long mnRefCount;
+    RefCountBase_s00943f60() { _InterlockedExchange(&mnRefCount, 0); }
+    virtual void DestroyThis();
+};
+struct AgentString_s00943f60 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    static __forceinline char* UninitializedCopy(const char* pBegin, const char* pEnd, char* pDest)
+    {
+        memcpy(pDest, pBegin, pEnd - pBegin);
+        return pDest + (pEnd - pBegin);
+    }
+    __forceinline AgentString_s00943f60(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const unsigned int n = strlen(p);
+        reinterpret_cast<cString8*>(this)->RangeInitialize(n + 1);
+        mpEnd = UninitializedCopy(p, p + n, mpBegin);
+        *mpEnd = 0;
+    }
+};
+template <class T>
+struct EmptyString_s00943f60 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator;
+    EmptyString_s00943f60() : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        mpBegin = reinterpret_cast<T*>(gEmptyString16);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+struct InterfacePtr_s00943f60 {
+    void* mpObject;
+    InterfacePtr_s00943f60() : mpObject(0) {}
+};
+struct ListNode_s00943f60 {
+    ListNode_s00943f60* mpNext;
+    ListNode_s00943f60* mpPrev;
+    ListNode_s00943f60() { mpNext = this; mpPrev = this; }
+};
+struct NameLookupStorage_s00943f60 {
+    char mData[0x58];
+    __forceinline NameLookupStorage_s00943f60() { reinterpret_cast<NameLookupResolve*>(this)->NameLookupResolve::NameLookupResolve(); }
+};
+struct SocketAddress_s00943f60 {
+    unsigned short mnFamily;
+    unsigned short mnPort;
+    unsigned int mnAddress;
+    char mPad[0x14];
+    SocketAddress_s00943f60() : mnFamily(2), mnPort(0), mnAddress(0) {}
+};
+class HTTPClientCtor_s00943f60 : public UnknownBase_s00943f60, public RefCountBase_s00943f60 {
 public:
-    HTTPClientCtor_s00943f60* ctor();
+    HTTPClientCtor_s00943f60();
+    virtual void AddRef();
+    virtual void DestroyThis();
+    bool mbInitialized;                                    // +0x00c
+    void* mpCustomData;                                    // +0x010
+    AgentString_s00943f60 msUserAgent;                     // +0x014
+    void (*mpNotificationTarget)();                        // +0x024
+    void* mpNotificationTargetContext;                     // +0x028
+    unsigned int mnLastJobId;                              // +0x02c
+    int mnLoggingEnabled;                                  // +0x030
+    EmptyString_s00943f60<wchar_t> msReadLogPath;          // +0x034
+    EmptyString_s00943f60<wchar_t> msWriteLogPath;         // +0x044
+    InterfacePtr_s00943f60 mpReadLogStream;                // +0x054
+    InterfacePtr_s00943f60 mpWriteLogStream;               // +0x058
+    int mPad5c;
+    EA::Thread::Mutex_s0092_15c0 mMutex;                   // +0x060
+    void* mpWorkerThreadInfo;                              // +0x090
+    ListNode_s00943f60 mJobList;                           // +0x094
+    int mPad9c;
+    NameLookupStorage_s00943f60 mNameLookup;                      // +0x0a0
+    SocketAddress_s00943f60 mProxyServerAddress;           // +0x0f8
+    EmptyString_s00943f60<char> msProxyServerAddress;      // +0x114
+    unsigned short mnProxyServerPort;                      // +0x124
+    int mnTimeoutSeconds;                                  // +0x128
+    unsigned __int64 mnBytesSent;                          // +0x130
+    unsigned __int64 mnBytesReceived;                      // +0x138
+    char* mpReadBuffer;                                    // +0x140
+    unsigned int mnReadBufferSize;                         // +0x144
+    char* mpWriteBuffer;                                   // +0x148
+    unsigned int mnWriteBufferSize;                        // +0x14c
+    void* mpFiltersBegin;                                  // +0x150
+    void* mpFiltersEnd;                                    // +0x154
+    void* mpFiltersCapacity;                               // +0x158
 };
 
-// 0x00943f60  EA::Internet::HTTPClient ctor, unmatched copy (the proven one is in match/slices/s00943f60; slice spelling HTTPClientCtor::ctor)
-HTTPClientCtor_s00943f60* HTTPClientCtor_s00943f60::ctor()
+// @ 0x00943f60  EA::Internet::HTTPClient::HTTPClient
+HTTPClientCtor_s00943f60::HTTPClientCtor_s00943f60()
+    : mbInitialized(false),
+      mpCustomData(0),
+      msUserAgent("EA/2.0 (compatible)"),
+      mpNotificationTarget(0),
+      mpNotificationTargetContext(0),
+      mnLastJobId(0),
+      mnLoggingEnabled(0),
+      mMutex(0, true),
+      mpWorkerThreadInfo(0),
+      mnProxyServerPort(0),
+      mnTimeoutSeconds(15),
+      mnBytesSent(0),
+      mnBytesReceived(0),
+      mpReadBuffer(0),
+      mnReadBufferSize(1024),
+      mpWriteBuffer(0),
+      mnWriteBufferSize(1024),
+      mpFiltersBegin(0),
+      mpFiltersEnd(0),
+      mpFiltersCapacity(0)
 {
-    char* self = reinterpret_cast<char*>(this);
-    *reinterpret_cast<void**>(self + 0x00) = reinterpret_cast<void*>(0x143ef0c);
-    *reinterpret_cast<void**>(self + 0x04) = gHTTPRequestVtbl;
-    _InterlockedExchange(reinterpret_cast<volatile long*>(self + 0x08), 0);
-    *reinterpret_cast<void**>(self + 0x00) = gHTTPClientExVtbl;
-    *reinterpret_cast<void**>(self + 0x04) = gHTTPClientExVtbl2;
-    *reinterpret_cast<unsigned char*>(self + 0x0c) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x10) = 0;
-    cString8* pAgent = reinterpret_cast<cString8*>(self + 0x14);
-    pAgent->mpBegin = 0;
-    pAgent->mpEnd = 0;
-    pAgent->mpCapacity = 0;
-    pAgent->RangeInitialize(0x14);
-    char* p = pAgent->mpBegin;
-    memcpy(p, "EA/2.0 (compatible)", 0x13);
-    pAgent->mpEnd = p + 0x13;
-    p[0x13] = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x24) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x28) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x2c) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x30) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x34) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x38) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x3c) = reinterpret_cast<unsigned int>(gEmptyString16 + 1);
-    *reinterpret_cast<unsigned int*>(self + 0x44) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x48) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x4c) = reinterpret_cast<unsigned int>(gEmptyString16 + 1);
-    *reinterpret_cast<unsigned int*>(self + 0x54) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x58) = 0;
-    reinterpret_cast<MutexCtor_s00943f60*>(self + 0x60)->Init(0, true);
-    *reinterpret_cast<unsigned int*>(self + 0x90) = 0;
-    unsigned int* pCookieSentinel = reinterpret_cast<unsigned int*>(self + 0x94);
-    pCookieSentinel[0] = reinterpret_cast<unsigned int>(pCookieSentinel);
-    pCookieSentinel[1] = reinterpret_cast<unsigned int>(pCookieSentinel);
-    reinterpret_cast<NameLookupResolve*>(self + 0xa0)->NameLookupResolve::NameLookupResolve();
-    *reinterpret_cast<unsigned int*>(self + 0xfc) = 0;
-    *reinterpret_cast<unsigned short*>(self + 0xfa) = 0;
-    *reinterpret_cast<unsigned short*>(self + 0xf8) = 2;
-    *reinterpret_cast<unsigned int*>(self + 0x114) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x118) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x11c) = reinterpret_cast<unsigned int>(g_1667bad);
-    *reinterpret_cast<unsigned short*>(self + 0x124) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x128) = 0xf;
-    *reinterpret_cast<unsigned int*>(self + 0x130) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x134) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x138) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x13c) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x140) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x144) = 0x400;
-    *reinterpret_cast<unsigned int*>(self + 0x148) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x14c) = 0x400;
-    *reinterpret_cast<unsigned int*>(self + 0x150) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x154) = 0;
-    *reinterpret_cast<unsigned int*>(self + 0x158) = 0;
-    return this;
 }
 
 struct FilterPtr_s00944450 {

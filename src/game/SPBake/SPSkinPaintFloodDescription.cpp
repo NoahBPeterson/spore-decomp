@@ -2,6 +2,7 @@
 // Object file: SPBake/SPSkinPaintFloodDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>
 #include "game/types.h"
 #include "EA/RefCountVTemplate.h"
 #include "EA/ArgScript/cArguments.h"
@@ -625,6 +626,8 @@ struct cPaintVarEvalList_s53x {
         uint8_t mModType;
         uint8_t mVarModIdx;
         uint16_t mCurveOffset;
+        Modifier() {}
+        Modifier(const Modifier& x);   // the linker folded it with T16::operator= (0x00537330)
     };
     struct Entry {
         float mRangeMin, mRangeMax, mValueMin, mValueMax;
@@ -1002,7 +1005,20 @@ void cPaintVariableCommand::FUN_00536d40(::EA::ArgScript::cArguments& args, cons
 }
 } // namespace ns536d40
 
+struct ElemVec16_s00537390 { void DoInsertValue(Elem16* pos, const Elem16* value); };   // 0x00537390
+
 namespace ns535d00 {
+// Retail keeps one copy of this code: the linker folded it with T16::operator= (0x00537330).
+cPaintVarEvalList_s53x::Modifier::Modifier(const Modifier& x)
+{
+    mVec.x = x.mVec.x;
+    mVec.y = x.mVec.y;
+    mVec.z = x.mVec.z;
+    mModType = x.mModType;
+    mVarModIdx = x.mVarModIdx;
+    mCurveOffset = x.mCurveOffset;
+}
+
 // @ 0x005370b0
 template<> void sp_vector<cPaintVarEvalList_s53x::Modifier>::resize(size_t n, const cPaintVarEvalList_s53x::Modifier& v)
 {
@@ -1015,7 +1031,13 @@ template<> void sp_vector<cPaintVarEvalList_s53x::Modifier>::resize(size_t n, co
 }
 
 // @ 0x00537130
-template<> void sp_vector<cPaintVarEvalList_s53x::Modifier>::push_back(const cPaintVarEvalList_s53x::Modifier& v) { (void)v; }
+template<> void sp_vector<cPaintVarEvalList_s53x::Modifier>::push_back(const cPaintVarEvalList_s53x::Modifier& v)
+{
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) cPaintVarEvalList_s53x::Modifier(v);
+    else
+        ((ElemVec16_s00537390*)this)->DoInsertValue((Elem16*)mpEnd, (const Elem16*)&v);
+}
 template<> void sp_vector<float>::push_back(const float& v) { (void)v; }
 } // namespace ns535d00
 

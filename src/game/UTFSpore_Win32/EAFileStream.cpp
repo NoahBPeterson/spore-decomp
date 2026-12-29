@@ -201,18 +201,19 @@ bool FileStream::SetSize(unsigned int size)
 // @ 0x00931c10
 long FileStream::GetPosition(EA::IO::PositionType type) const
 {
+    long result;
     if (type == EA::IO::kPositionTypeBegin)
-        return SetFilePointer(mhFile, 0, 0, 1);
-    if (type == EA::IO::kPositionTypeEnd) {
-        DWORD pos = SetFilePointer(mhFile, 0, 0, 1);
-        if (pos != 0xffffffff) {
-            int size = GetSize();
+        result = SetFilePointer(mhFile, 0, 0, FILE_CURRENT);
+    else if (type == EA::IO::kPositionTypeEnd) {
+        result = SetFilePointer(mhFile, 0, 0, FILE_CURRENT);
+        if (result != -1) {
+            const long size = (long)GetSize();
             if (size != -1)
-                pos -= size;
+                result -= size;
         }
-        return pos;
-    }
-    return 0;
+    } else
+        result = 0;
+    return result;
 }
 
 // @ 0x00931c70

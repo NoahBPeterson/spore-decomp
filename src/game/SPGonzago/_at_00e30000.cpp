@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char const kEastlAllocFile[];
 
+#include "SP/cRenderTargetRectID.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "Spui/SPUIHelpers.h"
@@ -1178,16 +1179,15 @@ struct TooltipRefCount {
 };
 class cSPUITooltipPanel : public IBase, public TooltipRefCount {
 public:
-    cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout, void* pRaster,
-                      void* pOwner);                            // 0x00e36150
+    cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout,
+                      SP::cRenderTargetRectID renderTarget);    // 0x00e36150
     ~cSPUITooltipPanel();                                       // 0x00e36260
     void Render(uint32_t a1, uint32_t a2, uint32_t a3,
                 uint32_t a4);                                   // 0x00e362f0
 
     TooltipRef<UIWindowInterface> m_pWindow0c;                           // +0x00c
     TooltipLayoutRef m_pLayout10;                    // +0x010
-    void* m_pRaster14;                           // +0x014
-    void* m_pOwner18;                            // +0x018
+    SP::cRenderTargetRectID m_renderTarget14;    // +0x014 (Render draws into it)
     TooltipRef<UIWindowInterface> m_pTargetWin1c;                        // +0x01c
     UIRectangleF m_rect20;                              // +0x020
 };
@@ -2952,13 +2952,13 @@ cSPUIRollovers::cSPUIRollovers()
 }
 
 // @ 0x00e36150
-cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout, void* pRaster, void* pOwner)
-    : m_pLayout10(pLayout), m_pRaster14(pRaster), m_pOwner18(pOwner)
+cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout, SP::cRenderTargetRectID renderTarget)
+    : m_pLayout10(pLayout), m_renderTarget14(renderTarget)
 {
     m_rect20.l = 0.0f;
     m_rect20.t = 0.0f;
-    m_rect20.r = fSize;
-    m_rect20.b = fSize;
+    for (int i = 0; i < 2; ++i)   // right and bottom
+        (&m_rect20.r)[i] = fSize;
     m_pTargetWin1c = (UIWindowInterface*)m_pLayout10->GetWindow();
     m_pWindow0c = (UIWindowInterface*)(TooltipWindow*)::new (AllocAligned(0x20c, 4, "UI/UTFWin/Window",
         (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) WindowLayout();
@@ -3038,7 +3038,7 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
     int t1005 = (int)SP::WindowManager();
     ((C_007c3f70_s00e362f0*)&v_l372)->FUN_007c3f70();
     ((SP::cViewer*)&v_l372)->Init(false);
-    ((SP::cViewer*)&v_l372)->SetRenderTarget(*(SP::cRenderTargetRectID const*)((int)this + 20), true);
+    ((SP::cViewer*)&v_l372)->SetRenderTarget(m_renderTarget14, true);
     int t1025 = (int)((il2c_vc0_s00e362f0*)t1005)->s1();
     if (t1025 != 0) {
         ((il2c_vc1_s00e362f0*)t1025)->s0();
