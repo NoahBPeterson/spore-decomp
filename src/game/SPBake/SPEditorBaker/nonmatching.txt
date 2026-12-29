@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00411e50 697 wrong inlining/layout of big Tick routine; behavioral approximation only (1149 vs 1627 bytes) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 0041aaa0 2400 4776-byte /Od function (/Od /Ob1 /MD /Gy /EHsc); behaviorally approximate, structure differs (orig 4776 bytes vs ours ~2845 with diffs from early prologue onward: inlined min/max/ceil and stack layout not reproduced) flags: /Od /Ob1 /MD /Gy /EHsc /arch:SSE /fp:fast

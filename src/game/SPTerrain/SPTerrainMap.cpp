@@ -2585,48 +2585,6 @@ char Sim_s00f72e00::FUN_00f72e00(float param_2, uint32_t, float* param_4, float*
     return 0;
 }
 
-// @ 0x00f73260
-bool TerrainHeightSampler::SampleHeight(const Vec3f* dir, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int)
-{
-    Vec3f p = ForwardPoint(xf, dir->x, dir->y, dir->z);
-    float len = sqrtf((p.z * p.z + p.y * p.y) + p.x * p.x);
-
-    cCubeMapCoord uv;
-    DirToCubeInto(uv, p);
-    float h = scale * heightMap->GetFloat(&uv);
-    float radius = (xf->heightBias + base) + (h < minv ? minv : h);
-    // comiss + jb: unordered (NaN) counts as "below", i.e. the guard fires
-    if (!(len >= kEps))
-        return false;
-
-    float inv = 1.0f / len;
-    Vec3f n;
-    n.x = inv * p.x;
-    n.y = inv * p.y;
-    n.z = p.z * inv;
-    Vec3f nn = n;
-
-    Vec3f out;
-    out.x = n.x * radius;
-    out.y = n.y * radius;
-    out.z = n.z * radius;
-    xf->InverseTransformPoint(&out);
-    *outPos = out;
-
-    if (outN) {
-        if (xf->flags & 2)
-            nn = RotateBy(xf, n);
-        *outN = nn;
-    }
-    if (outQ) {
-        Mat33 m;
-        FUN_00a81b80((float*)&nn, (float*)&m);
-        Quatf q;   // the helper's out-param is a stack temporary; the result is copied to *outQ
-        *outQ = *rw::math::fpu::QuaternionFromMatrix33(&q, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
-    }
-    return true;
-}
-
 extern "C" const float g_015b0e84[3];   // a vector of ones
 typedef rw::math::fpu::Vector3Template<float, 0> SampleVector;
 static __forceinline SampleVector Rotated(const EA::Swarm::cTransform& t, const SampleVector& v)
@@ -2650,6 +2608,73 @@ static __forceinline SampleVector ScaledF(float f, const SampleVector& v) { Samp
 static __forceinline SampleVector Minus(const SampleVector& a, const SampleVector& b) { SampleVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 static __forceinline float LengthOf(const SampleVector& v) { double sum = (double)v.z * v.z; sum += (double)v.y * v.y; sum += (double)v.x * v.x; return (float)sqrt(sum); }
 static __forceinline void PreAdd(SampleVector& v, const SampleVector& a, const SampleVector& b) { v.x = a.x + b.x; v.y = a.y + b.y; v.z = a.z + b.z; }
+
+// Drops a point onto the ground: where it lands, the direction up from there, and a rotation that stands on it.
+// @ 0x00f73260
+bool TerrainHeightSampler::SampleHeight(const Vec3f* pos, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int)
+{
+    const EA::Swarm::cTransform* t = (const EA::Swarm::cTransform*)xf;
+    ProbeVector3 p = *(const ProbeVector3*)pos;
+    ProbeVector3 q;
+    if (t->mFlags & 2) {
+        const rw::math::fpu::Matrix33Template<float, 0>& m = t->mRotation;
+        ProbeVector3& r = q;
+        float px = p.x, py = p.y, pz = p.z;
+        float sx = m.zAxis.x * pz;
+        sx += m.yAxis.x * py;
+        sx += m.xAxis.x * px;
+        r.x = sx;
+        float sy = m.zAxis.y * pz;
+        sy += m.yAxis.y * py;
+        sy += m.xAxis.y * px;
+        r.y = sy;
+        float sz = m.zAxis.z * pz;
+        sz += m.yAxis.z * py;
+        sz += m.xAxis.z * px;
+        r.z = sz;
+        p = r;
+    }
+    PreAdd(*(SampleVector*)&p, t->mTranslation, ScaledF(t->mScale, *(const SampleVector*)&p));
+    const ProbeVector3 dir(p.x, p.y, p.z + kEps);
+    const float length = LengthOf(*(const SampleVector*)&dir);
+    cCubeMapCoord uv;
+    DirToCubeInto(uv, *(const Vec3f*)&dir);
+    const float sample = heightMap->GetFloat(&uv);
+    const float height = SseMax(scale * sample, minv);
+    float radius = xf->heightBias + base;
+    radius += height;
+    if (length >= kEps) {
+        ProbeVector3 n = ProbeOps::Unit(dir, length);
+        q = n;
+        p = ProbeOps::Mul(radius, n);
+        t->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+        *(ProbeVector3*)outPos = p;
+        if (outN) {
+            if (t->mFlags & 2) {
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = t->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = t->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = t->mRotation.zAxis;
+                const ProbeVector3& u = q;
+                float x = u.x;
+                ProbeVector3 r;
+                r.x = xAxis.z * u.z + xAxis.y * u.y + xAxis.x * x;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.z * u.z + zAxis.y * u.y + zAxis.x * x;
+                q = r;
+            }
+            *(ProbeVector3*)outN = q;
+        }
+        if (outQ) {
+            rw::math::fpu::Matrix33Template<float, 0> basis;
+            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis);
+            rw::math::fpu::Matrix33Template<float, 0> m = basis;
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+        }
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00f73760
 bool TerrainHeightSampler::SampleOffset(float extra, int, Vec3f* pos, Vec3f* outN, const Xform* xf, int)
@@ -7061,133 +7086,6 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
     return 0;
 }
 
-// @ 0x00f8d620
-#define TEXEL_00f8d620(f, y, x) (float)mMapData.mpBegin[(((f) * mFaceSize + (y)) * mFaceSize) + (x)]
-template <>
-float cTerrainMap<uint16_t>::GetFloat(const cCubeMapCoord* uv)
-{
-    float size = static_cast<float>(mFaceSize);
-    int face = uv->mFace;
-    float fx = uv->mU * size - 0.5f;
-    float fy = uv->mV * size - 0.5f;
-    int x0 = SseFloorToInt(fx);
-    int y0 = SseFloorToInt(fy);
-    int x1 = x0 + 1;
-    int y1 = y0 + 1;
-    float tx = fx - static_cast<float>(x0);
-    float ty = fy - static_cast<float>(y0);
-    uint32_t mask = ~(mFaceSize - 1);
-
-    // Per-corner (x, y, face); wrapped in place when off the face.
-    int c00x = x0, c00y = y0, c00f = face;
-    int c10x = x1, c10y = y0, c10f = face;
-    int c01x = x0, c01y = y1, c01f = face;
-    int c11x = x1, c11y = y1, c11f = face;
-
-    uint32_t m00 = (y0 | x0) & mask;
-    uint32_t m10 = (y0 | x1) & mask;
-    uint32_t m01 = (y1 | x0) & mask;
-    uint32_t m11 = (y1 | x1) & mask;
-    unsigned idx = (m11 ? 8u : 0u) + (m00 ? 1u : 0u) + (m01 ? 4u : 0u) + (m10 ? 2u : 0u);
-
-    float v00, v10, v01, v11;
-
-    switch (idx) {
-    case 0:
-        v00 = TEXEL_00f8d620(face, y0, x0);
-        v10 = TEXEL_00f8d620(face, y0, x1);
-        v01 = TEXEL_00f8d620(face, y1, x0);
-        v11 = TEXEL_00f8d620(face, y1, x1);
-        break;
-    default:
-        return 0.0f;
-    case 3:
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 5:
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 7:
-        v11 = TEXEL_00f8d620(face, y1, x1);
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v00 = ((v11 + v01) + v10) * 0.33333334f;
-        break;
-    case 10:
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 0xb:
-        v01 = TEXEL_00f8d620(face, y1, x0);
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = ((v11 + v01) + v00) * 0.33333334f;
-        break;
-    case 0xc:
-        if (((c01y | c01x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 0xd:
-        v10 = TEXEL_00f8d620(face, y0, x1);
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v01 = ((v11 + v10) + v00) * 0.33333334f;
-        break;
-    case 0xe:
-        v00 = TEXEL_00f8d620(face, y0, x0);
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v11 = ((v01 + v10) + v00) * 0.33333334f;
-        break;
-    }
-#undef TEXEL_00f8d620
-
-    float ix = 1.0f - tx;
-    float iy = 1.0f - ty;
-    return (((ix * v01 + v11 * tx) * ty + (v10 * tx + ix * v00) * iy) - 32768.0f) * 3.0517578e-05f;
-}
 }  // namespace SP
 
 // A point or direction of the ray cast.

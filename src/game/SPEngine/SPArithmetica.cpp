@@ -963,7 +963,7 @@ void __stdcall ArithReadWrapper(void* mgr, void* reader, int, int)
 }
 
 // @ 0x007f2a10
-void Vec4::push_back(const float& v) {
+__declspec(noinline) void Vec4::push_back(const float& v) {
   float* p = e;
   if (p < c) {
     e = p + 1;
@@ -974,7 +974,7 @@ void Vec4::push_back(const float& v) {
 }
 
 // @ 0x007f2a40
-void SpUIntVector::push_back(const uint32_t& v) {
+__declspec(noinline) void SpUIntVector::push_back(const uint32_t& v) {
   uint32_t* p = e;
   if (p < c) {
     e = p + 1;
@@ -984,152 +984,246 @@ void SpUIntVector::push_back(const uint32_t& v) {
   }
 }
 
+// The interpreter's two stacks are eastl::stacks over the vectors above; these are the container's and the stack's
+// inlined members. The pushes end in the out-of-line push_back.
+static __forceinline float ElementAt(const Vec4& container, int offset) { return container.e[offset]; }
+static __forceinline float LastOf(const Vec4& container) { return ElementAt(container, -1); }
+static __forceinline float Top(const Vec4& stack) { const Vec4& container = stack; return ElementAt(container, -1); }
+static __forceinline void PopBack(Vec4& stack) { Vec4& container = stack; --container.e; }
+static __forceinline float Pop(Vec4& stack) { const float value = LastOf(stack); PopBack(stack); return value; }
+// takes both operands: b from the top, a from below it
+static __forceinline float PopOperands(Vec4& stack, float& b)
+{
+  Vec4& container = stack;
+  b = Top(container);
+  const float a = ElementAt(container, -2);
+  PopBack(container);
+  PopBack(container);
+  return a;
+}
+static __forceinline void PopTo(Vec4& stack, float& out) { out = stack.e[-1]; --stack.e; }
+static __forceinline void PushBack(Vec4& container, const float& value) { container.push_back(value); }
+static __forceinline void PushItem(Vec4& stack, const float& value) { Vec4& container = stack; PushBack(container, value); }
+static __forceinline void Push(Vec4& stack, const float& value) { Vec4& container = stack; const float& item = value; PushItem(container, item); }
+static __forceinline unsigned Size(const SpUIntVector& stack) { return (unsigned)(stack.e - stack.b); }
+static __forceinline uint32_t Top(const SpUIntVector& stack) { return *(stack.e - 1); }
+static __forceinline void PopBack(SpUIntVector& stack) { --stack.e; }
+static __forceinline const ArithCode& Fetch(const ArithCodeVec& program, unsigned index) { const ArithCode* const first = program.b; return first[index]; }
+
 // @ 0x007f2a70
 uint32_t VMContext::Execute(const ArithCodeVec* code, float* mem, int start, int end)
 {
-  if (start == -1) start = 0;
-  if (end == -1) end = (int)(code->e - code->b);
-  int i = start;
-  if (i >= end)
-    return (uint32_t)i;
-  do {
-    uint32_t op = code->b[i].op;
-    switch (op) {
-      case 0x00: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(a + b);
-      } break;
-      case 0x01: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(a - b);
-      } break;
-      case 0x02: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(a * b);
-      } break;
-      case 0x03: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(a / b);
-      } break;
-      case 0x04: {                                   // pow(a, b)
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back((float)sub_11e08f0((double)a, (double)b));
-      } break;
-      case 0x05:                                     // push immediate
-        fs.push_back(code->b[i].f1);
+  if (start == -1)
+    start = 0;
+  if (end == -1)
+    end = code->size();
+  int i;
+  float result;
+  union {
+    float mFloat;
+    uint32_t mInt;
+  } value;
+  for (i = start; i < end; ++i) {
+    switch (Fetch(*code, i).op) {
+      case 0x19:
+        result = (float)iat_floor(Pop(fs));
+        Push(fs, result);
         break;
-      case 0x06:                                     // push variable
-        fs.push_back(mem[code->b[i].f2]);
+      case 0x1a:
+        result = (float)sub_13cc4bc(Pop(fs));
+        Push(fs, result);
         break;
-      case 0x07:
-      case 0x08:                                     // store variable
-        mem[code->b[i].f2] = fs.e[-1];
-        fs.e -= 1;
+      case 0x1b:
+        result = sinf(Pop(fs));
+        Push(fs, result);
+        break;
+      case 0x1c:
+        result = cosf(Pop(fs));
+        Push(fs, result);
+        break;
+      case 0x1d:
+        result = tanf(Pop(fs));
+        Push(fs, result);
+        break;
+      case 0x1e:
+        result = asinf(Pop(fs));
+        Push(fs, result);
+        break;
+      case 0x1f:
+        result = acosf(Pop(fs));
+        Push(fs, result);
+        break;
+      case 0x20:
+        result = atanf(Pop(fs));
+        Push(fs, result);
+        break;
+      case 0x18:   // return
+        if (Size(us) == 0)
+          return i + 1;
+        i = Top(us);
+        PopBack(us);
+        break;
+      case 0x17:   // call
+        value.mInt = i;
+        us.push_back(value.mInt);
+        i = Fetch(*code, i).f2 - 1;
+        break;
+      case 0x16:   // jump
+        i = Fetch(*code, i).f2 - 1;
         break;
       case 0x09:
-      case 0x13:                                     // nop
+      case 0x13:   // end of an if
         break;
-      case 0x0a:                                     // push random [0,1)
-        fs.push_back((float)SP::sMathRandom.RandomDoubleUniform());
+      case 0x14:   // and
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        if (b > 1e-05f && a > 0.0001f)
+          Push(fs, 1.0f);
+        else
+          Push(fs, 0.0f);
         break;
-      case 0x0b: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(a > b ? 1.0f : 0.0f);
-      } break;
-      case 0x0c: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(b > a ? 1.0f : 0.0f);
-      } break;
-      case 0x0d: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(a >= b ? 1.0f : 0.0f);
-      } break;
-      case 0x0e: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(b >= a ? 1.0f : 0.0f);
-      } break;
-      case 0x0f: {                                   // approx-equal (tolerance 1e-4)
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(fabsf(a - b) < 0.0001f ? 1.0f : 0.0f);
-      } break;
-      case 0x10: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back(fabsf(a - b) > 0.0001f ? 1.0f : 0.0f);
-      } break;
-      case 0x11: {                                   // conditional (if)
-        float top = fs.e[-1];
-        fs.e -= 1;
-        if (top < 1.0f) {
-          uint32_t n = (uint32_t)(code->e - code->b);
-          i++;
-          int nest = 0;
-          for (;;) {
-            uint32_t o = (uint32_t)i < n ? code->b[i].op : 0;
-            if (((uint32_t)i >= n || o == 0x12 || o == 0x13) && nest <= 0)
-              break;
-            if (o == 0x11) nest++;
-            else if (o == 0x13) nest--;
-            i++;
+      }
+      case 0x15:   // or
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        if (b > 1e-05f || a > 0.0001f)
+          Push(fs, 1.0f);
+        else
+          Push(fs, 0.0f);
+        break;
+      }
+      case 0x11:   // if: a false one skips to its else or end
+      {
+        int nesting = 0;
+        if (Pop(fs) < 1.0f) {
+          ++i;
+          while (!(((unsigned)i >= code->size() || Fetch(*code, i).op == 0x13 || Fetch(*code, i).op == 0x12) && nesting <= 0)) {
+            if (Fetch(*code, i).op == 0x11)
+              ++nesting;
+            if (Fetch(*code, i).op == 0x13)
+              --nesting;
+            ++i;
           }
         }
-      } break;
-      case 0x12: {                                   // else / end-if skip
-        uint32_t n = (uint32_t)(code->e - code->b);
-        i++;
-        int nest = 0;
-        while ((uint32_t)i < n) {
-          uint32_t o = code->b[i].op;
-          if (o == 0x11) nest++;
-          else if (o == 0x13) { if (nest <= 0) break; nest--; }
-          i++;
+        break;
+      }
+      case 0x12:   // else: skip to the end of the if
+      {
+        const ArithCode* const last = code->e;
+        int nesting = 0;
+        while (!(((unsigned)i >= (unsigned)(last - code->b) || Fetch(*code, i).op == 0x13) && nesting < 0)) {
+          ++i;
+          if (Fetch(*code, i).op == 0x11)
+            ++nesting;
+          if (Fetch(*code, i).op == 0x13)
+            --nesting;
         }
-      } break;
-      case 0x14: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back((b > 1e-05f && a > 0.0001f) ? 1.0f : 0.0f);
-      } break;
-      case 0x15: {
-        float a = fs.e[-2], b = fs.e[-1];
-        fs.e -= 2;
-        fs.push_back((b > 1e-05f || a > 0.0001f) ? 1.0f : 0.0f);
-      } break;
-      case 0x16:                                     // jump
-        i = (int)code->b[i].f2 - 1;
         break;
-      case 0x17:                                     // call
-        us.push_back((uint32_t)i);
-        i = (int)code->b[i].f2 - 1;
+      }
+      case 0x00:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        Push(fs, a + b);
         break;
-      case 0x18:                                     // return
-        if (us.e == us.b)
-          return (uint32_t)(i + 1);
-        i = (int)us.e[-1];
-        us.e -= 1;
+      }
+      case 0x01:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        Push(fs, a - b);
         break;
-      case 0x19: fs.e[-1] = (float)iat_floor((double)fs.e[-1]); break;
-      case 0x1a: fs.e[-1] = (float)sub_13cc4bc((double)fs.e[-1]); break;
-      case 0x1b: fs.e[-1] = sinf(fs.e[-1]);  break;
-      case 0x1c: fs.e[-1] = cosf(fs.e[-1]);  break;
-      case 0x1d: fs.e[-1] = tanf(fs.e[-1]);  break;
-      case 0x1e: fs.e[-1] = (float)sub_11e08bc((double)fs.e[-1]); break;
-      case 0x1f: fs.e[-1] = (float)sub_11e08c8((double)fs.e[-1]); break;
-      case 0x20: fs.e[-1] = atanf(fs.e[-1]); break;
-      default:
+      }
+      case 0x02:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        Push(fs, a * b);
         break;
+      }
+      case 0x03:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        Push(fs, a / b);
+        break;
+      }
+      case 0x05:   // constant
+        Push(fs, Fetch(*code, i).f1);
+        break;
+      case 0x06:   // variable
+        Push(fs, mem[Fetch(*code, i).f2]);
+        break;
+      case 0x0a:   // random number
+        result = (float)SP::sMathRandom.RandomDoubleUniform();
+        Push(fs, result);
+        break;
+      case 0x07:
+      case 0x08:   // assignment
+        {
+          float& target = mem[Fetch(*code, i).f2];
+          PopTo(fs, target);
+        }
+        break;
+      case 0x04:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        value.mFloat = powf(a, b);
+        Push(fs, value.mFloat);
+        break;
+      }
+      case 0x0b:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        result = (float)(a > b);
+        Push(fs, result);
+        break;
+      }
+      case 0x0c:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        result = (float)(b > a);
+        Push(fs, result);
+        break;
+      }
+      case 0x0d:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        result = (float)(a >= b);
+        Push(fs, result);
+        break;
+      }
+      case 0x0e:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        result = (float)(b >= a);
+        Push(fs, result);
+        break;
+      }
+      case 0x0f:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        result = (float)(fabsf(a - b) < 0.0001f);
+        Push(fs, result);
+        break;
+      }
+      case 0x10:
+      {
+        float b;
+        const float a = PopOperands(fs, b);
+        result = (float)(fabsf(a - b) > 0.0001f);
+        Push(fs, result);
+        break;
+      }
     }
-    i++;
-  } while (i < end);
-  return (uint32_t)i;
+  }
+  return i;
 }
