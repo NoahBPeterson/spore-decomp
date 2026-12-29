@@ -156,3 +156,4 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?insert@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAE?AU?$DequeIterator_s00569690@UPod8@s69_@@@23@U423@ABUPod8@3@@Z  00568ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SaveDatabase@DBMethods@SP@@QAE_NXZ  00560470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadDatabase@DBMethods@SP@@QAE_NXZ  0055ff10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RebuildIndex@cSPObjectTemplateDBIndex_s55ec70@SP@@QAE_N_N0@Z  0055ec70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
