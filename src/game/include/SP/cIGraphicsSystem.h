@@ -78,12 +78,12 @@ class cIGraphicsSystem {
   virtual void GetShadowOverrideDir(cSPVector3 &) const;                 // slot 58, (no retail slot), pure (name from SP::cGraphicsSystem)
   virtual void GetShadowLookAtDir(cSPVector3 &) const;                   // slot 59, (no retail slot), pure (name from SP::cGraphicsSystem)
   virtual void SetShadowOverride(bool);                                  // slot 60, (no retail slot), pure (name from SP::cGraphicsSystem)
-  virtual void SetShadowDarkness(float);                                 // slot 61, (no retail slot), pure (name from SP::cGraphicsSystem)
+  virtual void SetModeDistances(float, float, float, float);             // slot 61, (no retail slot), pure
   virtual void SetEnvDarkness(float);                                    // slot 62, (no retail slot), pure (name from SP::cGraphicsSystem)
   virtual float GetShadowDarkness() const;                               // slot 63, (no retail slot), pure (name from SP::cGraphicsSystem)
-  virtual float GetEnvDarkness() const;                                  // slot 64, (no retail slot), pure (name from SP::cGraphicsSystem)
+  virtual void SetInGameMode(bool);                                      // slot 64, (no retail slot), pure
   virtual void SetBakeTextureSize(unsigned short);                       // slot 65, (no retail slot), pure (name from SP::cGraphicsSystem)
-  virtual void RegisterEditorShadowLayers();                             // slot 66, (no retail slot), pure (name from SP::cGraphicsSystem)
+  virtual void SetInUniverse(int);                                       // slot 66, (no retail slot), pure
   virtual void UnRegisterEditorShadowLayers();                           // slot 67, (no retail slot), pure (name from SP::cGraphicsSystem)
 
   cIGraphicsSystem();                                                    // dev only

@@ -8911,17 +8911,8 @@ bool cGonzagoSubsystemContainer::AddToProfile(ProfileParent* parent)
 
 // ---- migrated 0x00b5e3f0 declarations ----
 struct C_00b5e3f0_b5f040 { void FUN_00b5e3f0(unsigned int); };
-namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }   // 0x0067dd40
-// The slots of the graphics system that the game modes set.
-struct GraphicsSystemModeSlots {
-    VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP
-    virtual void SetModeDistances(float a, float b, float c, float d);   // 0xf4
-    VP VP
-    virtual void SetInGameMode(bool inGame);                             // 0x100
-    VP
-    virtual void SetInUniverse(bool inUniverse);                         // 0x108
-};
-static __forceinline GraphicsSystemModeSlots* GraphicsModes() { return (GraphicsSystemModeSlots*)SP::GraphicsSystem(); }
+#include "SP/cIGraphicsSystem.h"
+namespace SP { cIGraphicsSystem* GraphicsSystem(); }   // 0x0067dd40
 // eastl::vector<float> with the members this file calls.
 struct FloatVec_s00b5e3f0 {
     float* mpBegin;                                                  // +0x00
@@ -9015,13 +9006,13 @@ void C_00b5e3f0_b5f040::FUN_00b5e3f0(unsigned int mode)
         FUN_00777ae0(0x245, g_1687110, 1);
 
         if (mode == 0x01654c01 || mode == 0x01654c02 || mode == 0x01654c04 || mode == 0x01654c05 || mode == 0x01654c10) {
-            GraphicsModes()->SetInGameMode(true);
+            SP::GraphicsSystem()->SetInGameMode(true);
             if (mode != 0x01654c05)
-                GraphicsModes()->SetInUniverse(false);
+                SP::GraphicsSystem()->SetInUniverse(0);
             else if (!GetUniverseContext())
-                GraphicsModes()->SetInUniverse(false);
+                SP::GraphicsSystem()->SetInUniverse(0);
             else
-                GraphicsModes()->SetInUniverse(true);
+                SP::GraphicsSystem()->SetInUniverse(1);
 
             float nearDistance, farDistance, modeNear, modeFar;
             ReadFloatInline(properties, 0x62efb36, nearDistance);
@@ -9039,9 +9030,9 @@ void C_00b5e3f0_b5f040::FUN_00b5e3f0(unsigned int mode)
                 ReadFloat(properties, 0x6380a5a, modeNear);
                 ReadFloat(properties, 0x6380a61, modeFar);
             }
-            GraphicsModes()->SetModeDistances(farDistance, nearDistance, modeFar, modeNear);
+            SP::GraphicsSystem()->SetModeDistances(farDistance, nearDistance, modeFar, modeNear);
         } else {
-            GraphicsModes()->SetInGameMode(false);
+            SP::GraphicsSystem()->SetInGameMode(false);
         }
 
         if (mode == 0x01654c05) {
