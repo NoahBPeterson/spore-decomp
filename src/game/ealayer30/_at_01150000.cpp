@@ -1181,7 +1181,7 @@ void __fastcall FUN_01151ec0(int param_1)
 }
 
 struct TS {
-	void FUN_011523c0(int param_2, int param_3, float* param_4);
+	void FUN_011523c0(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* previous);
 	int  FUN_011529d0(int param_2);
 	u8     mPad00[0x21];
 	u8     mChannels;        // +0x21
@@ -1206,63 +1206,30 @@ struct TS {
 };
 
 // @ 0x011523c0
-void TS::FUN_011523c0(int param_2, int param_3, float* param_4)
+void TS::FUN_011523c0(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* previous)
 {
-	int   self = (int)this;
-	float afStack_18[6];
-	unsigned char bVar2 = *(unsigned char*)(self + 0x21);
-	unsigned uVar5 = 0;
-	if (bVar2 > 3) {
-		float* pfVar7 = (float*)(self + 0xd8);
-		float* pfVar4 = param_4 + 2;
-		do {
-			afStack_18[uVar5]     = (pfVar7[-1] - pfVar4[-2]) * 0.015625f;
-			afStack_18[uVar5 + 1] = (*pfVar7    - pfVar4[-1]) * 0.015625f;
-			afStack_18[uVar5 + 2] = (pfVar7[1]  - *pfVar4)    * 0.015625f;
-			afStack_18[uVar5 + 3] = (pfVar7[2]  - pfVar4[1])  * 0.015625f;
-			uVar5 += 4;
-			pfVar7 += 4;
-			pfVar4 += 4;
-		} while (uVar5 < bVar2 - 3);
+	float deltas[6];
+	const u32 channels = mChannels;
+	for (u32 i = 0; i < channels; ++i)
+		deltas[i] = (mWeights[i] - previous[i]) * (1.0f / 64.0f);
+
+	float* in = pDst->mpData;
+	if (channels == 6) {
+		FUN_01160300(pSrc->mpData, in, previous[0], deltas[0], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 1, in, previous[4], deltas[4], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 2, in, previous[1], deltas[1], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 3, in, previous[2], deltas[2], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 4, in, previous[3], deltas[3], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 5, in, previous[5], deltas[5], 0x100);
+	} else if (channels == 4) {
+		FUN_01160300(pSrc->mpData, in, previous[0], deltas[0], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 1, in, previous[1], deltas[1], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 2, in, previous[2], deltas[2], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 3, in, previous[3], deltas[3], 0x100);
+	} else {
+		FUN_01160300(pSrc->mpData, in, previous[0], deltas[0], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 1, in, previous[1], deltas[1], 0x100);
 	}
-	unsigned uVar6 = *(unsigned char*)(self + 0x21);
-	if (uVar5 < uVar6) {
-		float* pfVar4 = (float*)(self + 0xd4 + uVar5 * 4);
-		do {
-			afStack_18[uVar5] = (*pfVar4 - param_4[uVar5]) * 0.015625f;
-			uVar5++;
-			pfVar4++;
-		} while (uVar5 < uVar6);
-	}
-	int uVar3 = *(int*)(param_3 + 4);
-	float uVar1 = *param_4;
-	if (uVar6 != 6) {
-		if (uVar6 != 4) {
-			FUN_01160300(*(int*)(param_2 + 4), uVar3, uVar1, afStack_18[0], 0x100);
-			FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 4, uVar3, param_4[1],
-			             afStack_18[1], 0x100);
-			return;
-		}
-		FUN_01160300(*(int*)(param_2 + 4), uVar3, uVar1, afStack_18[0], 0x100);
-		FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 4, uVar3, param_4[1],
-		             afStack_18[1], 0x100);
-		FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 8, uVar3, param_4[2],
-		             afStack_18[2], 0x100);
-		FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 0xc, uVar3, param_4[3],
-		             afStack_18[3], 0x100);
-		return;
-	}
-	FUN_01160300(*(int*)(param_2 + 4), uVar3, uVar1, afStack_18[0], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 4, uVar3, param_4[4],
-	             afStack_18[4], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 8, uVar3, param_4[1],
-	             afStack_18[1], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 0xc, uVar3, param_4[2],
-	             afStack_18[2], 0x100);
-	FUN_01160300(*(unsigned short*)(param_2 + 0xe) * 0x10 + *(int*)(param_2 + 4), uVar3, param_4[3],
-	             afStack_18[3], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 0x14, uVar3, param_4[5],
-	             afStack_18[5], 0x100);
 }
 
 // @ 0x011526a0
@@ -1309,7 +1276,7 @@ int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 		self->mLast38 = f38;
 		self->mLast40 = f40;
 		self->mLast48 = f48;
-		self->FUN_011523c0((int)pSrc, (int)pDst, previous);
+		self->FUN_011523c0(pSrc, pDst, previous);
 	}
 	cVertexBuffer* pSwap = *(cVertexBuffer**)(param_2 + 0x30010);
 	*(cVertexBuffer**)(param_2 + 0x30010) = *(cVertexBuffer**)(param_2 + 0x3000c);
