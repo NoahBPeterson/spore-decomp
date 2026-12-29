@@ -1,5 +1,5 @@
 {
-  "cRTTCapture": {
+  "SP::cRTTCapture": {
     "decl_overrides": [
       {
         "decl": "bool TakeSnapshot()",

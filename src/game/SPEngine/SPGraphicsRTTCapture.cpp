@@ -1,6 +1,6 @@
 // src/game/SPEngine/SPGraphicsRTTCapture.cpp -- SP::cRTTCapture, the render-to-texture captures.
-// The rest of the class is still in _at_00760000.cpp.  This function needs an object file of its own: retail keeps the
-// exception state around each layer group's constructor (0x00760c00), and cl drops it when it can see that constructor's body.
+// The rest of the class is still in _at_00760000.cpp.  Retail keeps the exception state around each layer group's constructor
+// (0x00760c00); cl drops it in an object file that also defines that constructor.
 
 #include "game/types.h"
 #include <intrin.h>
@@ -25,6 +25,8 @@ inline void operator delete(void*, const char*, int, unsigned, const char*, int)
 
 inline EA::Messaging::IMessageRC::IMessageRC() {}
 inline EA::Messaging::MessageRC::MessageRC() {}
+inline EA::Messaging::IMessageRC::~IMessageRC() {}
+inline EA::Messaging::MessageRC::~MessageRC() {}
 inline SP::cRenderJobInfo::cRenderJobInfo()
     : mLength(1), mFlags(0), mStartMessageID(0), mStartMessage(0), mEndMessageID(0), mEndMessage(0)
 {
@@ -38,8 +40,10 @@ struct Resource_0076b350 {                                                      
     virtual int Release();
     uint32_t mData[0x4f];
     Resource_0076b350();                                                                    // 0x0076b350
-    void Init(const SP::cRenderTargetRectID& rect, struct Poly2_s760c00* background, Poly2_s760c00* effects, Poly2_s760c00* overlay,
-              int width, int height, const char* fileName, int impostor, bool renderTiled, int numTiles, bool lowResolution);  // 0x0076b460
+};
+struct Viewer76 {                                                                           // the same object, by its members
+    void Init(const SP::cRenderTargetRectID& target, void* background, void* scene, void* foreground, int width, int height,
+              const char* name, int kind, bool tiled, int tiles, bool isThumbnail);         // 0x0076b460
 };
 struct RefCountedAt8_s760ea0;
 struct Poly2_s760c00 {                                                                      // a group of layers
@@ -124,8 +128,8 @@ bool SP::cRTTCapture::TakeSnapshot(unsigned int replyMessage)
     arguments[0].mUint32 = replyMessage;
 
     EA::AutoRefCount<Poly2_s760c00> background(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
-    EA::AutoRefCount<Poly2_s760c00> effects(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
-    EA::AutoRefCount<Poly2_s760c00> overlay(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
+    EA::AutoRefCount<Poly2_s760c00> scene(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
+    EA::AutoRefCount<Poly2_s760c00> foreground(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
 
     mSnapshotViewer->CopyFromViewer(((ISnapshotApp*)SP::App())->CameraManager()->Viewer());
     mSnapshotViewer->SetClearColor(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
@@ -136,12 +140,12 @@ bool SP::cRTTCapture::TakeSnapshot(unsigned int replyMessage)
         if (info.mLayerNumber < 8)
             SetLayer(background, info);
         else if (info.mLayerNumber == 8)
-            SetLayer(effects, info);
+            SetLayer(scene, info);
         else if (info.mLayerNumber <= 0x1a)
-            SetLayer(overlay, info);
+            SetLayer(foreground, info);
     }
 
-    job->Init(rect, background, effects, overlay, 0, 0, 0, 0, false, 2, false);
+    ((Viewer76*)job.get())->Init(rect, background, scene, foreground, 0, 0, 0, 0, false, 2, false);
     arguments[1].mpVoid = job;
 
     SP::cRenderJobInfo info;
