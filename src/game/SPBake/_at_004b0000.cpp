@@ -1128,7 +1128,7 @@ struct PropListRef_s004b8180 {
     ::SP::cPropertyList* mpObject;
     PropListRef_s004b8180() : mpObject(0) {}
     ~PropListRef_s004b8180() { if (mpObject) ((PropObj*)mpObject)->Release(); }
-    ::SP::cPropertyList** AsPPTypeParam() { return (::SP::cPropertyList**)((PropListRef*)this)->AsPPVoidParam(); }
+    ::SP::cPropertyList** AsPPTypeParam() { return (::SP::cPropertyList**)((PropListRef*)this)->Reset(); }
     operator ::SP::cPropertyList*() const { return mpObject; }
 };
 struct Color4_s004b8180 {
