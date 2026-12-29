@@ -7,3 +7,4 @@
 ../src/game/Swarm/EffectsParser.cpp  ?InstallB@DescInstaller@@QAEXPBDHH@Z  00a6fa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/EffectsParser.cpp  ?ParseDrawInfoOptions@cEffectsParser_s535880@Swarm@EA@@QAEXPAVcArguments@ArgScript@3@PAXPAUDrawInfoTarget@23@@Z  00a6ed80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsParser.cpp  ?FindOrInsert@HashTable@@QAEPAPAXPBUEString_s00a6_f110__g7@@@Z  00a6f930  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?ParseDescRecOptions@cEffectsParser@@QAEXPAVcArguments@ArgScript@EA@@PAUDescRec@@@Z  00a6f110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
