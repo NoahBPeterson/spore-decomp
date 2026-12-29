@@ -7094,7 +7094,7 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned short>(self, 0x026) = zhi;
     Fld<float>(self, 0x028) = gfa;
     Fld<float>(self, 0x02c) = gfb;
-    Fld<volatile float>(self, 0x030) = gfc;
+    Fld<float>(self, 0x030) = gfc;
     Fld<volatile float>(self, 0x034) = one;
     ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)self + 0x38))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_default_matrix)));
     Fld<float>(self, 0x05c) = gf_tenth;
@@ -7145,13 +7145,11 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned char>(self, 0x141) = 0;
     Fld<unsigned char>(self, 0x142) = 0;
     Fld<unsigned char>(self, 0x143) = 0;
-    _ReadWriteBarrier();
     Fld<unsigned>(self, 0x150) = 0xffffffff;
     Fld<unsigned>(self, 0x154) = 0xffffffff;
     Fld<float>(self, 0x148) = 0.0f;
     _ReadWriteBarrier();
     Fld<unsigned short>(self, 0x144) = 0;
-    _ReadWriteBarrier();
     Fld<unsigned char>(self, 0x158) = 0;
     Fld<unsigned>(self, 0x15c) = 0;
     Fld<unsigned>(self, 0x160) = 0;
