@@ -138,3 +138,4 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd9da0@@YAXXZ  00cd9da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdcb10@cSelf@@QAEXXZ  00cdcb10  /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdd9c0@@YAH_N@Z  00cdd9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?HandleSimulationUpdate@cTribeModeStrategy_s00cd_ef00@@QAEXMM@Z  00cdef00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
