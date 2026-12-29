@@ -1,4 +1,4 @@
 # 0x00e45760: c2's choices that make cl 15.00 build retail's bytes from _at_00e40000.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-slot ?DoMessage@cSPUITimeline_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@PBUTimelineMessage_s00e4_5760@@@Z _first$31022 -80
-slot ?DoMessage@cSPUITimeline_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@PBUTimelineMessage_s00e4_5760@@@Z _last$31023 -76
+slot ?DoMessage@cSPUITimeline_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@PBUTimelineMessage_s00e4_5760@@@Z _first$31011 -80
+slot ?DoMessage@cSPUITimeline_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@PBUTimelineMessage_s00e4_5760@@@Z _last$31012 -76
