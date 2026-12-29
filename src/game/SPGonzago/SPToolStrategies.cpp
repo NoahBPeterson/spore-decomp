@@ -41,6 +41,7 @@
 #include "SP/cCityVisualizer.h"
 #include "SP/cSPPieMenu.h"
 #include "EA/ResourceMan/Key.h"
+#include "SPGonzago/BeamToolCallees.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/Swarm/cTransform.h"
@@ -244,6 +245,8 @@ struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
 }; }
 struct cSPSimulatorWalkAround {  // defined in SPGonzago/SPSimulatorWalkAround.cpp
     void SetHighLODPlant(void*);  // 0x010166c0
+    unsigned char QueryBeamingFlag(struct Plant*);  // 0x01016470
+    int FindPlantValue(int);  // 0x01015fa0
 };
 struct cIface;
 namespace SP {
@@ -1006,11 +1009,8 @@ class cUFO;
 class cSPMission;
 class cSPSimulatorSpaceGame_s0105_a110;
 class cSPSpaceInventory_s0105_a110;
-class cSPSpaceInventoryItem_s0105_a110;
 class cMessageServer;
 class cTerrainEditor;
-class cWalkAround;
-class cToolManager;
 class cSpatialObject {
 public:
     virtual void v00();
@@ -1067,7 +1067,8 @@ public:
     uint32_t flags_b58;                        // +0xb58
     uint8_t padb5c[0xb67 - 0xb5c];
     uint8_t byte_b67;                          // +0xb67
-    void* FUN_00c0bc00(int a, int b);          // 0x00c0bc00
+    __forceinline bool Flag8() const { return (flags_b58 >> 8) & 1; }
+    __forceinline bool Flag9() const { return (flags_b58 >> 9) & 1; }
 };
 class cArtifact {
 public:
@@ -1084,8 +1085,6 @@ public:
     uint8_t byte65c;                           // +0x65c
     uint8_t pad65d;
     uint8_t byte65e;                           // +0x65e
-    void* FUN_00ad2620(void* pOut);            // 0x00ad2620
-    void* FUN_00c3e1e0(void* pOut);            // 0x00c3e1e0
 };
 class cPlanet_s0105_a110 {
 public:
@@ -1101,27 +1100,11 @@ public:
     uint32_t field54;                          // +0x54
     uint8_t pad58[0x5e8 - 0x58];
     cArtifactSub mSub5e8;                      // +0x5e8
-    void* FUN_00c3e1e0(void* pOut);            // 0x00c3e1e0
 };
 class cUFO {
 public:
     uint8_t pad00[0x714];
     int field714;                              // +0x714
-};
-class cSPSpaceInventoryItem_s0105_a110 {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14(void*);
-virtual void v18();
-virtual void v1c();
-    uint8_t pad04[0x10 - 0x04];
-    uint32_t field10;                          // +0x10
-    uint32_t field14;                          // +0x14
-    void Construct();                          // 0x00c87660
 };
 class cSPSpaceInventory_s0105_a110 {
 public:
@@ -1157,7 +1140,7 @@ virtual void v70();
 virtual void v74();
 virtual void v78();
 virtual void v7c();
-    virtual bool v80(cSPSpaceInventoryItem_s0105_a110* pItem, int a, int b);  // +0x80
+    virtual bool v80(cSpaceInventoryItem* pItem, int a, int b);  // +0x80
 };
 class cSPSimulatorSpaceGame_s0105_a110 {
 public:
@@ -1165,19 +1148,6 @@ public:
 };
 class cTerrainEditor {
 public:
-};
-class cWalkAround {
-public:
-    bool FUN_01016470(void* pPlant);           // 0x01016470
-    void* FUN_01015fa0(void* pPlant);          // 0x01015fa0
-};
-class cToolManager {
-public:
-    bool CreateToolFromToolID(void* pPropertyList);  // 0x0104e340
-};
-class cGlobalManager {
-public:
-    void FUN_00b2c980(void* pObject, int flag);     // 0x00b2c980
 };
 class cBehaviorManager {
 public:
@@ -1340,7 +1310,6 @@ extern "C" void* FUN_00ac9dd0(void* pList, const Vector3& position) throw(...); 
 void* __cdecl FUN_00acd9d0();                                     // 0x00acd9d0
 extern "C" void* __cdecl SP_SetMissionFlagDefault(void* pList, const Vector3& position) throw(...); // 0x00c52f80
 struct CObjC8e7e0_s00c8_e7e0 { void* AsReference(); };
-void __cdecl FUN_01062e70(void* pTarget, int a, cSpaceToolData* pTool, float f);  // 0x01062e70
 extern "C" void* __cdecl FUN_00c9f040(void* pOwner) throw(...);                         // 0x00c9f040
 extern "C" void* __cdecl FUN_00b2a390(void* pObject) throw(...);                        // 0x00b2a390
 extern "C" void* __cdecl FUN_010536c0(void* pObject) throw(...);                        // 0x010536c0
@@ -1365,17 +1334,6 @@ cGameBehaviorManager* BehaviorManager();
 namespace SP { void* __cdecl PlantSpeciesManager(); }                                     // 0x00b3d420
 namespace SP { void* __cdecl AnimalSpeciesManager(); }                                     // 0x00b3d450
 void** __fastcall ReleaseRefMember(void** self);
-void* __cdecl FUN_00c77bf0(cTerrainEditor* pEditor, uint32_t id); // 0x00c77bf0
-extern "C" void* __cdecl CreateMultiDeliveryObject(void* pObject) throw(...);                        // 0x00c878d0
-void* __cdecl FUN_00ad2620(cArtifact* pArtifact, void* pOut);     // 0x00ad2620
-void __cdecl FUN_00ac0cb0(void* pList, void* pSpecies, int a, int b);  // 0x00ac0cb0
-void* __cdecl FUN_00acd2d0(void* pObject, void* pArg);            // 0x00acd2d0
-void* __cdecl FUN_00b90410(void* pManager, void* pSpecies);       // 0x00b90410
-void* __cdecl FUN_0061df40(void* pList, void* pItem);             // 0x0061df40
-void* __cdecl FUN_01015df0();                                     // 0x01015df0
-bool __cdecl FUN_01016470(void* pPlant);                          // 0x01016470
-void* __cdecl FUN_01015fa0(void* pPlant);                         // 0x01015fa0
-void* __cdecl FUN_00c3e1e0(cCreature* pCreature, void* pOut);     // 0x00c3e1e0
 extern "C" IAudioSystem* __cdecl GetSystemAT() throw(...);                              // 0x00a206f0
 void RecordEvent2(uint32_t a, uint32_t b);                       // 0x00435ed0
 extern "C" bool __cdecl ScanBuilding(cSPCreatureBase* pObject);     // 0x01058680
@@ -3257,7 +3215,8 @@ struct ToolSurface { __declspec(noalias) cVec3 FUN_00b81630(const cVec3& positio
 class cSPSpaceToolData_s0104_e060;
 class cSPToolData;
 class cSPToolManager_s0105_0bb0 { public: unsigned int __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, unsigned int p3); };   // 0x01050bb0
-class cSPToolManager { public: void TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool); };   // 0x0104e260
+class cSPToolManager { public: void TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool);     // 0x0104e260
+    bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut); };           // 0x0104e340
 struct ToolManagerView {
     void CreateGenericToolEffect(ToolData* tool);                  // 0x01050640
 };
@@ -6333,246 +6292,183 @@ bool cSPDefaultAoETool_s0105_93e0::DoToolAction(cSpaceToolData_s0105_93e0* pTool
 }
 }  // namespace SP
 
+class CB;
+extern "C" char* __fastcall FUN_00c0bc00(class CB*) throw(...);         // 0x00c0bc00, the creature's species key
+struct Mission_0105a110;
+Mission_0105a110* __cdecl FUN_010536a0(void* noun);                  // 0x010536a0, the mission that a creature belongs to
+typedef void* (__thiscall *GetNounListFn)(void* nouns);
+typedef void (__thiscall *MakeCreatureItemFn)(void* species, cSpaceInventoryItem** out, const EA::ResourceMan::Key* key, int count, bool fromCargo);
+typedef void (__cdecl *MakeItemFn)(cSpaceInventoryItem** out, Key_s0107_1a00 key);
+extern const EA::ResourceMan::Key kNoTool_016e1b20;
+struct Position_0105a110 { int x, y, z; };                           // a position copied through integer registers
+struct Building_0105a110 { char pad000[0x2d4]; Position_0105a110 mTarget; };   // +0x2d4
+struct PlantSpecies_0105a110 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void CreateItem(void** out);                             // +0x24
+};
+// A smart pointer to an inventory item or a tool, filled in through the out-of-line ReleaseRefMember.
+struct ItemRef_0105a110 {
+    cSpaceInventoryItem* mpObject;
+    __forceinline ItemRef_0105a110() : mpObject(0) {}
+    __forceinline ~ItemRef_0105a110() { if (mpObject) mpObject->Release(); }
+};
+
+// The object now hangs from the ship's beam.
+static __forceinline void HoldWithBeam(cSpaceToolData* tool, cInteraction* object)
+{
+    object->v0c((uint32_t)DAT_016df2f4, tool->mpOwnerObject ? &tool->mpOwnerObject->field11c : 0, 0);
+    tool->mInteractionRef.operator=(object->v20());
+}
+
+static __forceinline bool StoreCreature(cSpatialObject* object, cBuilding* creature)
+{
+    bool stored = false;
+    cSPSpaceInventory_s0105_a110* const inventory = ((cSPSimulatorSpaceGame_s0105_a110*)SpaceGameGet())->GetPlayerInventory();
+    ItemRef_0105a110 item;
+    ((MakeCreatureItemFn)::FUN_00ac0cb0)(SP::AnimalSpeciesManager(), (cSpaceInventoryItem**)ReleaseRefMember((void**)&item.mpObject),
+                                         (const EA::ResourceMan::Key*)FUN_00c0bc00((CB*)creature), 1, FUN_00c0c380(object) != 0);
+    if (item.mpObject && inventory->v80(item.mpObject, 0, 0))
+        stored = true;
+    return stored;
+}
+
+static __forceinline bool StoreArtifact(cArtifact* artifact)
+{
+    bool stored = false;
+    cSPSpaceInventory_s0105_a110* const inventory = ((cSPSimulatorSpaceGame_s0105_a110*)SpaceGameGet())->GetPlayerInventory();
+    switch (artifact->field658) {
+    case 4: {
+        SP::Pollen::RefObject item((SP::Pollen::IRefObject*)new (operator new[](0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0)) cSpaceInventoryItem);
+        cSpaceInventoryItem* const object = item.get();
+        if (object) {
+            object->mKind = 4;
+            item.get()->SetKey(((cArtifact_s00ad_2620*)artifact)->FUN_00ad2620());
+            object->mCount = artifact->field638;
+            artifact->byte65c = 1;
+            stored = inventory->v80(object, 0, 0);
+        }
+        break;
+    }
+    case 2:
+        if ((const EA::ResourceMan::Key&)((cArtifact_s00ad_2620*)artifact)->FUN_00ad2620() != kNoTool_016e1b20 && artifact->field638 > 0) {
+            ItemRef_0105a110 tool;
+            if (((::cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((const Key*)&((cArtifact_s00ad_2620*)artifact)->FUN_00ad2620(),
+                                                                             (cSPSpaceToolData_s0104_e060**)ReleaseRefMember((void**)&tool.mpObject)))
+                stored = true;
+        }
+        break;
+    case 5: {
+        ItemRef_0105a110 item;
+        ((MakeItemFn)port_00c878d0::CreateItem)((cSpaceInventoryItem**)ReleaseRefMember((void**)&item.mpObject), ((cArtifact_s00ad_2620*)artifact)->FUN_00ad2620());
+        if (item.mpObject)
+            stored = inventory->v80(item.mpObject, 0, 0);
+        break;
+    }
+    case 7:                                                          // needs no place in the ship
+        return true;
+    }
+    return stored;
+}
+
 // @ 0x0105a110
+// The beam grabs the creature, plant or artifact it hits. Things from another planet also need a place in the ship's cargo.
 bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vector3& position, int a3, int a4)
 {
-    if (!CanDoToolAction(pTool, position, a3, 0))
+    if (!((SP::cSPDefaultBeamTool_s0105_93e0*)this)->DoToolAction((cSpaceToolData_s0105_93e0*)pTool, (const Vector3_s0105_93e0&)position, a3, 0))
         return true;
 
-    bool bHasTarget = false;
-    if (pTool->mpOwnerObject) {
-        cSpatialObject* pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
-        if (pSpatial) {
-            pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
-            bHasTarget = !pSpatial->Flag2c();
-        }
-    }
-
-    if (bHasTarget) {
-        cUFO* pUFO = (cUFO*)FUN_00c9f040(&pTool->mpToolOwner);
-        if (pUFO && pUFO->field714 != 0 && pUFO->field714 != 7) {
+    if (pTool->mpOwnerObject && ((cOwnerObject_s006e_87e0*)pTool->mpOwnerObject)->FUN_006e87e0()
+        && !((cOwnerObject_s006e_87e0*)pTool->mpOwnerObject)->FUN_006e87e0()->Flag2c()) {
+        cUFO* const planet = (cUFO*)FUN_00c9f040(&pTool->mpToolOwner);
+        if (planet && planet->field714 && planet->field714 != 7)
             return FUN_01058950(pTool, position, a3, a4);
+
+        cSpatialObject* const object = ((cOwnerObject_s006e_87e0*)pTool->mpOwnerObject)->FUN_006e87e0();
+        cBuilding* const creature = object ? (cBuilding*)object->Cast(0xce9f6639) : 0;
+        if (creature) {
+            cInteraction* const interaction = &creature->mInteraction;
+            Mission_0105a110* const mission = FUN_010536a0(interaction->v20());
+            void* const pet = FUN_01030e60(interaction->v20());
+            if (!((C_s00c0_bd70*)creature)->Flag388() && !creature->Flag9() && !creature->Flag8() && !pet
+                && (!mission || ((SP::cSPMission*)mission)->GetMissionID() == 2)) {
+                bool stored = true;
+                if (planet && planet->field714 && planet->field714 != 7)
+                    stored = StoreCreature(object, creature);
+                if (stored) {
+                    FUN_00c0c380(object);
+                    if (creature->byte_b67) {
+                        void* const casting = SP::CastingManager();
+                        ((VO*)casting)->FUN_00acd2d0(creature);
+                    }
+                    creature->field2b0 = 4;
+                    HoldWithBeam(pTool, interaction);
+
+                    // The tribe and the city nearby notice it.
+                    void* const nouns = SP::NounManager();
+                    void* const cities = ((GetNounListFn)::FUN_00ace2c0)(nouns);
+                    Building_0105a110* const city = (Building_0105a110*)FUN_00ac9dd0(cities, position);
+                    if (city)
+                        city->mTarget = (const Position_0105a110&)position;
+                    void* const tribes = ((GetNounListFn)::FUN_00acd9d0)(nouns);
+                    void* const tribe = SP_SetMissionFlagDefault(tribes, position);
+                    if (tribe)
+                        ((CReactionTarget*)((CObjC8e7e0_s00c8_e7e0*)tribe)->AsReference())->f01062e70(6, (const float*)&position, 25.0f);
+                } else if (!planet->field714) {
+                    FUN_010527f0_s010527f0((int)pTool, 0xb24b77da, 1);
+                }
+            }
+        } else {
+            cCreature* plant = (cCreature*)FUN_00b2a390(object);
+            cPlanet_s0105_a110* const smallPlant = (cPlanet_s0105_a110*)FUN_010536c0(object);
+            if (!plant && (!smallPlant || (smallPlant->field88 != 0 && smallPlant->field88 != 1 && smallPlant->field88 != 2))) {
+                cArtifact* const artifact = (cArtifact*)FUN_01030e40(object);
+                if (planet && !planet->field714 && artifact && artifact->mSub5d0.GetID() != 0x114242e6 && artifact->byte65e) {
+                    const bool stored = StoreArtifact(artifact);
+                    if (stored) {
+                        cArtifactSub* const interaction = &artifact->mSub5d0;
+                        SP::BehaviorManager()->v38(interaction);
+                        artifact->field224 = 4;
+                        HoldWithBeam(pTool, (cInteraction*)interaction);
+                    } else {
+                        FUN_010527f0_s010527f0((int)pTool, 0xb24b77da, 1);
+                    }
+                }
+            } else {
+                bool stored = true;
+                if (planet && !planet->field714) {
+                    cSPSpaceInventory_s0105_a110* const inventory = ((cSPSimulatorSpaceGame_s0105_a110*)SpaceGameGet())->GetPlayerInventory();
+                    PlantSpecies_0105a110* const species = (PlantSpecies_0105a110*)(
+                        plant ? ((S*)SP::PlantSpeciesManager())->FUN_00b90410(&((Sense_s00c3_e1e0*)plant)->GetObject())
+                              : ((S*)SP::PlantSpeciesManager())->FUN_00b90410(smallPlant->speciesData));
+                    ItemRef_0105a110 item;
+                    species->CreateItem(ReleaseRefMember((void**)&item.mpObject));
+                    if (!inventory->v80(item.mpObject, 0, 0)) {
+                        FUN_010527f0_s010527f0((int)pTool, 0xb24b77da, 1);
+                        plant = 0;
+                        stored = false;
+                    }
+                }
+                // A plant drawn as a small one needs its full model first.
+                if (stored && !plant && GetHud()) {
+                    cSPSimulatorWalkAround* const walkAround = (cSPSimulatorWalkAround*)GetHud();
+                    if (!walkAround->QueryBeamingFlag((Plant*)smallPlant) && smallPlant->field54)
+                        walkAround->SetHighLODPlant(smallPlant);
+                    plant = (cCreature*)walkAround->FindPlantValue((int)smallPlant);
+                }
+                if (plant && planet && !planet->field714 && plant->mSub5e8.GetID() != 0x114242e6) {
+                    cArtifactSub* const interaction = &plant->mSub5e8;
+                    SP::BehaviorManager()->v38(interaction);
+                    HoldWithBeam(pTool, (cInteraction*)interaction);
+                    ((s00b2c980::SpaceTool*)SP::GamePlantManager())->FUN_00b2c980(plant, 1);
+                }
+            }
         }
-
-        bool bFailed = false;
-        do {
-            cSpatialObject* pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
-            cBuilding* pBuilding = 0;
-            if (pSpatial) {
-                pBuilding = (cBuilding*)pSpatial->Cast(0xce9f6639);
-            }
-
-            if (pBuilding) {
-                cInteraction* pInteraction = &pBuilding->mInteraction;
-                cSPMission* pMission = (cSPMission*)FUN_01030e60(pInteraction->v20());
-                int nMission = (int)FUN_01030e60(pInteraction->v20());
-                bool bFlag = ((C_s00c0_bd70*)pBuilding)->Flag388();
-                if (!bFlag
-                    && ((pBuilding->flags_b58 >> 9) & 1) == 0
-                    && ((pBuilding->flags_b58 >> 8) & 1) == 0
-                    && nMission == 0
-                    && (!pMission || pMission->GetMissionID() == 2)) {
-                    if (!pUFO || pUFO->field714 == 0 || pUFO->field714 == 7) {
-                        FUN_00c0c380(pSpatial);
-                        if (pBuilding->byte_b67) {
-                            FUN_00acd2d0(SP::CastingManager(), pBuilding);
-                        }
-                        pBuilding->field2b0 = 4;
-
-                        void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
-                        pInteraction->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
-                        pTool->mInteractionRef.operator=(pInteraction->v20());
-
-                        SP::NounManager();
-                        void* pNoun = FUN_00ace2c0();
-                        void* pFound = FUN_00ac9dd0(pNoun, position);
-                        if (pFound) {
-                            *(float*)((uint8_t*)pFound + 0x2d4) = position.x;
-                            *(float*)((uint8_t*)pFound + 0x2d8) = position.y;
-                            *(float*)((uint8_t*)pFound + 0x2dc) = position.z;
-                        }
-
-                        void* pTribeList = FUN_00acd9d0();
-                        void* pTribe = SP_SetMissionFlagDefault(pTribeList, position);
-                        if (pTribe) {
-                            void* pTarget = ((CObjC8e7e0_s00c8_e7e0*)pTribe)->AsReference();
-                            FUN_01062e70(pTarget, 6, pTool, 200.0f);
-                        }
-                    }
-                    else {
-                        cSPSimulatorSpaceGame_s0105_a110* pGame = (cSPSimulatorSpaceGame_s0105_a110*)SpaceGameGet();
-                        pGame->GetPlayerInventory();
-
-                        int bHas = FUN_00c0c380(pSpatial) != 0;
-                        void* pSpecies = pBuilding->FUN_00c0bc00(1, bHas);
-                        void* pList = ReleaseRefMember(0);
-                        void* pMgr = SP::AnimalSpeciesManager();
-                        FUN_00ac0cb0(pList, pSpecies, 1, bHas);
-                        if (pUFO->field714 == 0)
-                            bFailed = true;
-                    }
-                }
-                else {
-                    bFailed = true;
-                }
-                break;
-            }
-
-            cCreature* pCreature = (cCreature*)FUN_00b2a390(pSpatial);
-            cPlanet_s0105_a110* pPlanet = (cPlanet_s0105_a110*)FUN_010536c0(pSpatial);
-            if (!(pCreature == 0 && (pPlanet == 0 || (pPlanet->field88 != 0 && pPlanet->field88 != 1 && pPlanet->field88 != 2)))) {
-                // human / plant path
-                uint8_t bResult = 1;
-                if (pUFO != 0 && pUFO->field714 == 0) {
-                    cSPSimulatorSpaceGame_s0105_a110* pGame = (cSPSimulatorSpaceGame_s0105_a110*)SpaceGameGet();
-                    cSPSpaceInventory_s0105_a110* pInventory = pGame->GetPlayerInventory();
-
-                    void* pSpecies;
-                    if (pCreature)
-                        pSpecies = pCreature->FUN_00c3e1e0(0);
-                    else
-                        pSpecies = pPlanet->speciesData;
-
-                    void* pSpeciesMgr = SP::PlantSpeciesManager();
-                    void* pSpeciesObj = FUN_00b90410(pSpeciesMgr, pSpecies);
-                    AutoRefCountIWinText ref;
-                    ref.mpText = 0;
-                    void* pProp = ReleaseRefMember(&ref.mpText);
-                    ((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj)->v14(pProp);
-                    uint8_t bOk = pInventory->v80((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj, 0, 0);
-                    if (!bOk) {
-                        SetErrorEvent(pTool, 0xb24b77da, true);
-                        pCreature = 0;
-                        bResult = 0;
-                    }
-                    else {
-                        bResult = 1;
-                    }
-                    ReleaseRefMember(&ref.mpText);
-                }
-
-                if (bResult && !pCreature) {
-                    cWalkAround* pWalk = (cWalkAround*)FUN_01015df0();
-                    if (!pWalk)
-                        break;
-                    pWalk = (cWalkAround*)FUN_01015df0();
-                    if (!FUN_01016470(pPlanet) && pPlanet->field54 != 0)
-                        ((cSPSimulatorWalkAround*)pWalk)->SetHighLODPlant(pPlanet);
-                    pCreature = (cCreature*)FUN_01015fa0(pPlanet);
-                }
-
-                if (!pCreature)
-                    break;
-
-                if (pUFO && pUFO->field714 == 0) {
-                    cArtifactSub* pSub = &pCreature->mSub5e8;
-                    if (pSub->GetID() != 0x114242e6) {
-                        SP::BehaviorManager()->v38(pSub);
-                        void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
-                        pSub->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
-                        pTool->mInteractionRef.operator=(pSub->v20());
-                        ((cGlobalManager*)SP::GamePlantManager())->FUN_00b2c980(pCreature, 1);
-                    }
-                }
-                break;
-            }
-
-            // artifact path
-            cArtifact* pArtifact = (cArtifact*)FUN_01030e40(pSpatial);
-            if (!pUFO || pUFO->field714 != 0 || !pArtifact)
-                break;
-            if (pArtifact->mSub5d0.GetID() == 0x114242e6)
-                break;
-            if (!pArtifact->byte65e)
-                break;
-
-            uint8_t bResult = 0;
-            bool bPickUp = false;
-            cSPSimulatorSpaceGame_s0105_a110* pGame = (cSPSimulatorSpaceGame_s0105_a110*)SpaceGameGet();
-            cSPSpaceInventory_s0105_a110* pInventory = pGame->GetPlayerInventory();
-
-            switch (pArtifact->field658) {
-            case 2: {
-                ResourceKey key;
-                void* pKey = pArtifact->FUN_00ad2620(&key);
-                if (pKey != (void*)0x16e1b20 && pArtifact->field638 != 0) {
-                    AutoRefCountIWinText ref;
-                    ref.mpText = 0;
-                    void* pProp = ReleaseRefMember(&ref.mpText);
-                    ResourceKey key2;
-                    void* pKey2 = pArtifact->FUN_00ad2620(&key2);
-                    void* pMgr = SP::ToolManager();
-                    if (((cToolManager*)pMgr)->CreateToolFromToolID(pProp))
-                        bResult = 1;
-                    ReleaseRefMember(&ref.mpText);
-                }
-                bPickUp = bResult != 0;
-                break;
-            }
-            case 4: {
-                cSPSpaceInventoryItem_s0105_a110* pItem = (cSPSpaceInventoryItem_s0105_a110*)operator new[](0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
-                if (pItem)
-                    pItem->Construct();
-                FUN_0061df40(0, pItem);
-                if (pArtifact->field638 != 0) {
-                    pItem->field14 = 4;
-                    ResourceKey key;
-                    void* pKey = pArtifact->FUN_00ad2620(&key);
-                    pItem->v14(pKey);
-                    pItem->field10 = pArtifact->field638;
-                    pArtifact->byte65c = 1;
-                    bool bOk = pInventory->v80(pItem, 0, 0);
-                    pItem->v08();
-                    bResult = bOk;
-                }
-                bPickUp = bResult != 0;
-                break;
-            }
-            case 5: {
-                ResourceKey key;
-                void* pKey = pArtifact->FUN_00ad2620(&key);
-                AutoRefCountIWinText ref;
-                ref.mpText = 0;
-                void* pProp = ReleaseRefMember(&ref.mpText);
-                CreateMultiDeliveryObject(pKey);
-                ReleaseRefMember(&ref.mpText);
-                break;
-            }
-            case 7:
-                bPickUp = true;
-                break;
-            default:
-                break;
-            }
-
-            if (bPickUp) {
-                cArtifactSub* pSub = &pArtifact->mSub5d0;
-                SP::BehaviorManager()->v38(pSub);
-                pArtifact->field224 = 4;
-                void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
-                pSub->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
-                pTool->mInteractionRef.operator=(pSub->v20());
-            }
-            else {
-                bFailed = true;
-            }
-        } while (0);
-
-        if (bFailed)
-            SetErrorEvent(pTool, 0xb24b77da, true);
-
         if (pTool->mpOwnerObject)
-            ((SP::cDefaultBeamProjectile*)pTool->mpOwnerObject)->ClearBeamTarget();
+            ((S_00cb5bb0*)pTool->mpOwnerObject)->f();
     }
-
-    {
-        cTerrainEditor* pEditor = (cTerrainEditor*)((cToolManager*)::SP::NounManager());
-        if (((cTerrainEditor*)((SP::cTerrainEditor*)pEditor)->GetCurrentTerrainSphere())) {
-            cTerrainEditor* pEditor2 = (cTerrainEditor*)((cToolManager*)::SP::NounManager());
-            pEditor2 = ((cTerrainEditor*)((SP::cTerrainEditor*)pEditor2)->GetCurrentTerrainSphere());
-            ((SP::cPlayer_s00c7_7380*)pEditor2)->HasFlagOrInsert(0x56d1874);
-        }
-    }
+    if (((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())
+        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x56d1874);
     return true;
 }
 

@@ -1920,7 +1920,6 @@ struct cCommunity_s00bf_d9f0 : public RCObject {
 
   // ---- members, retail VAs in the comment above each definition ----
   void  Push(void* lo, void* hi);                       // 0x00bfdc50
-  void  EnsureTimer(void* key);                         // 0x00bfddc0
   float ReadPhase(unsigned char save);                  // 0x00bfde50
   float GetPhaseRatio();                                // 0x00bfdea0
   void* ResolveID(int id);                              // 0x00bfdeb0
@@ -7645,8 +7644,12 @@ struct CommunityTimerVector {
   }
 };
 
+struct CombatantTimers {           // a combatant, for its timers at +0x84
+  void EnsureTimer(void* key);     // 0x00bfddc0
+};
+
 // @ 0x00bfddc0
-void cCommunity_s00bf_d9f0::EnsureTimer(void* key)
+void CombatantTimers::EnsureTimer(void* key)
 {
   CommunityTimer* it = ((CommunityTimerVector*)((char*)this + 0x84))->mpBegin;
   CommunityTimer* end = ((CommunityTimerVector*)((char*)this + 0x84))->mpEnd;
