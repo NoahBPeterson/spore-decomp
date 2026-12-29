@@ -488,7 +488,7 @@ struct Host {
   void FUN_00f12970();
   void FUN_00f12a60();
   void FUN_00f12eb0();
-  bool FUN_00f12fc0(void* unused, void* msg);
+  bool FUN_00f12fc0(void* unused, struct WindowMessage_s00f12fc0* message);
 };
 struct PageVec { void Clear(); };                       // 0xf12ac0
 struct ConnDialog { ConnDialog* ctor(); };              // 0x810000
@@ -4463,6 +4463,7 @@ const char* __stdcall FUN_00f122d0(int) { return "cScenarioUnlockItemUI"; }
 #define STANDIN_OWN_CREATURE_00c15310
 #define STANDIN_PALETTE_CATEGORY_UI
 #define STANDIN_SIMSCREEN_00f17b00
+#define GAME_STANDIN_ROLLOVER
 #define cPaletteFilter cPaletteFilterConstructorOnly   // the header's stand-in has only the constructor; the full one follows
 #include "SPGonzago/StandInCallees.h"
 #undef cPaletteFilter
@@ -4476,6 +4477,7 @@ public:
     bool CheckAccepts(SwatchInfo* target);                                    // SPEditors/_at_005c0000.cpp, 0x005c65f0
 };
 }
+#include "SP/cSPEditorPaintTheme.h"
 namespace EA { namespace UTFWin { class IWindow_s005e_e480; class IWindow; } namespace Text { union PolygonGlyphPtr; } }
 namespace SP { class cSPPaletteItem; struct cGameData_s00b1_81d0; }
 struct cPaletteGrid;
@@ -5010,100 +5012,163 @@ __declspec(noinline) void Host::FUN_00f12eb0()
     return;
 }
 
-// @ 0x00f12fc0
-bool Host::FUN_00f12fc0(void* unused, void* msg)
+// ---- the palette item window's message handler (0x00f12fc0)
+namespace SP { class cSPPaletteItem_s005e_e480; struct cSPPaletteInfo_s005e_e480; class cSPEditorVehicleAbilities; }
+struct SpaceInv { void SetItem(SP::cSPPaletteItem_s005e_e480*, SP::cSPPaletteInfo_s005e_e480*, SP::cSPEditorVehicleAbilities*, bool); };
+extern "C" void AnchorWindowToWindow_00807340(void*, void*, int, void*);
+struct LayoutStreamRefOps { LayoutStreamRefOps& assign(struct CSpuiLayout* pLayout); };   // 0x00572620
+namespace SP {
+class cSPEditorVehicleAbilities {
+ public:
+  virtual void AddRef();
+  virtual void v04();
+  virtual void Release();                                                                // +0x08
+  char mData[0x60];
+  cSPEditorVehicleAbilities(ResourceKey key, unsigned int modelType, unsigned int layoutID, unsigned int textID, bool b);  // 0x0059f030
+};
+namespace Pollen {
+struct IRefObject;
+struct RefObject {                                                                       // a counted reference
+  IRefObject* mpObject;
+  __declspec(noalias) RefObject(IRefObject* pObject);                                    // 0x0061df40
+};
+}
+}
+struct Point_s00f12fc0 {
+  float x, y;
+  __forceinline Point_s00f12fc0(float fx, float fy) : x(fx), y(fy) {}
+  __forceinline Point_s00f12fc0(const Point_s00f12fc0& other) : x(other.x), y(other.y) {}
+};
+struct Rect_s00f12fc0 {
+  float left, top, right, bottom;
+  __forceinline Rect_s00f12fc0(const Rect_s00f12fc0& other) : left(other.left), top(other.top), right(other.right), bottom(other.bottom) {}
+};
+struct PaletteWindow_s00f12fc0 {
+  PV4 PV2 PV
+  virtual unsigned GetType();                              // +0x1c
+  PV4 PV2
+  virtual const Rect_s00f12fc0& GetRect();                 // +0x38
+  PV16 PV8 PV4 PV2
+  virtual void* GetByType(unsigned id);                    // +0xb4
+  PV2
+  virtual Point_s00f12fc0 ToGlobal(Point_s00f12fc0 local); // +0xc0
+};
+struct ItemInfo_s00f12fc0 {
+  char mPad00[0xc];
+  ResourceKey mKey;                                        // +0x0c
+  __forceinline const ResourceKey& GetKey() const { return mKey; }
+};
+struct ItemWindow_s00f12fc0 {                              // the window procedure it answers for sits at +0x0c
+  PV4
+  virtual ItemInfo_s00f12fc0* GetItem();                   // +0x10
+  char mPad04[0x18];
+  PaletteWindow_s00f12fc0* mpWindow;                              // +0x1c
+  char mPad20[8];
+  int mRolloverItem;                                       // +0x28
+  __forceinline PaletteWindow_s00f12fc0* GetWindow() const { return mpWindow; }
+};
+struct WindowMessage_s00f12fc0 {
+  PaletteWindow_s00f12fc0* mpSource;
+  unsigned mPad04;
+  unsigned mType;                                          // +0x08
+  __forceinline PaletteWindow_s00f12fc0* GetSource() const { return mpSource; }
+};
+struct ItemHost_s00f12fc0 {
+  char mPad00[0x10];
+  Collect* mpCollectables;                                 // +0x10
+  char mPad14[0x18];
+  unsigned mModelType;                                     // +0x2c
+};
+struct ItemRef_s00f12fc0 {                                 // the item that is unlocked while it is shown
+  ItemInfo_s00f12fc0* mpItem;
+  __forceinline operator ItemInfo_s00f12fc0*() const { return mpItem; }
+  __forceinline void Assign(ItemInfo_s00f12fc0* pItem) { ((LayoutStreamRefOps*)this)->assign((CSpuiLayout*)pItem); }
+};
+struct PaletteHandler_s00f12fc0 {                          // Host from +0x0c on
+  void* mpVtable;
+  unsigned mPad04;
+  ItemHost_s00f12fc0* mpItemHost;                          // +0x08
+  unsigned mPad0c[2];
+  ItemRef_s00f12fc0 mItem;                                 // +0x14
+  unsigned mPad18[5];
+  PLayout* mpInventory;                                    // +0x2c
+  __forceinline ItemHost_s00f12fc0* GetItemHost() const { return mpItemHost; }
+  __forceinline PLayout* GetInventory() const { return mpInventory; }
+};
+struct AbilitiesRef_s00f12fc0 : SP::Pollen::RefObject {
+  __forceinline AbilitiesRef_s00f12fc0(SP::cSPEditorVehicleAbilities* p) : RefObject((SP::Pollen::IRefObject*)p) {}
+  __forceinline ~AbilitiesRef_s00f12fc0() { if (mpObject) ((SP::cSPEditorVehicleAbilities*)mpObject)->Release(); }
+};
+static __forceinline ItemWindow_s00f12fc0* GetItemWindow(PaletteWindow_s00f12fc0* pWindow)
 {
-    (void)unused;
-    char* self = (char*)this;
-    char* m = (char*)msg;
-    volatile bool retv = false;
-    int id = *(int*)(m + 8);
-    float f10 = 0.0f;
-    PLayout*& pl = *(PLayout**)(self + 0x2c);
-    switch (id) {
-    case 0x1b: {
-        EObj* src = *(EObj**)m;
-        unsigned t = src->GetType();
-        if (t == 0xe03db96u || t == 0x4d7d9be4u) {
-            EObj* o = src->GetByType(0x7f1fe63);
-            int i1 = o ? ((int)o - 0xc) : 0;
-            unsigned t2 = src->GetType();
-            if (t2 == 0x4d7d9be4u)
-                pl->ShowRolloverA((int)(*(void**)(i1 + 0x28)));
+    char* const proc = (char*)pWindow->GetByType(0x7f1fe63);
+    return (ItemWindow_s00f12fc0*)(proc ? proc - 0xc : 0);
+}
+static __forceinline PLayout* GetRollover() { return (PLayout*)((SP::cSPEditorPaintTheme*)SP::SwatchManager())->GetPropThemeID(); }
+static __forceinline unsigned __int64 GetItemId(const ItemInfo_s00f12fc0& item) { return SP::MakeItemId(item.mKey.c, item.mKey.a); }
+static __forceinline Point_s00f12fc0 GetCenter(float width, float height)
+{
+    width *= 0.5f;
+    height *= 0.5f;
+    return Point_s00f12fc0(width, height);
+}
+
+// Shows an item's rollover while the pointer is over it, and marks the item as seen when it is picked.
+// @ 0x00f12fc0
+bool Host::FUN_00f12fc0(void*, WindowMessage_s00f12fc0* message)
+{
+    PaletteHandler_s00f12fc0* const self = (PaletteHandler_s00f12fc0*)this;
+    bool handled = false;
+    switch (message->mType) {
+    case 0x1b: {                                           // the pointer enters
+        const unsigned type = message->GetSource()->GetType();
+        if (type == 0xe03db96 || type == 0x4d7d9be4) {
+            ItemWindow_s00f12fc0* const item = GetItemWindow(message->GetSource());
+            if (message->GetSource()->GetType() == 0x4d7d9be4)
+                self->mpInventory->ShowRolloverA(item->mRolloverItem);
             else
-                pl->ShowRolloverB((int)(*(void**)(i1 + 0x28)));
-            pl->v20();
-            pl->SetActive();
-            SPUIHelpers_AnchorWindowToWindow(*(void**)(i1 + 0x1c), ((cSPUIPropertyLayout*)pl)->GetRootWindow(), 0x41, 0);
-        } else if (t == (unsigned)(-0x5d1af66d)) {
-            EObj* o = src->GetByType(0x7f1fe63);
-            EObj* p = o ? ((EObj*)((char*)o - 0xc)) : 0;
-            ((EUI*)SP::SwatchManager())->GetPropertyLayout();
-            void* ed = operator new[](100, "Editor", 0, 0, 0, 0);
-            void* ev;
-            if (!ed) {
-                ev = 0;
-            } else {
-                char* g = *(char**)(self + 8);
-                void* ch = ((EObj*)p)->Child();
-                ResourceKey key;
-                key.a = *(unsigned*)((char*)ch + 0xc);
-                key.b = *(unsigned*)((char*)ch + 0x10);
-                key.c = *(unsigned*)((char*)ch + 0x14);
-                ev = ((EVeh*)ed)->Init(key, *(unsigned*)(g + 0x2c),
-                                       0x14880158, 0, true);
-            }
-            ((EdObj*)&ed)->Init(ev);
-            char* g2 = *(char**)(self + 8);
-            void* ch2 = ((EObj*)p)->Child();
-            pl->SetItem(ch2, g2, ed, 1);
-            float* rect = ((EObj*)(*(void**)((char*)p + 0x1c)))->GetRect();
-            f10 = rect[2] - rect[0];
-            float out[2];
-            ((EObj*)(*(void**)((char*)p + 0x1c)))->vc0(out, f10 * 0.5f, (rect[3] - rect[1]) * 0.5f);
-            ((cSPUIPropertyLayout*)pl)->SetPositionAndOffset(out[0], out[1], out[0] * 0.5f, 0.0f);
-            pl->SetMode(2);
-            if (ev)
-                ((EvObj*)ev)->Release8();
+                self->mpInventory->ShowRolloverB(item->mRolloverItem);
+            self->mpInventory->v20();
+            self->mpInventory->SetActive();
+            AnchorWindowToWindow_00807340(item->GetWindow(), ((cSPUIPropertyLayout*)self->GetInventory())->GetRootWindow(), 0x41, 0);
+        } else if (type == 0xa2e50993) {
+            ItemWindow_s00f12fc0* const item = GetItemWindow(message->GetSource());
+            PLayout* const rollover = GetRollover();
+            AbilitiesRef_s00f12fc0 abilities(new ("Editor", 0, 0, 0, 0) SP::cSPEditorVehicleAbilities(
+                item->GetItem()->GetKey(), self->GetItemHost()->mModelType, 0x14880158, 0, true));
+            ((SpaceInv*)rollover)->SetItem((SP::cSPPaletteItem_s005e_e480*)item->GetItem(), (SP::cSPPaletteInfo_s005e_e480*)self->GetItemHost(),
+                (SP::cSPEditorVehicleAbilities*)abilities.mpObject, true);
+
+            const Rect_s00f12fc0 rect(item->mpWindow->GetRect());
+            const float width = rect.right - rect.left, height = rect.bottom - rect.top;
+            const Point_s00f12fc0 center = item->mpWindow->ToGlobal(GetCenter(width, height));
+            ((cSPUIPropertyLayout*)rollover)->SetPositionAndOffset(center.x, center.y, width * 0.5f, height * -0.5f);
+            ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->AddBox(2);
         }
         break;
     }
-    case 0x1c: {
-        EObj* src = *(EObj**)m;
-        unsigned t = src->GetType();
-        if (t == 0xe03db96u || t == 0x4d7d9be4u) {
-            pl->SetInactive();
-        } else if (t == (unsigned)(-0x5d1af66d)) {
-            ((PLayout*)((EUI*)SP::SwatchManager())->GetPropertyLayout())->Hide();
+    case 0x1c: {                                           // the pointer leaves
+        const unsigned type = message->GetSource()->GetType();
+        if (type == 0xe03db96 || type == 0x4d7d9be4)
+            self->mpInventory->SetInactive();
+        else if (type == 0xa2e50993)
+            ((SP::cSPPaletteItemRollover_s005e_cf80*)GetRollover())->ResetRollover();
+        break;
+    }
+    case 0x287259f6:                                       // an item is picked
+        if (message->GetSource()->GetType() == 0xa2e50993) {
+            ItemWindow_s00f12fc0* const item = GetItemWindow(message->GetSource());
+            if (self->mItem)
+                self->mpItemHost->mpCollectables->Lock(GetItemId(*self->mItem));
+            self->mItem.Assign(item->GetItem());
+            if (self->mItem)
+                self->mpItemHost->mpCollectables->Unlock(GetItemId(*self->mItem), 0);
+            ((Host*)((char*)this - 0xc))->FUN_00f12340();
+            handled = true;
         }
         break;
     }
-    case 0x287259f6: {
-        EObj* src = *(EObj**)m;
-        unsigned t = src->GetType();
-        if (t == (unsigned)(-0x5d1af66d)) {
-            EObj* o = src->GetByType(0x7f1fe63);
-            EObj* p = o ? ((EObj*)((char*)o - 0xc)) : 0;
-            char* g = *(char**)(self + 0x14);
-            unsigned long long k = 0;
-            if (g)
-                k = SP::MakeItemId(*(int*)(g + 0xc), *(int*)(g + 0x14));
-            Collect* col = *(Collect**)(*(char**)(self + 8) + 0x10);
-            col->Lock(k);
-            void* ch = ((EObj*)p)->Child();
-            ((Slot14*)(self + 0x14))->m572620(ch);
-            char* g2 = *(char**)(self + 0x14);
-            if (g2) {
-                unsigned long long k2 = SP::MakeItemId(*(int*)(g2 + 0xc), *(int*)(g2 + 0x14));
-                col->Unlock(k2, 0);
-            }
-            ((Host*)(self - 0xc))->FUN_00f12340();
-            retv = true;
-        }
-        break;
-    }
-    }
-    return retv;
+    return handled;
 }
 
 // @ 0x00f13330
@@ -13509,8 +13574,6 @@ struct FloatVec { FloatVec& operator=(const FloatVec&); };
 struct Target_s0059_39a0 { void* GetUnlockedItems(); };
 struct cSpaceInventory_s00599040 { void ShowRolloverA(int); void ShowRolloverB(int); };
 struct cVectorBase { void DtorSharedLibVec(); };
-namespace SP { class cSPPaletteItem_s005e_e480; struct cSPPaletteInfo_s005e_e480; class cSPEditorVehicleAbilities; }
-struct SpaceInv { void SetItem(SP::cSPPaletteItem_s005e_e480*, SP::cSPPaletteInfo_s005e_e480*, SP::cSPEditorVehicleAbilities*, bool); };
 struct cCombatant_s00bf_c460 { void SetDamageState(int); };
 struct CSlot38_s00bf_c470 { void DoC470(bool); };
 struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };

@@ -77,3 +77,4 @@
 ../src/game/Havok/_at_010f0000.cpp  ?castRay@hk3AxisSweep@mig_s010f7bf0@@UBEXABUhkCastRayInput@hkBroadPhase@2@PAVhkBroadPhaseCastCollector@2@H@Z  010f7bf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?castAabb@hk3AxisSweep@mig_s010f87e0@@UBEXABUhkCastAabbInput@hkBroadPhase@2@AAVhkBroadPhaseCastCollector@2@@Z  010f87e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ??0hkContinuousSimulation_s010f_19b0@@QAE@H@Z  010f19b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkAgentNnMachine_processAgent  010fc180  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

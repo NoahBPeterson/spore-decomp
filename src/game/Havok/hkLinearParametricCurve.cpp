@@ -140,73 +140,69 @@ __forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, c
 // ---- items of slice s01090a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s01090a70 end
 
+// hkVector4 with Havok's normalize3 and setInterpolate4 as retail compiled them into getTangent. The members index the
+// vector, because with x, y, z and w cl forwards the scaled values from one step to the next and retail reads them back.
+struct __declspec(align(16)) TangentVector : public hkVector4 {
+    __forceinline float Dot3(const hkVector4& a) const
+    {
+        return (*this)(0) * a(0) + (*this)(1) * a(1) + (*this)(2) * a(2);
+    }
+    __forceinline float LengthSquared3() const { return Dot3(*this); }
+    __forceinline float LengthInverse3() const
+    {
+        const float len2 = LengthSquared3();
+        return len2 != 0.0f ? 1.0f / sqrtf(len2) : 0.0f;
+    }
+    __forceinline void Mul4(const float& s) { (*this)(0) *= s; (*this)(1) *= s; (*this)(2) *= s; (*this)(3) *= s; }
+    __forceinline void Mul4ByValue(float s) { (*this)(0) *= s; (*this)(1) *= s; (*this)(2) *= s; (*this)(3) *= s; }
+    __forceinline void Normalize3() { Mul4(LengthInverse3()); }
+    __forceinline void SetInterpolate4(const hkVector4& a, const hkVector4& b, float t)
+    {
+        const float s = 1.0f - t;
+        (*this)(0) = s * a(0) + t * b(0);
+        (*this)(1) = s * a(1) + t * b(1);
+        (*this)(2) = s * a(2) + t * b(2);
+        (*this)(3) = s * a(3) + t * b(3);
+    }
+};
+
 // @ 0x01095320
 void hkLinearParametricCurve::getTangent(float t, hkVector4& out) const
 {
-    const float scale = m08;
-    int idx = hkMath::hkFloatToInt(t);
-    const int n = mPointCount;
-    int hi = idx + 1;
-    if (hi < n) {
-        if (idx < 0) {
-            idx = 0;
-            hi = 1;
-        }
-    } else {
-        hi = n - 1;
-        idx = n - 2;
+    const float smoothing = m08;
+    const float inverseSmoothing = 1.0f / smoothing;
+    int from = hkMath::hkFloatToInt(t);
+    int to = from + 1;
+    if (to >= mPointCount) {
+        to = mPointCount - 1;
+        from = to - 1;
+    } else if (from < 0) {
+        from = 0;
+        to = 1;
     }
-    const hkVector4* pts = mpPoints;
-    const hkVector4 a = pts[hi];
-    const hkVector4 b = pts[idx];
-    out.x = a.x - b.x;
-    out.y = a.y - b.y;
-    out.z = a.z - b.z;
-    out.w = a.w - b.w;
+    out.setSub4(mpPoints[to], mpPoints[from]);
+    ((TangentVector&)out).Normalize3();
 
-    float len = out.x * out.x + out.y * out.y + out.z * out.z;
-    len = (len == 0.0f) ? 0.0f : 1.0f / SqrtF(len);
-    out.x *= len; out.y *= len; out.z *= len; out.w *= len;
-
-    if (t - (float)idx < scale && idx > 0) {
-        const hkVector4 c = mpPoints[idx];
-        const hkVector4 d = mpPoints[idx - 1];
-        hi = hi - 1;
-        float dx = c.x - d.x;
-        float dy = c.y - d.y;
-        float dz = c.z - d.z;
-        float dw = c.w - d.w;
-        float l2 = dx * dx + dy * dy + dz * dz;
-        l2 = (l2 == 0.0f) ? 0.0f : 1.0f / SqrtF(l2);
-        float w1 = ((scale - (t - (float)idx)) * (1.0f / scale)) * 0.5f;
-        float w0 = 1.0f - w1;
-        out.x = w1 * (dx * l2) + w0 * out.x;
-        out.y = w0 * out.y + (dy * l2) * w1;
-        out.z = (dz * l2) * w1 + w0 * out.z;
-        out.w = (dw * l2) * w1 + w0 * out.w;
-        float l3 = out.x * out.x + out.y * out.y + out.z * out.z;
-        l3 = (l3 == 0.0f) ? 0.0f : 1.0f / SqrtF(l3);
-        out.x *= l3; out.y *= l3; out.z *= l3; out.w *= l3;
+    // near the start of the segment: blend with the segment before
+    float distance = t - from;
+    if (distance < smoothing && from > 0) {
+        --from;
+        --to;
+        TangentVector previous;
+        previous.setSub4(mpPoints[to], mpPoints[from]);
+        previous.Normalize3();
+        ((TangentVector&)out).SetInterpolate4(out, previous, (smoothing - distance) * inverseSmoothing * 0.5f);
+        ((TangentVector&)out).Normalize3();
     }
 
-    if ((float)hi - t < scale && hi < mPointCount - 1) {
-        const hkVector4 e = mpPoints[hi];
-        const hkVector4 f = mpPoints[idx];
-        float dx = e.x - f.x;
-        float dy = e.y - f.y;
-        float dz = e.z - f.z;
-        float dw = e.w - f.w;
-        float l2 = dx * dx + dy * dy + dz * dz;
-        l2 = (l2 == 0.0f) ? 0.0f : 1.0f / SqrtF(l2);
-        float w1 = ((scale - ((float)hi - t)) * (1.0f / scale)) * 0.5f;
-        float w0 = 1.0f - w1;
-        out.x = w1 * (dx * l2) + w0 * out.x;
-        out.y = w0 * out.y + (dy * l2) * w1;
-        out.z = (dz * l2) * w1 + w0 * out.z;
-        out.w = (dw * l2) * w1 + w0 * out.w;
-        float l3 = out.x * out.x + out.y * out.y + out.z * out.z;
-        l3 = (l3 == 0.0f) ? 0.0f : 1.0f / SqrtF(l3);
-        out.x *= l3; out.y *= l3; out.z *= l3; out.w *= l3;
+    // near its end: blend with the segment after
+    distance = to - t;
+    if (distance < smoothing && to < mPointCount - 1) {
+        TangentVector next;
+        next.setSub4(mpPoints[to + 1], mpPoints[from + 1]);
+        next.Mul4ByValue(next.LengthInverse3());
+        ((TangentVector&)out).SetInterpolate4(out, next, (smoothing - distance) * inverseSmoothing * 0.5f);
+        ((TangentVector&)out).Normalize3();
     }
 }
 

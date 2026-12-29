@@ -4,6 +4,9 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/eStarType.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/cSPTimer.h"
@@ -6371,6 +6374,7 @@ template <class T> struct HeldRef_s00fd_cee0 {
             old->Release();
         }
     }
+    __forceinline T** AsPPTypeParam() { Clear(); return &mpObject; }
 };
 struct SpaceGfx_s00fd_cee0 {
     char mPad00[0xc4];
@@ -6587,50 +6591,35 @@ void cAppModeSpace_s00fd_cd40::TransitionFromPlanetToSolar(void* a1, int a2)
     }
 }
 
-// ---- stand-ins for 0x00fdd4f0 (moved from slice s00fdcd40) ----
-struct cStarMgr_s00fdd4f0 { void* FUN_00ba6f20(void* a); };   // 0x00ba6f20
-struct cWorm_s00fdd4f0 { uint32_t pad00[0x8c / 4]; void* p8c; }; // +0x8c
-struct V08a_s00fdd4f0 : B01 { virtual void Unlink2(void* a) = 0; };  // +0x08
+// The effects of cSPSpaceGfx that the changes between galaxy, solar system and planet start and stop.
+struct SolarGfx_s00fd_d5a0 {
+    char mPad00[0x24];
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect> mpGalaxyScreenEffect;        // +0x24  sg_galaxy_screen
+    char mPad28[0x2c - 0x28];
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect> mpGalaxyBackgroundGalaxies;  // +0x2c  sg_galaxy_background_galaxies
+    char mPad30[0x8c - 0x30];
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect> mpWormholeEffect;            // +0x8c
+};
 
-struct il2c_vc0_s00fdd4f0 {
-    virtual void s0(); virtual void s1();
-};
-struct il2c_vc1_s00fdd4f0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10();
-    virtual int s11(int, int, int);
-};
-struct il2c_vc2_s00fdd4f0 {
-    virtual void s0(); virtual void s1();
-    virtual int s2(int);
-};
-extern "C" int __cdecl FUN_00b3d2a0(...);
-extern "C" int __cdecl FUN_00b3d300(...);
-struct C_00ba6f20_s00fdd4f0 { int FUN_00ba6f20(unsigned int); };
-struct C_00f67d90_s00fdd4f0 { int FUN_00f67d90(); };
+struct GameObj;
+struct BannerList { int FindNext(GameObj* obj); };             // 0x00ba6f20, called on the star manager
 // @ 0x00fdd4f0
+// From a black hole to the one it leads to.
 void cAppModeSpace_s00fd_cd40::TransitionThroughWormhole()
 {
-    int t1012;
-    int t1005 = (int)((int(__cdecl*)(...))&FUN_01021240)();
-    int t1013 = (int)((C_00ba6f20_s00fdd4f0*)(((int)SP::StarManager())))->FUN_00ba6f20(t1005);
-    if (t1013 != 0) {
-        *(int*)((char*)(*(int*)&mpSpaceState) + 80) |= 32;
-        int t1025 = ((int)((SP::cTerrainEditor*)((C_00f67d90_s00fdd4f0*)(int)SP::NounManager()))->GetCurrentTerrainSphere());
-        ((::cPlayer*)t1025)->FUN_00c7a160((cPlayerInner*)t1005);
-        ((SP::cAppModeSpace_s00fd_cd40*)this)->TransitionFromPlanetToSolar((void *)t1013, 1);
-        int t1036 = (int)SP::EffectsManager();
-        int t1042 = (int)SP::SpaceGfx() + 140;
-        int t1041 = *(int*)t1042;
-        if (t1041 != 0) {
-            *(int*)t1042 = 0;
-            ((il2c_vc0_s00fdd4f0*)t1041)->s1();
-        }
-        t1013 = (int)((il2c_vc1_s00fdd4f0*)t1036)->s11((int)((-1505680594)), 0, t1042);
-        if ((unsigned char)t1013 != (unsigned char)0) {
-            int t1056 = (int)SP::SpaceGfx() + 140;
-            t1013 = (int)((il2c_vc2_s00fdd4f0*)*(int*)t1056)->s2(0);
+    void* star = FUN_01021240();
+    int destination = ((BannerList*)SP::StarManager())->FindNext((GameObj*)star);
+    if (destination != 0) {
+        ((cSPSpaceGameState*)mpSpaceState)->mFlags |= 0x20;
+        ::cPlayer* player = (::cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+        player->FUN_00c7a160((cPlayerInner*)star);
+        TransitionFromPlanetToSolar((void*)destination, 1);
+
+        EA::Swarm::cIEffectsManager* effects = SP::EffectsManager();
+        HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& wormhole = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpWormholeEffect;
+        if (effects->CreateVisualEffect(0xa641232e, 0, wormhole.AsPPTypeParam())) {
+            HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& created = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpWormholeEffect;
+            created.mpObject->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
         }
     }
 }
@@ -6646,12 +6635,6 @@ struct NounVec_s00fd_d5a0 {
     uint32_t mAllocator[2];
     NounVec_s00fd_d5a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~NounVec_s00fd_d5a0() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
-};
-struct SolarGfx_s00fd_d5a0 {
-    char mPad00[0x24];
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0> mpGalaxy;     // +0x24
-    char mPad28[0x2c - 0x28];
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0> mpNebula;     // +0x2c
 };
 static inline Vector3 Scaled_s00fd_d5a0(const Vector3& v, float scale)
 {
@@ -6715,15 +6698,15 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
     if (planet != 0)
         ((cSelf_s00fd_cd40*)inv)->FUN_00c3c190(FUN_01021260());
 
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& galaxy = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxy;
-    if (((V10*)galaxy.mpObject)->IsDone()) {
-        HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxy;
-        shown.mpObject->Reset(1);
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& screen = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyScreenEffect;
+    if (screen.mpObject->IsRunning()) {
+        HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyScreenEffect;
+        shown.mpObject->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
     }
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& nebula = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpNebula;
-    if (((V10*)nebula.mpObject)->IsDone()) {
-        HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpNebula;
-        shown.mpObject->Reset(1);
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& galaxies = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyBackgroundGalaxies;
+    if (galaxies.mpObject->IsRunning()) {
+        HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyBackgroundGalaxies;
+        shown.mpObject->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
     }
 
     void* const trading = SP::SpaceTrading();
@@ -6732,15 +6715,15 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
     IdKey key = DAT_016d9950;
     bool counted = true;
     switch (((C_00801920*)anm)->Get()) {
-    case 1:  key.a = 0x7658db5c; break;
-    case 2:  key.a = 0x7658db5f; break;
-    case 3:  key.a = 0x7658db5e; break;
-    case 7:  key.a = 0x7658db59; break;
-    case 8:  key.a = 0x7658db58; break;
-    case 9:  key.a = 0x7658db5b; break;
-    case 10: key.a = 0x7658db5a; break;
-    case 11: key.a = 0x7658db55; break;
-    case 12: key.a = 0x7658db54; break;
+    case SP::kTypeGalacticCore: key.a = 0x7658db5c; break;
+    case SP::kTypeBlackHole: key.a = 0x7658db5f; break;
+    case SP::kTypeProtoplanetary: key.a = 0x7658db5e; break;
+    case SP::kTypeBinaryOO: key.a = 0x7658db59; break;
+    case SP::kTypeBinaryOG: key.a = 0x7658db58; break;
+    case SP::kTypeBinaryOM: key.a = 0x7658db5b; break;
+    case SP::kTypeBinaryGG: key.a = 0x7658db5a; break;
+    case SP::kTypeBinaryGM: key.a = 0x7658db55; break;
+    case SP::kTypeBinaryMM: key.a = 0x7658db54; break;
     default: key = DAT_016d9950; counted = false; break;
     }
 
@@ -6756,7 +6739,7 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
 
     ((::cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c79fa0((cPlayerInner*)anm);
 
-    if (((C_00801920*)anm)->Get() == 1) {
+    if (((C_00801920*)anm)->Get() == SP::kTypeGalacticCore) {
         ((AchievementsCtl*)SP::Achievements::GetController_00675250())->AutoTest(0xf88c1342, 1);
     }
 
@@ -9264,9 +9247,9 @@ bool __cdecl TransitionFromSolarToGalaxy()
 
     Inventory* inv = (Inventory*)((UFOSim*)GetUFOSimulator_s0104_14c0())->GetPlayerInventory();
     bool canEnter = (inv->mFlag74C != 0 && inv->CanEnterPlanetContext()) ||
-                    (((C_00801920*)FUN_01021240())->Get() == 2 &&
+                    (((C_00801920*)FUN_01021240())->Get() == SP::kTypeBlackHole &&
                      InvHasWormhole((Inventory*)((UFOSim*)SpaceGameGet())->GetPlayerInventory())) ||
-                    (((C_00801920*)FUN_01021240())->Get() == 1 && !InTerrainSphere(0x681c28e));
+                    (((C_00801920*)FUN_01021240())->Get() == SP::kTypeGalacticCore && !InTerrainSphere(0x681c28e));
 
     if (advanceID != 0 && canEnter &&
         !((CommScreen*)SP::GetCommManager())->IsActive() &&

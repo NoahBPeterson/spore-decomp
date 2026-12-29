@@ -1515,96 +1515,109 @@ struct Vec4_s0066_8070 {
     Vec4_s0066_8070(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
     Vec4_s0066_8070(const Vec4_s0066_8070& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
-struct AnimRaw_s0066_8070 { void Destroy(); };              // 0x0059a1e0 (thiscall, no args)
-struct SeqBuf_s0066_8070 { char d[0x80]; void Destroy(); };  // 0x0059a1e0 (same dtor)
 struct AnimationStorage;
 struct AnimationSequence { void AddAnimation(const AnimationStorage* a, EA::COM::IRefCount* object, unsigned int type); };  // 0x007f8fd0
 struct SPUIAnimatorImpl { void AddAnimation(const AnimationStorage* a, EA::COM::IRefCount* object, unsigned int type); };  // 0x007f8d10
-struct Animator_s0066_8070 {
-    __forceinline void RemoveAnimation(void* win, int id) { ((cSPUIAnimator*)this)->RemoveAnimation((EA::COM::IRefCount*)win, id); }  // 0x007f6210
-};
-struct AssetBrowserG_s0066_8070 { char pad[0x14]; Animator_s0066_8070* mAnim; void* mProps; };
-static __forceinline AssetBrowserG_s0066_8070* SP_AssetBrowserG_s0066_8070() { return (AssetBrowserG_s0066_8070*)SP::AssetBrowser(); }
 template <class T> struct AnimationInstance;
 struct WindowShadeAnimData;
 struct WindowScaleAnimData;
 class IWindowMethods;
 AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win, unsigned int color, float a, float b, int c);  // 0x007f82f0
 AnimationInstance<WindowScaleAnimData>* SPUICreateWindowAnimationTargetScale(AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* win, float a, float b, float c, int d);  // 0x007f81d0
-static __forceinline AnimRaw_s0066_8070* ShadeW_s0066_8070(AnimRaw_s0066_8070* out, void* win, unsigned color, float a, float b, int c) { return (AnimRaw_s0066_8070*)SPUICreateWindowAnimationTargetShade((AnimationInstance<WindowShadeAnimData>*)out, (IWindowMethods*)win, color, a, b, c); }
-static __forceinline AnimRaw_s0066_8070* ScaleW_s0066_8070(AnimRaw_s0066_8070* out, void* win, float a, float b, float c, int d) { return (AnimRaw_s0066_8070*)SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)out, (IWindowMethods*)win, a, b, c, d); }
 namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* pBuffer, int bufferCapacity); } }  // 0x00881ae0
-struct WStrLocal_s0066_8070 { wchar_t* b; wchar_t* e; wchar_t* cap; };
 void __declspec(noinline) FUN_00668070_s0066_8070();  // 0x00668070 alias
 
+// Room for one animation; the factory functions fill it.
+struct AnimRaw_s0066_8070 {
+    char mStorage[0x80];
+    void Destroy();                                    // 0x0059a1e0
+    ~AnimRaw_s0066_8070() { Destroy(); }
+    const AnimationStorage* AsStorage() const { return (const AnimationStorage*)this; }
+};
+// Fades a window to a colour, or scales it, as the next step of a sequence.
+#define ADD_SHADE_STEP(sequence, target, color, start, duration, ease) { \
+    EA::UTFWin::IWindow* const window = target; AnimRaw_s0066_8070 step; \
+    sequence->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetShade((AnimationInstance<WindowShadeAnimData>*)&step, \
+        (IWindowMethods*)window, color, start, duration, ease), (EA::COM::IRefCount*)window, 0); }
+#define ADD_SCALE_STEP(sequence, target, scale, start, duration, ease) { \
+    EA::UTFWin::IWindow* const window = target; AnimRaw_s0066_8070 step; \
+    sequence->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)&step, \
+        (IWindowMethods*)window, scale, start, duration, ease), (EA::COM::IRefCount*)window, 0); }
+
+inline cAssetBrowser* TheAssetBrowser() { return (cAssetBrowser*)SP::AssetBrowser(); }
+inline SPUIAnimatorImpl* BrowserAnimator() { return TheAssetBrowser() ? ((EA::AutoRefCount<SPUIAnimatorImpl>*)((char*)TheAssetBrowser() + 0x14))->get() : 0; }
+inline SP::cPropertyList* BrowserProperties() { return (SP::cPropertyList*)TheAssetBrowser()->mpProps; }
+struct CountText_s0066_8070 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    CountText_s0066_8070() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = gEmptyString16 + 1; }
+    ~CountText_s0066_8070() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+
 // @ 0x00668070
+// Updates the item's count text, and when the count has changed flashes the highlight, pulses the item and blinks the
+// spinner.
 void FeedItem::FUN_00668070()
 {
-    char* self = (char*)this;
-    char tmpbuf[0x100];
-    SeqBuf_s0066_8070 seqA, seqB, seqC;
-    AnimationSequence* inner;
-    Vec4_s0066_8070 col;
-    AnimRaw_s0066_8070* tmp = (AnimRaw_s0066_8070*)tmpbuf;
+    if (mLastNumFeedItems != -1) {
+        if (mWinSpinny) {
+            SPUIAnimatorImpl* const animator = BrowserAnimator();
+            if (animator && TheAssetBrowser() && BrowserProperties()) {
+                if (mbSpacingSet) {
+                    cSPColorRGBA flash;
+                    GetColorPropertyInto(&flash, BrowserProperties(), 0x861275, kColorDefaultA);
+                    const float scale = SP::GetPropertyFloat(BrowserProperties(), 0x732bc7a2, 1.5f);
+                    const float duration = SP::GetPropertyFloat(BrowserProperties(), 0xbf96774c, 0.5f);
 
-    if (*(int*)(self + 0x64) != -1) {
-        if (*(void**)(self + 0xb0) != 0) {
-            Animator_s0066_8070* anim = SP_AssetBrowserG_s0066_8070() ? SP_AssetBrowserG_s0066_8070()->mAnim : 0;
-            if (anim && SP_AssetBrowserG_s0066_8070() && SP_AssetBrowserG_s0066_8070()->mProps) {
-                if (*(bool*)(self + 0x84)) {
-                    (Vec4_s0066_8070*)GetColorPropertyInto((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, *(const cSPColorRGBA*)&kColorDefaultA);
-                    void* pr1 = SP_AssetBrowserG_s0066_8070()->mProps;
-                    float k1 = SP::GetPropertyFloat((const SP::cPropertyList *)pr1, 0x732bc7a2, 1.5f);
-                    void* pr2 = SP_AssetBrowserG_s0066_8070()->mProps;
-                    float k2 = SP::GetPropertyFloat((const SP::cPropertyList *)pr2, 0xbf96774c, 0.5f);
-                    anim->RemoveAnimation(*(void**)(self + 0xac), -1);
-                    SPUICreateAnimationSequence((void **)&seqA, (void **)&inner);
-                    float el = SPUIHelpers::GetElapsedSeconds();
-                    float h = k2 * 0.5f;
-                    inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)&col), el, h, 0), (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
-                    tmp->Destroy();
-                    inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)((Vec4_s0066_8070*)(self + 0xe4))), h + el, h, 0), (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
-                    tmp->Destroy();
-                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqA, (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
-                    anim->RemoveAnimation(*(void**)(self + 0xa0), -1);
-                    SPUICreateAnimationSequence((void **)&seqB, (void **)&inner);
-                    float el2 = SPUIHelpers::GetElapsedSeconds();
-                    inner->AddAnimation((const AnimationStorage*)ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
-                    tmp->Destroy();
-                    inner->AddAnimation((const AnimationStorage*)ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
-                    tmp->Destroy();
-                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqB, (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
-                    *(bool*)(self + 0x84) = false;
-                    *(bool*)(self + 0x85) = true;
-                    *(float*)(self + 0x88) = h;
-                    seqB.Destroy();
-                    seqA.Destroy();
+                    ((cSPUIAnimator*)animator)->RemoveAnimation((EA::COM::IRefCount*)mWinHighlight.get(), (unsigned)-1);
+                    AnimationSequence* highlight;
+                    AnimRaw_s0066_8070 highlightAnimation;
+                    SPUICreateAnimationSequence((void**)&highlightAnimation, (void**)&highlight);
+                    float start = SPUIHelpers::GetElapsedSeconds();
+                    const float half = duration * 0.5f;
+                    ADD_SHADE_STEP(highlight, mWinHighlight.get(), ColorRGBAToU32((const float*)&flash), start, half, 0);
+                    ADD_SHADE_STEP(highlight, mWinHighlight.get(), ColorRGBAToU32((const float*)&mActualBackgroundColor), start + half, half, 0);
+                    animator->AddAnimation(highlightAnimation.AsStorage(), (EA::COM::IRefCount*)mWinHighlight.get(), 0);
+
+                    ((cSPUIAnimator*)animator)->RemoveAnimation((EA::COM::IRefCount*)mWinRoot.get(), (unsigned)-1);
+                    AnimationSequence* pulse;
+                    AnimRaw_s0066_8070 pulseAnimation;
+                    SPUICreateAnimationSequence((void**)&pulseAnimation, (void**)&pulse);
+                    start = SPUIHelpers::GetElapsedSeconds();
+                    ADD_SCALE_STEP(pulse, mWinRoot.get(), scale, start, half, 2);
+                    ADD_SCALE_STEP(pulse, mWinRoot.get(), 1.0f, start + half, half, 1);
+                    animator->AddAnimation(pulseAnimation.AsStorage(), (EA::COM::IRefCount*)mWinRoot.get(), 0);
+                    mbSpacingSet = false;
+                    mCtorZeroed85 = true;
+                    *(float*)&mCtorZeroed88 = duration;
                 }
-                unsigned c2 = ColorRGBAToU32((const float *)((Vec4_s0066_8070*)GetColorPropertyInto((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, *(const cSPColorRGBA*)&kColorDefaultB)));
-                anim->RemoveAnimation(*(void**)(self + 0xb0), -1);
-                SPUICreateAnimationSequence((void **)&seqC, (void **)&inner);
-                inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
-                tmp->Destroy();
-                inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, SPUIHelpers::GetElapsedSeconds() + 0.5f, 0.5f, 0), (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
-                tmp->Destroy();
-                ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqC, (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
-                seqC.Destroy();
+                unsigned color;
+                {
+                    cSPColorRGBA blinkColor;
+                    color = ColorRGBAToU32((const float*)GetColorPropertyInto(&blinkColor, BrowserProperties(), 0x4a203987, kColorDefaultB));
+                }
+                ((cSPUIAnimator*)animator)->RemoveAnimation((EA::COM::IRefCount*)mWinSpinny.get(), (unsigned)-1);
+                AnimationSequence* blink;
+                AnimRaw_s0066_8070 blinkAnimation;
+                SPUICreateAnimationSequence((void**)&blinkAnimation, (void**)&blink);
+                ADD_SHADE_STEP(blink, mWinSpinny.get(), color, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0);
+                ADD_SHADE_STEP(blink, mWinSpinny.get(), 0xffffff, SPUIHelpers::GetElapsedSeconds() + 0.5f, 0.5f, 0);
+                animator->AddAnimation(blinkAnimation.AsStorage(), (EA::COM::IRefCount*)mWinSpinny.get(), 0);
             }
         }
-        if (!*(uint8_t*)(self + 0xc2)) *(uint8_t*)(self + 0x142) = 1;
+        if (!mIsSelected)
+            mbMouseDown = true;
     }
-    unsigned n = *(unsigned*)(self + 0x60);
-    *(unsigned*)(self + 0x64) = n;
-    if (*(void**)(self + 0xa8)) {
-        if (n > 0) {
-            WStrLocal_s0066_8070 str;
-            str.b = gEmptyString16;
-            str.e = gEmptyString16;
-            str.cap = gEmptyString16 + 1;
-            EA::Locale::SetNumberString(n, (wchar_t*)tmpbuf, 0x80);
-            ((eastl::basic_string<wchar_t>*)&str)->sprintf(L"(%s)", tmpbuf);
-            ((CItem*)this)->Refresh((unsigned short*)str.b);
-            if ((((char*)str.cap - (char*)str.b) & ~1) > 2 && str.b) operator delete[](str.b);
+    mLastNumFeedItems = mNumFeedItems;
+    if (mTxtCount) {
+        if ((unsigned)mLastNumFeedItems > 0) {
+            wchar_t digits[0x80];
+            EA::Locale::SetNumberString((unsigned)mLastNumFeedItems, digits, 0x80);
+            CountText_s0066_8070 text;
+            ((eastl::basic_string<wchar_t>*)&text)->sprintf(L"(%s)", digits);
+            ((CItem*)this)->Refresh((unsigned short*)text.mpBegin);
         } else {
             ((CItem*)this)->Refresh((unsigned short*)kEmptyString16);
         }

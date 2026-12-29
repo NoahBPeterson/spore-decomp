@@ -427,9 +427,6 @@ struct TextureObjectBase {
 };
 struct TextureObject : TextureObjectBase {
     TextureObject(int width, int height);     // 0x007a9e10
-    void* InitBase(int width, int height);  // 0x00432960
-    void* InitRGBA8(int width, int height); // 0x004328d0
-    __forceinline TextureObject* InitA8(int width, int height) { this->TextureObject::TextureObject(width, height); return this; }
 };
 
 struct PointerSlot {
@@ -1946,117 +1943,179 @@ bool TextureJob::Extract(JobSlotGroup* slots, void* refArg, int flag, int kind)
     return (bool)((unsigned char)((bool)((il2c_vc6_s007aaa00*)this)->s22((int)((int)(*(int*)((char*)t1008 + 8))), (int)refArg, 0, 0)));
 }
 
+// ---- what 0x007aabb0 builds ----
+struct AtomicCount_007aabb0 {
+    volatile long mnValue;
+    __forceinline AtomicCount_007aabb0(long value) { _InterlockedExchange(&mnValue, value); }
+    __forceinline long GetValue() { return _InterlockedExchangeAdd(&mnValue, 0); }
+    __forceinline void Increment() { _InterlockedIncrement(&mnValue); }
+    __forceinline void Decrement() { _InterlockedDecrement(&mnValue); }
+};
+// The message sent when the raster is read back: the payload is constructed first and laid out after the interface.
+struct ReadBackData {
+    uint32_t mData08, mData0c;
+    int      mField10;
+    uint32_t mData14;
+    int      mField18;
+    uint32_t mData1c[5];
+    uint32_t mMessageID;                  // +0x30
+    uint32_t mData34;
+    __forceinline ReadBackData(uint32_t messageID) : mMessageID(messageID) {}
+};
+struct ReadBackInterface {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicCount_007aabb0 mnRefCount;      // +0x04
+    __forceinline ReadBackInterface() : mnRefCount(0) {}
+};
+struct ReadBackMessage : ReadBackData, ReadBackInterface {
+    uint32_t mField38, mField3c;
+    __forceinline ReadBackMessage(uint32_t messageID) throw() : ReadBackData(messageID), mField38(0) {}
+    virtual void Slot0();
+};
+struct ReadBackMessagePtr {
+    ReadBackMessage* mpObject;
+    __forceinline ReadBackMessagePtr() : mpObject(0) {}
+    __forceinline ReadBackMessagePtr& operator=(ReadBackMessage* message)
+    {
+        if (message != mpObject) {
+            ReadBackMessage* const old = mpObject;
+            message->AddRef();
+            mpObject = message;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct PooledObject_007aabb0 {
+    char pad0[8];
+    AtomicCount_007aabb0 mnRefCount;      // +0x08
+    __forceinline void Release()
+    {
+        mnRefCount.Decrement();
+        if (mnRefCount.GetValue() < 1)
+            mnRefCount.Increment();       // last reference: the object is pooled, not freed
+        else
+            mnRefCount.GetValue();
+    }
+};
+struct PooledPtr_007aabb0 {
+    PooledObject_007aabb0* mpObject;
+    __forceinline PooledPtr_007aabb0() : mpObject(0) {}
+    __forceinline void Reset()
+    {
+        PooledObject_007aabb0* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+// The request handed to the renderer (0x14 bytes).
+struct ReadBackJobBase {
+    virtual void AddRef();
+    virtual void Release();
+    AtomicCount_007aabb0 mnRefCount;      // +0x04
+    __forceinline ReadBackJobBase() : mnRefCount(0) {}
+};
+struct ReadBackJob : ReadBackJobBase {
+    virtual void AddRef();
+    PooledPtr_007aabb0 mpSlots;           // +0x08
+    Raster*            mpRaster;          // +0x0c
+    ReadBackMessagePtr mpMessage;         // +0x10
+    __forceinline ReadBackJob() throw() : mpRaster(0) {}
+};
+struct ReadBackJobPtr {
+    ReadBackJob* mpObject;
+    __forceinline ReadBackJobPtr(ReadBackJob* job) : mpObject(job) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~ReadBackJobPtr() { mpObject->Release(); }
+    ReadBackJob* operator->() const { return mpObject; }
+};
+struct ReadBackOptions {
+    int  mKind;
+    int  mField04;
+    bool mFlag08;
+    int  mField0c, mField10, mField14, mField18, mField1c, mField20, mField24, mField28;
+    __forceinline ReadBackOptions() : mField04(0), mFlag08(true), mField0c(0), mField10(0), mField14(0), mField18(0), mField1c(0), mField20(0), mField24(0), mField28(0) {}
+};
+// The pixel buffers in memory (0x2c bytes): SPEngine/SPGraphicsModelUtilities.cpp has the constructors of the first two.
+struct SpriteGrid_s004328d0 : TextureObjectBase { SpriteGrid_s004328d0(int width, int height) throw(); };   // 0x00432960, no buffer yet
+struct SpriteBuffer_s004328d0 : TextureObjectBase { SpriteBuffer_s004328d0(int width, int height); };       // 0x004328d0, 32 bits a pixel
+template <class T> struct AutoRefCountI {
+    T* mpObject;
+    // noalias: it fills the pointer it is given and does not keep its address.  Retail relies on that.
+    __declspec(noalias) AutoRefCountI& operator=(T* object);   // 0x004535d0, SPBake/_at_00453250_b.cpp
+};
+struct PixelBufferPtr : AutoRefCountI<IRefCounted> {
+    __forceinline PixelBufferPtr() { mpObject = 0; }
+    __forceinline ~PixelBufferPtr() { if (mpObject) mpObject->Release(); }
+    __forceinline PixelBufferPtr& operator=(TextureObjectBase* buffer) { AutoRefCountI<IRefCounted>::operator=((IRefCounted*)buffer); return *this; }
+    TextureObjectBase* Get() const { return (TextureObjectBase*)mpObject; }
+    TextureObjectBase* operator->() const { return Get(); }
+    __forceinline TextureObjectBase* Detach() { TextureObjectBase* const buffer = Get(); mpObject = 0; return buffer; }
+};
+enum PixelFormat { kPixelFormatRGBA = 2, kPixelFormatA8 = 1, kPixelFormatDXT1 = 4, kPixelFormatDXT3 = 5, kPixelFormatDXT5 = 6 };
+enum { kD3DFormatA8R8G8B8 = 0x15, kD3DFormatX8R8G8B8 = 0x16, kD3DFormatA8 = 0x1c, kD3DFormatL8 = 0x32,
+       kD3DFormatDXT1 = 0x31545844, kD3DFormatDXT3 = 0x33545844, kD3DFormatDXT5 = 0x35545844 };
+
 // @ 0x007aabb0
-bool TextureManagerImpl::CreateTextureRaster(Raster* a, void** b, bool c, int d)
+// Read a raster's pixels back: at once into a new buffer (*out), or later, by a job that sends a message when it is done.
+bool TextureManagerImpl::CreateTextureRaster(Raster* raster, void** out, bool async, int messageID)
 {
-    if (c) {
-        uint32_t id = (d != 0) ? (uint32_t)d : 0x522264du;
-        AsyncTextureInstance* inst = (AsyncTextureInstance*)operator new[](0x40, "Graphics", 0, 0, 0, 0);
-        if (inst != 0) {
-            inst->mId = id;
-            inst->mpVtable = (void*)0x13eb90c;
-            inst->mRefCount = 0;
-            inst->mpVtable = (void*)0x13eb844;
-            inst->mField38 = 0;
-            inst->mField10 = 0xffffffffu;
-            inst->mField18 = 0xffffffffu;
-        }
-        RefWrapper* ref = (RefWrapper*)operator new[](0x14, "Graphics", 0, 0, 0, 0);
-        if (ref != 0) {
-            ref->mpVtable = (void*)0x140faa8;
-            ref->mRefCount = 0;
-            ref->mpVtable = (void*)0x140fab8;
-            ref->mpRef8 = 0;
-            ref->mpRaster = 0;
-            ref->mpInstance = 0;
-            AddRef(ref);
-        }
-        void* old = ref->mpInstance;
-        if (inst != old) {
-            ((FnV0)VT(inst)[1])(inst);
-            ref->mpInstance = inst;
-            if (old != 0)
-                ((FnV0)VT(old)[2])(old);
-        }
-        ref->mpRaster = a;
-        struct AsyncRequestDesc {
-            uint32_t f00, f04;
-            uint8_t  f08;
-            uint8_t  reserved09[3];
-            uint32_t f0c, f10, f14, f18, f1c, f20, f24, f28;
-        } desc;
-        desc.f00 = 4; desc.f04 = 0; desc.f08 = 1;
-        desc.f0c = desc.f10 = desc.f14 = desc.f18 = 0;
-        desc.f1c = desc.f20 = desc.f24 = desc.f28 = 0;
-        void* mgr = SP::Renderer();
-        typedef void (__thiscall* MgrVfn)(void*, void*, int, void*);
-        ((MgrVfn)VT(mgr)[0x78 / 4])(mgr, ref, 0, &desc);
-        Release(ref);
+    if (async) {
+        if (messageID == 0)
+            messageID = 0x522264d;
+        ReadBackMessage* const message = new("Graphics", 0, 0, 0, 0) ReadBackMessage(messageID);
+        message->mField10 = -1;
+        message->mField18 = -1;
+        ReadBackJobPtr job(new("Graphics", 0, 0, 0, 0) ReadBackJob);
+        job->mpMessage = message;
+        job->mpSlots.Reset();
+        job->mpRaster = raster;
+        ReadBackOptions options;
+        options.mKind = 4;
+        ((il2c_vc3_s007aaa00*)SP::Renderer_0067dd50())->s30((int)job.mpObject, 0, (int)&options);
         return true;
     }
 
-    Raster* raster = a;
-    rw::graphics::RasterReceiver* ops = (rw::graphics::RasterReceiver*)a;
-    const int width = raster->m_width;
-    const int height = raster->m_height;
-    const uint32_t mipSize = ops->D3D9GetMipLevelSize(0);
-
-    PointerSlot slot;
-    slot.mpObject = 0;
-    TextureObject* texture = 0;
-
+    PixelBufferPtr buffer;
+    const int width = raster->GetWidth();
+    const int height = raster->GetHeight();
+    rw::graphics::RasterReceiver* const receiver = (rw::graphics::RasterReceiver*)raster;
+    const uint32_t size = receiver->D3D9GetMipLevelSize(0);
     switch (raster->m_format) {
-    case 0x31545844: // DXT1
-        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
-        if (texture != 0)
-            texture = (TextureObject*)texture->InitBase(width, height);
-        slot.Assign(texture);
-        texture = (TextureObject*)slot.mpObject;
-        texture->mpBuffer = operator new[](mipSize, "Graphics", 0, 0, 0, 0);
-        texture->mFormat = 4;
+    case kD3DFormatA8R8G8B8:
+    case kD3DFormatX8R8G8B8:
+        buffer = new("Graphics", 0, 0, 0, 0) SpriteBuffer_s004328d0(width, height);
         break;
-    case 0x33545844: // DXT3
-        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
-        if (texture != 0)
-            texture = (TextureObject*)texture->InitBase(width, height);
-        slot.Assign(texture);
-        texture = (TextureObject*)slot.mpObject;
-        texture->mpBuffer = operator new[](mipSize, "Graphics", 0, 0, 0, 0);
-        texture->mFormat = 5;
+    case kD3DFormatA8:
+    case kD3DFormatL8:
+        buffer = new("Graphics", 0, 0, 0, 0) TextureObject(width, height);
         break;
-    case 0x35545844: // DXT5
-        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
-        if (texture != 0)
-            texture = (TextureObject*)texture->InitBase(width, height);
-        slot.Assign(texture);
-        texture = (TextureObject*)slot.mpObject;
-        texture->mpBuffer = operator new[](mipSize, "Graphics", 0, 0, 0, 0);
-        texture->mFormat = 6;
+    case kD3DFormatDXT1:
+        buffer = new("Graphics", 0, 0, 0, 0) SpriteGrid_s004328d0(width, height);
+        buffer->mpBuffer = operator new[](size, "Graphics", 0, 0, 0, 0);
+        buffer->mFormat = kPixelFormatDXT1;
         break;
-    case 0x15:
-    case 0x16:
-        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
-        if (texture != 0)
-            texture = (TextureObject*)texture->InitRGBA8(width, height);
-        slot.Assign(texture);
-        texture = (TextureObject*)slot.mpObject;
+    case kD3DFormatDXT3:
+        buffer = new("Graphics", 0, 0, 0, 0) SpriteGrid_s004328d0(width, height);
+        buffer->mpBuffer = operator new[](size, "Graphics", 0, 0, 0, 0);
+        buffer->mFormat = kPixelFormatDXT3;
         break;
-    case 0x1c:
-        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
-        if (texture != 0)
-            texture = texture->InitA8(width, height);
-        slot.Assign(texture);
-        texture = (TextureObject*)slot.mpObject;
+    case kD3DFormatDXT5:
+        buffer = new("Graphics", 0, 0, 0, 0) SpriteGrid_s004328d0(width, height);
+        buffer->mpBuffer = operator new[](size, "Graphics", 0, 0, 0, 0);
+        buffer->mFormat = kPixelFormatDXT5;
         break;
-    default:
-        return false;
     }
-
-    if (texture == 0)
-        return false;
-    ops->FillSpriteTexture(texture->mpBuffer, mipSize, 0);
-    *b = texture;
-    return true;
+    if (buffer.mpObject) {
+        receiver->FillSpriteTexture(buffer->mpBuffer, size, 0);
+        *out = buffer.Detach();
+        return true;
+    }
+    return false;
 }
 
 // @ 0x007aaf90

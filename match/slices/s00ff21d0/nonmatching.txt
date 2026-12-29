@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ff2e80  340  cCitySummary::ReadCivDataSummary(stream): control flow, the two ReadInt32 counts, the cCityData/cVehicleData allocation+init+read loops, the trailing vector-size fixup and ser.Serialize(stream) all agree; register allocation and the cVehicleData field-init stores differ (485 vs 518 B)

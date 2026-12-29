@@ -92,6 +92,7 @@ private:
     int   m_error;                   // +0x2c
 };
 unsigned __fastcall FUN_008a4900(const float* rgb);   // 0x008A4900
+void FUN_008a5880(Vec3_s008a_5700 const* start, Vec3_s008a_5700 const* end, unsigned char const* indices, void* block);   // 0x008a5880, EATextSquish.cpp
 class RangeFit
 {
 public:
@@ -281,27 +282,29 @@ unsigned __fastcall FUN_008a4900(const float* rgb)
 // @ 0x008a4a20
 extern "C" void WeightedCovariance(float* cov, int n, const Vector3* pts, const float* w) throw(...)
 {
-    Vector3 mean; mean.x = 0.0f; mean.y = 0.0f; mean.z = 0.0f;
-    float sw = 0.0f;
+    struct Sym3x3Local {
+        float m_x[6];
+        float& operator[](int i) { return m_x[i]; }
+    };
+    const Vec3_s008a_6430* p = reinterpret_cast<const Vec3_s008a_6430*>(pts);
+    float total = 0.0f;
+    Vec3_s008a_6430 centroid(0.0f);
     for (int i = 0; i < n; ++i) {
-        Vector3 p = Load(pts, i);
-        float wi = w[i];
-        sw += wi;
-        mean = AddScaled(mean, p, wi);
+        total += w[i];
+        centroid += w[i] * p[i];
     }
-    float inv = 1.0f / sw;
-    float mx = mean.x * inv, my = mean.y * inv, mz = mean.z * inv;
-    for (int k = 0; k < 6; ++k) cov[k] = 0.0f;
+    centroid /= total;
+    Sym3x3Local& covariance = *reinterpret_cast<Sym3x3Local*>(cov);
+    for (int i = 0; i < 6; ++i) covariance[i] = 0.0f;
     for (int i = 0; i < n; ++i) {
-        Vector3 p = Load(pts, i);
-        Vector3 d = Sub(p, mx, my, mz);
-        Vector3 dw = Scale(d, w[i]);
-        cov[0] += dw.x * d.x;
-        cov[1] += dw.y * d.x;
-        cov[2] += dw.z * d.x;
-        cov[3] += dw.y * d.y;
-        cov[4] += dw.z * d.y;
-        cov[5] += dw.z * d.z;
+        Vec3_s008a_6430 a = p[i] - centroid;
+        Vec3_s008a_6430 b = w[i] * a;
+        covariance[0] += a.X() * b.X();
+        covariance[1] += a.X() * b.Y();
+        covariance[2] += a.X() * b.Z();
+        covariance[3] += a.Y() * b.Y();
+        covariance[4] += a.Y() * b.Z();
+        covariance[5] += a.Z() * b.Z();
     }
 }
 
@@ -359,39 +362,6 @@ extern "C" int __fastcall FUN_008a5840(char* self, int edx_unused, int a4, int a
         t1006 = (int)(t1006 + (int)4);
     } while (t1004 < (int)16);
     return (int)(t1004);
-}
-
-// @ 0x008a5880
-void FUN_008a5880(Vec3_s008a_5700 const* color0, Vec3_s008a_5700 const* color1, unsigned char const* indices, void* block)
-{
-    int code0 = FUN_008a4900(reinterpret_cast<const float*>(color0));
-    int code1 = FUN_008a4900(reinterpret_cast<const float*>(color1));
-
-    unsigned char local[16];
-    int outLow = code0;
-    int outHigh = code1;
-    if (code0 < code1) {
-        for (int i = 0; i < 16; ++i)
-            local[i] = (indices[i] ^ 1) & 3;
-        outLow = code1;
-        outHigh = code0;
-    } else if (code0 == code1) {
-        for (int i = 0; i < 16; ++i)
-            local[i] = 0;
-    } else {
-        for (int i = 0; i < 16; ++i)
-            local[i] = indices[i];
-    }
-
-    unsigned char* out = (unsigned char*)block;
-    out[0] = (unsigned char)outLow;
-    out[1] = (unsigned char)(outLow >> 8);
-    out[2] = (unsigned char)outHigh;
-    out[3] = (unsigned char)(outHigh >> 8);
-    for (int i = 0; i < 4; ++i) {
-        out[4 + i] = (unsigned char)(((local[i * 4 + 3] << 2 | local[i * 4 + 2]) << 2 |
-                                      local[i * 4 + 1]) << 2 | local[i * 4 + 0]);
-    }
 }
 
 // @ 0x008a5920

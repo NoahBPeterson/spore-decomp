@@ -5367,6 +5367,21 @@ void cSPSwatch_s005f_36d0::OnBakingIsDone()
 }
 }  // namespace SP
 
+struct PaletteItem_005f4310 {                                             // the palette item, by the slots its reference uses
+  virtual void Slot00();
+  virtual int AddRef();                                                   // +0x04
+  virtual int Release();                                                  // +0x08
+};
+typedef IWindow_s005f_4310* (__cdecl* CreateWindowAt_005f4310)(const Key_s005f_4310* key, EA::Point2D position, IWindow_s005f_4310* parent);
+static inline SW::cUIViewport_s005f_4310* GetViewport_005f4310(SP::cSwatch3DView_s005f_4310& view)
+{
+  if (view.mLayeredObject)
+    return (SW::cUIViewport_s005f_4310*)((cUILayeredObject_s0093_b6c0*)view.mLayeredObject)->GetBuffer();
+  if (view.mTexture)
+    return view.mTexture->FUN_0080d5f0();
+  return 0;
+}
+
 // @ 0x005f4310
 namespace SP {
 void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::Init(Key_s005f_4310* key, void* a, void* b, uint32_t c, void* d, void* e, bool f)
@@ -5376,62 +5391,56 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::Init(Key_s005f_4310* key, void* a
   if (key->mInstance != 0)
     Vt24(key);
   mDragWindow = (IWindow_s005f_4310*)b;
+  if (GetViewport_005f4310(m3DView)) {
+    cSPSwatch_s005f_4310* __restrict const self = this;
+    SW::SizeViewportToWindowAndRemainOnScreen(GetViewport_005f4310(self->m3DView), mModelWindow, mActualViewportScale, mActualViewportCenter);
+  }
+
+  cPaletteFilter* const item = (cPaletteFilter*)d;
   mUnk190 = c;
-  mPaletteItem = (cPaletteFilter*)d;
+  (AutoRefCount_s005f_4310<PaletteItem_005f4310>&)mPaletteItem = (PaletteItem_005f4310*)item;
   mDraggable = f;
   mInfo = (cSPPaletteInfo_s005f_4310*)e;
 
-  SW::cUIViewport_s005f_4310* viewport = 0;
-  if (m3DView.mLayeredObject != 0)
-    viewport = ((SW::cUIViewport_s005f_4310*)((cUILayeredObject_s0093_b6c0*)m3DView.mLayeredObject)->GetBuffer());
-  else if (m3DView.mTexture != 0)
-    viewport = m3DView.mTexture->FUN_0080d5f0();
-  if (viewport != 0)
-    SW::SizeViewportToWindowAndRemainOnScreen(viewport, mModelWindow, mTargetViewportScale,
-                                              mActualViewportCenter);
-
-  if (mInfo != 0) {
+  if (mInfo) {
     mDisplay3DModel = mInfo->mUseModelKey;
-    if (mInfo->mUnk1c != 0) {
+    if (mInfo->mUnk1c) {
       mCamera = mInfo->mUnk1c;
       mHasBeenFramed = false;
     }
 
-    bool isNew = false;
-    if (mInfo->mCollectableItems != 0)
-      isNew = ((cPaletteFilter*)mPaletteItem)
-                  ->CheckMatches((SwatchInfo*)mInfo->mCollectableItems);
-    bool available = isNew;
-    if (mInfo->mEconomy != 0 && !available)
-      available = mInfo->mEconomy->FUN_v5(&((cPaletteFilter*)mPaletteItem)->mKey);
+    bool available = false;
+    if (mInfo && mInfo->mCollectableItems)
+      available = available || item->CheckMatches((SwatchInfo*)mInfo->mCollectableItems);
+    if (mInfo && mInfo->mEconomy)
+      available = available || mInfo->mEconomy->FUN_v5(&item->mKey);
 
-    if (mPaletteItem != 0 && available && mBaseWindow != 0) {
-      uint32_t leftKey[3];
-      leftKey[0] = 0x1249ff0f;
-      leftKey[1] = 0x2f7d0004;
-      leftKey[2] = 0x100d976e;
-      mLeftText = SPUIHelpers::CreateWindowFromResource((float*)leftKey, 0.0f, 0.0f, mBaseWindow->GetParent());
-      if (mLeftText != 0) {
-        uint32_t rightKey[3];
-        rightKey[0] = 0x3cf13a01;
-        rightKey[1] = 0x2f7d0004;
-        rightKey[2] = 0x11c0bde;
-        mRightText = SPUIHelpers::CreateWindowFromResource((float*)rightKey, 0.0f, 0.0f, mBaseWindow->GetParent());
-        if (mRightText != 0) {
-          IWindow_s005f_4310* parent = mBaseWindow->GetParent();
+    if (item && available && mBaseWindow) {
+      Key_s005f_4310 leftKey;
+      leftKey.mInstance = 0x1249ff0f;
+      leftKey.mType = 0x2f7d0004;
+      leftKey.mGroup = 0x100d976e;
+      mLeftText = ((CreateWindowAt_005f4310)&CreateImageWindow)(&leftKey, EA::Point2D(0.0f, 0.0f), mBaseWindow->GetParent());
+      if (mLeftText) {
+        Key_s005f_4310 rightKey;
+        rightKey.mInstance = 0x3cf13a01;
+        rightKey.mType = 0x2f7d0004;
+        rightKey.mGroup = 0x11c0bde;
+        mRightText = ((CreateWindowAt_005f4310)&CreateImageWindow)(&rightKey, EA::Point2D(0.0f, 0.0f), mBaseWindow->GetParent());
+        if (mRightText) {
           mLeftText->SetFlag(2, false);
           mLeftText->SetFlag(0x10, true);
-          parent->AddChild(mLeftText);
+          mBaseWindow->GetParent()->AddChild(mLeftText);
           mRightText->SetFlag(2, false);
           mRightText->SetFlag(0x10, true);
-          parent->AddChild(mRightText);
-          RectT_s005f_4310 area = mBaseWindow->GetRealArea();
+          mBaseWindow->GetParent()->AddChild(mRightText);
+          RectT_s005f_4310 area(mBaseWindow->GetRealArea());
           mLeftText->SetArea(area);
           mRightText->SetArea(area);
           SPUIHelpers::SetWindowAlpha(mBaseWindow, 0.0f);
           SPUIHelpers::SetWindowAlpha(mLeftText, 0.0f);
-          ((EA::Stopwatch*)&mStopwatch)->SetUnits(4);
           mIsLocked = true;
+          ((EA::Stopwatch*)&mStopwatch)->SetUnits(4);
         }
       }
     }
@@ -5440,8 +5449,8 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::Init(Key_s005f_4310* key, void* a
   UpdateCostDisplay();
   ((SP::cSPPaletteSwatch_s005f_2780*)this)->UpdateCursor();
   EA::Messaging::Server* server = SP::MessageServer();
-  if (server != 0)
-    server->AddHandler((EA::Messaging::IHandler*)((char*)this + 0xc), 0x3150c27);
+  if (server)
+    server->AddHandler((EA::Messaging::IHandler*)static_cast<EA::Messaging::IHandler_s005f_4310*>(this), 0x3150c27);
 }
 }  // namespace SP
 

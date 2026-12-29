@@ -464,7 +464,7 @@ void FreeButtonTable();  // 0x00d48ae0
 void          FUN_00b16270(void* p);                          // 0x00b16270
 void          FUN_00b13bb0(void* a, void* b);                 // 0x00b13bb0
 static __forceinline void* FUN_00b6f0c0(int a) { return (void*)&SP::cSPIdentity::GetIDColor(a); }
-cSPColorRGB*  AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL); // 0x00b6e4b0
+cSPColorRGB  AdjustColor(cSPColorRGB color, float minS, float minL); // 0x00b6e4b0
 void          SetBaseColor(cSPColorRGB col);                  // 0x00b6f140
 void          MarkNearestColors();                            // 0x00b6f180
 uint32_t      FUN_00b316c0();                                 // 0x00b316c0 (superseded by CTimeMgr)
@@ -4399,7 +4399,10 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
         return 0;
 
     int modeState = GameModeState()->mState;
+    bool modePause = false;
     if (modeState == 1 || modeState == 2)
+        modePause = true;
+    if (modePause)
         return 2;
 
     if (UIState()->IsMouseOverUI() == 1 &&
@@ -4407,7 +4410,10 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
         IWindow* window = WindowManager()->GetMouseWindow(1);
         if (!window)
             return 0;
+        bool isBtn = false;
         if (window->GetControlID() == 0x36ad4a4 || window->GetControlID() == 0x625cd52)
+            isBtn = true;
+        if (isBtn)
             return 0x26;
         return 0;
     }
@@ -4421,11 +4427,9 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
         if (data->GetNounID() != kTribeTool)
             return 0;
         cTribeTool* tool = (cTribeTool*)object_cast(data, kTribeTool);
-        if (!tool->mSpatial.IsUnderConstruction())
-            return 0;
-        if (tool->GetToolType() == 10)
-            return 0;
-        return 0x2f;
+        if (tool->mSpatial.IsUnderConstruction() && tool->GetToolType() != 10)
+            return 0x2f;
+        return 0;
     }
 
     cGameTerrainCursor* cursor = GetGameTerrainCursor_s00cc_efb0();
@@ -4453,14 +4457,15 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
         if (!data)
             return 0;
         uint32_t noun = data->GetNounID();
-        if (noun == kGameDataUFO)
-            return 0x30;
-        if (noun != kTribeHut)
+        if (noun != kGameDataUFO) {
+            if (noun == kTribeHut) {
+                cTribeHut* hut = (cTribeHut*)object_cast(data, kTribeHut);
+                if (hut->mSpatial.IsUnderConstruction())
+                    return 0x26;
+            }
             return 0;
-        cTribeHut* hut = (cTribeHut*)object_cast(data, kTribeHut);
-        if (!hut->mSpatial.IsUnderConstruction())
-            return 0;
-        return 0x26;
+        }
+        return 0x30;
     }
 
     cTribe_s00cc_efb0* tribe = NounManager_s00cc_efb0()->GetPlayerTribe();
@@ -4469,8 +4474,10 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
 
     Vector3_s00cc_efb0 pos = pPickPos ? *pPickPos : Viewer()->GetCursorPosition(0, Vector3_s00cc_efb0::ZERO);
     bool sameRegion = true;
-    if (pos != Vector3_s00cc_efb0::ZERO)
-        sameRegion = PlanetModel_s00cc_efb0()->GetRegion(pos) == tribeRegion;
+    if (pos != Vector3_s00cc_efb0::ZERO) {
+        cPlanetModel_s00cc_efb0* pm = PlanetModel_s00cc_efb0();
+        sameRegion = pm->GetRegion(pos) == tribeRegion;
+    }
 
     cGameData* data = ToGameData(pObject);
     if (!data) {
@@ -4481,125 +4488,140 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
             if (tribe->HasToolA())
                 return 0x25;
         }
-    } else {
-        GetActivePlanet();
-        switch (data->GetNounID()) {
-        case kGameDataUFO:
-            return 0x30;
+        return sameRegion ? 0 : 7;
+    }
 
-        case kOrnament: {
-            cOrnament* ornament = (cOrnament*)object_cast(data, kOrnament);
-            if (ornament->mOrnamentType == 0x356eb8a) {
-                if (pos != Vector3_s00cc_efb0::ZERO) {
-                    if (!PlanetModel_s00cc_efb0()->IsLand(pos))
-                        return 1;
+    GetActivePlanet();
+    switch ((int)data->GetNounID()) {
+    case (int)kGameDataUFO:
+        return 0x30;
+
+    case (int)kOrnament: {
+        cOrnament* ornament = (cOrnament*)object_cast(data, kOrnament);
+        if (ornament->mOrnamentType == 0x356eb8a) {
+            if (pos != Vector3_s00cc_efb0::ZERO) {
+                if (PlanetModel_s00cc_efb0()->IsLand(pos))
                     return tribe->IsAllied() ? 0x22 : 7;
-                }
-            } else if (ornament->mOrnamentType == 0x5b9a06e) {
-                float minHeight = SP::GetPropertyFloat((const SP::cPropertyList*)g_TribeProperties, 0xd2078a9b, 10.0f);
-                cOrnamentModel* model = GetOrnamentModel(ornament->GetModelKey());
-                if (model && model->mHeight > minHeight)
-                    return 0x23;
+                return 1;
             }
+        } else if (ornament->mOrnamentType == 0x5b9a06e) {
+            float minHeight = SP::GetPropertyFloat((const SP::cPropertyList*)g_TribeProperties, 0xd2078a9b, 10.0f);
+            cOrnamentModel* model = GetOrnamentModel(ornament->GetModelKey());
+            if (model && model->mHeight > minHeight)
+                return 0x23;
+        }
+        break;
+    }
+
+    case (int)kTribeFoodMat: {
+        cTribeFoodMat* mat = (cTribeFoodMat*)object_cast(data, kTribeFoodMat);
+        cTribe_s00cc_efb0* owner = mat->mpTribe;
+        mat->GetPoliticalID();
+        if (mat->mSpatial.IsUnderConstruction()) {
+            if (!tribe->HasToolB())
+                return 0x1e;
+            return tribe->HasToolA() ? 0x20 : 0x1f;
+        }
+        if (((cFoodStore*)owner->mFood)->GetAmount() <= 0.0f)
+            return 0;
+        switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
+        case 0:
+            if (owner->mbDefeated)
+                return 0;
+            return (RelationshipManager()->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
+        case 1:
+            if (RelationshipManager()->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
+                return 0x21;
             break;
         }
+        break;
+    }
 
-        case kGameBundle: {
-            cGameBundle* bundle = (cGameBundle*)object_cast(data, kGameBundle);
-            uint32_t owner = bundle->mOwnerID;
-            if (owner == Player()->GetPoliticalID())
-                return 0x1b;
-            cTribe_s00cc_efb0* other = GetTribeByPoliticalID(bundle->mOwnerID);
-            if (!other)
-                break;
-            if (other == NounManager_s00cc_efb0()->GetPlayerTribe()) {
-                if (!other->HasToolB())
-                    return 0x1e;
-                return other->HasToolA() + 0x1f;
+    case (int)kGameBundle: {
+        cGameBundle* bundle = (cGameBundle*)object_cast(data, kGameBundle);
+        struct B { static __forceinline uint32_t Owner(cGameBundle* b) { return *(volatile uint32_t*)&b->mOwnerID; } };
+        if (B::Owner(bundle) == Player()->GetPoliticalID())
+            return 0x1b;
+        cTribe_s00cc_efb0* other = GetTribeByPoliticalID(B::Owner(bundle));
+        if (!other)
+            break;
+        if (other == NounManager_s00cc_efb0()->GetPlayerTribe()) {
+            if (!other->HasToolB())
+                return 0x1e;
+            return (other->HasToolA() ? 1 : 0) + 0x1f;
+        }
+        if (other->mbDefeated)
+            return 0x1b;
+        switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
+        case 0:
+            return (RelationshipManager()->GetRelationship(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
+        case 1:
+            if (RelationshipManager()->GetRelationship(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
+                return 0x21;
+            break;
+        }
+        break;
+    }
+
+    case (int)kTribeTool: {
+        cTribeTool* tool = (cTribeTool*)object_cast(data, kTribeTool);
+        tool->GetTribe()->GetPoliticalID();
+        if (tool->mSpatial.IsUnderConstruction()) {
+            if (tool->mCombatant.GetHealthPercentage() < 1.0f) {
+                if (tool->mCombatant.GetHealthPercentage() <= 0.0f)
+                    return 0;
+                return 9;
             }
-            if (other->mbDefeated)
-                return 0x1b;
+            switch (tool->GetToolType()) {
+            case 8:  return 0x11;
+            case 7:  return 0x12;
+            case 1:  return 0x13;
+            case 2:  return 0x14;
+            case 3:  return 0x15;
+            case 4:  return 0x16;
+            case 5:  return 0x17;
+            case 6:  return 0x18;
+            case 9:  return 0x19;
+            case 10: return 0x1a;
+            }
+            return 0;
+        }
+        if (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty != 1)
+            return 0;
+        if (tool->GetToolType() == 10)
+            return 0;
+        if (tool->mCombatant.GetDamageState() == 2)
+            return 0;
+        return tool->GetTribe()->IsRaided() ? 0xc : 0x2a;
+    }
+
+    case (int)kCreatureAnimal: {
+        cCreatureAnimal* animal = (cCreatureAnimal*)object_cast(data, kCreatureAnimal);
+        if (tribeRegion != planet->GetRegion(animal->mLocomotive.GetPosition()))
+            return 7;
+        if (!animal->mbBusy) {
             switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
             case 0:
-                return (RelationshipManager()->GetRelationship(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) + 0xe;
+                if (!animal->IsFlagged()) {
+                    uint32_t apid = animal->GetPoliticalID();
+                    if (apid != tribe->GetPoliticalID())
+                        return 0x29;
+                }
+                return 0;
             case 1:
-                if (RelationshipManager()->GetRelationship(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
-                    return 0x21;
-                break;
+                return 0xb;
             }
-            break;
         }
+        if (tribe->HasToolB())
+            return 0x1c;
+        break;
+    }
 
-        case kTribeTool: {
-            cTribeTool* tool = (cTribeTool*)object_cast(data, kTribeTool);
-            tool->GetTribe()->GetPoliticalID();
-            if (tool->mSpatial.IsUnderConstruction()) {
-                if (tool->mCombatant.GetHealthPercentage() < 1.0f) {
-                    if (tool->mCombatant.GetHealthPercentage() <= 0.0f)
-                        return 0;
-                    return 9;
-                }
-                switch (tool->GetToolType()) {
-                case 8:  return 0x11;
-                case 7:  return 0x12;
-                case 1:  return 0x13;
-                case 2:  return 0x14;
-                case 3:  return 0x15;
-                case 4:  return 0x16;
-                case 5:  return 0x17;
-                case 6:  return 0x18;
-                case 9:  return 0x19;
-                case 10: return 0x1a;
-                }
-                return 0;
-            }
-            if (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty != 1)
-                return 0;
-            if (tool->GetToolType() == 10)
-                return 0;
-            if (tool->mCombatant.GetDamageState() == 2)
-                return 0;
-            return tool->GetTribe()->IsRaided() ? 0xc : 0x2a;
-        }
-
-        case kCreatureAnimal: {
-            cCreatureAnimal* animal = (cCreatureAnimal*)object_cast(data, kCreatureAnimal);
-            if (tribeRegion != planet->GetRegion(animal->mLocomotive.GetPosition()))
-                return 7;
-            if (!animal->mbBusy) {
-                switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
-                case 0:
-                    if (animal->IsFlagged())
-                        return 0;
-                    if (animal->GetPoliticalID() == tribe->GetPoliticalID())
-                        return 0;
-                    return 0x29;
-                case 1:
-                    return 0xb;
-                }
-            }
-            if (tribe->HasToolB())
-                return 0x1c;
-            break;
-        }
-
-        case kCreatureCitizen: {
-            cCreatureCitizen* citizen = (cCreatureCitizen*)object_cast(data, kCreatureCitizen);
-            if (citizen->mbBusy == 1)
-                return 0;
-            if (citizen->mLocomotive.IsUnderConstruction()) {
-                float threshold = citizen->mThreshold;
-                if (citizen->mTimer.GetValue() > threshold) {
-                    SpatialFixedVector<16> selection;
-                    GetGameTerrainCursor_s00cc_efb0()->GetSelection(selection);
-                    for (SpatialRef* it = selection.mpBegin; it != selection.mpEnd; ++it) {
-                        cCreatureCitizen* other = ToCitizen(*it);
-                        if (other && other != citizen && other->GetActivity() == 9)
-                            return 0x28;
-                    }
-                }
-                return 0x2e;
-            }
+    case (int)kCreatureCitizen: {
+        cCreatureCitizen* citizen = (cCreatureCitizen*)object_cast(data, kCreatureCitizen);
+        if (citizen->mbBusy == 1)
+            return 0;
+        if (!citizen->mLocomotive.IsUnderConstruction()) {
             switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
             case 0: {
                 if (citizen->GetTribe()->mbDefeated)
@@ -4619,70 +4641,57 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
             }
             return 0;
         }
-
-        case kFruit: {
-            cFruit* fruit = (cFruit*)object_cast(data, kFruit);
-            if (tribe->HasToolA() && planet->GetRegion(fruit->mSpatial.GetPosition()) == tribeRegion)
-                return 0x24;
-            break;
-        }
-
-        case kTribeHut: {
-            cTribeHut* hut = (cTribeHut*)object_cast(data, kTribeHut);
-            cTribe_s00cc_efb0* owner = hut->GetTribe();
-            owner->GetPoliticalID();
-            if (hut->mSpatial.IsUnderConstruction()) {
-                if (hut->mCombatant.GetHealthPercentage() < 1.0f) {
-                    if (hut->mCombatant.GetHealthPercentage() > 0.0f)
-                        return 9;
-                }
-                return 0x26;
+        float threshold = citizen->mThreshold;
+        if (citizen->mTimer.GetValue() > threshold) {
+            SpatialFixedVector<16> selection;
+            GetGameTerrainCursor_s00cc_efb0()->GetSelection(selection);
+            SpatialRef* end = selection.mpEnd;
+            for (SpatialRef* it = selection.mpBegin; it != end; ++it) {
+                cCreatureCitizen* other = ToCitizen(*it);
+                if (other && other != citizen && other->GetActivity() == 9)
+                    return 0x28;
             }
-            if (owner->mbDefeated)
-                return 0;
-            if (hut->mCombatant.GetDamageState() == 2)
-                return 0;
-            switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
-            case 0:
-                return (RelationshipManager()->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) + 0xe;
-            case 1:
-                return hut->GetTribe()->IsRaided() ? 0xc : 0x2a;
-            }
-            break;
         }
-
-        case kEgg:
-            if (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty == 1)
-                return 0x1d;
-            break;
-
-        case kTribeFoodMat: {
-            cTribeFoodMat* mat = (cTribeFoodMat*)object_cast(data, kTribeFoodMat);
-            cTribe_s00cc_efb0* owner = mat->mpTribe;
-            mat->GetPoliticalID();
-            if (mat->mSpatial.IsUnderConstruction()) {
-                if (!tribe->HasToolB())
-                    return 0x1e;
-                return tribe->HasToolA() + 0x1f;
-            }
-            if (((cFoodStore*)owner->mFood)->GetAmount() <= 0.0f)
-                return 0;
-            switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
-            case 0:
-                if (owner->mbDefeated)
-                    return 0;
-                return (RelationshipManager()->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) + 0xe;
-            case 1:
-                if (RelationshipManager()->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
-                    return 0x21;
-                break;
-            }
-            break;
-        }
-        }
+        return 0x2e;
     }
-    return sameRegion ? 0 : 7;
-}
+
+    case (int)kFruit: {
+        cFruit* fruit = (cFruit*)object_cast(data, kFruit);
+        if (tribe->HasToolA() && planet->GetRegion(fruit->mSpatial.GetPosition()) == tribeRegion)
+            return 0x24;
+        break;
+    }
+
+    case (int)kTribeHut: {
+        cTribeHut* hut = (cTribeHut*)object_cast(data, kTribeHut);
+        cTribe_s00cc_efb0* owner = hut->GetTribe();
+        owner->GetPoliticalID();
+        if (hut->mSpatial.IsUnderConstruction()) {
+            if (hut->mCombatant.GetHealthPercentage() < 1.0f) {
+                if (hut->mCombatant.GetHealthPercentage() > 0.0f)
+                    return 9;
+            }
+            return 0x26;
+        }
+        if (owner->mbDefeated)
+            return 0;
+        if (hut->mCombatant.GetDamageState() == 2)
+            return 0;
+        switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
+        case 0:
+            return (RelationshipManager()->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
+        case 1:
+            return hut->GetTribe()->IsRaided() ? 0xc : 0x2a;
+        }
+        break;
+    }
+
+    case (int)kEgg:
+        if (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty == 1)
+            return 0x1d;
+        break;
+    }
+    return sameRegion ? 0 : 7;}
 
 // declarations used by the functions compiled in this object from the s00ccfc20 slice
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
