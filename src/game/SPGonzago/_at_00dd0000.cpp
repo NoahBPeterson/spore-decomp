@@ -4116,7 +4116,7 @@ void Swarm_s00dd_be40::FUN_00ddcad0(const Vector3* pos, const Vector3* dir)
 
 extern float gPropDefault;              // 0x013ec5b4 = 1000.0f, SPGonzago/SPBuildings.cpp
 extern Vector3 g_16a0c48;               // 0x016a0c48 camera position
-extern float g_15a2cf4;                 // 0x015a2cf4
+static float g_15a2cf4 = 50.0f;         // 0x015a2cf4 radius of the disc; only this file reads it
 extern "C" const float g_1485544;       // 0x01485544 = 0.75f
 extern float g_15a2cf0;                 // 0x015a2cf0
 extern const double g_147d2d0;          // 0x0147d2d0 = 0.2
@@ -4144,93 +4144,123 @@ inline double ClampD(double x, double lo, double hi)
     return hi;
 }
 
+struct SwarmVector_s00ddcdc0 {
+    float x, y, z;
+    __forceinline SwarmVector_s00ddcdc0() {}
+    __forceinline SwarmVector_s00ddcdc0(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+    __forceinline SwarmVector_s00ddcdc0(const SwarmVector_s00ddcdc0& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline SwarmVector_s00ddcdc0& operator=(const SwarmVector_s00ddcdc0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline SwarmVector_s00ddcdc0 Scaled_s00ddcdc0(const SwarmVector_s00ddcdc0& v, const float& s)
+{
+    return SwarmVector_s00ddcdc0(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline SwarmVector_s00ddcdc0 operator*(const SwarmVector_s00ddcdc0& v, float s)
+{
+    SwarmVector_s00ddcdc0 product;
+    product.x = v.x * s;
+    product.y = v.y * s;
+    product.z = v.z * s;
+    return product;
+}
+static __forceinline SwarmVector_s00ddcdc0 operator+(const SwarmVector_s00ddcdc0& a, const SwarmVector_s00ddcdc0& b)
+{
+    SwarmVector_s00ddcdc0 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+static __forceinline SwarmVector_s00ddcdc0 operator-(const SwarmVector_s00ddcdc0& v) { return SwarmVector_s00ddcdc0(-v.x, -v.y, -v.z); }
+static __forceinline void AddTo_s00ddcdc0(float* x, float* y, float* z, const SwarmVector_s00ddcdc0* a, SwarmVector_s00ddcdc0 b)
+{
+    *x = a->x + b.x;
+    *y = a->y + b.y;
+    *z = a->z + b.z;
+}
+static __forceinline float Length_s00ddcdc0(const SwarmVector_s00ddcdc0& v)
+{
+    float sum = v.x * v.x;
+    sum += v.y * v.y;
+    sum += v.z * v.z;
+    const float* const squared = &sum;
+    return sqrtf(*squared);
+}
+static __forceinline double RandomBetween_s00ddcdc0(double lo, double hi)
+{
+    double value = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (value >= hi)
+        return hi;
+    if (lo > value)
+        return lo;
+    return value;
+}
+struct SwarmWatch_s00ddcdc0 {
+    unsigned __int64 mnStart;                   // +0x00
+    unsigned __int64 mnElapsed;                 // +0x08
+    int mnUnits;                                // +0x10
+
+    __forceinline void Start()
+    {
+        if (mnStart == 0) {
+            if (mnUnits == 1)
+                mnStart = __rdtsc();
+            else {
+                unsigned __int64 count;
+                QueryPerformanceCounter((LARGE_INTEGER*)&count);
+                mnStart = count;
+            }
+        }
+    }
+};
+struct SwarmMember_s00ddcdc0 {                   // the parts of a Boid that a new member gets
+    char pad000[0x0c];
+    SwarmVector_s00ddcdc0 mPosition;            // +0x0c
+    SwarmVector_s00ddcdc0 mVelocity;            // +0x18
+    char pad024[0xb0 - 0x24];
+    SwarmWatch_s00ddcdc0 mWatch;                // +0xb0
+};
+
+// Adds a member to the swarm: somewhere on the rim of a disc far ahead, flying towards the camera.
 // @ 0x00ddcdc0
 void __fastcall FUN_00ddcdc0(Swarm_s00dd_be40* self)   // retail receives the swarm in ecx
 {
-    Boid_s00dd_be40* s = self->FUN_00ddc4a0();
-    if (!s)
+    Boid_s00dd_be40* const boid = self->FUN_00ddc4a0();
+    if (!boid)
         return;
-    EA::Random::RandomLinearCongruential* rng = &SP::sMathRandom;
+    SwarmMember_s00ddcdc0* const member = (SwarmMember_s00ddcdc0*)boid;
+    member->mPosition = Scaled_s00ddcdc0((const SwarmVector_s00ddcdc0&)g_16a0c48, 1000.0f);
 
-    s->mPos.x = g_16a0c48.x * gPropDefault;
-    s->mPos.y = g_16a0c48.y * gPropDefault;
-    s->mPos.z = g_16a0c48.z * gPropDefault;
-
-    float r = g_15a2cf4;
-    float px = 0.0f;
-    float py = 0.0f;
-    float pz = 0.0f;
-    float qx;
-    float qy;
-    float qz;
+    // Random steps along the disc's two axes until the spot is near the rim.
+    SwarmVector_s00ddcdc0 offset(0.0f, 0.0f, 0.0f);
+    float x, y, z;
+    float sideX, sideY, sideZ;
     do {
-        float lo = -r;
-        float c = (float)rng->RandomDoubleUniform();
-        c = ClampF(c * (r - lo) + lo, lo, r);
-        r = c;
+        AddTo_s00ddcdc0(&sideX, &sideY, &sideZ, &offset, Scaled_s00ddcdc0((const SwarmVector_s00ddcdc0&)g_v0ba4, (float)RandomBetween_s00ddcdc0(-g_15a2cf4, g_15a2cf4)));
+        const SwarmVector_s00ddcdc0 step = Scaled_s00ddcdc0((const SwarmVector_s00ddcdc0&)g_axis, (float)RandomBetween_s00ddcdc0(-g_15a2cf4, g_15a2cf4));
+        x = sideX + step.x;
+        y = sideY + step.y;
+        z = sideZ + step.z;
+        offset = SwarmVector_s00ddcdc0(x, y, z);
+    } while (Length_s00ddcdc0(SwarmVector_s00ddcdc0(x, y, z)) < g_15a2cf4 * 0.75f);
 
-        qx = g_v0ba4.x * r + px;
-        qy = g_v0ba4.y * r + py;
-        qz = g_v0ba4.z * r + pz;
+    member->mVelocity = -(member->mPosition * g_15a2cf0) * (float)RandomBetween_s00ddcdc0(0.9f, 1.1f);
+    member->mPosition = member->mPosition + SwarmVector_s00ddcdc0(x, y, z);
+    member->mPosition = member->mPosition + Scaled_s00ddcdc0((const SwarmVector_s00ddcdc0&)g_16a0c48, (float)RandomBetween_s00ddcdc0(0.0, 500.0));
 
-        float lo2 = -g_15a2cf4;
-        float c2 = (float)rng->RandomDoubleUniform();
-        c2 = ClampF(c2 * (g_15a2cf4 - lo2) + lo2, lo2, g_15a2cf4);
+    boid->mC8 = 100;
+    boid->mD5 = 0;
+    member->mWatch.Start();
+    int* const rotation = (int*)&boid->mRot;
+    rotation[0] = g_15a2d2c;
+    rotation[1] = g_15a2d30;
+    rotation[2] = g_15a2d34;
+    rotation[3] = g_15a2d38;
+    boid->mpF8 = &gNames0bc4;
+    boid->mD4 = 1;
 
-        qx = g_axis.x * c2 + qx;
-        qy = g_axis.y * c2 + qy;
-        qz = g_axis.z * c2 + qz;
-        px = qx;
-        py = qy;
-        pz = qz;
-        r = g_15a2cf4;
-    } while (sqrtf(qx * qx + qy * qy + qz * qz) < g_15a2cf4 * g_1485544);
-
-    double d = rng->RandomDoubleUniform();
-    d = ClampD(d * g_147d2d0 + g_147d2c8, 0.9, 1.1);
-
-    s->mV18.x = -(s->mPos.x * g_15a2cf0) * (float)d;
-    s->mV18.y = -(s->mPos.y * g_15a2cf0) * (float)d;
-    s->mV18.z = -(s->mPos.z * g_15a2cf0) * (float)d;
-
-    s->mPos.x += qx;
-    s->mPos.y += qy;
-    s->mPos.z += qz;
-
-    double k = rng->RandomDoubleUniform();
-    k = ClampD(k * g_147d2b8, 0.0, 500.0);
-
-    s->mPos.x += g_16a0c48.x * (float)k;
-    s->mPos.y += g_16a0c48.y * (float)k;
-    s->mPos.z += g_16a0c48.z * (float)k;
-
-    s->mC8 = 100;
-    s->mD5 = 0;
-
-    if ((s->mWatch.mStartLo | s->mWatch.mStartHi) == 0) {
-        if (s->mWatch.mUnits == 1) {
-            unsigned long long t = __rdtsc();
-            s->mWatch.mStartLo = (unsigned int)t;
-            s->mWatch.mStartHi = (unsigned int)(t >> 32);
-        } else {
-            unsigned int ctr[2];
-            ctr[0] = 0;
-            ctr[1] = 0;
-            QueryPerformanceCounter((LARGE_INTEGER*)ctr);
-            s->mWatch.mStartLo = ctr[0];
-            s->mWatch.mStartHi = ctr[1];
-        }
-    }
-
-    ((int*)&s->mRot)[0] = g_15a2d2c;
-    ((int*)&s->mRot)[1] = g_15a2d30;
-    ((int*)&s->mRot)[2] = g_15a2d34;
-    ((int*)&s->mRot)[3] = g_15a2d38;
-    s->mpF8 = &gNames0bc4;
-    s->mD4 = 1;
-
-    void* first = (void*)*gNames0bc4.mpBegin;
-    ((void (__thiscall*)(void*, void*))VSLOT(first, 0))(first, s);
+    void* const first = (void*)*gNames0bc4.mpBegin;
+    ((void (__thiscall*)(void*, void*))VSLOT(first, 0))(first, boid);
 }
 
 static inline void ShowModel(IModel* model, int id)
@@ -4823,7 +4853,6 @@ const double g_147d2b8 = 500.0;   // 0x0147d2b8
 const double g_147d2c8 = 0.8999999761581421;   // 0x0147d2c8
 const double g_147d2d0 = 0.20000004768371582;   // 0x0147d2d0
 float g_15a2cf0 = 1.0f;   // 0x015a2cf0
-float g_15a2cf4 = 50.0f;   // 0x015a2cf4
 float g_15a3088;   // 0x015a3088
 Vector3 g_16a0c48;   // 0x016a0c48
 

@@ -1,2 +1,1 @@
-00b275a0 974 ValidateSavedGameFile: DatabasePackedFile/cObjectDatabase path ported; unresolved externals
 00b279e0 1138 LoadSavedGameStream: same DB path plus variant/serializer logic; unresolved externals

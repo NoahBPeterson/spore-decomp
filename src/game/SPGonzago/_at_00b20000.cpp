@@ -578,6 +578,7 @@ struct SavedGamePath {
     SavedGameString path;
     bool hasPath;
     __declspec(noalias) SavedGameString* GetSavedGamePath(SavedGameString* __restrict);
+    bool ValidateSavedGameFile(const wchar_t* name, int* major, int* minor);
 };
 struct SaveAreaPath {
     virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03();
@@ -863,92 +864,13 @@ SavedGameString* SavedGamePath::GetSavedGamePath(SavedGameString* __restrict out
     return out;
 }
 
-// @ 0x00b275a0  validate a saved-game file
-void ValidateSavedGameFile(void* self, void* a2, void* a3)
-{
-    uint8_t* p = (uint8_t*)self;
-    int* out1 = (int*)a2;
-    int* out2 = (int*)a3;
-    uint32_t local_ab0 = 0, local_aac = 0, local_aa8 = 0;
-    RangeInitialize(p, 0);
-    void* local_aa0 = 0; void* local_a9c = 0; int local_a98 = 0;
-    ((SavedGamePath*)p)->GetSavedGamePath((SavedGameString*)&local_aa0);
-    void* src = local_aa0;
-    int len = ((int)local_a9c - (int)local_aa0) >> 1;
-    wchar_t buf[520];
-    for (int i = 0; i < len; ++i)
-        buf[i] = ((wchar_t*)src)[i];
-    buf[len] = 0;
-    void* norm = FUN_00688f00(&buf, &buf, 0);
-    if (norm != &buf)
-        ((WStringFwd*)(*(void**)norm))->Assign(*(void**)norm, *(void**)((char*)norm + 4));
-    if (norm != 0)
-        operator_delete__(norm);
-    if (File_Exists(buf) == 0) {
-        *out1 = 0;
-        *out2 = 0;
-        if (src) operator_delete__(src);
-        uint32_t flags = local_aa8 - local_ab0;
-        if (flags > 2 && local_ab0 != 0)
-            operator_delete__((void*)local_ab0);
-        return;
-    }
-    void* pHdr = ZoneObject_New(0x388, "Simulator", 0, 0, 0, 0);
-    int res = 0;
-    if (pHdr != 0) {
-        res = (int)DatabasePackedFile_Ctor(pHdr, 0, 0);
-        if (res != 0)
-            (*(void(**)(int))*(int*)(res + 4))(res);
-    }
-    void* pDb = ZoneObject_New(0x24, "Simulator", 0, 0, 0, 0);
-    int* piVar9 = 0;
-    if (pDb != 0) {
-        piVar9 = (int*)cObjectDatabase_Ctor(pDb, (void*)res);
-        if (piVar9 != 0)
-            (*(void(**)(int*))*piVar9)(piVar9);
-    }
-    (*(void(**)(void))(piVar9[1] + 4))();
-    (*(void(**)(int*, wchar_t*))(*(int*)(piVar9 + 1) + 0x2c))(piVar9 + 1, buf);
-    char ok = (*(char(**)(int*, int, int))(*piVar9 + 0x3c))(piVar9, 1, 0);
-    if (ok != 0) {
-        void* local_a8c = 0; void* local_a88 = 0;
-        FUN_00693cd0(piVar9, &local_a88, &local_a88, &local_a88);
-        int serial = (int)local_a8c;
-        char sz[0x20];
-        cVarListSerializer_s00b20000_Ctor(sz, &local_a8c, &g_dat_1568b08, 0x1a0d26);
-        cVarListSerializer_s00b20000_Serialize(sz, (void*)serial);
-        FUN_00693900();
-        (*(void(**)(void))(piVar9[1] + 0x1c))();
-        (*(void(**)(void))(piVar9[1] + 8))();
-        *out2 = (int)0x0145fa98;
-        *out1 = (int)0x0145faa8;
-        (*(void(**)(int*))*piVar9)(piVar9);
-        if (res != 0)
-            (*(void(**)(int))*(int*)(res + 4))(res);
-        if (src) operator_delete__(src);
-        uint32_t flags = local_aa8 - local_ab0;
-        if (flags > 2 && local_ab0 != 0)
-            operator_delete__((void*)local_ab0);
-        return;
-    }
-    *out1 = 0;
-    *out2 = 0;
-    (*(void(**)(int*))*piVar9)(piVar9);
-    if (res != 0)
-        (*(void(**)(int))*(int*)(res + 4))(res);
-    if (src) operator_delete__(src);
-    uint32_t flags = local_aa8 - local_ab0;
-    if (flags > 2 && local_ab0 != 0)
-        operator_delete__((void*)local_ab0);
-}
-
 // @ 0x00b279e0  load saved game from stream
 void LoadSavedGameStream(void* self, void* a2)
 {
     uint8_t* p = (uint8_t*)self;
     int local_adc = 0;
     uint32_t local_ae0 = 0;
-    ValidateSavedGameFile(p, &local_adc, &local_ae0);
+    ((SavedGamePath*)p)->ValidateSavedGameFile((const wchar_t*)a2, &local_adc, (int*)&local_ae0);
     RangeInitialize(p, 0);
     void* local_aa0 = 0; void* local_a9c = 0; int local_a98 = 0;
     ((SavedGamePath*)p)->GetSavedGamePath((SavedGameString*)&local_aa0);
@@ -5730,8 +5652,6 @@ struct cSPTransform_s00e7_2430 {
     char pad14[0x0c];
     int Init(int layer); // 0x40ce80
 };
-
-
 class cCityDisplayStrategy_s00b2dac0 {
 public:
     void FUN_00b2e830(); // 0x00b2e830
@@ -5948,7 +5868,7 @@ namespace SP { RwVector3f* FindOrthoVector(RwVector3f*, RwVector3f const&); }   
 extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion*, RwVector3f const&, RwVector3f const&);
 extern "C" void* TextureManager_0067ddc0();                                                  // SPEngine/SPAccessor.cpp
 namespace mig_00674640 { void __fastcall FUN_00675590(char*); }                               // SPEngine/_at_00670000.cpp
-struct cSPTransform_s00e7_2430 { int copyFrom(int); };                                        // SPBake/_at_00400000.cpp
+#include "SPGonzago/StandInCallees.h"
 void __fastcall FreeArrayBlock(void**);                                                      // SPEngine/SPGraphicsStaticBufferDraw.cpp
 class cNoun_s00b2_30b0;
 struct cGameNounManager_s00b2_30b0 { ::cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*); };
@@ -6052,3 +5972,132 @@ namespace s00b2f870 { __forceinline void SpaceTool::FUN_00c8a420() { ::FUN_00c8a
 __forceinline void NukeSubtree_009a9600(void* storage, void* node) { reinterpret_cast<WorldMapStorage*>(storage)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(node)); }
 #include "SP/LoadSaveHelp.h"
 __forceinline void ConstructRegNode_00692f60(void* node, void* data) { reinterpret_cast<::cRegNode*>(node)->Construct(data); }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Checking a saved game file: open it as a database, read the header record and compare its version.
+#include "EA/ResourceMan/DatabasePackedFile.h"
+#include "SP/cObjectDatabase.h"
+struct Binder_00693900 {                                                   // SPEngine/SPLoadSaveHelp.cpp
+    virtual ~Binder_00693900();                                            // 0x00693900
+};
+extern unsigned int g_dw1897c18;                                           // 0x01897c18
+struct AttrSlot { uint32_t mData[15]; };
+namespace Simulator { extern AttrSlot GameSnapshot_sAttributes[7]; }       // 0x01568b08
+
+namespace s00b275a0 {
+template <class T> struct Ref {
+    T* mpObject;
+    Ref(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~Ref() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+}  // namespace s00b275a0
+
+namespace s00b275a0 {
+// The record at the head of a saved game: its version and what the loading screen needs.
+struct SerializableBase {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~SerializableBase() {}
+    virtual void Slot3() {}
+};
+struct RefCountBase {
+    virtual ~RefCountBase() {}
+    int mnRefCount;
+    RefCountBase() : mnRefCount(0) {}
+};
+struct TreeNode {
+    TreeNode* mpRight;
+    TreeNode* mpLeft;
+    TreeNode* mpParent;
+    char mColor;
+};
+struct RecordMap {
+    uint32_t mCompare;
+    TreeNode mAnchor;
+    uint32_t mnSize;
+    RecordMap() : mAnchor(), mnSize(0) { Reset(); }
+    ~RecordMap() { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(mAnchor.mpParent)); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct PlanetKey {
+    uint32_t mInstance, mType, mGroup;
+    PlanetKey() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct SavedGameHeader : SerializableBase, RefCountBase {
+    int mMajorVersion;                                                     // +0x0c
+    int mMinorVersion;                                                     // +0x10
+    RecordMap mRecords;                                                    // +0x14
+    char pad02c[0x54 - 0x2c];
+    const char* mpMode;                                                    // +0x54
+    bool mbHasPlanet;                                                      // +0x58
+    PlanetKey mPlanetKey;                                                  // +0x5c
+    SavedGameHeader() {}
+    virtual ~SavedGameHeader() {}
+    virtual int AddRef() { return ++mnRefCount; }
+    virtual int Release()
+    {
+        if (--mnRefCount > 0)
+            return mnRefCount;
+        delete this;
+        return 0;
+    }
+};
+// The open header record; its stream is what the serializer reads from.
+struct HeaderRecord {
+    uint32_t mVtable;
+    void* mpFile;                                                          // +0x04
+    SP::cIObjectDatabaseIStream* mpStream;                                 // +0x08
+    __forceinline HeaderRecord(SP::cIObjectDatabase* database, void* instance, void* type, void* group) { ((::C3ObjA*)this)->C3ObjA::C3ObjA((::IC3Target*)database, instance, type, group); }
+    __forceinline ~HeaderRecord() { ((::Binder_00693900*)this)->Binder_00693900::~Binder_00693900(); }
+};
+}  // namespace s00b275a0
+
+namespace s00b26fb0 {
+// Is this saved game one this version can load? Returns its version numbers, zeros when it cannot be read.
+// @ 0x00b275a0
+bool SavedGamePath::ValidateSavedGameFile(const wchar_t* name, int* major, int* minor)
+{
+    using namespace s00b275a0;
+    using port_00688f00::operator+;
+    ::WString fileName(name);
+    ::WString directory;
+    GetSavedGamePath((SavedGameString*)&directory);
+    ::WString path(directory);
+    path = path + fileName;
+    if (!::EA::IO::File::Exists(path.c_str())) {
+        *major = 0;
+        *minor = 0;
+        return false;
+    }
+    SavedGameHeader header;
+    Ref< ::EA::ResourceMan::DatabasePackedFile> file((::EA::ResourceMan::DatabasePackedFile*)new ("Simulator", 0, 0, 0, 0) ::DatabasePackedFile(0, 0));
+    Ref< ::SP::cObjectDatabase> database(new ("Simulator", 0, 0, 0, 0) ::SP::cObjectDatabase(file));
+    database->Init();
+    database->SetLocation(path.c_str());
+    if (database->Open(true, false)) {
+        {
+            HeaderRecord record(database, &::g_dw1897c18, &::g_dw1897c18, &::g_dw1897c18);
+            ::SP::cIObjectDatabaseIStream* const stream = (::SP::cIObjectDatabaseIStream*)record.mpStream;
+            ::SP::cVarListSerializer serializer(&header, (::SP::cDataSerializerGeneric*)::Simulator::GameSnapshot_sAttributes, 0x1a80d26);
+            serializer.Serialize(*stream);
+        }
+        database->Close();
+        database->Shutdown();
+        *major = header.mMajorVersion;
+        *minor = header.mMinorVersion;
+        return (uint32_t)*major >= 0x21;
+    }
+    *minor = 0;
+    *major = 0;
+    return false;
+}
+}  // namespace s00b26fb0
