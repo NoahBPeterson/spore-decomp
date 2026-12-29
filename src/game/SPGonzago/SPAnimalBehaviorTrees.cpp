@@ -11262,7 +11262,7 @@ struct State_s00d7f730 {
     Owner_s00d7f730* mpOwner;
     int mState;
 };
-void FUN_00f0a750_s00f09d70(void*);
+void FUN_00f0a750(void*);
 
 // @ 0x00d7f730
 bool __cdecl FUN_00d7f730(Creature_s00d7f730* pCreature, int, int, int, int, State_s00d7f730* pState)
@@ -11271,7 +11271,7 @@ bool __cdecl FUN_00d7f730(Creature_s00d7f730* pCreature, int, int, int, int, Sta
     if (!pTarget->IsBusy()) {
         if (pCreature->mSpatial.IsNearGoal()) {
             if (pState->mState == 0x100)
-                FUN_00f0a750_s00f09d70(pTarget);
+                FUN_00f0a750(pTarget);
             return false;
         }
         return true;
