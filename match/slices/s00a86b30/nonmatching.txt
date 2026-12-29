@@ -1,2 +1,1 @@
-00a86b30 1204 simulation curve update; SampleCurve/SampleVec3 and transform/notify path recreated with helper calls, size 993 vs 1351 (inlined curve samplers); equiv FAIL (5/6 valid inputs mismatched)
 00a874f0 213 simulator constructor; field stores complete, MSVC scheduling/register allocation differs; equiv PASS (400 valid)
