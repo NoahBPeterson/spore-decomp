@@ -112,3 +112,4 @@
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2ede0@SpaceTool@s00b2e940@@QAE_NIPBUDistributeMessage@2@@Z  00b2ede0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2e940@SpaceTool@s00b2e940@@QAEXM@Z  00b2e940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b282e0@GameModeSave@s00b27ee0@@QAEEXZ  00b282e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2bbe0@cPlanetUpdater_s00ff9800@s00b2a8d0@@QAEXXZ  00b2bbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

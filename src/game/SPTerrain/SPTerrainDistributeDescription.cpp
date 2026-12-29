@@ -1,13 +1,14 @@
 // src/game/SPTerrain/SPTerrainDistributeDescription.cpp -- migrated from slice(s) s00f63a50, s00f62930
 // Object file: SPTerrain/SPTerrainDistributeDescription.obj. Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/cPropertyList.h"
+#include "SP/cTerrainDistributeInfo.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/Variant.h"
-#include "SP/cPropertyList.h"
 #include "EA/Text/Font.h"
 #include <intrin.h>
 #include <math.h>
@@ -61,7 +62,6 @@ static __forceinline void EA_IO_WriteUint32(void* writer, const void* src, int c
 extern "C" char ParseEnum(const char* text, const void* enumTable);  // 0x00840bb0
 namespace EA { namespace ResourceMan { struct Key; } }
 extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...);
-struct cTypeInfo { cTypeInfo& operator=(const cTypeInfo&); };
 
 struct AppPropsFields { AppPropsFields(); };  // 0x0083cdd0, defined in UTFSpore_Win32/instantiate.cpp
 namespace EA { namespace Swarm {
@@ -79,9 +79,7 @@ struct cEffectsParser {
 struct cDescInstaller {
 };
 
-// Local retail layout for cTerrainDistributeInfo / cTypeInfo:
-// SP/cTerrainDistributeInfo.h has sizeof(cTypeInfo) == 0x38 (mTypeMapData at +0x208),
-// whereas retail uses 0x40-byte cTypeInfo entries (mTypeMapData at +0x250).
+// Local view of SP::cTerrainDistributeInfo with a constructor for the entries that the functions here inline.
 
 struct cTerrainTypeInfo {
     cPropertyList* mpProps;              // +0x00
@@ -118,7 +116,6 @@ struct cTerrainDistributeInfoLocal : cTerrainInfoInterface, cTerrainInfoRefCount
     virtual ~cTerrainDistributeInfoLocal();
     virtual int AddRef();
     virtual int Release();
-    void SetInfoFromProps(int idx, cPropertyList* props); // 0x00f62ea0
 };
 
 namespace SP {
@@ -356,11 +353,12 @@ __declspec(noinline) SP::cTerrainDistributeDescription::~cTerrainDistributeDescr
 }
 
 // @ 0x00f62ea0
-void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props)
+void SP::cTerrainDistributeInfo::SetInfoFromProps(SP::tTerrainDistributeType type, SP::cPropertyList* props)
 {
+    cTerrainDistributeInfoLocal* const self = reinterpret_cast<cTerrainDistributeInfoLocal*>(this);
     cTerrainTypeInfo tmp;
-    cTerrainTypeInfo* info = &mTypes[idx];
-    *(cTypeInfo*)info = *(const cTypeInfo*)&tmp;
+    cTerrainTypeInfo* info = &self->mTypes[type];
+    *(SP::cTerrainDistributeInfo::cTypeInfo*)info = *(const SP::cTerrainDistributeInfo::cTypeInfo*)&tmp;
 
     cPropertyList* old = info->mpProps;
     if (props != old) {
@@ -374,7 +372,7 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
     unsigned int key[3] = { 0, 0, 0 };
     for (int i = 0; i < 5; ++i) {
         if (GetPropertyAsKey_006a1250(props, g_terrainDistributePropKeys[i], (EA::ResourceMan::Key*)key) && key[0] != 0x2ebcd6a6) {
-            mTypes[idx].mResourceIDs[i] = ((unsigned __int64)key[2] << 32) | key[0];
+            self->mTypes[type].mResourceIDs[i] = ((unsigned __int64)key[2] << 32) | key[0];
         }
     }
 
@@ -384,7 +382,7 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
             const float* val = (prop->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
                                    ? (const float*)prop->mPointer.mpData
                                    : &prop->mFloat;
-            mTypes[idx].mSpriteScale = *val;
+            self->mTypes[type].mSpriteScale = *val;
         }
     }
 }
