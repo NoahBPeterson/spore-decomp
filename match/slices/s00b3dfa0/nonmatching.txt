@@ -1,1 +1,0 @@
-00b3dfa0 957 complete; segment/segment closest-point; /fp:fast reassociation + x87 fsqrt path not reproducible from source (size 966 vs 1076); equiv FAIL on st0 (orig nan, ours finite) for one rounding input
