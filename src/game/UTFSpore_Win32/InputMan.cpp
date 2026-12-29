@@ -756,6 +756,7 @@ bool EA::Input::InputMan_s008d_1b30::UpdateControl(EA::Input::Controller_s008d_1
     return bResult;
 }
 
+// Reads one controller, through XInput or DirectInput, into its control states.
 // @ 0x008d2590
 void EA::Input::InputMan::UpdateController(unsigned idx)
 {
@@ -763,65 +764,71 @@ void EA::Input::InputMan::UpdateController(unsigned idx)
     unsigned now = GetTickCount();
     unsigned dt = c->mnLastEventTime - now;
     bool bChanged = false;
-    unsigned n = 0;
+    unsigned changedCount = 0;
+    unsigned changedControls[24];   // control ids; retail collects them (the stack space is there) but never reads them
+    unsigned i;
 
     if (c->mbXInputDevice) {
         XINPUT_STATE_ st;
-        if (g_XInputGetState(c->mnXInputIndex, &st) != 0) {
+        if (g_XInputGetState(c->mnXInputIndex, &st) == 0) {
+            if (!c->mbAvailable) {
+                c->mbAvailable = true;
+                OnControllerAvailability(c, true);
+            }
+            c->mState[0] = ((float)st.Gamepad.sThumbLX + 0.5f) * 3.0518e-5f;
+            c->mState[1] = ((float)st.Gamepad.sThumbLY + 0.5f) * 3.0518e-5f;
+            c->mState[2] = ((float)st.Gamepad.sThumbRX + 0.5f) * 3.0518e-5f;
+            c->mState[3] = ((float)st.Gamepad.sThumbRY + 0.5f) * 3.0518e-5f;
+            for (i = 0; i < 4; ++i) {
+                if (ApplyThresholds(c->mState[i], mfNoiseThreshold, mfBinaryThreshold, &c->mState[i], &c->mRepeatCount[i], dt)) {
+                    bChanged = true;
+                    changedControls[changedCount++] = 2000 + i;
+                }
+            }
+            unsigned short w = st.Gamepad.wButtons;
+            c->mState[8]  = (float)((w >> 2) & 1);
+            c->mState[9]  = (float)(w & 1);
+            c->mState[10] = (float)((w >> 3) & 1);
+            c->mState[11] = (float)((w >> 1) & 1);
+            c->mState[12] = (float)((w >> 14) & 1);
+            c->mState[13] = (float)(w >> 15);
+            c->mState[14] = (float)((w >> 12) & 2);
+            c->mState[15] = (float)((w >> 11) & 2);
+            c->mState[16] = (float)((w >> 5) & 1);
+            c->mState[17] = (float)((w >> 4) & 1);
+            c->mState[18] = (float)((w >> 8) & 1);
+            c->mState[19] = (float)((w >> 9) & 1);
+            c->mState[20] = (float)st.Gamepad.bLeftTrigger * 0.0039215684f;   // 0x3b808080: 1/255 rounded down
+            c->mState[21] = (float)st.Gamepad.bRightTrigger * 0.0039215684f;
+            c->mState[22] = (float)((w >> 6) & 1);
+            c->mState[23] = (float)((w >> 7) & 1);
+            for (i = 0; i < 16; ++i) {
+                if (ApplyThresholds(c->mState[8 + i], mfNoiseThreshold, mfBinaryThreshold, &c->mState[8 + i], &c->mRepeatCount[8 + i], dt)) {
+                    bChanged = true;
+                    changedControls[changedCount++] = 2008 + i;
+                }
+            }
+        } else {
             if (c->mbAvailable) {
                 c->mbAvailable = false;
                 OnControllerAvailability(c, false);
             }
             return;
         }
-        if (!c->mbAvailable) {
-            c->mbAvailable = true;
-            OnControllerAvailability(c, true);
-        }
-        c->mState[0] = ((float)st.Gamepad.sThumbLX + 0.5f) * 3.0518e-5f;
-        c->mState[1] = ((float)st.Gamepad.sThumbLY + 0.5f) * 3.0518e-5f;
-        c->mState[2] = ((float)st.Gamepad.sThumbRX + 0.5f) * 3.0518e-5f;
-        c->mState[3] = ((float)st.Gamepad.sThumbRY + 0.5f) * 3.0518e-5f;
-        for (unsigned i = 0; i < 4; ++i) {
-            if (ApplyThresholds(c->mState[i], mfNoiseThreshold, mfBinaryThreshold, &c->mState[i], &c->mRepeatCount[i], dt)) {
-                bChanged = true;
-                n++;
-            }
-        }
-        unsigned short w = st.Gamepad.wButtons;
-        c->mState[8]  = (float)((w >> 2) & 1);
-        c->mState[9]  = (float)(w & 1);
-        c->mState[10] = (float)((w >> 3) & 1);
-        c->mState[11] = (float)((w >> 1) & 1);
-        c->mState[12] = (float)((w >> 14) & 1);
-        c->mState[13] = (float)(w >> 15);
-        c->mState[14] = (float)((w >> 12) & 2);
-        c->mState[15] = (float)((w >> 11) & 2);
-        c->mState[16] = (float)((w >> 5) & 1);
-        c->mState[17] = (float)((w >> 4) & 1);
-        c->mState[18] = (float)((w >> 8) & 1);
-        c->mState[19] = (float)((w >> 9) & 1);
-        c->mState[20] = (float)st.Gamepad.bLeftTrigger * 0.0039215684f;   // 0x3b808080: 1/255 rounded down
-        c->mState[21] = (float)st.Gamepad.bRightTrigger * 0.0039215684f;
-        c->mState[22] = (float)((w >> 6) & 1);
-        c->mState[23] = (float)((w >> 7) & 1);
-        for (unsigned j = 0; j < 16; ++j) {
-            if (ApplyThresholds(c->mState[8 + j], mfNoiseThreshold, mfBinaryThreshold, &c->mState[8 + j], &c->mRepeatCount[8 + j], dt)) {
-                bChanged = true;
-                n++;
-            }
-        }
     } else {
         IDirectInputDevice8W_* dev = c->mpDIController;
         if (!dev)
             return;
         DIJOYSTATE_ js = {0};
-        bool bPollFailed = false;
-        if (dev->Poll() < 0) {
-            if (c->mpDIController->Acquire() < 0 || c->mpDIController->Poll() < 0)
-                bPollFailed = true;
+        long hr = dev->Poll();
+        if (hr < 0) {
+            hr = c->mpDIController->Acquire();
+            if (hr >= 0)
+                hr = c->mpDIController->Poll();
         }
-        if (bPollFailed || c->mpDIController->GetDeviceState(sizeof(js), &js) < 0) {
+        if (hr >= 0)
+            hr = c->mpDIController->GetDeviceState(sizeof(js), &js);
+        if (hr < 0) {
             memset(&js, 0, sizeof(js));
             if (c->mbAvailable) {
                 c->mbAvailable = false;
@@ -833,11 +840,10 @@ void EA::Input::InputMan::UpdateController(unsigned idx)
         }
         js.lY = 0xffff - js.lY;
         js.lRy = 0xffff - js.lRy;
-        unsigned i;
         for (i = 0; i < 4; ++i) {
             if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i, (float)(&js.lX)[c->mAxisMapping[i]], 0, dt)) {
                 bChanged = true;
-                n++;
+                changedControls[changedCount++] = 2000 + i;
             }
         }
         float s, co;
@@ -850,32 +856,21 @@ void EA::Input::InputMan::UpdateController(unsigned idx)
             s = sinf(a);
             co = cosf(a);
         }
-        if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i++, s, 1, dt)) { bChanged = true; n++; }
-        if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i++, co, 1, dt)) { bChanged = true; n++; }
-        c->mState[6] = 0.0f;
-        c->mState[7] = 0.0f;
+        if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i++, s, 1, dt)) {
+            bChanged = true;
+            changedControls[changedCount++] = 1999 + i;
+        }
+        if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i++, co, 1, dt)) {
+            bChanged = true;
+            changedControls[changedCount++] = 1999 + i;
+        }
+        mController[idx].mState[i++] = 0.0f;
+        mController[idx].mState[i++] = 0.0f;
+        i = 8;
         for (unsigned j = 0; j < 16; ++j) {
-            float v = (js.rgbButtons[j] & 0x80) ? 1.0f : 0.0f;
-            float av = fabsf(v);
-            if (av < mfNoiseThreshold)
-                v = 0.0f;
-            c->mState[8 + j] = v;
-            bool b = false;
-            if (av < mfBinaryThreshold) {
-                unsigned short cnt = c->mRepeatCount[8 + j];
-                if (cnt != 0)
-                    cnt = (cnt == 0xffff) ? 0 : 0xffff;
-                c->mRepeatCount[8 + j] = cnt;
-            } else if (dt > 200) {
-                unsigned short cnt = c->mRepeatCount[8 + j];
-                if (cnt < 0xfffd) {
-                    c->mRepeatCount[8 + j] = cnt + 1;
-                    b = true;
-                }
-            }
-            if (b) {
+            if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i++, (js.rgbButtons[j] & 0x80) ? 1.0f : 0.0f, 1, dt)) {
                 bChanged = true;
-                n++;
+                changedControls[changedCount++] = 2008 + i;   // retail counts from 2016 here (0x7e0), not from 2008
             }
         }
     }

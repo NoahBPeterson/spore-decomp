@@ -1,2 +1,1 @@
 00927be0  1684  complete pool malloc core (PPMalloc GeneralAllocator::MallocInternal); register allocation / block layout differ
-009282e0  1289  complete pool aligned-alloc core (dlmalloc memalign with offset/flags: unsorted+bin scan, SplitChunk, top-tail split, leading-remainder split/free, tail coalesce); 1289 of 1098 bytes differ due to register allocation/inlining choices; flags /O2 /MD /Gy /EHsc /TP /GS-; equiv WEAK (184 valid, 50% cov)
