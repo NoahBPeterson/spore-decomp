@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00831810  1281 cSPUIStdDrawable::Draw: complete (6-pass layer draw + drop-shadow raster); needs /O2 /MD /Gy /TP /arch:SSE /fp:fast without /EHsc; pass-array/loop schedule differs

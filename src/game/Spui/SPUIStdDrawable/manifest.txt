@@ -37,3 +37,4 @@
 ../src/game/Spui/SPUIStdDrawable.cpp  ?GetImageIconAlign@SPUIStdDrawable@@QAEIH@Z  00830d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?GetNaturalSize@SPUIStdDrawable@@QAE_NPAMIH@Z  00831530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?HitTest@SPUIStdDrawable@@QAE_NHHH@Z  008315c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?Draw@SPUIStdDrawable@@QAEXPAURenderCtx@@PBV?$RectT@M@EA@@PBUStdDrawParams@@@Z  00831810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

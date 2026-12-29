@@ -12502,91 +12502,102 @@ void cTerrainSphere_s00fa_5610::AddEntry8c4(RefObj* obj, void* param)
         local->Release();
 }
 
+// The vector types of the lighting-region maths.  They copy member by member through a constructor but assign as
+// plain structs, which the shared cSPVector3 does not.
+struct RegionVector3 {
+  float x, y, z;
+  RegionVector3() {}
+  RegionVector3(float a, float b, float c) : x(a), y(b), z(c) {}
+  RegionVector3(const RegionVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct RegionVector4 {
+  float x, y, z, w;
+  RegionVector4(const cSPVector3& v, float s) : x(v.x), y(v.y), z(v.z), w(s) {}
+  RegionVector4(const cSPVector4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+  RegionVector4(const RegionVector4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+  RegionVector3 GetVector3() const { return RegionVector3(x, y, z); }
+};
+struct RegionMatrix3 {
+  RegionVector3 mRows[3];
+  __forceinline RegionMatrix3(RegionVector3 a, RegionVector3 b, RegionVector3 c) { SetRow(0, a); SetRow(1, b); SetRow(2, c); }
+  __forceinline void SetRow(int i, RegionVector3 v) { mRows[i] = v; }
+};
+// SP::cTerrainSphereDecal's accessors (their retail copies were all inlined).
+__forceinline RegionVector4 GetUDirAndScale(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mDirectionU, decal.mScaleU); }
+__forceinline RegionVector4 GetVDirAndScale(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mDirectionV, decal.mScaleV); }
+__forceinline RegionVector4 GetTexturePlane(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mTexturePlane); }
+__forceinline RegionVector4 GetZeroUVLoc(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mZeroUVLoc, 1.0f); }
+struct RegionTransform : cSPTransform {
+  __forceinline void PreScaleBy(float s) { mScale *= s; mTranslation.x *= s; mTranslation.y *= s; mTranslation.z *= s; mFlags |= 1; mModificationCount++; }
+  __forceinline void SetTranslation(RegionVector3 v) { (RegionVector3&)mTranslation = v; mFlags |= 4; mModificationCount++; }
+};
+// The manager's virtuals, with the rectangle id's two words where the calls push them separately.
+struct RegionColor { float r, g, b, a; RegionColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
+struct RegionRect { int left, top, right, bottom; RegionRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} };
+struct RegionRTTManager {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  struct Id { int page, alloc; };
+  virtual Id AllocateRect(int, int, int, int, int, int);
+  virtual void v5(); virtual void v6();
+  virtual void* GetRTTexture(Id);
+  virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+  virtual void SetDebugName(int, int, const char*);
+};
+struct RegionTextureManager {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+  virtual void Load(SP::cTextureInstance*);
+};
+template <class T> struct RegionList {
+  T* mpBegin; T* mpEnd; T* mpCapacity;
+  void Insert(T* at, const T& value);
+  __forceinline void push_back(const T& value) { if (mpEnd < mpCapacity) ::new ((void*)mpEnd++) T(value); else ((void (__thiscall*)(void*, T*, const T*))&FUN_00b96600)(this, mpEnd, &value); }
+};
+extern int gRegionRTTOwner;   // 0x015b14ec
+__forceinline SP::cTextureInstance* GetTexture(const SP::cTerrainSphereLightingRegion& region) { return region.mpTexture.mpObject; }
+
 // @ 0x00fa6480
 void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
 {
-  SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)EAAllocate(0x1d8, "Terrain/Sphere/cTerrainSphereLightingRegion", 0, 0, 0, 0);
-  region = region ? (SP::cTerrainSphereLightingRegion*)((TV0p)FUN_00f9f100_moved)(region) : 0;
+  void* const memory = EAAllocate(0x1d8, "Terrain/Sphere/cTerrainSphereLightingRegion", 0, 0, 0, 0);
+  SP::cTerrainSphereLightingRegion* region = memory ? (SP::cTerrainSphereLightingRegion*)FUN_00f9f100_moved(memory) : 0;
   region->mDirty = true;
+  SP::cTerrainSphereLightingRegion* const added = region;
   region->mpSphere = (SP::cTerrainSphere*)this;
 
-  void* mgr = FUN_0067dda0();
-  int prev = *(int*)0x15b14ec;
-  *(int*)0x15b14ec = prev + 1;
-  uint32_t ids[2];
-  uint32_t* pr = (uint32_t*)((TVo7)((void**)*(void***)mgr)[4])(mgr, ids, 0x80, 0x80, 0x15, 0, prev, 0);
-  uint32_t id0 = pr[0];
-  uint32_t id1 = pr[1];
-  region->mRTTID.mPageID = id0;
-  region->mRTTID.mAllocID = id1;
-  ((TV3n)((void**)*(void***)mgr)[18])(mgr, id0, id1, "TerrainDecalLightingRegion");
-  if (region->mRTTID.mAllocID != 0xffffffffu) {
-    int imgId = (int)(intptr_t)((TV3ui)((void**)*(void***)mgr)[7])(mgr, id0, id1, 0);
-    *(cAtomicRefPtr*)&region->mpTexture = (cAtomicRefObject*)imgId;
+  RegionRTTManager* const manager = (RegionRTTManager*)FUN_0067dda0();
+  (RegionRTTManager::Id&)region->mRTTID = manager->AllocateRect(0x80, 0x80, 0x15, 0, gRegionRTTOwner++, 0);
+  manager->SetDebugName(region->mRTTID.mPageID, region->mRTTID.mAllocID, "TerrainDecalLightingRegion");
+  if (region->mRTTID.mAllocID != -1)
+    *(cAtomicRefPtr*)&region->mpTexture = (cAtomicRefObject*)manager->GetRTTexture((RegionRTTManager::Id&)region->mRTTID);
+
+  SP::cViewer& viewer = region->mViewer;
+  viewer.Init(true);
+  viewer.SetDepthRaster(0);
+  SP::cTextureInstance* const texture = region->mpTexture.mpObject;
+  if (!(texture->mFlags & 1)) ((RegionTextureManager*)FUN_0067dd60())->Load(texture);
+  viewer.SetRaster(texture->mRaster);
+  { const RegionColor black(0.0f, 0.0f, 0.0f, 1.0f); viewer.SetClearColor((const cSPColorRGBA&)black); }
+  const RegionRect view(0, 0, 0x80, 0x80);
+  viewer.SetViewport((const EA::RectT<int>&)view);
+
+  SP::cTerrainSphereDecal* const decal = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)GetTexture(*region), (const cSPTransform_s00fa_1bc0*)param, 0.0f);
+  region->mDecal = decal->mRefCount;
+  decal->mFlags |= 2;
+  decal->mType = EA::Swarm::kDecalTypeTerrain; const RegionVector4 u = GetUDirAndScale(*decal); const RegionVector4 v = GetVDirAndScale(*decal); const RegionVector4 plane = GetTexturePlane(*decal); const RegionVector4 zero = GetZeroUVLoc(*decal); const RegionMatrix3 axes(u.GetVector3(), v.GetVector3(), plane.GetVector3()); ((RegionTransform&)region->mDecalTrans).PreScaleBy(u.w); ((XForm2*)&region->mDecalTrans)->Apply((const float*)&axes); ((RegionTransform&)region->mDecalTrans).SetTranslation(zero.GetVector3());
+
+  const int lightCount = ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpEnd - ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpBegin;
+  for (int i = 0; i < lightCount; ++i) {
+    SP::cTerrainSphereLight* const light = ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpBegin[i];
+    if (((cTerrainSphere141*)region)->ContainsPoint((float*)&light->mPosition)) region->AddLight(light);
   }
 
-  SP::cViewer* viewer = &region->mViewer;
-  viewer->Init(true);
-  viewer->SetDepthRaster(0);
-  char* img = (char*)region->mpTexture.mpObject;
-  if ((img[4] & 1) == 0) {
-    void* o = FUN_0067dd60();
-    ((TV1)((void**)*(void***)o)[13])(o, img);
+  RegionList<SP::cTerrainSphereLightingRegion*>& regions = (RegionList<SP::cTerrainSphereLightingRegion*>&)mRegions;
+  if (regions.mpEnd < regions.mpCapacity) {
+    ::new ((void*)regions.mpEnd++) SP::cTerrainSphereLightingRegion*(region);
+    return (void*)region->mDecal;
   }
-  viewer->SetRaster(*(rw::graphics::Raster**)img);
-  Color4 col;
-  col.r = 0.0f; col.g = 0.0f; col.b = 0.0f; col.a = *(float*)0x1485720;
-  viewer->SetClearColor(*(cSPColorRGBA*)&col);
-  int rect[4] = {0, 0, 0x80, 0x80};
-  viewer->SetViewport(*(EA::RectT<int>*)rect);
-
-  SP::cTerrainSphereDecal* p = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)img, (const cSPTransform_s00fa_1bc0*)param, 0.0f);
-  region->mDecal = p->mRefCount;
-  p->mFlags |= 2;
-  float f = p->mScaleU;
-  p->mType = EA::Swarm::kDecalTypeTerrain;
-  Matrix3_s00fa_6480 M;
-  M.m[0] = p->mDirectionU.x; M.m[1] = p->mDirectionU.y; M.m[2] = p->mDirectionU.z;
-  M.m[3] = p->mDirectionV.x; M.m[4] = p->mDirectionV.y; M.m[5] = p->mDirectionV.z;
-  M.m[6] = p->mTexturePlane.x;  M.m[7] = p->mTexturePlane.y;  M.m[8] = p->mTexturePlane.z;
-  cSPTransform* x = &region->mDecalTrans;
-  x->mScale *= f;
-  x->mTranslation.x *= f;
-  x->mTranslation.y *= f;
-  x->mTranslation.z *= f;
-  x->mFlags |= 1;
-  ++x->mModificationCount;
-  ((XForm2*)x)->Apply((const float*)&M);
-  x->mFlags |= 4;
-  ++x->mModificationCount;
-  x->mTranslation.x = p->mZeroUVLoc.x;
-  x->mTranslation.y = p->mZeroUVLoc.y;
-  x->mTranslation.z = p->mZeroUVLoc.z;
-
-  int n = (int)(((char*)mLights.mpEnd - (char*)mLights.mpBegin) >> 2);
-  for (int i = 0; i < n; ++i) {
-    SP::cTerrainSphereLight* node = (SP::cTerrainSphereLight*)mLights.mpBegin[i];
-    if (((cTerrainSphere141*)region)->ContainsPoint((float*)&node->mPosition)) {
-      SP::cTerrainSphereLight** e = region->mLights.mpEnd;
-      if (e < region->mLights.mpCapacity) {
-        region->mLights.mpEnd = e + 1;
-        if (e) *e = node;
-      } else {
-        void* tmp = node;
-        ((TV2)FUN_00b96600)(&region->mLights, e, &tmp);
-      }
-      region->mDirty = true;
-    }
-  }
-  void** e2 = mRegions.mpEnd;
-  if (e2 < mRegions.mpCapacity) {
-    mRegions.mpEnd = e2 + 1;
-    if (e2) *e2 = region;
-  } else {
-    void* tmp = region;
-    ((TV2)FUN_00b96600)(&mRegions, e2, &tmp);
-  }
-  return (void*)region->mDecal;
+  ((TV2)FUN_00b96600)(&regions, regions.mpEnd, (void*)&added);
+  return (void*)added->mDecal;
 }
 
 inline bool SP::cTerrainSphereLightingRegion::ContainsLight(SP::cTerrainSphereLight* light)

@@ -4087,23 +4087,6 @@ struct Stopwatch_s00a2_90b0 {
     ~Stopwatch_s00a2_90b0() {}
     void Restart();                     // 0x00571e80
 };
-struct WString {
-    wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
-    __forceinline void RangeInit(const wchar_t* first) { ((cWString*)this)->RangeInitialize(first); }
-    ~WString()
-    {
-        if ((((char*)e - (char*)b) & ~1) > 2 && b)
-            operator_delete__(b);
-    }
-};
-struct StrList {
-    const void*    mpBegin;     // +0x00
-    unsigned       mnEnd;       // +0x04
-    unsigned       mnSize;      // +0x08
-    unsigned       mnCap;       // +0x0c
-    unsigned short mFlags;      // +0x10
-    unsigned short mInlineLen;  // +0x12
-};
 struct Str16_s00a2_90b0 { const char* mpStr; int b, c, d; };
 struct Sys_s00a2_90b0 {
 virtual void v000();
@@ -4169,7 +4152,7 @@ virtual void v059();
 virtual void v060();
     virtual unsigned SymbolToId(const char* name);              // +0xf4 (slot 61)
     virtual void v062();
-    virtual void SetProperty(float value, unsigned hash);       // +0xfc (slot 63)
+    virtual void SetProperty(unsigned hash, float value);       // +0xfc (slot 63)
 virtual void v064();
 virtual void v065();
 virtual void v066();
@@ -10181,94 +10164,89 @@ void Sys_s00a2_90b0::SweepLRU()
     }
 }
 
+// ---- types of 0x00a29be0
+struct Name_a29be0 {              // eastl::string16
+    wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
+    typedef void (Name_a29be0::*RangeInitializeFn)(const wchar_t* text);   // cWString::RangeInitialize (0x00579a90) as this caller passes it
+    __forceinline Name_a29be0(const wchar_t* s) { b = 0; e = 0; cap = 0; (this->*reinterpret_cast<RangeInitializeFn>(&cWString::RangeInitialize))(s); }
+    ~Name_a29be0() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator_delete__(b); }
+};
+struct Names_a29be0 {             // a property holding an array of string8 (inline when it has one)
+    const Str16_s00a2_90b0* mpBegin;    // +0x00
+    unsigned       mnEnd;               // +0x04
+    int            mnSize;              // +0x08
+    unsigned       mnCap;               // +0x0c
+    unsigned short mFlags;              // +0x10
+    unsigned short mInlineLen;          // +0x12
+    __forceinline int size() const { return (mFlags & 0x30) ? mnSize : (mInlineLen != 0); }
+    __forceinline const Str16_s00a2_90b0* data() const { return (mFlags & 0x30) ? mpBegin : (mInlineLen != 0 ? (const Str16_s00a2_90b0*)this : 0); }
+};
+struct Entry_a29be0 { unsigned id, b, c; };
+__forceinline IConfig_s00a2_90b0* GetConfiguration(Sys_s00a2_90b0* s) { return (IConfig_s00a2_90b0*)s->mpConfiguration; }
+
 // @ 0x00a29be0
 bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
 {
-    if (key->a != g_keyA || key->b != g_keyB || key->c != g_keyC)
-        return true;
-    IConfig_s00a2_90b0* cfg = (IConfig_s00a2_90b0*)mpConfiguration;
-    if (!cfg)
-        return false;
-
-    cfg->GetBool(0x7188e63e, &mBool3fd);
-    cfg->GetFloat(0xe8bc4932, (float*)&mFloat400);
-    Slot112();
-
-    StrList* strList = 0;
-    if (cfg->GetList1(0x4b2a3424, (void**)&strList) && strList) {
-        unsigned count;
-        const char** base;
-        if (strList->mFlags & 0x30) {
-            count = strList->mnSize;
-            base = (const char**)strList->mpBegin;
-        } else {
-            count = strList->mInlineLen != 0 ? 1 : 0;
-            base = strList->mInlineLen != 0 ? (const char**)strList : 0;
+    if (key->a == g_keyA && key->b == g_keyB && key->c == g_keyC) {
+        if (!mpConfiguration)
+            return false;
+        GetConfiguration(this)->GetBool(0x7188e63e, &mBool3fd);
+        GetConfiguration(this)->GetFloat(0xe8bc4932, &mFloat400);
+        Slot112();
+        Names_a29be0* names;
+        if (GetConfiguration(this)->GetList1(0x4b2a3424, (void**)&names)) {
+            const int count = names->size();
+            const Str16_s00a2_90b0* const text = names->data();
+            for (int i = 0; i < count; ++i) {
+                const char* name = text[i].mpStr;
+                const unsigned id = SymbolToId(name);
+                name = text[i].mpStr;
+                v058(id, name);
+            }
         }
-        for (unsigned i = 0; i < count; ++i) {
-            const char* s = ((Str16_s00a2_90b0*)base)[i].mpStr;
-            v058(SymbolToId(s), s);
+        Entry_a29be0* entries;
+        unsigned entryCount;
+        if (GetConfiguration(this)->GetList2(0x7cb81a35, (void**)&entryCount, (void**)&entries)) {
+            for (unsigned i = 0; i < entryCount; ++i)
+                v072(entries[i].id);
         }
+        const wchar_t* modeName = (const wchar_t*)GetConfiguration(this)->GetString(SymbolToId("dacoutputmode"));
+        if (modeName) {
+            Name_a29be0 mode(modeName);
+            if (FUN_006ab760(&mode, g_wMono))
+                SetProperty(0x435b383, 0.0f);
+            else if (FUN_006ab760(&mode, g_wStereo))
+                SetProperty(0x435b383, 1.0f);
+            else if (FUN_006ab760(&mode, g_wQuad))
+                SetProperty(0x435b383, g_01470f1c);
+            else if (FUN_006ab760(&mode, g_wSurround))
+                SetProperty(0x435b383, g_13eb95c);
+            else
+                SetProperty(0x435b383, 1.0f);
+        }
+        float value;
+        if (GetConfiguration(this)->GetFloat(0x6a371e0, &value))
+            SetProperty(0x6a371e0, value);
+        SetProperty(0x6df5822d, (float)mPerformanceLevel);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolnumstreams"), &mStreamPoolNumStreams);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolbuffersize"), &mStreamPoolBufferSize);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolmaxrequests"), &mStreamPoolMaxRequests);
+        GetConfiguration(this)->GetUint32(SymbolToId("RemoveMostFrequentlyUnusedTimeSliceUSec"), (unsigned*)&mTimeSliceUSec);
+        float seconds;
+        if (GetConfiguration(this)->GetFloat(SymbolToId("RemoveIfOlderThanSeconds"), &seconds))
+            mRemoveOlderThanSec = seconds;
+        unsigned cacheMB;
+        if (GetConfiguration(this)->GetUint32(SymbolToId("BinaryResourceCacheSizeMB"), &cacheMB))
+            mCacheSizeLimit = cacheMB << 20;
+        if (mbDisableCache)
+            mCacheSizeLimit = 0;
+        GetConfiguration(this)->GetUint32(0xed9f3a3d, &mU20c);
+        GetConfiguration(this)->GetUint32(0xdcdf5a2d, &mU204);
+        GetConfiguration(this)->GetUint32(0xe25ce39d, &mU208);
     }
-
-    unsigned* list2 = 0;
-    unsigned count2 = 0;
-    if (cfg->GetList2(0x7cb81a35, (void**)&list2, (void**)&count2)) {
-        for (unsigned i = 0; i < count2; ++i)
-            v072(list2[i * 3]);
-    }
-
-    unsigned modeId = SymbolToId("dacoutputmode");
-    void* modeStr = cfg->GetString(modeId);
-    if (modeStr) {
-        WString ws;
-        ws.RangeInit((const wchar_t*)modeStr);
-        float v;
-        if (FUN_006ab760(&ws, g_wMono))
-            v = 0.0f;
-        else if (FUN_006ab760(&ws, g_wStereo))
-            v = 1.0f;
-        else if (FUN_006ab760(&ws, g_wQuad))
-            v = g_01470f1c;
-        else if (FUN_006ab760(&ws, g_wSurround))
-            v = g_13eb95c;
-        else
-            v = 1.0f;
-        SetProperty(v, 0x435b383);
-    }
-
-    float fv;
-    if (cfg->GetFloat(0x6a371e0, (float*)&fv))
-        SetProperty(fv, 0x6a371e0);
-
-    SetProperty((float)mPerformanceLevel, 0x6df5822d);
-
-    unsigned u;
-    u = SymbolToId("streampoolnumstreams");
-    cfg->GetUint32(u, &mStreamPoolNumStreams);
-    u = SymbolToId("streampoolbuffersize");
-    cfg->GetUint32(u, &mStreamPoolBufferSize);
-    u = SymbolToId("streampoolmaxrequests");
-    cfg->GetUint32(u, &mStreamPoolMaxRequests);
-    u = SymbolToId("RemoveMostFrequentlyUnusedTimeSliceUSec");
-    cfg->GetUint32(u, (unsigned*)&mTimeSliceUSec);
-
-    u = SymbolToId("RemoveIfOlderThanSeconds");
-    if (cfg->GetFloat(u, (float*)&fv))
-        mRemoveOlderThanSec = (double)fv;
-
-    u = SymbolToId("BinaryResourceCacheSizeMB");
-    unsigned cacheMB;
-    if (cfg->GetUint32(u, &cacheMB))
-        mCacheSizeLimit = (int)(cacheMB << 20);
-    if (mbDisableCache)
-        mCacheSizeLimit = 0;
-
-    cfg->GetUint32(0xed9f3a3d, &mU20c);
-    cfg->GetUint32(0xdcdf5a2d, &mU204);
-    cfg->GetUint32(0xe25ce39d, &mU208);
     return true;
 }
+
 
 // The submixes of a system, each with the name of the submix it plays into, and a counted reference to one.
 namespace SubmixTree_00a2a020 {

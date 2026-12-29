@@ -483,7 +483,6 @@ template <class T> struct KeyMap {                // eastl::map<uint32, T>
     }
 };
 struct PropMap : KeyMap<IPropList*> {   // map<uint32, AutoRefCount<cPropertyList> > at +0x10, operator[] 0xdd85c0
-    void** Find(void** out, const uint32* key);  // 0xe5c780
     RBNode* end() { return &anchor; }
     RBNode* lower_bound(const uint32& key)
     {
@@ -503,6 +502,23 @@ struct PropMap : KeyMap<IPropList*> {   // map<uint32, AutoRefCount<cPropertyLis
         RBNode* it = lower_bound(key);
         if (it == end() || key < it->key) return end();
         return it;
+    }
+    // The copy of eastl::rbtree::find that retail calls (0x00e5c780). cl has to see its body: it then knows that the
+    // key's address does not escape, and GetProgressScore's lookups share their stack slots with later variables.
+    Position Find(const uint32& key)
+    {
+        RBNode* current = anchor.mpNodeParent;
+        RBNode* rangeEnd = &anchor;
+        while (current) {
+            if (!(current->key < key)) {
+                rangeEnd = current;
+                current = current->mpNodeLeft;
+            } else
+                current = current->mpNodeRight;
+        }
+        if (rangeEnd != &anchor && !(key < rangeEnd->key))
+            return Position(rangeEnd);
+        return Position(&anchor);
     }
 };
 struct StatusMap : KeyMap<int> {        // map<uint32, int> at +0x2c, operator[] 0xbadea0
@@ -1494,56 +1510,72 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     }
 }
 
+static __forceinline int IntPropertyOf(IPropList* list, uint32 id)
+{
+    int value = 0;
+    Property_s00fe_5a20* p;
+    if (list && list->GetProperty(id, &p) && p->type == 9)
+        value = *PropData(p);
+    return value;
+}
+static __forceinline IPropList* FindBadge(cSPBadgeManager_s00fe_5a20* manager, uint32 badge)
+{
+    RBNode* const node = manager->mBadges.Find(badge).mpNode;
+    if (node != manager->mBadges.end())
+        return (IPropList*)node->value;
+    return 0;
+}
+template <class T> static __forceinline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+template <class T> static __forceinline const T& Clamped(const T& x, const T& low, const T& high)
+{
+    return x > high ? high : (x < low ? low : x);
+}
+
 // @ 0x00fe6210
-extern "C" void** MapFind(void* tree, void** out, const uint32* key);
 long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
 {
-    uint32 key = id;
-    void* slot = 0;
-    void** found = MapFind((void*)&mBadges, &slot, &key);
-    ReqVec* reqs = (*found != (void*)&mBadges.anchor) ? (ReqVec*)((uint32*)*found)[5] : 0;
-
-    ReqVec* replReqs = 0;
-    int replacement = ((SP::cSPBadgeManager*)this)->GetReplacement(id);
-    if (replacement != 0) {
-        uint32 key2 = (uint32)replacement;
-        void* slot2 = 0;
-        void** found2 = MapFind((void*)&mBadges, &slot2, &key2);
-        if (*found2 != (void*)&mBadges.anchor)
-            replReqs = (ReqVec*)((uint32*)*found2)[5];
-    }
+    IPropList* const list = FindBadge(this, id);
+    IPropList* previous = 0;
+    const uint32 replacement = ((SP::cSPBadgeManager*)this)->GetReplacement(id);
+    if (replacement != 0)
+        previous = FindBadge(this, replacement);
 
     int count = 0;
-    int data = 0;
-    EnumRequirements(reqs, 0x2cc641b, &count, &data);
-    float total = 0.0f;
+    EA::ResourceMan::Key* requirements;
+    EnumRequirements(list, 0x2cc641b, &count, (int*)&requirements);
+    float score = 0.0f;
     for (int i = 0; i < count; ++i) {
-        uint32 reqId = (uint32)((int*)data)[i * 3];
-        int have = reqs ? reqs->Amount(reqId) : 0;
-        int repl = replReqs ? replReqs->Amount(reqId) : 0;
-        if (have <= 0)
-            continue;
-        if (mode == 0) {
-            int test = ((SP::cSPBadgeManager*)this)->TestRequirement(reqId);
-            int span = have - repl;
-            if (span == 0)
-                span = 1;
-            float frac = (float)(test - repl) / (float)span;
-            if (frac <= 1.0f)
-                total += (frac < 0.0f) ? 0.0f : frac;
-            else
-                total += 1.0f;
-        } else if (mode == 1) {
-            int test = ((SP::cSPBadgeManager*)this)->TestRequirement(reqId);
-            int amount = (test <= have) ? test : have;
-            total += (float)((amount < 0) ? 0 : amount);
-        } else if (mode == 2) {
-            total += (float)have;
+        const uint32 requirement = requirements[i].mInstance;
+        const int held = IntPropertyOf(list, requirement);
+        int before = 0;
+        if (requirement != 0x6f7f0ed && requirement != 0x3dce555d)
+            before = IntPropertyOf(previous, requirement);
+        const int needed = held;
+        if (needed > 0) {
+            switch (mode) {
+            case 0: {
+                const int done = ((SP::cSPBadgeManager*)this)->TestRequirement(requirement) - before;
+                int span = needed - before;
+                if (span == 0)
+                    span = 1;
+                score += Larger(Smaller((float)done / (float)span, 1.0f), 0.0f);
+                break;
+            }
+            case 1: {
+                const int done = ((SP::cSPBadgeManager*)this)->TestRequirement(requirement);
+                score += (float)Larger(Smaller(done, needed), 0);
+                break;
+            }
+            case 2:
+                score += (float)needed;
+                break;
+            }
         }
     }
     if (mode == 0 && count != 0)
-        total = total / (float)count;
-    return (long double)total;
+        score /= (float)count;
+    return score;
 }
 
 struct RCObj;
