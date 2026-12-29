@@ -4579,7 +4579,7 @@ struct R30 {
 struct Obj2;
 struct Bone_s009d_3950 {                                       // the object the record points at (+0x48)
     uint8  _00[0x4c];
-    float  f4c, f50, f54;                           // 0x4c
+    rw::math::fpu::Vector3Template<float, 0> f4c;   // 0x4c
     uint8  _58[0x64 - 0x58];
     float  f64;                                     // 0x64
     uint8  _68[0x80 - 0x68];
@@ -4587,13 +4587,16 @@ struct Bone_s009d_3950 {                                       // the object the
 };
 struct Rec {
     uint8  _00[0x48];
-    void*  p48;                                     // 0x48  -> Bone
+    Bone_s009d_3950* p48;                           // 0x48
     uint8  _4c[0xa4 - 0x4c];
     float  fA4;                                     // 0xa4
-    float  fA8, fAC, fB0, fB4;                      // 0xa8
+    float  fA8[3];                                  // 0xa8
+    float  fB4;                                     // 0xb4
     uint8  _b8[0xd0 - 0xb8];
     float  fD0;                                     // 0xd0
     uint8  _d4[0x104 - 0xd4];
+
+    void   Update(float speed);
 };
 struct GaitState {
     int    state;                                   // 0x00
@@ -4622,11 +4625,17 @@ struct Obj2 {
     uint8  _2d6[0x1684 - 0x2d6];
     int    i1684;                                   // 0x1684
 };
+struct RecVector {
+    Rec*   mpBegin;
+    Rec*   mpEnd;
+
+    uint32 size() const { return mpEnd - mpBegin; }
+    Rec&   operator[](uint32 i) { return mpBegin[i]; }
+};
 struct AnimDyn {
     float  f00, f04, f08;                           // 0x00
     uint8  _0c[0x10 - 0x0c];
-    void*  p10;                                     // 0x10  begin of the 0x104-byte record vector
-    void*  p14;                                     // 0x14  end
+    RecVector mRecords;                             // 0x10
     float  f18, f1c, f20;                           // 0x18  outputs of 0x009d42b0
     uint8  _24[0x4c - 0x24];
     float  f4c, f50, f54;                           // 0x4c
@@ -5028,33 +5037,52 @@ float AnimDyn::FUN_009d3a20(Obj2* p, float a, int x, float b)
     return eastl_max(m, 0.1f);
 }
 
+namespace record_update
+{
+inline float GetX(const cSPVector3& v) { return v.x; }
+inline float GetY(const cSPVector3& v) { return v.y; }
+inline float GetZ(const cSPVector3& v) { return v.z; }
+
+inline cSPVector3 Scaled(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
+inline void SetVector(float* v, float x, float y, float z)
+{
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+}
+} // namespace record_update
+
+// The record's duration for this speed, and the bone's step (f4c, f64) per unit of it.
+inline void Rec::Update(float speed)
+{
+    using namespace record_update;
+
+    fA4 = fD0 * speed;
+    if (fA4 < 0.001f) {
+        SetVector(fA8, 0.0f, 0.0f, 0.0f);
+        fB4 = 0.0f;
+    }
+    else {
+        const float      scale = p48->f80;
+        const float      inverse = 1.0f / fA4;
+        const rw::math::fpu::Vector3Template<float, 0>& offset = p48->f4c;
+        const cSPVector3 rate = Scaled(offset, inverse);
+        const cSPVector3 step(GetX(rate) * scale, GetY(rate) * scale, GetZ(rate) * scale);
+        SetVector(fA8, step.x, step.y, step.z);
+        fB4 = p48->f64 / fA4 * scale;
+    }
+}
+
 // @ 0x009d3b50
 void AnimDyn::FUN_009d3b50(float t)
 {
     f7c = f78;
     f78 = t;
 
-    int    count = (int)((char*)p14 - (char*)p10) / 0x104;
-    Rec*   base  = (Rec*)p10;
-    for (int i = 0; i < count; ++i) {
-        Rec* rec = base + i;
-        float f  = rec->fD0 * f78;
-        rec->fA4 = f;
-        if (f < 0.001f) {
-            rec->fA8 = 0.0f;
-            rec->fAC = 0.0f;
-            rec->fB0 = 0.0f;
-            rec->fB4 = 0.0f;
-        }
-        else {
-            Bone_s009d_3950* b   = (Bone_s009d_3950*)rec->p48;
-            float inv = 1.0f / f;
-            rec->fA8  = (b->f4c * inv) * b->f80;
-            rec->fAC  = (b->f50 * inv) * b->f80;
-            rec->fB0  = (b->f54 * inv) * b->f80;
-            rec->fB4  = (b->f64 / rec->fA4) * b->f80;
-        }
-    }
+    const uint32 count = mRecords.size();
+    for (uint32 i = 0; i < count; ++i)
+        mRecords[i].Update(f78);
 }
 
 // @ 0x009d3f70

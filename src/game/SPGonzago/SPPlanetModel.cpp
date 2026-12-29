@@ -51,6 +51,9 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 #include "SP/EastlStandIns.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cDirectPropertyList.h"
+#include "SP/cIModelManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -8009,4 +8012,239 @@ bool RC::cPlanetModel::RayCellNormal(const Vec3* dir, float maxDist, Vec3* out)
         *(Vec3POD*)out = normal;
     }
     return found;
+}
+
+// ---- 0x00b84270 --------------------------------------------------------------------------------------------------
+struct BoundsPoint {
+    float x, y, z;
+    BoundsPoint() {}
+    BoundsPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct WorldBounds {                             // cSPBoundingBox
+    BoundsPoint mMin;
+    BoundsPoint mMax;
+    void MakeEmpty()
+    {
+        mMin = BoundsPoint(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+        mMax = BoundsPoint(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    }
+    WorldBounds() { MakeEmpty(); }
+    void MakeCube(const RwVector3& center, float radius)
+    {
+        mMin.x = center.x - radius;
+        mMin.y = center.y - radius;
+        mMin.z = center.z - radius;
+        mMax.x = center.x + radius;
+        mMax.y = center.y + radius;
+        mMax.z = center.z + radius;
+    }
+};
+struct U16String_b84270 {                        // eastl::basic_string<wchar_t>
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+// N unused virtual methods between two named ones
+template <class Base, int N> struct SkipSlots : SkipSlots<Base, N - 1> { virtual void Skip(Base*, char (*)[N]); };
+template <class Base> struct SkipSlots<Base, 0> : Base {};
+struct NoSlots {};
+struct LoadedModel {                             // SP::cMWModel
+    uint32_t mPad00[3];
+    float mPosition[3];                          // +0x0c
+    uint32_t mPad18[(0x90 - 0x18) / 4];
+    SP::cPropertyList* mpProperties;             // +0x90
+};
+struct HeightRange {
+    float x, y;
+    HeightRange(float px, float py) : x(px), y(py) {}
+    HeightRange(const HeightRange& other) : x(other.x), y(other.y) {}
+};
+struct LoadedMapSet {                            // SP::cTerrainMapSet
+    uint32_t mPad00[13];
+    float mRadius;                               // +0x34
+    float mMaxHeight;                            // +0x38
+    uint32_t mPad3c[5];
+    HeightRange mHeightRange;                    // +0x50, fractions of mMaxHeight
+    HeightRange GetHeightRange() const { return mHeightRange; }
+};
+struct SphereSlots0c : SkipSlots<NoSlots, 3> {
+    virtual LoadedMapSet* GetMapSet();                    // +0x0c
+};
+struct SphereSlotsb0 : SkipSlots<SphereSlots0c, 40> {
+    virtual int GetModels(LoadedModel*** models);                          // +0xb0
+};
+struct SphereSlotse4 : SkipSlots<SphereSlotsb0, 12> {
+    virtual void AddModelWorld(SP::cIModelWorld* world, int layer);        // +0xe4
+};
+struct LoadedSphere : SkipSlots<SphereSlotse4, 2> {                        // SP::cITerrainSphere
+    virtual void AddCreatureWorld(unsigned int world, int layer);          // +0xf0
+};
+struct LoadedTerrain : SkipSlots<NoSlots, 38> {                            // SP::cTerrainSphere
+    virtual void SetPlanetVisible(bool visible);                           // +0x98
+    uint32_t mPad04[(0x18 - 4) / 4];
+    IVec3U mKey;                                 // +0x18
+    uint32_t mPad24[(0x924 - 0x24) / 4];
+    int mBrushTexture;                           // +0x924
+    const IVec3U& GetKey() const { return mKey; }
+};
+struct BoundedWorldAddRef { virtual int AddRef(); virtual int Release(); };
+struct BoundedWorld : SkipSlots<BoundedWorldAddRef, 82> {                  // SP::cIModelWorld
+    virtual void SetWorldBounds(const WorldBounds& bounds, float nearClip, float farClip);      // +0x150
+};
+struct BoundedEffects : SkipSlots<NoSlots, 41> {                           // SP::cIEffectsRenderer
+    virtual void SetWorldBounds(const WorldBounds& bounds, float nearClip, float farClip);      // +0xa4
+};
+struct LoadRenderer : SkipSlots<NoSlots, 19> {                             // SP::cIRenderer
+    virtual void AddToLayer(void* object, int layer, int priority);        // +0x4c
+};
+struct BrushTextures : SkipSlots<NoSlots, 15> {                            // the object at 0x0167ea54
+    virtual void SetBrushTexture(int texture);                             // +0x3c
+};
+struct MinimapGfx {
+    uint32_t mPad00[10];
+    bool mbInRenderer;                           // +0x28
+    void AddToRenderer()
+    {
+        if (!mbInRenderer) {
+            ((LoadRenderer*)SP::Renderer())->AddToLayer(this, 9, 0);
+            ((LoadRenderer*)SP::Renderer())->AddToLayer(this, 0x19, 0);
+        }
+        mbInRenderer = true;
+    }
+};
+struct LoadedPlanetModel {                       // SP::cPlanetModel
+    uint32_t mPad00[8];
+    LoadedTerrain* mpTerrain;                    // +0x20
+    LoadedSphere* mpSphere;                      // +0x24
+    uint32_t mPad28;
+    IVec3U mPlanetKey;                           // +0x2c
+    U16String_b84270 mPlanetName;                // +0x38
+    uint32_t mPad44;
+    bool mbRegistered;                           // +0x48
+    uint32_t* mpContinentMap;                    // +0x4c
+    uint32_t mPad50[10];
+    bool mbContinentMapDirty;                    // +0x78
+    uint32_t* mpObstacleBits;                    // +0x7c
+    uint32_t mPad80[10];
+    MinimapGfx* mpMinimapGfx;                    // +0xa8
+
+    void ClearObstacles()
+    {
+        Memset32(mpObstacleBits, 0, 0x3000);
+        unsigned int* cells = mpContinentMap;
+        for (int i = 0; i < 0x18000; ++i)
+            cells[i] &= 0xc3ffffff;
+    }
+    void MarkObstacle(const float* position, float radius, unsigned int flags)
+    {
+        ((cPlanetModel_s00b8_32d0*)this)->FUN_00b83c40(position, radius, flags, 0);
+    }
+    bool FinishLoadGeneratedPlanet();            // 0x00b84270
+};
+namespace SP {
+void* TerrainEditor();                                                     // 0x00f48a70
+cIModelWorld* GonzagoModelWorld();                                         // 0x00b3d520
+extern cDirectPropertyList* sAppProperties;                                // 0x015fd918
+}
+struct cEditorObj_s00f6_78a0 { bool Reset(); };                            // 0x00f678a0
+void FUN_00f48af0(unsigned int activeSphere);                              // 0x00f48af0
+void FUN_00b7e0b0(void* sphere);                                           // 0x00b7e0b0
+extern "C" unsigned int FUN_00b33f40() throw(...);                         // 0x00b33f40, the creature world
+extern "C" float ModeRadiusScale() throw(...);                             // 0x00c9eb60
+extern "C" void* EffectsRenderer() throw(...);            // 0x0067de00
+extern BrushTextures* g_Renderer;                                          // 0x0167ea54
+
+static __forceinline bool GetBool(SP::cPropertyList* list, unsigned int id, bool& result)
+{
+    EA::Variant* value;
+    if (list && list->GetProperty(id, (EA::Variant const**)&value) && value->mTypeId == EA::Variant::kTypeBool) {
+        result = *((value->mFlags & 0x30) ? (bool*)value->mPointer.mpData : &value->mBool);
+        return true;
+    }
+    return false;
+}
+static __forceinline bool GetFloat(SP::cPropertyList* list, unsigned int id, float& result)
+{
+    EA::Variant* value;
+    if (list && list->GetProperty(id, (EA::Variant const**)&value) && value->mTypeId == EA::Variant::kTypeFloat) {
+        result = *value->GetFloat();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00b84270
+bool LoadedPlanetModel::FinishLoadGeneratedPlanet()
+{
+    const IVec3U& key = mpTerrain->GetKey();
+    LoadedSphere* const sphere = mpSphere;
+    if ((SP::cTerrainSphere*)sphere != SP::ActiveTerrainSphere())
+        FUN_00f48af0((unsigned int)sphere);
+    FUN_00b7e0b0(mpSphere);
+    mpTerrain->SetPlanetVisible(true);
+    if (!((cEditorObj_s00f6_78a0*)SP::TerrainEditor())->Reset())
+        g_Renderer->SetBrushTexture(mpTerrain->mBrushTexture);
+
+    if (!mbRegistered) {
+        mbRegistered = true;
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x1b537e5);
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x182c582);
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x44448ed);
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x45fe992);
+    }
+
+    LoadedMapSet* const map = mpSphere->GetMapSet();
+    const HeightRange& range = map->GetHeightRange();
+    const float radius = map->mMaxHeight * range.y + map->mRadius + 50.0f;
+    WorldBounds bounds;
+    bounds.MakeCube(gNoSurfacePosition, radius);
+
+    EA::AutoRefCount<BoundedWorld> world((BoundedWorld*)SP::GonzagoModelWorld());
+    world->SetWorldBounds(bounds, 0.1f, 100.0f);
+    if (SP::sAppProperties->mDirectProps[60])
+        ((BoundedEffects*)EffectsRenderer())->SetWorldBounds(bounds, 0.1f, 100.0f);
+
+    mPlanetKey = key;
+    mPlanetName.clear();
+    mbContinentMapDirty = true;
+    ClearObstacles();
+
+    if (mpSphere) {
+        mpMinimapGfx->AddToRenderer();
+        mpSphere->AddModelWorld(SP::GonzagoModelWorld(), 5);
+        mpSphere->AddCreatureWorld(FUN_00b33f40(), 5);
+        if (SP::sAppProperties->BoolProp(0x5404855)) {
+            SP::cIModelWorld* const plantWorld = SP::ModelManager()->GetModelWorld(0x3fbae24);
+            mpSphere->AddModelWorld(plantWorld, 1);
+        }
+
+        LoadedModel** models;
+        const int count = mpSphere->GetModels(&models);
+        for (int i = 0; i < count; ++i) {
+            LoadedModel* const model = models[i];
+            if (!model)
+                continue;
+            bool isPhantom = false;
+            GetBool(model->mpProperties, 0x3f6d22a, isPhantom);
+            if (isPhantom)
+                continue;
+            float obstacleRadius = 18.0f;
+            GetFloat(model->mpProperties, 0x254cf89, obstacleRadius);
+            MarkObstacle(model->mPosition, obstacleRadius, 0x10000000);
+            float height = 0.0f;
+            GetFloat(model->mpProperties, 0x254cf97, height);
+            if (height >= ModeRadiusScale()) {
+                GetFloat(model->mpProperties, 0x254cf8f, obstacleRadius);
+                MarkObstacle(model->mPosition, obstacleRadius, 0x20000000);
+            }
+        }
+    }
+    return mpSphere != 0;
 }

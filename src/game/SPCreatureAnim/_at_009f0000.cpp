@@ -39,11 +39,11 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "cSPQuaternion.h"
 namespace nSPCreatureAnim
 {
-cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
+__declspec(noalias) cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
 cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
 }
 struct V3;
-void QuatFromVectors(V3 *, V3 const *, V3 const *, V3 const *);
+__declspec(noalias) void QuatFromVectors(V3 *, V3 const *, V3 const *, V3 const *);  // 0x009ac7a0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c970
@@ -180,7 +180,7 @@ struct B_s009fa9a0 {
 	Jnt_s009fa9a0  jnt[2];        // +0x170, +0x190
 };
 void F_009b4ba0(void* out, const void* q, int n);          // 0x009b4ba0
-void f_009fa9a0(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
+cSPVector3 f_009fa9a0(const Cr_s009fa9a0* cr, const B_s009fa9a0* body, float dt);
 cSPVector3 f_009fae30(const Cr_s009fa9a0* cr, const B_s009fa9a0* body, float dt);
 void f_009fb090(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body);
 void f_009fb130(B_s009fa9a0* body, float dt);
@@ -617,102 +617,110 @@ __declspec(noinline) void fn_009fa170(AnimLayout* self)
     self->m_v158[2] = k * self->m_v158[2];
 }
 
+inline cSPQuaternion::cSPQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+inline cSPQuaternion& cSPQuaternion::operator=(const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+{
+    x = q.x;
+    y = q.y;
+    z = q.z;
+    w = q.w;
+    return *this;
+}
+
+namespace layout_pose
+{
+inline const cSPVector3& AsVector(const float* v) { return *reinterpret_cast<const cSPVector3*>(v); }
+inline const cSPQuaternion& AsQuaternion(const float* q) { return *reinterpret_cast<const cSPQuaternion*>(q); }
+inline cSPQuaternion& AsQuaternion(float* q) { return *reinterpret_cast<cSPQuaternion*>(q); }
+
+inline float GetX(const cSPVector3& v) { return v.x; }
+inline float GetY(const cSPVector3& v) { return v.y; }
+inline float GetZ(const cSPVector3& v) { return v.z; }
+
+inline cSPVector3 Scaled(const cSPVector3& v, const float& s) { return cSPVector3(GetX(v) * s, GetY(v) * s, GetZ(v) * s); }
+
+inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+inline void SetVector(float* v, float x, float y, float z)
+{
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+}
+
+// The rotation a followed by the rotation b.
+inline cSPQuaternion Product(const cSPQuaternion& a, const cSPQuaternion& b)
+{
+    const float bw = b.w, aw = a.w, ax = a.x, bx = b.x, az = a.z, by = b.y, ay = a.y, bz = b.z;
+    const float x = bx * aw + bw * ax - by * az + bz * ay;
+    const float y = by * aw + bx * az + bw * ay - bz * ax;
+    const float z = bw * az - bx * ay + bz * aw + by * ax;
+    const float w = bw * aw - bx * ax - by * ay - bz * az;
+    return cSPQuaternion(x, y, z, w);
+}
+
+// The inline form of nSPCreatureAnim::QuatRotateInverse (0x0099c310).
+inline cSPVector3 RotateInverse(const cSPQuaternion& q, const cSPVector3& v)
+{
+    const float wx = -q.w * q.x;
+    const float wy = -q.w * q.y;
+    const float wz = -q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return cSPVector3(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                      2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+
+// QuatFromVectors as its callers use it: the quaternion comes back by value.
+typedef cSPQuaternion (*RotationBetweenFn)(const cSPVector3& from, const cSPVector3& to, const V3* fallback);
+inline RotationBetweenFn RotationBetween() { return (RotationBetweenFn)&QuatFromVectors; }
+} // namespace layout_pose
+
+// Aims a node: its joint rotation turns the rest direction (m_v35c) towards where the node now is, seen from the node's
+// parent.
 // @ 0x009fa310
 void fn_009fa310(AnimLayout* owner, AnimLayout* self)
 {
-    AnimHierarchy* h = self->m_hier;
+    using namespace layout_pose;
 
+    const AnimHierarchy* h = self->m_hier;
     if (h->m_flag370 != 0)
     {
-        float f = owner->m_f70;
-        AnimNodeBlock* nodes = self->m_nodes;
+        const float scale = owner->m_f70;
+        const cSPVector3 restOffset = Scaled(AsVector(h->m_v35c), scale);
+        const AnimNodeBlock* parent = self->m_nodes;
 
-        float vq[3];
-        vq[0] = h->m_v350[0] * f;
-        vq[1] = h->m_v350[1] * f;
-        vq[2] = h->m_v350[2] * f;
+        cSPVector3 joint;
+        {
+            const cSPVector3 jointOffset = Scaled(AsVector(h->m_v350), scale);
+            joint = Sum(AsVector(parent->m_src), nSPCreatureAnim::QuatRotate(AsQuaternion(parent->m_src + 3), jointOffset));
+        }
+        const cSPVector3 toJoint = Difference(joint,
+            Difference(AsVector(&self->m_f1b0), nSPCreatureAnim::QuatRotate(AsQuaternion(self->m_src + 3), restOffset)));
+        const cSPVector3 target = RotateInverse(Product(AsQuaternion(parent->m_src + 3), AsQuaternion(h->m_quat)), toJoint);
 
-        float out1[3];
-        fn_0099c1a0(out1, nodes->m_src + 3, vq);
-
-        float P[3];
-        P[0] = nodes->m_src[0] + out1[0];
-        P[1] = nodes->m_src[1] + out1[1];
-        P[2] = nodes->m_src[2] + out1[2];
-
-        float vc[3];
-        vc[0] = h->m_v35c[0] * f;
-        vc[1] = h->m_v35c[1] * f;
-        vc[2] = h->m_v35c[2] * f;
-
-        float out2[3];
-        fn_0099c1a0(out2, self->m_src + 3, vc);
-
-        float D[4];
-        D[0] = P[0] - (self->m_f1b0 - out2[0]);
-        D[1] = P[1] - (self->m_f1b4 - out2[1]);
-        D[2] = P[2] - (self->m_f1b8 - out2[2]);
-        D[3] = 0.0f;
-
-        float A = nodes->m_src[3];
-        float F = nodes->m_src[4];
-        float E = nodes->m_src[5];
-        float Dw = nodes->m_src[6];
-        float B = h->m_quat[0];
-        float Z = h->m_quat[1];
-        float C = h->m_quat[2];
-        float W = h->m_quat[3];
-
-        float r1 = B * Dw + A * W - Z * E + C * F;
-        float r2a = E * B;
-        float r2b = r2a + Z * Dw;
-        float r2c = r2b + F * W;
-        float r2 = r2c - C * A;
-        float r3 = E * W - F * B + C * Dw + Z * A;
-        float r4 = Dw * W - B * A - F * Z - C * E;
-
-        // R^T * D built from the quaternion (x,y,z,w) = (r1,r2,r3,r4). The negated pairwise
-        // products are separate temporaries because the original builds them with a sign flip and
-        // then adds/subtracts them, which decides the sign of a propagated NaN.
-        float nr4r2 = -(r4 * r2);
-        float nr4r3 = -(r4 * r3);
-        float nr1r1 = -(r1 * r1);
-        float nr2r2 = -(r2 * r2);
-        float nr3r3 = -(r3 * r3);
-        float nr4r1 = -(r4 * r1);
-
-        float c0a = r3 * r1 + nr4r2;
-        float c0b = r2 * r1 - nr4r3;
-        float c0c = nr2r2 + nr3r3;
-
-        float c1a = r3 * r2 - nr4r1;
-        float c1b = nr3r3 + nr1r1;
-        float c1c = r2 * r1 + nr4r3;
-
-        float c2a = nr2r2 + nr1r1;
-        float c2b = r3 * r2 + nr4r1;
-        float c2c = r3 * r1 - nr4r2;
-
-        float t0 = c0a * D[2] + c0b * D[1];
-        float m0 = D[0] + 2.0f * (t0 + c0c * D[0]);
-
-        float t1 = c1a * D[2] + c1b * D[1];
-        float m1 = D[1] + 2.0f * (t1 + c1c * D[0]);
-
-        float t2 = c2a * D[2] + c2b * D[1];
-        float m2 = D[2] + 2.0f * (t2 + c2c * D[0]);
-
-        float M[3];
-        M[0] = m0;
-        M[1] = m1;
-        M[2] = m2;
-
-        QuatFromVectors((V3 *)D, (const V3 *)vc, (const V3 *)M, 0);
-        self->m_quat[0] = D[0];
-        self->m_quat[1] = D[1];
-        self->m_quat[2] = D[2];
-        self->m_quat[3] = D[3];
-
+        AsQuaternion(self->m_quat) = (const rw::math::fpu::QuaternionTemplate<float, 0>&)RotationBetween()(restOffset, target, 0);
         if (gNormalizeQuatEnabled != 0)
             fn_009fa170(self);
     }
@@ -724,12 +732,8 @@ void fn_009fa310(AnimLayout* owner, AnimLayout* self)
         self->m_quat[3] = gIdentityQuat[3];
     }
 
-    self->m_v158[0] = 0.0f;
-    self->m_v158[1] = 0.0f;
-    self->m_v158[2] = 0.0f;
-    self->m_v164[0] = 0.0f;
-    self->m_v164[1] = 0.0f;
-    self->m_v164[2] = 0.0f;
+    SetVector(self->m_v158, 0.0f, 0.0f, 0.0f);
+    SetVector(self->m_v164, 0.0f, 0.0f, 0.0f);
 
     fn_009f9e20(owner, self);
     animLayoutSyncMat(owner, self);
@@ -803,56 +807,6 @@ extern "C" __declspec(noinline) void animLayoutResetAll(AnimLayout* owner, AnimL
     }
 }
 
-// @ 0x009fa9a0
-void f_009fa9a0(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
-{
-	B_s009fa9a0* p = body->link;
-	float u = p->jnt[0].rot.x;       // +0x17c
-	float v = p->jnt[0].rot.z;       // +0x184
-	float w = p->jnt[0].rot.y;       // +0x180
-	float t = p->jnt[0].rot.w;       // +0x188
-	float a0 = cr->mC8.x;
-	float a1 = cr->mC8.y;
-	float a2 = cr->mC8.z;
-	float a3 = cr->mC8.w;
-
-	float r7 = -((v * w + t * u) * 2.0f);
-	float r6 = -(1.0f - (v * v + u * u) * 2.0f);
-	float r3 = -((w * u - v * t) * 2.0f);
-
-	float c0 = (((a2 * a0 + -(a1 * a3)) * r7 + (a1 * a0 - -(a2 * a3)) * r6) +
-	            (-(a2 * a2) + -(a1 * a1)) * r3) * 2.0f + r3;
-	float c1 = (((-(a1 * a1) + -(a0 * a0)) * r7 + (a2 * a1 + -(a0 * a3)) * r6) +
-	            (a2 * a0 - -(a1 * a3)) * r3) * 2.0f + r7;
-	float c2 = (((a2 * a1 - -(a0 * a3)) * r7 + (-(a2 * a2) + -(a0 * a0)) * r6) +
-	            (a1 * a0 + -(a2 * a3)) * r3) * 2.0f + r6;
-
-	float q0 = p->jnt[1].rot.x;      // +0x19c
-	float q1 = p->jnt[1].rot.y;      // +0x1a0
-	float q2 = p->jnt[1].rot.z;      // +0x1a4
-	float q3 = p->jnt[1].rot.w;      // +0x1a8
-	float s7 = -((q1 * q0 - q2 * q3) * 2.0f);
-	float s6 = -((q2 * q1 + q3 * q0) * 2.0f);
-	float s3 = -(1.0f - (q2 * q2 + q0 * q0) * 2.0f);
-
-	float tf = -(g_01550adc / (dt + 1e-8f));
-	float y7 = (s6 * c2 - s3 * c1) * tf;
-	float y3 = (c1 * s7 - s6 * c0) * tf;
-	float y0 = (s3 * c0 - c2 * s7) * tf;
-
-	float e0 = body->jnt[1].rot.x;
-	float e1 = body->jnt[1].rot.y;
-	float e2 = body->jnt[1].rot.z;
-	float e3 = body->jnt[1].rot.w;
-
-	out[0] = (((-(e2 * e2) + -(e1 * e1)) * y7 + (e2 * e0 + -(e1 * e3)) * y0) +
-	          (e1 * e0 - -(e2 * e3)) * y3) * 2.0f + y7;
-	out[1] = (((-(e2 * e2) + -(e0 * e0)) * y3 + (e2 * e1 - -(e0 * e3)) * y0) +
-	          (e1 * e0 + -(e2 * e3)) * y7) * 2.0f + y3;
-	out[2] = (((-(e1 * e1) + -(e0 * e0)) * y0 + (e2 * e1 + -(e0 * e3)) * y3) +
-	          (e2 * e0 - -(e1 * e3)) * y7) * 2.0f + y0;
-}
-
 namespace body_torque
 {
 inline const cSPVector3& AsVector(const Vec3_s009fa9a0& v) { return reinterpret_cast<const cSPVector3&>(v); }
@@ -891,6 +845,63 @@ inline cSPVector3 CrossProduct(const cSPVector3& a, const cSPVector3& b)
 
 inline cSPVector3 ToBodySpace(const cSPQuaternion& q, const cSPVector3& v) { return nSPCreatureAnim::QuatRotateInverse(q, v); }
 } // namespace body_torque
+
+namespace body_restoring
+{
+using body_torque::AsQuaternion;
+using layout_pose::RotateInverse;
+using layout_pose::Scaled;
+
+inline cSPVector3 CrossProduct(const cSPVector3& a, const cSPVector3& b)
+{
+	cSPVector3 r;
+	r.x = a.y * b.z - a.z * b.y;
+	r.y = a.z * b.x - a.x * b.z;
+	r.z = a.x * b.y - a.y * b.x;
+	return r;
+}
+
+inline cSPVector3 Negated(cSPVector3 v) { return cSPVector3(-v.x, -v.y, -v.z); }
+inline cSPVector3 operator*(const cSPVector3& v, const float& s) { return Scaled(v, s); }
+
+// Second column of the rotation matrix of q, and its opposite.
+inline cSPVector3 YAxis(const cSPQuaternion& q)
+{
+	const float x = q.x, w = q.w, y = q.y, z = q.z;
+	cSPVector3 axis(2.0f * (x * y - z * w), 1.0f - 2.0f * (x * x + z * z), 2.0f * (x * w + y * z));
+	return axis;
+}
+
+inline cSPVector3 NegativeYAxis(const cSPQuaternion& q)
+{
+	const cSPVector3 axis = YAxis(q);
+	return Negated(axis);
+}
+} // namespace body_restoring
+
+// The torque that turns the link's current down axis back to where the creature's orientation wants it, scaled by
+// -gain / dt, in body space.
+// @ 0x009fa9a0
+cSPVector3 f_009fa9a0(const Cr_s009fa9a0* cr, const B_s009fa9a0* body, float dt)
+{
+	using namespace body_restoring;
+
+	const B_s009fa9a0* link = body->link;
+	const cSPQuaternion& currentRotation = AsQuaternion(link->jnt[0].rot);
+	const cSPQuaternion& linkRotation = AsQuaternion(link->jnt[1].rot);
+	const cSPQuaternion& creatureRotation = AsQuaternion(cr->mC8);
+
+	const cSPVector3 down = NegativeYAxis(currentRotation);
+	const cSPVector3 wanted = RotateInverse(creatureRotation, down);
+	const cSPVector3 linkDown = NegativeYAxis(linkRotation);
+
+	const cSPVector3 cross = CrossProduct(wanted, linkDown) * (-g_01550adc / (dt + 1e-8f));
+	cSPVector3 torque;
+	torque.x = cross.x;
+	torque.y = cross.y;
+	torque.z = cross.z;
+	return RotateInverse(AsQuaternion(body->jnt[1].rot), torque);
+}
 
 // The torque that turns the body towards its acceleration: the link's position error over dt^2 (a spring) plus two
 // accelerations of the creature, crossed with the creature's axis m35c in world space.  The result is in body space.

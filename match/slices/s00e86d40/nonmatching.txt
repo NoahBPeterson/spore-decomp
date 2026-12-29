@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e87600  1182  UpdateCloudTendril: complete - every path, helper and virtual call of the original reproduced; 1068 vs 1391 B, heavily inlined; equiv FAIL (execution - our code calls FUN_00fc7e50 which the harness cannot map, coverage 4.2%)

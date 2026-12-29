@@ -18,3 +18,5 @@
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c00850@@YAPAUElem20@@PAU1@00@Z  00c00850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?RebuildObstacles@ILaneObjectX_s00c014c0@@QAEXXZ  00c014c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c01350@cCommunity@@QAEXAAUSteerPath@@@Z  00c01350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunity.cpp  ?UpdateLanes@cCommunity@@QAEXXZ  00c01f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunity.cpp  ?ReservePoints@LaneRecVec@@QAEXI@Z  00c00f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

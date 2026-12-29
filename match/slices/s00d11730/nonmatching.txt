@@ -1,2 +1,1 @@
 # va diff-bytes reason
-00d11f80 2221 complete UpdateBuildingLinkEffects (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): clear ticked flags, palette-category-gated mode-0 pair pass + mode-1 grid pass, then the stop/erase/delete pass; uninitialised anchor slot simplified, size 1909 vs 1367

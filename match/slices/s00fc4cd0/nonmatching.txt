@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00fc5480  7  one instruction apart: the original copies x and multiplies by the matrix element from memory, ours loads the element first; c2force-equivalent (one operand swap). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -222,6 +222,10 @@ using SP::sMathRandom;
 #include "EA/Stopwatch.h"
 #include <float.h>
 #include "SP/cHerd.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "SP/cSPCreatureCitizen.h"
+#include "SP/cCivilization.h"
 #include "SP/cSpeciesArchetype.h"
 #include "SP/cVarListSerializer.h"
 #include "cSPVector3.h"
@@ -1353,43 +1357,6 @@ class cAudioSystem {
 public:
     __forceinline IGameObject* GetSystemAT() { return (IGameObject*)EA::Audio::GetSystemAT(); }
 };
-class FixedVector3s {
-public:
-    FixedVector3s()
-    {
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 100;
-    }
-
-    ~FixedVector3s()
-    {
-        if (mpBegin != mBuffer && mpBegin != nullptr)
-            operator delete[](mpBegin);
-    }
-
-    void push_back(const Vector3& rValue)
-    {
-        if (mpEnd < mpCapacity) {
-            *mpEnd = rValue;
-            ++mpEnd;
-        }
-    }
-
-    Vector3* mpBegin;           // +0x000
-    Vector3* mpEnd;             // +0x004
-    Vector3* mpCapacity;        // +0x008
-    Vector3 mBuffer[100];       // +0x00c
-};
-class IntVector {
-public:
-    int32_t* mpBegin;
-    int32_t* mpEnd;
-    int32_t* mpCapacity;
-    uint8_t mAllocator[0x0c];
-};
-static __forceinline bool FUN_00cf74c0() { return ((bool (__cdecl*)())&CivModeStrategy)(); }   // 0x00cf74c0
-static __forceinline bool FUN_00cf7a90() { return IsCivTriggerActive(); }   // 0x00cf7a90
 void __cdecl FUN_00af9cf0(IGameObject* pOwner, const Vector3* pDir, int32_t nA,
                           void* pOut);              // 0x00af9cf0
 void __cdecl FUN_00afd6d0(uint32_t nA, uint32_t nB, int32_t nC);            // 0x00afd6d0
@@ -1398,7 +1365,6 @@ Vector3 gEmptyPoint;                     // 0x0169ec28
 struct cArtifact_s00d5_de40;
 class cCityVisualizer_s00d5_d880 {
 public:
-    void AllegianceUpdate();            // 0x00d5d880
     void UpdateArtifacts();             // 0x00d5de40
 
     uint8_t mPad000[0x138];         // +0x0000
@@ -1547,7 +1513,7 @@ struct Viz {
     __forceinline void FUN_00d581b0() { ((cCityVisualizer*)this)->UpdatePolice(); }
     __forceinline void FUN_00d58d50() { ((cCityVisualizer*)this)->UpdateRubbledObjectReactions(); }
     __forceinline u32 SpaceOnlyTick() { return ((SP::cCityVisualizer*)this)->SpaceOnlyTick(); }   // 0xd5e0c0
-    __forceinline void AllegianceUpdate() { ((cCityVisualizer_s00d5_d880*)this)->AllegianceUpdate(); }   // 0xd5d880
+    __forceinline void AllegianceUpdate() { ((SP::cCityVisualizer*)this)->AllegianceUpdate(); }   // 0xd5d880
     __forceinline bool FUN_00d599a0(void* creature) { return ((cCityVisualizer*)this)->FUN_00d599a0(creature); }
     __forceinline void FUN_00d58ea0() { ((cCityVisualizer*)this)->UpdateAnimals(); }
     void UpdateBackgroundNoise();  // 0xd5b0c0
@@ -10629,90 +10595,161 @@ void SP::cCityVisualizer::ActivateWorshipPosture()
     mWorshipSync = sMathRandom.RandomUint32Uniform(3);
 }
 
-// @ 0x00d5d880
-__declspec(noinline) void cCityVisualizer_s00d5_d880::AllegianceUpdate()
+// eastl::fixed_vector<SP::cCity::tAllegianceInfo, 64>
+struct AllegianceInfoVector {
+    SP::cCity::tAllegianceInfo* mpBegin;
+    SP::cCity::tAllegianceInfo* mpEnd;
+    SP::cCity::tAllegianceInfo* mpCapacity;
+    u32 mAllocator[2];
+    u32 mBufferHeader;                                     // 0: the buffer is not a heap block
+    SP::cCity::tAllegianceInfo mBuffer[64];
+    __forceinline AllegianceInfoVector()
+    {
+        mBufferHeader = 0;
+        mpEnd = mpBegin = mBuffer;
+        mpCapacity = mpBegin + 64;
+    }
+    __forceinline ~AllegianceInfoVector()
+    {
+        if (mpBegin && ((ArrayHeader*)mpBegin)[-1].mAlloc != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const SP::cCity::tAllegianceInfo& operator[](int i) const { return mpBegin[i]; }
+};
+// spstl::fixed_vector_map<unsigned int, cSPColorRGB, 20>
+struct CivColorMap {
+    cCityPointEntry* mpBegin;
+    cCityPointEntry* mpEnd;
+    cCityPointEntry* mpCapacity;
+    u32 mAllocator;
+    cCityPointEntry* mpPool;                               // +0x10
+    u32 mReserved;
+    u32 mBuffer[4 * 20];                                   // +0x18
+    KeyPairCompare mCompare;                               // +0x158
+    __forceinline CivColorMap()
+    {
+        mpPool = (cCityPointEntry*)mBuffer;
+        mpBegin = mpEnd = (cCityPointEntry*)mBuffer;
+        mpCapacity = mpBegin + 20;
+    }
+    __forceinline ~CivColorMap()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    cSPColorRGB& operator[](const uint32_t& nCivID) { return *(cSPColorRGB*)((cCityPointMap*)this)->FUN_00d5d430(&nCivID); }
+};
+// eastl::fixed_vector<cSPVector3, 100>, the points or colors of an effect with 100 particles
+struct EffectParamVector {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    u32 mAllocator;
+    cSPVector3* mpPool;                                    // +0x10
+    u32 mReserved;
+    float mBuffer[3 * 100];                                // +0x18
+    __forceinline EffectParamVector() { SetToPool(); }
+    __forceinline EffectParamVector(unsigned nCount, const Vector3& value)
+    {
+        SetToPool();
+        ((Vec3Slots*)this)->DoInsertValue(nCount, &value);
+    }
+    __forceinline ~EffectParamVector()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    __forceinline void SetToPool()
+    {
+        mpPool = (cSPVector3*)mBuffer;
+        mpBegin = mpEnd = (cSPVector3*)mBuffer;
+        mpCapacity = mpBegin + 100;
+    }
+    __forceinline void push_back(const Vector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cSPVector3(value);
+        else
+            ((Vec12*)this)->DoAssignValues(mpEnd, value);
+    }
+};
+static __forceinline cSPVector3 UpDirection(const cSPVector3& position)
 {
-    if (mpParticleEffect == nullptr) {
-        IGameObject* pEffects = (IGameObject*)SP::EffectsManager();
-        IGameObject* pOld = mpParticleEffect;
-        if (pOld != nullptr) {
-            mpParticleEffect = nullptr;
-            pOld->Release();
+    float fLengthSq = position.z * position.z;
+    fLengthSq += position.y * position.y;
+    fLengthSq += position.x * position.x;
+    const float fInverse = 1.0f / (float)sqrt(fLengthSq + 1e-08f);
+    return cSPVector3(position.x * fInverse, position.y * fInverse, position.z * fInverse);
+}
+static __forceinline cSPVector3 Translated(const cSPVector3& offset, const cSPVector3& position)
+{
+    return cSPVector3(offset.x + position.x, offset.y + position.y, offset.z + position.z);
+}
+
+// @ 0x00d5d880
+// Shows above each citizen that another civilization has converted a particle in the color of that civilization.
+void SP::cCityVisualizer::AllegianceUpdate()
+{
+    typedef EA::Swarm::cIVisualEffect Effect;
+    const Effect::tFloatParamType kPositions = (Effect::tFloatParamType)13;
+    const Effect::tFloatParamType kColors = (Effect::tFloatParamType)6;
+
+    EA::AutoRefCount<Effect>& effect = mpCityAllegianceEffect;
+    if (!effect) {
+        if (::SP::EffectsManager()->CreateVisualEffect(0xb25264a1, 0, effect.AsPPTypeParam())) {
+            EffectParamVector none(100, gEmptyPoint);
+            effect->SetVectorParams(kPositions, none.mpBegin, 100);
+            effect->SetVectorParams(kColors, none.mpBegin, 100);
         }
-        if (pEffects->Slot2c() != 0) {
-            FixedVector3s points;
-            points.push_back(gEmptyPoint);
-            mpParticleEffect->Slot40();
-            mpParticleEffect->Slot40();
-        }
-        if (mpParticleEffect == nullptr)
+        if (!effect)
             return;
     }
 
-    int32_t nSirens = 0;
-    FUN_00cf74c0();
-    if (!FUN_00cf7a90() && mppSirenIds != mppSirenEnd) {
-        IntVector sirenIds;
-        ((ThisCall*)mpCity)->FUN_00bdf750(&sirenIds);
-        FixedVector3s positions;
-        FixedVector3s targets;
-        for (int32_t i = 0; i < (int32_t)((uint8_t*)sirenIds.mpEnd - (uint8_t*)sirenIds.mpBegin) / 8; ++i) {
-            uint32_t civID = ((uint32_t*)sirenIds.mpBegin)[i * 2];
-            SP::cCivilization* pObject = ((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(civID);
-            if (pObject != nullptr) {
-                Vector3* pPoint = (Vector3*)((cCityPointMap*)&targets)->FUN_00d5d430((const uint32_t*)((uint8_t*)sirenIds.mpBegin + i * 8));
-                pPoint->x = *(float*)((uint8_t*)pObject + 0xc4);
-                pPoint->y = *(float*)((uint8_t*)pObject + 0xc8);
-                pPoint->z = *(float*)((uint8_t*)pObject + 0xcc);
-            }
+    int nCount = 0;
+    if (!((bool (__fastcall*)(void*))IsCivTriggerActive)(CivModeStrategy()) && mCitizens.mpBegin != mCitizens.mpEnd) {
+        AllegianceInfoVector allegiances;
+        ((CityFlatten*)mpCity.mpObject)->Flatten5a4((PairVec*)&allegiances);
+        CivColorMap colors;
+        for (int i = 0; i < allegiances.size(); ++i) {
+            ::SP::cCivilization* const pCivilization = ((::SP::cGameNounManager*)::SP::NounManager())->GetCivilizationById(allegiances[i].civId);
+            if (pCivilization)
+                colors[allegiances[i].civId] = pCivilization->mPrimaryColor;
         }
 
-        int32_t nCount = 0;
-        IGameObject* pCiv = AsCity(mpCity)->GetCivilization();
-        IGameObject* pEmpire = (IGameObject*)pCiv->Slot4c();
-        int32_t* pSiren = (int32_t*)mppSirenIds;
-        int32_t* pSirenEnd = (int32_t*)mppSirenEnd;
-        FixedVector3s targets2;
-        while (pSiren != pSirenEnd && nCount < 100) {
-            int32_t nNoun = *pSiren;
-            IGameObject* pObject = *(IGameObject**)(nNoun + 0xff0);
-            if (pObject != pEmpire) {
-                Vector3 pos;
-                pos.x = *(float*)((uint8_t*)pObject + 0xc4);
-                pos.y = *(float*)((uint8_t*)pObject + 0xc8);
-                pos.z = *(float*)((uint8_t*)pObject + 0xcc);
-                float fRadius = *(float*)((uint8_t*)pObject + 0xd0)
-                              - *(float*)((uint8_t*)pObject + 0xd4) + 2.0f;
-                float fScale = 1.0f / (float)(sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z) + 1e-08);
-                Vector3 target;
-                target.x = fScale * pos.x * fRadius + pos.x;
-                target.y = fScale * pos.y * fRadius + pos.y;
-                target.z = fScale * pos.z * fRadius + pos.z;
-                positions.push_back(target);
-                targets2.push_back(*(const Vector3*)((cCityPointMap*)&targets)->FUN_00d5d430((const uint32_t*)&pObject));
-                nCount = nCount + 1;
+        const uint32_t nOwnerID = mpCity->GetCivilization()->GetPoliticalID();
+        EffectParamVector positions;
+        EffectParamVector tints;
+        typedef const EA::AutoRefCount< ::SP::cSPCreatureCitizen>* CitizenIterator;
+        for (CitizenIterator it = mCitizens.mpBegin, pEnd = mCitizens.mpEnd; it != pEnd && nCount < 100; ++it) {
+            ::SP::cSPCreatureCitizen* const pCitizen = it->mpObject;
+            const uint32_t nCivID = ((CCitizen*)pCitizen)->mnState;
+            if (nCivID != nOwnerID) {
+                const ::SP::cSpatialObject& spatial = *pCitizen;
+                const cSPVector3 position(spatial.GetPosition());
+                const cSPBoundingBox& extents = spatial.GetLocalExtents();
+                const float fHeight = extents.mMax.z - extents.mMin.z + 2.0f;
+                positions.push_back(Translated(Scaled(UpDirection(position), fHeight), position));
+                tints.push_back((const Vector3&)colors[nCivID]);
+                ++nCount;
             }
-            ++pSiren;
         }
-
-        int32_t nFill = 100 - nCount;
-        while (nFill != 0) {
+        for (int i = nCount; i < 100; ++i) {
             positions.push_back(gEmptyPoint);
-            targets2.push_back(gEmptyPoint);
-            --nFill;
+            tints.push_back(gEmptyPoint);
         }
         if (nCount > 0) {
-            mpParticleEffect->Slot40();
-            mpParticleEffect->Slot40();
-        }
-        if (nCount > 0) {
-            if (mpParticleEffect->Slot10())
-                return;
-            mpParticleEffect->SetActive(false);
-            return;
+            effect->SetVectorParams(kPositions, positions.mpBegin, 100);
+            effect->SetVectorParams(kColors, tints.mpBegin, 100);
         }
     }
-    mpParticleEffect->Slot0c(0);
+
+    if (nCount > 0) {
+        if (!effect->IsRunning())
+            effect->Start((Effect::tTransitionType)0);
+    } else {
+        effect->Stop((Effect::tTransitionType)0);
+    }
 }
 
 // an artifact in retail's layout: its cSpatialObject at +0x34

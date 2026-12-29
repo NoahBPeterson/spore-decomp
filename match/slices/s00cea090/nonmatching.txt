@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include)
-00cea1a0  1311  cCityDisplayStrategy::Update: complete-ish; reticle/effect creation via EffectsManager vtable slots, mode-state reads; my reconstruction is structurally short (266 vs 1354 bytes) - full control flow not recovered

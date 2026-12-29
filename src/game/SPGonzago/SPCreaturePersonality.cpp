@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCreaturePersonality.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <math.h>
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
@@ -111,7 +112,6 @@ struct PlanetModelStub {
 struct CreatureMoveStub {
 };
 float g_13ec480 = 0.2f;   // 0x013ec480
-void*  FUN_00699800(void*, void*);                    // 0x00699800 cdecl (SegmentPhysics)
 float            g_1471064;    // 0x01471064
 float            g_147bc9c;    // 0x0147bc9c
 float            g_147bc8c;    // 0x0147bc8c
@@ -861,157 +861,145 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
     return 0.0f;
 }
 
-// @ 0x00d6e910
-uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PState* other, PState* st, float dt)
+// 0x00449c20: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* out, const Vector3* v)
 {
-    (void)a1; (void)a2; (void)a3;
-    cSPCreatureBase* t = (cSPCreatureBase*)((ThisStub*)((void*)self))->FUN_00c0ee70();
-    cSPCreatureBase* pcVar3 = ExtinguishTarget(t);
-    if (pcVar3 == 0)
-        return 0;
-    void* t2 = ((ThisStub*)((void*)pcVar3))->FUN_00c0ee70();
-    if (t2 == (void*)self)
-        return 0;
+    const float inverse = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + 1e-08f);
+    out->x = v->x * inverse;
+    out->y = v->y * inverse;
+    out->z = v->z * inverse;
+    return out;
+}
+namespace SP {
+Vector3* TangentToSphere(Vector3* out, const Vector3& center, float radius, const Vector3& point, const Vector3& direction);   // 0x00699800
+}
+// The two functions above as their callers use them: they return the vector by value.
+typedef cSPVector3 (__cdecl* NormalizeFunction)(const Vector3& v);
+typedef cSPVector3 (__cdecl* TangentFunction)(const Vector3& center, float radius, const Vector3& point, const Vector3& direction);
+#define NORMALIZED(v) ((NormalizeFunction)&SP::normalized_safe)(v)
+#define TANGENT_TO_SPHERE(center, radius, point, direction) ((TangentFunction)&SP::TangentToSphere)(center, radius, point, direction)
 
-    cSpatialObject* pfVar7  = &pcVar3->mLocomotive;
-    cSpatialObject* pfVar11 = self ? &self->mLoco : 0;
+__forceinline cSPVector3& cSPVector3::operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+static __forceinline Vector3 StepFrom(const Vector3& step, const Vector3& from)
+{
+    Vector3 result;
+    result.x = from.x + step.x;
+    result.y = from.y + step.y;
+    result.z = from.z + step.z;
+    return result;
+}
+static __forceinline Vector3 Translated(const Vector3& v, const Vector3& offset)
+{
+    Vector3 result;
+    result.x = v.x + offset.x;
+    result.y = v.y + offset.y;
+    result.z = v.z + offset.z;
+    return result;
+}
+static __forceinline Vector3 Scaled(const Vector3& v, float factor)
+{
+    Vector3 result;
+    result.x = v.x * factor;
+    result.y = v.y * factor;
+    result.z = v.z * factor;
+    return result;
+}
+static __forceinline Vector3 Opposite(const Vector3& v)
+{
+    Vector3 result;
+    result.x = -v.x;
+    result.y = -v.y;
+    result.z = -v.z;
+    return result;
+}
+// SP::cSPCreatureBase::IsAvatarSpecies is slot 52 (+0xd0) in retail; the generated class puts it one slot later.
+static __forceinline bool IsAvatarSpecies(Creature* creature) { return ((bool(__thiscall*)(void*))(*(void***)creature)[0xd0 / 4])(creature); }
 
-    if (st->mMode == 0) {
-        float r = ComputeBodyDistance(pfVar7, pfVar11, 1);
-        if (1.0f <= r) {
-            if (st->mAnim == 0 || TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c123f0)((void*)self, st->mAnim)) {
-                st->mAnim = 0x4212960;
-                ((ThisStub*)((void*)self))->FUN_00c14940(0x4212960, (void*)pfVar7, -1, -1);
+enum { kPersonalSpaceWarn, kPersonalSpaceMakeRoom, kPersonalSpaceArrive };   // PState::mMode of a creature that is too close to another
+
+// @ 0x00d6e910
+// SP::PERSONAL_SPACE_Tick: the creature warns its target, steps away from it (behind it when the two touch) and then
+// turns to it again.  Returns false when the behavior is over.
+bool __cdecl PERSONAL_SPACE_Tick(Creature* self, int, int, int, int, PState* pState, int, float dt)
+{
+    SP::cSPCreatureBase* const pTarget = (SP::cSPCreatureBase*)ExtinguishTarget((cSPCreatureBase*)((ThisStub*)self)->FUN_00c0ee70());
+    if (pTarget == 0)
+        return false;
+    if (((ThisStub*)pTarget)->FUN_00c0ee70() == self)
+        return false;
+
+    switch (pState->mMode) {
+    case kPersonalSpaceWarn:
+        if (!(ComputeBodyDistance((cSpatialObject*)(SP::cSpatialObject*)pTarget, self ? &self->mLoco : 0, 1) < 1.0f)) {
+            if (pState->mAnim == 0 || TCS(bool, (void*, int), (bool (__cdecl*)(void*, int))&FUN_00c123f0)(self, pState->mAnim)) {
+                pState->mAnim = 0x4212960;
+                ((ThisStub*)self)->FUN_00c14940(0x4212960, (SP::cSpatialObject*)pTarget, -1, -1);
             }
-            st->mAccum = st->mAccum + dt;
-            if (st->mAccum <= 5.0f)
-                return 1;
+            pState->mAccum += dt;
+            if (!(pState->mAccum > 5.0f))
+                break;
         }
-        st->mMode = 1;
-        return 1;
-    }
+        pState->mMode = kPersonalSpaceMakeRoom;
+        break;
 
-    if (st->mMode == 1) {
-        float f12 = ((float(__thiscall*)(void*))
-                     (*(void***)pfVar7)[0x74 / 4])((void*)pfVar7);
-        float f13 = ((float(__thiscall*)(void*))
-                     (*(void***)pfVar11)[0x74 / 4])((void*)pfVar11);
-        char c = ((char(__thiscall*)(void*))
-                  (*(void***)self)[0xd0 / 4])((void*)self);
-        float dist = (c == 0) ? 7.5f : 1.0f;
-        dist = dist + (f13 + f12);
+    case kPersonalSpaceMakeRoom: {
+        const SP::cSpatialObject& target = *pTarget;
+        const SP::cSpatialObject& body = (const SP::cSpatialObject&)self->mLoco;
+        const float fTargetRadius = ((SP::cSpatialObject&)target).SpatialSlot29();
+        const float fRadii = ((SP::cSpatialObject&)body).SpatialSlot29() + fTargetRadius;
+        const float fGap = IsAvatarSpecies(self) ? 1.0f : 7.5f;
+        float fRange = fGap + fRadii;
+        const float fDistance = fGap + fRadii;
 
-        Vector3* pfa = ((Vector3*(__thiscall*)(void*))
-                     (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-        Vector3* pfb = ((Vector3*(__thiscall*)(void*))
-                     (*(void***)pfVar11)[0x2c / 4])((void*)pfVar11);
-        Vector3 d;
-        d.x = pfb->x - pfa->x;
-        d.y = pfb->y - pfa->y;
-        d.z = pfb->z - pfa->z;
-        Vector3 n;
-        SP::normalized_safe(&n, &d);
-        Vector3 step;
-        step.x = n.x * dist;
-        step.y = n.y * dist;
-        step.z = n.z * dist;
-        Vector3* pfa2 = ((Vector3*(__thiscall*)(void*))
-                      (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-        Vector3 tgt;
-        tgt.x = pfa2->x + step.x;
-        tgt.y = pfa2->y + step.y;
-        tgt.z = pfa2->z + step.z;
-
-        float rr = ComputeBodyDistance(pfVar11, pfVar7, 1);
-        if (rr < 1.0f) {
-            float d2 = dist + 1.0f;
-            Vector3* fwd = ((Vector3*(__thiscall*)(void*, void*))
-                         (*(void***)pfVar7)[0x5c / 4])((void*)pfVar7, (void*)0);
-            Vector3 neg;
-            neg.x = -fwd->x;
-            neg.y = -fwd->y;
-            neg.z = -fwd->z;
-            ((void*(__thiscall*)(void*, void*))
-             (*(void***)pfVar11)[0x2c / 4])((void*)pfVar11, &neg);
-            float fa = ((float(__thiscall*)(void*))
-                        (*(void***)pfVar7)[0x74 / 4])((void*)pfVar7);
-            void* ub = ((void*(__thiscall*)(void*))
-                        (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            void* sp = FUN_00699800(ub, (void*)(uint32_t)fa);
-            Vector3 p2;
-            p2.x = ((float*)sp)[0];
-            p2.y = ((float*)sp)[1];
-            p2.z = ((float*)sp)[2];
-            Vector3* pa = ((Vector3*(__thiscall*)(void*))
-                        (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            Vector3 dd;
-            dd.x = p2.x - pa->x;
-            dd.y = p2.y - pa->y;
-            dd.z = p2.z - pa->z;
-            Vector3 nn;
-            SP::normalized_safe(&nn, &dd);
-            Vector3 stp;
-            stp.x = nn.x * d2;
-            stp.y = nn.y * d2;
-            stp.z = nn.z * d2;
-            Vector3* pa3 = ((Vector3*(__thiscall*)(void*))
-                         (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            tgt.x = pa3->x + stp.x;
-            tgt.y = pa3->y + stp.y;
-            tgt.z = pa3->z + step.z;
+        const cSPVector3& targetPosition = target.GetPosition();
+        cSPVector3 direction, position;
+        {
+            const cHeading heading(HeadingTo(targetPosition, body.GetPosition()));
+            SP::normalized_safe(&direction, &heading);
+        }
+        {
+            const cSPVector3 step(Scaled(direction, fRange));
+            position = Translated(target.GetPosition(), step);
+        }
+        if (ComputeBodyDistance((cSpatialObject*)&body, (cSpatialObject*)&target, 1) < 1.0f) {
+            fRange = fDistance + 1.0f;
+            direction = Opposite(target.GetFacing());
+            position = TANGENT_TO_SPHERE(target.GetPosition(), ((SP::cSpatialObject&)target).SpatialSlot29(), body.GetPosition(), direction);
+            {
+                const cHeading heading(HeadingTo(target.GetPosition(), position));
+                direction = NORMALIZED(heading);
+            }
+            const cSPVector3 step(Scaled(direction, fRange));
+            position = Translated(target.GetPosition(), step);
         }
 
-        Vector3* pp = ((Vector3*(__thiscall*)(void*))
-                    (*(void***)pfVar11)[0x2c / 4])((void*)pfVar11);
-        ProjectToSurface(pp, &tgt);
-        float dx = pp->x - tgt.x, dy = pp->y - tgt.y, dz = pp->z - tgt.z;
-        if (dx * dx + dy * dy + dz * dz < g_147bc8c) {
-            Vector3* pf2 = ((Vector3*(__thiscall*)(void*))
-                         (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            Vector3 dd;
-            dd.x = pf2->x - pp->x;
-            dd.y = pf2->y - pp->y;
-            dd.z = pf2->z - pp->z;
-            Vector3 nn;
-            SP::normalized_safe(&nn, &dd);
-            Vector3 stp;
-            stp.x = nn.x * dist;
-            stp.y = nn.y * dist;
-            stp.z = nn.z * dist;
-            Vector3* pf3 = ((Vector3*(__thiscall*)(void*))
-                         (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            tgt.x = stp.x + pf3->x;
-            tgt.y = stp.y + pf3->y;
-            tgt.z = stp.z + pf3->z;
-            ProjectToSurface(pp, &tgt);
+        const cSPVector3& start = body.GetPosition();
+        ProjectToSurface(&start, &position);
+        if (LengthSquared(HeadingTo(position, start)) < 1.52587890625e-05f) {
+            const cHeading heading(HeadingTo(start, target.GetPosition()));
+            const Vector3& step = Scaled(NORMALIZED(heading), fRange);
+            position = StepFrom(step, target.GetPosition());
+            ProjectToSurface(&start, &position);
         }
-
-        ((void*(__thiscall*)(void*, void*, int, int))
-         (*(void***)pfVar11)[0x5c / 4])((void*)pfVar11, (void*)0, 1, 2);
-        Vector3 outv;
-        Vector3 facing;
-        void* vres = ((void*(__thiscall*)(void*, void*))(*(void***)pfVar11)[0x5c / 4])((void*)pfVar11, &facing);
-        Vector3* surf = ((PlanetModelStub*)SP::PlanetModel())->FUN_00b815a0(&outv, &tgt);
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(surf), (Vec3f*)(vres), 1.0f, g_1470f1c);
-        Creature* r = (Creature*)((ThisStub*)((void*)&self->mLoco))->FUN_00c41ec0();
-        r->mLoco.mField5c = 4;
-        other->mMode = 2;
-        return 1;
+        cSPVector3 surface;
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2,
+            (Vec3f*)((PlanetModelStub*)SP::PlanetModel())->FUN_00b815a0(&surface, &position), (Vec3f*)&body.GetFacing(), 1.0f, 2.0f);
+        ((cSpatialObject*)((ThisStub*)&self->mLoco)->FUN_00c41ec0())->mField5c = 4;
+        pState->mMode = kPersonalSpaceArrive;
+        break;
     }
 
-    if (st->mMode != 2)
-        return 1;
-
-    if (((ThisStub*)((void*)&self->mLoco))->FUN_00c42e20())
-        return 0;
-    if (self->mByteB5C == 0 && (self->mFlagsB58 & 0x1000) == 0) {
-        ((CreatureBase_s00c1_4350*)((void*)self))->UpdateLocomotion(0);
-        return 1;
+    case kPersonalSpaceArrive:
+        if (((ThisStub*)&self->mLoco)->FUN_00c42e20())
+            return false;
+        self->mByteB5C = 0;
+        if (!((EpicGuard::Predator*)self)->mbStopped && !(((EpicGuard::Predator*)self)->mFlags & 0x1000))
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
+        else if (!((ThisStub*)self)->FUN_00c0e0c0(0x26f1f86))
+            ((ThisStub*)self)->FUN_00c14940(0x26f1f86, (SP::cSpatialObject*)pTarget, -1, -1);
+        break;
     }
-    if (((ThisStub*)((void*)self))->FUN_00c0e0c0(0x26f1f86))
-        return 1;
-    ((ThisStub*)((void*)self))->FUN_00c14940(0x26f1f86, &pcVar3->mLocomotive, -1, -1);
-    return 1;
+    return true;
 }
 
 // @ 0x00d6eeb0

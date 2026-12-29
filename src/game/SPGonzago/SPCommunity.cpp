@@ -6,12 +6,14 @@
 extern "C" char g_1469ca8[] = "CVG_PlayerCityAttacked";  // 0x01469ca8  (s00c011c0's constructor installs g_1469cc0/g_1469cd8 next to it)
 char gEmptyBubbleVarList[0xf0];
 char gLanePayloadVarList[0xb8];
+extern "C" const char kEastlAllocFile[];  // 0x013ebb38, Swarm/GlobalConstants.cpp
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cLaneInfo.h"
 #include "cSPVector3.h"
 #include "SP/cActionCircle.h"
+#include "SPGonzago/ActionCircleStandIns.h"
 #include "SP/cCity.h"
 #include "SP/cCommunity.h"
 #include "SP/cEmptyBubble.h"
@@ -45,7 +47,7 @@ namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    __declspec(noalias) void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
 struct WString_00694c80;
 void F_01397890_12_2(char const *, void *);  // 0x00694c80
@@ -76,6 +78,12 @@ struct InfoRecVec {  // defined in SPGonzago/SPCity.cpp
 namespace SP {
 struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void SetRingSlots(float, float, int);  // 0x00afd6d0
+}; }
+extern "C" int __fastcall FUN_00af9cf0(char* self, int edx_unused, int center, float radius, int facing, float altitude);  // 0x00af9cf0, cActionCircle::Init
+namespace port_00bcdd00 {
+struct Vec3_s00bcdd00;
+struct Creature_s00bcdd00 {  // defined in SPGonzago/SPBuildings.cpp
+    void GetLookTarget(Vec3_s00bcdd00* pTarget, float* pfRadius);  // 0x00bcdd00
 }; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -257,11 +265,8 @@ struct EmptyBubbleVec {
 };
 struct LanePayload;
 struct LaneRec {
-    Vector3 mPos;                 // +0x00
-    union {
-        Vector3      mDir;        // +0x0c  lane point
-        IntIdxVec mNext;       // +0x0c  lane-graph node
-    };
+    cSPVector3 mPos;              // +0x00
+    cSPVector3 mDir;              // +0x0c
     float mRadius;             // +0x18
     int   mIndex;              // +0x1c
 };
@@ -278,19 +283,77 @@ struct LaneRecVec {
     LaneRec* mpBegin;
     LaneRec* mpEnd;
     LaneRec* mpCap;
+    uint32_t mAllocator[2];
+
+    __forceinline LaneRecVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    __forceinline ~LaneRecVec() { if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     LaneRec* end() const { return mpEnd; }
-    void ReservePoints(int n);                                    // 0x00c00f20
+    __forceinline LaneRec& back() { return *(mpEnd - 1); }
+    __forceinline LaneRec& operator[](int i) { return mpBegin[i]; }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline LaneRec& push_back()
+    {
+        if (mpEnd < mpCap) {
+            ++mpEnd;
+        } else {
+            LaneRec blank;   // retail inserts it without initialising it
+            DoInsertPoint(mpEnd, &blank);
+        }
+        return *(mpEnd - 1);
+    }
+    __declspec(noinline) void ReservePoints(unsigned int n);      // 0x00c00f20
     void ReserveNodes(int n);                                     // 0x00c01ef0
     void DoInsertPoint(LaneRec* pos, const LaneRec* value);       // 0x00c01060
     void DoDestroy(LaneRec* first, LaneRec* last);                // 0x00bdc770
 };
-struct PtrVec {
-    void** mpBegin;
-    void** mpEnd;
-    void** mpCap;
-};
 struct cCityWalls_s00be_b6d0 {  // defined in SPGonzago/SPCity.cpp
     unsigned int PointInsideWall(const Vector3& point);      // 0x00bec0f0
+};
+struct LaneLinkVector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCap;
+    uint32_t mAllocator[2];
+
+    __forceinline LaneLinkVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    __forceinline ~LaneLinkVector() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
+    __forceinline void push_back(const uint32_t value)
+    {
+        if (mpEnd < mpCap)
+            new (mpEnd++) uint32_t(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+// SP::cLaneInfo: a point of the lane graph and the indices of the points it is linked to.
+struct LaneNode {
+    cSPVector3 mPosition;                                      // +0x00
+    LaneLinkVector mLinks;                                     // +0x0c
+    __forceinline LaneNode() {}
+};
+struct LaneNodeVector {
+    LaneNode* mpBegin;
+    LaneNode* mpEnd;
+    LaneNode* mpCap;
+
+    __forceinline LaneNode* erase(LaneNode* first, LaneNode* last)
+    {
+        LaneNode* const newEnd = (LaneNode*)CopyInfoRecsFwd((InfoRec*)last, (InfoRec*)mpEnd, (InfoRec*)first);
+        ((LaneRecVec*)this)->DoDestroy((LaneRec*)newEnd, (LaneRec*)mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back()
+    {
+        if (mpEnd < mpCap)
+            new (mpEnd++) LaneNode();
+        else
+            ((InfoRecVec*)this)->Insert((InfoRec_s00be_6f90*)mpEnd, (InfoRec_s00be_6f90*)&(const LaneNode&)LaneNode());
+    }
+    __forceinline LaneNode& back() { return *(mpEnd - 1); }
+    __forceinline LaneNode& operator[](int i) { return mpBegin[i]; }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct ILaneSource {
 virtual void s00();
@@ -304,7 +367,7 @@ virtual void s07();
 virtual void s08();
 virtual void s09();
 virtual void s10();
-    virtual Vector3* GetPosition();                          // slot 11 (+0x2c)
+    virtual const cSPVector3& GetPosition();                 // slot 11 (+0x2c)
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -316,32 +379,33 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
 virtual void s22();
-    virtual Vector3* GetFacing(Vector3* out);                   // slot 23 (+0x5c)
+    virtual cSPVector3 GetFacing();                          // slot 23 (+0x5c)
 virtual void s24();
 virtual void s25();
 virtual void s26();
 virtual void s27();
     virtual void s28();
-    virtual float GetRadius();                            // slot 29 (+0x74)
+    virtual float GetRadius();                               // slot 29 (+0x74)
 };
-struct cCityHall {
-    void UpdateFromSubobject(const Vector3* pos, float* value);   // 0x00bcdd00
+struct LaneSourceVector {
+    ILaneSource** mpBegin;
+    ILaneSource** mpEnd;
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
 };
+struct cCityHall;
 struct cCity {
     cCityHall* GetCityHall();                                  // 0x00bd9b40
-    cCityHall* GetCityHall(Vector3* pos, float* radius);          // 0x00bd9b40
 };
-struct CircleSpoke {
-    uint32_t mPad[3];
-    Vector3     mDir;              // +0x0c
-};
-struct cActionCircle {
-    uint32_t pad00[(0x50) / 4];
-    CircleSpoke* mpSpokes;      // +0x50
-    cActionCircle();                                           // 0x00afba10
-    ~cActionCircle();                                          // 0x00afbad0
-    void SetAtCenter(const Vector3* center, float radius, const Vector3* facing,
-                     float altitude);                          // 0x00af9cf0
+// SP::cActionCircle on the stack, with the constructor and destructor under the names they are defined with.
+struct LaneCircle : SP::cActionCircle_s00af_ab70 {
+    uint32_t mData[sizeof(SP::cActionCircle) / 4];
+    __forceinline LaneCircle() { ((SP::cActionCircle*)this)->SP::cActionCircle::cActionCircle(); }
+    __forceinline void Init(const Vector3& center, float radius, const Vector3& facing, float altitude)
+    { ((void (__thiscall*)(void*, const Vector3*, float, const Vector3*, float))&FUN_00af9cf0)(this, &center, radius, &facing, altitude); }
+    __forceinline void SetRingSlots(float slotRadius, float spacing, int count)
+    { ((SP::cActionCircle_s00af_d1c0*)this)->SetRingSlots(slotRadius, spacing, count); }
+    __forceinline const cSPVector3& GetSlotPosition(int i) { return ((SP::cActionCircle*)this)->mSlots[i].mPos; }
 };
 // A straight path an agent is about to walk, and the steering constraints found along it (0x00b4c730 builds one per agent).
 struct SteerNode {
@@ -359,6 +423,21 @@ struct SteerVec {
 };
 __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+__forceinline float DistanceBetween(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    return sqrtf(x * x + y * y + z * z);
+}
+__forceinline void Normalize(cSPVector3& v)
+{
+    const float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+__forceinline cSPVector3 Normalized(cSPVector3 v) { Normalize(v); return v; }
 __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 struct SteerAgent {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -378,7 +457,6 @@ struct SteerPath {
     SteerAgent* mpAgent;                                       // +0x80
     SteerVec    mNodes;                                        // +0x84
 };
-static const float kLaneLinkDistance = 6.0f;
 struct cCommunity {
 virtual void v00();
 virtual void v01();
@@ -402,12 +480,12 @@ virtual void v18();
 virtual void v19();
 virtual void v20();
 virtual void v21();
-    virtual Vector3* GetPosition(Vector3* out);                      // slot 22 (+0x58)
+    virtual cSPVector3 GetPosition();                          // slot 22 (+0x58)
 virtual void v23();
 virtual void v24();
 virtual void v25();
-    virtual void* GetSourceList();                             // slot 26 (+0x68)
-    virtual void* GetLaneZone();                               // slot 27 (+0x6c)
+    virtual const LaneSourceVector& GetBuildings();            // slot 26 (+0x68)
+    virtual cCityWalls_s00be_b6d0* GetWalls();                 // slot 27 (+0x6c)
 
     uint32_t pad04[(0x50 - 0x04) / 4];
     float mInnerWallRadius;                                    // +0x50
@@ -415,7 +493,7 @@ virtual void v25();
     uint32_t pad58[(0x6c - 0x58) / 4];
     bool mbNeedsNavigationUpdate;                              // +0x6c
     uint32_t pad70[(0x84 - 0x70) / 4];
-    LaneRecVec mOut;                                           // +0x84
+    LaneNodeVector mLanes;                                     // +0x84
 
     float DistanceTo(const cSPVector3& point);                   // inlined
     bool OuterWallIntersects(const cSPVector3& start, const cSPVector3& end, float* outT);   // inlined
@@ -1046,6 +1124,21 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     }
 }
 
+// @ 0x00c00f20
+void LaneRecVec::ReservePoints(unsigned int n)
+{
+    if (n > (unsigned int)(mpCap - mpBegin)) {
+        LaneRec* const newBegin = n ? (LaneRec*)operator new[](n * sizeof(LaneRec), "Simulator", 0, 0, kEastlAllocFile, 209) : 0;
+        FUN_00c00850((Elem20*)mpBegin, (Elem20*)mpEnd, (Elem20*)newBegin);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        const unsigned int count = mpEnd - mpBegin;
+        mpBegin = newBegin;
+        mpEnd = newBegin + count;
+        mpCap = newBegin + n;
+    }
+}
+
 // @ 0x00c01060
 void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
 {
@@ -1087,10 +1180,10 @@ void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
         LaneRec* newBegin;
         if (newCount != 0)
             newBegin = (LaneRec*)operator new[](newCount * 0x20, "Simulator", 0, 0,
-                                            "SPCommunity.cpp", 209);
+                                            kEastlAllocFile, 209);
         else
             newBegin = 0;
-        LaneRec* mid = (LaneRec*)CopyInfoRecsFwd((InfoRec*)mpBegin, (InfoRec*)pos, (InfoRec*)newBegin);
+        LaneRec* mid = (LaneRec*)FUN_00c00850((Elem20*)mpBegin, (Elem20*)pos, (Elem20*)newBegin);
         if (mid != 0) {
             // construct the new element member by member (the copy helper is inlined)
             mid->mPos.x = value->mPos.x;
@@ -1102,7 +1195,7 @@ void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
             mid->mRadius = value->mRadius;
             mid->mIndex = value->mIndex;
         }
-        LaneRec* newEnd = (LaneRec*)CopyInfoRecsFwd((InfoRec*)pos, (InfoRec*)(end()), (InfoRec*)(mid + 1));
+        LaneRec* newEnd = (LaneRec*)FUN_00c00850((Elem20*)pos, (Elem20*)end(), (Elem20*)(mid + 1));
         if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = newBegin;
@@ -1185,19 +1278,12 @@ void Vec20::FUN_00c01310()
 
 __forceinline float cCommunity::DistanceTo(const cSPVector3& point)
 {
-    Vector3 buffer;
-    const Vector3* position = GetPosition(&buffer);
-    const float dx = position->x - point.x;
-    const float dy = position->y - point.y;
-    const float dz = position->z - point.z;
-    return sqrtf(dx * dx + dy * dy + dz * dz);
+    return DistanceBetween(GetPosition(), point);
 }
 
 __forceinline bool cCommunity::OuterWallIntersects(const cSPVector3& start, const cSPVector3& end, float* outT)
 {
-    Vector3 buffer;
-    return SegmentIntersectsSphere(start, end,
-                                   *(const cSPVector3*)GetPosition(&buffer), mOuterWallRadius, outT);
+    return SegmentIntersectsSphere(start, end, GetPosition(), mOuterWallRadius, outT);
 }
 
 // Where the path crosses the outer wall, add a node at the crossing point.
@@ -1334,150 +1420,74 @@ void ILaneObject::ClearLanes()
 // @ 0x00c01f90
 void cCommunity::UpdateLanes()
 {
-    LaneRec* begin = mOut.mpBegin;
-    LaneRec* end = mOut.mpEnd;
-    LaneRec* it = (LaneRec*)CopyInfoRecsFwd((InfoRec*)end, (InfoRec*)end, (InfoRec*)begin);
-    mOut.DoDestroy(it, mOut.mpEnd);
-    mOut.mpEnd -= (end - begin);
+    mLanes.clear();
 
-    PtrVec* sources = (PtrVec*)GetSourceList();
+    const LaneSourceVector& buildings = GetBuildings();
     SP::PlanetModel();
-    if (sources->mpBegin == sources->mpEnd)
+    if (buildings.empty())
         return;
 
-    cCityWalls_s00be_b6d0* zone = (cCityWalls_s00be_b6d0*)GetLaneZone();
-
+    // one point per building inside the walls, and one for the city hall; mIndex is the first lane of its ring
+    cCityWalls_s00be_b6d0* const walls = GetWalls();
     LaneRecVec points;
-    points.mpBegin = 0;
-    points.mpEnd = 0;
-    points.mpCap = 0;
-    points.ReservePoints(sources->mpEnd - sources->mpBegin + 1);
-
-    int sourceCount = sources->mpEnd - sources->mpBegin;
-    int index = 0;
-    int i = 0;
-    while (i < sourceCount) {
-        ILaneSource* source = (ILaneSource*)sources->mpBegin[i];
-        bool keep = true;
-        if (zone != 0)
-            keep = zone->PointInsideWall(*source->GetPosition()) != 0;
-        if (keep) {
-            LaneRec* entry;
-            if (points.mpEnd < points.mpCap) {
-                entry = points.mpEnd++;
-            } else {
-                LaneRec scratch;
-                points.DoInsertPoint(points.mpEnd, &scratch);
-                entry = points.mpEnd - 1;
-            }
-            entry->mPos = *source->GetPosition();
-            entry->mRadius = source->GetRadius();
-            Vector3 facing;
-            source->GetFacing(&facing);
-            entry->mDir = facing;
-            entry->mIndex = index;
-        }
-        ++i;
-        index += 6;
-    }
-
-    cCity* city = (cCity*)Cast(0xee9b2232);
-    if (city != 0 && city->GetCityHall() != 0) {
-        Vector3 hallPos;
-        float hallRadius;
-        cCityHall* hall = city->GetCityHall(&hallPos, &hallRadius);
-        hall->UpdateFromSubobject(&hallPos, &hallRadius);
-
-        LaneRec* entry;
-        if (points.mpEnd < points.mpCap) {
-            entry = points.mpEnd++;
-        } else {
-            LaneRec scratch;
-            points.DoInsertPoint(points.mpEnd, &scratch);
-            entry = points.mpEnd - 1;
-        }
-        entry->mPos = hallPos;
-        entry->mRadius = hallRadius;
-
-        Vector3 self;
-        GetPosition(&self);
-        float dx = hallPos.x - self.x;
-        float dy = hallPos.y - self.y;
-        float dz = hallPos.z - self.z;
-        float inv = 1.0f / sqrtf(dz * dz + dy * dy + dx * dx + 1e-8f);
-        entry->mDir.x = dx * inv;
-        entry->mDir.y = dy * inv;
-        entry->mDir.z = dz * inv;
-        entry->mIndex = i * 6;
-    }
-
-    cActionCircle circle;
-    int laneCount = points.mpEnd - points.mpBegin;
-    for (int lane = 0; lane < laneCount; ++lane) {
-        LaneRec* point = points.mpBegin + lane;
-        int laneIndex = point->mIndex;
-        circle.SetAtCenter(&point->mPos, point->mRadius + 2.0f, &point->mDir, 0.0f);
-        ((SP::cActionCircle_s00af_d1c0*)&circle)->SetRingSlots(1.0f, 1.0f, 6);
-
-        for (int spoke = 0; spoke < 6; ++spoke) {
-            LaneRec* node;
-            if (mOut.mpEnd < mOut.mpCap) {
-                node = mOut.mpEnd++;
-                node->mNext.mpBegin = 0;
-                node->mNext.mpEnd = 0;
-                node->mNext.mpCap = 0;
-            } else {
-                LaneRec scratch;
-                scratch.mNext.mpBegin = 0;
-                scratch.mNext.mpEnd = 0;
-                scratch.mNext.mpCap = 0;
-                ((InfoRecVec*)&mOut)->Insert((InfoRec_s00be_6f90*)mOut.mpEnd, (InfoRec_s00be_6f90*)&scratch);
-                node = mOut.mpEnd - 1;
-            }
-            node->mPos = circle.mpSpokes[spoke].mDir;
-
-            int next = laneIndex + spoke + 1;
-            if (spoke == 5)
-                next = laneIndex;
-            ((::SpUIntVector*)&node->mNext)->DoInsertValue((unsigned int*)(node->mNext.mpEnd), (*(unsigned int const*)&(next)));
-
-            int prev = laneIndex + spoke - 1;
-            if (spoke == 0)
-                prev = laneIndex + 5;
-            ((::SpUIntVector*)&node->mNext)->DoInsertValue((unsigned int*)(node->mNext.mpEnd), (*(unsigned int const*)&(prev)));
+    points.ReservePoints(buildings.size() + 1);
+    int i;
+    for (i = 0; i < buildings.size(); ++i) {
+        if (walls == 0 || (unsigned char)walls->PointInsideWall(buildings.mpBegin[i]->GetPosition())) {
+            points.push_back();
+            LaneRec& point = points.back();
+            point.mPos = buildings.mpBegin[i]->GetPosition();
+            point.mRadius = buildings.mpBegin[i]->GetRadius();
+            point.mDir = buildings.mpBegin[i]->GetFacing();
+            point.mIndex = i * 6;
         }
     }
 
-    int nodeCount = mOut.mpEnd - mOut.mpBegin;
-    if (nodeCount - 6 > 0) {
-        int window = 6;
-        int a = 0;
-        do {
-            LaneRec* pa = mOut.mpBegin + a;
-            Vector3 posA = pa->mPos;
-            int b = a + window;
-            if (b < nodeCount) {
-                do {
-                    LaneRec* pb = mOut.mpBegin + b;
-                    float dx = posA.x - pb->mPos.x;
-                    float dy = posA.y - pb->mPos.y;
-                    float dz = posA.z - pb->mPos.z;
-                    if (sqrtf(dz * dz + dy * dy + dx * dx) < kLaneLinkDistance) {
-                        ((::SpUIntVector*)&pa->mNext)->DoInsertValue((unsigned int*)(pa->mNext.mpEnd), (*(unsigned int const*)&(b)));
-                        ((::SpUIntVector*)&pb->mNext)->DoInsertValue((unsigned int*)(pb->mNext.mpEnd), (*(unsigned int const*)&(a)));
-                    }
-                    ++b;
-                } while (b < nodeCount);
-            }
-            --window;
-            if (window == 0)
-                window = 6;
-            ++a;
-        } while (a < nodeCount - 6);
+    cCity* const city = (cCity*)Cast(0xee9b2232);
+    if (city && city->GetCityHall()) {
+        cSPVector3 position;
+        float radius;
+        ((port_00bcdd00::Creature_s00bcdd00*)city->GetCityHall())->GetLookTarget((port_00bcdd00::Vec3_s00bcdd00*)&position, &radius);
+        points.push_back();
+        LaneRec& point = points.back();
+        point.mPos = position;
+        point.mRadius = radius;
+        points.back().mDir = Normalized(Difference(position, GetPosition()));
+        point.mIndex = i * 6;
     }
 
-    if (points.mpBegin != 0)
-        operator delete[](points.mpBegin);
+    // a ring of six lanes around each point, every lane linked to its two neighbours
+    LaneCircle circle;
+    const int numPoints = points.size();
+    for (int p = 0; p < numPoints; ++p) {
+        const LaneRec& point = points[p];
+        const int first = point.mIndex;
+        circle.Init(point.mPos, point.mRadius + 2.0f, point.mDir, 0.0f);
+        circle.SetRingSlots(1.0f, 1.0f, 6);
+        for (int k = 0; k < 6; ++k) {
+            mLanes.push_back();
+            LaneNode& lane = mLanes.back();
+            lane.mPosition = circle.GetSlotPosition(k);
+            lane.mLinks.push_back(k == 5 ? first : first + k + 1);
+            lane.mLinks.push_back(k == 0 ? first + 5 : first + k - 1);
+        }
+    }
+
+    // link lanes of different rings that lie close together
+    const int numLanes = mLanes.size();
+    int a = 0;
+    int nextRing = 6;
+    for (; a < numLanes - 6; ++a) {
+        const cSPVector3 position = mLanes[a].mPosition;
+        for (int b = a + nextRing; b < numLanes; ++b) {
+            if (DistanceBetween(position, mLanes[b].mPosition) < 6.0f) {
+                mLanes[a].mLinks.push_back(b);
+                mLanes[b].mLinks.push_back(a);
+            }
+        }
+        if (--nextRing == 0)
+            nextRing = 6;
+    }
 }
 
 // @ 0x00c024f0
