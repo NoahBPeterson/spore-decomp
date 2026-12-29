@@ -1257,7 +1257,7 @@ enum { kTranslationsPerKey = 1 };
 
 // Interpolates one bone's rotation and translation between two keys. A quantised key stores packed values.
 // @ 0x01200010
-void SampleTrackKeys(__m128* out, const char* const* keys, int timeOffset, float t, const KeyFormat* format,
+void SampleTrackKeys(Lanes* out, const char* const* keys, int timeOffset, float t, const KeyFormat* format,
                      const TrackInfo* info)
 {
 	const rw::oldanimation::BlendCounts counts = info->counts;
@@ -1274,7 +1274,7 @@ void SampleTrackKeys(__m128* out, const char* const* keys, int timeOffset, float
 			format->readQuat((float*)&q1, b);
 			__m128 q;
 			Slerp4(q, q0, q1, Splat(fraction));
-			*out = q;
+			out->v = q;
 			a += format->keyStride;
 			b += format->keyStride;
 			++out;
@@ -1306,11 +1306,11 @@ void SampleTrackKeys(__m128* out, const char* const* keys, int timeOffset, float
 
 				const __m128 position = _mm_add_ps(from.v, _mm_mul_ps(_mm_sub_ps(to.v, from.v), Splat(fraction)));
 				const ComponentRange* range = info->ranges;
-							SetFirstX(*(Lanes*)out, Lanes(Splat(range->scale * GetLane<0>(position) + range->bias)));
+				SetFirstX(*out, Lanes(Splat(range->scale * GetLane<0>(position) + range->bias)));
 				++range;
-				SetY(*(Lanes*)out, Lanes(Splat(range->scale * GetLane<1>(position) + range->bias)));
+				SetY(*out, Lanes(Splat(range->scale * GetLane<1>(position) + range->bias)));
 				++range;
-				SetZ(*(Lanes*)out, Lanes(Splat(range->scale * GetLane<2>(position) + range->bias)));
+				SetZ(*out, Lanes(Splat(range->scale * GetLane<2>(position) + range->bias)));
 				++out;
 			}
 		}
@@ -1320,17 +1320,17 @@ void SampleTrackKeys(__m128* out, const char* const* keys, int timeOffset, float
 		if (counts.m_quats != 0)
 		{
 			__m128 q;
-			Slerp4(q, *(const __m128*)a, *(const __m128*)b, Splat(fraction));
-			*out = q;
-			a += sizeof(__m128);
-			b += sizeof(__m128);
+			Slerp4(q, ((const Lanes*)a)->v, ((const Lanes*)b)->v, Splat(fraction));
+			out->v = q;
+			a += sizeof(Lanes);
+			b += sizeof(Lanes);
 			++out;
 		}
 		if (counts.m_floats != 0)
 		{
-			const __m128& from = *(const __m128*)a;
-			const __m128& to = *(const __m128*)b;
-			*out = _mm_add_ps(from, _mm_mul_ps(_mm_sub_ps(to, from), Splat(fraction)));
+			const __m128& from = ((const Lanes*)a)->v;
+			const __m128& to = ((const Lanes*)b)->v;
+			out->v = _mm_add_ps(from, _mm_mul_ps(_mm_sub_ps(to, from), Splat(fraction)));
 		}
 	}
 }
