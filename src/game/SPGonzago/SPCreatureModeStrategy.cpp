@@ -6170,61 +6170,113 @@ void ResetModeResources()
     factory->Get(0x4cab5702, 0, (void**)&cref);
 }
 
+struct cAvatar_00d3aa70 {                          // the avatar, as this function uses it
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4();
+    virtual int GetCreatureKind();                 // +0xd8
+    char mPad004[0xc0 - 0x4];
+    char mSpatial[4];                              // +0xc0
+    const SP::cSpatialObject& Spatial() const { return *(const SP::cSpatialObject*)mSpatial; }
+};
+struct MatrixRow { float x, y, z; };
+struct MatrixRows { MatrixRow row[3]; MatrixRows() {} };
+struct MatrixHandle { const MatrixRows* mpMatrix; };
+MatrixRows& __cdecl FUN_006ba620(MatrixRows& dst, MatrixHandle other);   // 0x006ba620, dst = dst * other
+namespace CreatureEffect {
+typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
+struct Frame {
+    cSPVector3 axis;
+    RwMatrix33 rotation;
+    Frame() {}
+};
+__forceinline float Sqrt(float x) { return (float)sqrt((double)x); }
+__forceinline float LengthSquared(const cSPVector3& v) { return v.y * v.y + v.x * v.x + v.z * v.z; }
+__forceinline float LengthSquaredYZX(const cSPVector3& v) { float s = v.y * v.y; s += v.z * v.z; s += v.x * v.x; return s; }
+__forceinline cSPVector3 Times(const cSPVector3& v, const float& s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+__forceinline cSPVector3 Scaled(cSPVector3 v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+__forceinline cSPVector3 ScaledXZY(const cSPVector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.z = v.z * s; r.y = v.y * s; return r; }
+__forceinline cSPVector3 ScaledCopy(const cSPVector3& v, float s) { cSPVector3 r(v); r.x *= s; r.y *= s; r.z *= s; return r; }
+__forceinline cSPVector3 Normalized(const cSPVector3& v) { return Times(v, 1.0f / Sqrt(LengthSquaredYZX(v) + 1e-8f)); }
+__forceinline cSPVector3 Minus(cSPVector3 a, const cSPVector3& b) { cSPVector3 r(a); r.x -= b.x; r.y -= b.y; r.z -= b.z; return r; }
+__forceinline cSPVector3 Negated(const cSPVector3& a) { return cSPVector3(-a.x, -a.y, -a.z); }
+__forceinline void Add(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.z += b.z; a.y += b.y; }
+__forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+__forceinline void Cross(cSPVector3& r, const cSPVector3& a, const cSPVector3& b)
+{
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+}
+__forceinline bool Differ(const cSPVector3& a, const RwVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+__forceinline float ClampToUnit(const float& x) { return SseClamp(x, -1.0f, 1.0f); }
+__forceinline void Multiply(RwMatrix33& dst, const RwMatrix33& by)
+{
+    MatrixHandle other;
+    other.mpMatrix = (const MatrixRows*)&by;
+    FUN_006ba620((MatrixRows&)dst, other);
+}
+}
+
 // @ 0x00d3aa70
+// Keeps the creature game's effect half a body height above the avatar, turned towards the camera.
 void HandleSimulationUpdate()
 {
-    cCreatureModeStrategy_s00d3_a830* self = spInstance_cCreatureModeStrategy;
+    using namespace CreatureEffect;
+    cCreatureModeStrategy_s00d3_a830* const self = spInstance_cCreatureModeStrategy;
     if (self->mpTexturePreload == 0)
         return;
 
-    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
-    float* fwd = av->AvatarForward();
+    cAvatar_00d3aa70* __restrict const avatar = (cAvatar_00d3aa70*)SP::NounManager()->GetAvatar();
+    const cSPVector3& feet = *(const cSPVector3*)((CCM_s00c0_ddb0*)avatar)->e580();
+    cSPVector3 position(feet.x, feet.y, feet.z);
+    const cSPVector3 up = Normalized(position);
+    const SP::cSpatialObject& spatial = avatar->Spatial();
+    const cSPVector3* const extents = (const cSPVector3*)&spatial.GetLocalExtents();
+    const cSPVector3 size(extents[1].x - extents[0].x, extents[1].y - extents[0].y, extents[1].z - extents[0].z);
+    const float& height = size.z;
+    const cSPVector3 body = Scaled(up, height);
+    const cSPVector3 lift = ScaledXZY(body, 0.5f);
+    Add(position, lift);
 
-    float f15 = fwd[0];
-    float f17 = fwd[1];
-    float f10 = fwd[2];
-    float inv = 1.0f / sqrtf((f15 * f15 + (f10 * f10 + f17 * f17)) + 1e-08f);
-    float nx = inv * f15;
-    float ny = f17 * inv;
-    float nz = f10 * inv;
-
-    int bounds = GetRenderInstance((int)av->mpThing_c0);
-    float span = *(float*)((char*)bounds + 0x14) - *(float*)((char*)bounds + 8);
-    float px = (span * nx) * 0.5f + f15;
-    float py = (span * nz) * 0.5f + f17;
-    float pz = (span * ny) * 0.5f + f10;
-
-    float dx = gPlanetFocusX - px;
-    float dz = gPlanetFocusZ - pz;
-    float dy = gPlanetFocusY - py;
-    float dInv = 1.0f / (sqrtf(dy * dy + (dz * dz + dx * dx)) + 1.5258789e-05f);
-    dx *= dInv;
-    dz *= dInv;
-    dy *= dInv;
-
-    if (dx == g_fUnlockX && dz == g_fUnlockZ && dy == g_fUnlockY)
+    const cSPVector3& camera = *(const cSPVector3*)&gPlanetFocusX;
+    cSPVector3 direction = Minus(camera, position);
+    {
+        const cSPVector3 unit = ScaledCopy(direction, 1.0f / (1.5258789e-05f + Sqrt(LengthSquared(direction))));
+        (RwVector3&)direction = unit;
+    }
+    if (!Differ(direction, *(const RwVector3*)&g_fUnlockX))
         return;
 
-    float basis[9];
-    Matrix33 orient;
-    Matrix3FromQuaternion(basis, 0);   // avatar orientation quaternion
-    orient[0] = -dy * nz - -dz * ny;
-    orient[1] = ny * -dx - -dy * nx;
-    orient[2] = -dz * nx - nz * -dx;
-
-    float dot = (dx * nx + dy * ny) + dz * nz;
-    float limit = GetPropertyFloat(self->mpCreaturePropList, 0xc1fe457d, 0.7f);
-    if (dot < limit)
-    {
-        float ang = Acos(dot);
-        (void)ang;
-        Matrix33 extra;
-        Matrix33FromAxisAngle(extra.m, (Vec3*)&orient, -(ang - 0.0f));
-        // (rotate basis by extra)
+    const rw::math::fpu::QuaternionTemplate<float, 0>& orientation = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&spatial.GetOrientation();
+    Frame frame;
+    ::SP::Matrix3FromQuaternion(&frame.rotation, orientation);
+    const SP::cPropertyList* const properties = (const SP::cPropertyList*)self->mpCreaturePropList;
+    const cSPVector3 back = Negated(direction);
+    Cross(frame.axis, up, back);
+    float cosine = Dot(direction, up);
+    const float limit = SP::GetPropertyFloat(properties, 0xc1fe457d, 0.7f);
+    if (limit > cosine) {
+        const float angle = -((float)acos((double)ClampToUnit(cosine - limit)) - 1.5707964f);
+        RwMatrix33 turned;
+        RwMatrix33 turn;
+        ((cTransform3_s00d39800*)&turn)->Assign(((const RwMatrix33* (__cdecl*)(RwMatrix33*, const cSPVector3*, float))Matrix33FromAxisAngle)(&turned, &frame.axis, angle));
+        Multiply(frame.rotation, turn);
     }
 
-    (void)basis;
-    return;
+    EA::Swarm::cTransform transform;
+    transform.SetRotation(frame.rotation);
+    transform.SetTranslation(position);
+    transform.mScale = FUN_00c0b440(avatar->GetCreatureKind());
+    EA::Swarm::cIVisualEffect* const effect = (EA::Swarm::cIVisualEffect*)self->mpTexturePreload;
+    ++transform.mModificationCount;
+    effect->SetSourceTransform(transform);
 }
 
 struct il2c_vc0_s00d3aea0 {

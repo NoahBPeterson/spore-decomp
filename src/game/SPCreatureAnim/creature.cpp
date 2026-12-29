@@ -2527,7 +2527,7 @@ struct creature_instance_data_s009b_b360 : creature_instance_data_s009b_a4c0 {
 
     void UpdateHitWiggles(int nSteps, float dt, float t, float rate);
     void UpdateWiggles(float dt, float t);  // 0x009bb4f0 (nSPCreatureAnim::creature_instance_data::UpdateWiggles)
-    void HitBody(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
+    void ApplyHit(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir, uint32_t a3, bool a4, float a5);  // the body of creature_instance_data::HitBody
 };
 }
 namespace nSPCreatureAnim {
@@ -6545,10 +6545,9 @@ void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
 }
 }  // namespace nSPCreatureAnim
 
-// @ 0x009bb680
 namespace nSPCreatureAnim {
-void creature_instance_data_s009b_b360::HitBody(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir,
-                                                uint32_t a3, bool a4, float a5)
+__forceinline void creature_instance_data_s009b_b360::ApplyHit(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir,
+                                                               uint32_t a3, bool a4, float a5)
 {
     if (bidx >= Bodies.size())
         return;
@@ -6565,12 +6564,22 @@ void creature_instance_data_s009b_b360::HitBody(unsigned long bidx, const checke
                 GoalStateInit(this, &states_begin[i], 0);
         }
     }
-    hit_len = dir.Length();
+    const float length = dir.Length();
+    hit_len = length;
     hit_dir = dir.Normalized();
     hit_goal.vel += dir;
     hit_time = a5;
     hold_time = gHitWiggleHoldTime;
-    root_time = gRootWiggleTime;
+    const float root = gRootWiggleTime;
+    root_time = root;
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009bb680
+namespace nSPCreatureAnim {
+void creature_instance_data::HitBody(unsigned long bidx, const checkerlib::vector_3& dir, unsigned int a3, bool a4, float a5)
+{
+    ((creature_instance_data_s009b_b360*)this)->ApplyHit(bidx, (const checkerlib::vector_3_s009b_a4c0&)dir, a3, a4, a5);
 }
 }  // namespace nSPCreatureAnim
 
