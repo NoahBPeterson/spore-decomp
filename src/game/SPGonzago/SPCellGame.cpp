@@ -62,6 +62,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/GonzagoSystems.h"
 #include "SP/SpeciesManagerTypes.h"
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
+#include "SPGonzago/CellCollisionParts.h"
 #include "cSPTransform.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -11392,84 +11393,106 @@ __declspec(noinline) bool CellWantsPlayerEffect(cCell_s00e7_3f60* cell)
     return false;
 }
 
-// @ 0x00e6b5d0
-void FUN_00e6b5d0(float* out, const float* pos, void* cell)
+namespace ClosestSurface {
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+
+inline float Square(float f) { return f * f; }
+inline void Set(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+inline RwVector3 Scaled(const cSPVector3& v, float scale)
 {
-    float l30 = pos[0] - F(cell, 0x4c);
-    float l2c = pos[1] - F(cell, 0x50);
-    float l28 = pos[2] - F(cell, 0x54);
-    float inv = (float)(1.0 / sqrt((double)(l30 * l30 + (l2c * l2c + l28 * l28)) + (double)gEpsilon));
-    float l18 = inv * l30;
-    float l34 = F(cell, 0x58);
-    float l14 = l2c * inv;
-    float l10 = l28 * inv;
+    RwVector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+inline RwVector3 Sum(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    return cSPVector3(x, y, z);
+}
+inline float LengthSquared(const cSPVector3& v) { return Square(v.x) + Square(v.y) + Square(v.z); }
+inline float Length(const cSPVector3& v) { return sqrtf(LengthSquared(v)); }
+inline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v) + 1e-8f)); }
+// The same for a vector passed by value; retail keeps a copy of the offset in the loop.
+inline cSPVector3 NormalizedCopy(cSPVector3 v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v) + 1e-8f)); }
+inline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
 
-    if (I(cell, 0x248) == 0) {
-        out[0] = F(cell, 0x4c) + l18 * l34;
-        out[1] = F(cell, 0x50) + l14 * l34;
-        out[2] = F(cell, 0x54) + l10 * l34;
-        return;
+inline void Rotate(cSPVector3& v, const cSPMatrix3& m)
+{
+    const cSPVector3 rotated(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
+                             m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
+                             m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
+    v.x = rotated.x;
+    v.y = rotated.y;
+    v.z = rotated.z;
+}
+inline void TransformPoint(const cSPTransform& transform, cSPVector3& point)
+{
+    if (transform.mFlags & cSPTransform::kHasRotation)
+        Rotate(point, transform.mRotation);
+    const float scale = transform.mScale;
+    const float z = point.z * scale;
+    const float y = point.y * scale;
+    const float x = point.x * scale;
+    Set(point, x, y, z);
+    const cSPVector3& offset = transform.mTranslation;
+    Set(point, offset.x + point.x, offset.y + point.y, offset.z + point.z);
+}
+inline cSPVector3 PositionOf(const cCollPart& part) { return part.position; }
+}
+
+// The point on the surface of `cell` that is closest to `position`: on the nearest of its model's collision spheres of
+// kind 12, or on the cell's own sphere when it has no model or no such part.
+// @ 0x00e6b5d0
+cSPVector3 FUN_00e6b5d0(const cSPVector3& position, SP::cSPCell* cell)
+{
+    using namespace ClosestSurface;
+    const cSPVector3 direction = Normalized(Difference(position, cell->mTransform.mTranslation));
+    const float cellRadius = cell->mTransform.mScale;
+    if (!I(cell, 0x248))
+        return Sum(cell->mTransform.mTranslation, Scaled(direction, cellRadius));
+    const ResourceKey& modelKey = *(const ResourceKey*)((char*)cell + 0xfc);
+    if (modelKey.instanceID == 0)
+        return Sum(cell->mTransform.mTranslation, Scaled(direction, cellRadius));
+
+    const cPartSet* set = (const cPartSet*)GetCellResource(modelKey);
+    cSPVector3 closestPoint;
+    float closestDistance = 10000.0f;
+    int closest = -1;
+    const int count = set->count;
+    for (int i = 0; i < count; ++i) {
+        const cCollPart& part = set->parts[i];
+        if (part.kind != 0xc)
+            continue;
+        cSPVector3 center(PositionOf(part));
+        float radius = part.radius;
+        TransformPoint(cell->mTransform, center);
+        radius *= cell->mTransform.mScale;
+        const float distance = Larger(0.0f, Length(Difference(position, center)) - radius);
+        if (closestDistance > distance) {
+            closest = i;
+            closestDistance = distance;
+            const cSPVector3 offset = Difference(position, center);
+            const cSPVector3 surface = Sum(center, Scaled(NormalizedCopy(offset), radius));
+            closestPoint.x = surface.x;
+            closestPoint.y = surface.y;
+            closestPoint.z = surface.z;
+        }
     }
-    if (I(cell, 0xfc) == 0) {
-        out[0] = l18 * l34 + F(cell, 0x4c);
-        out[1] = F(cell, 0x50) + l14 * l34;
-        out[2] = F(cell, 0x54) + l10 * l34;
-        return;
-    }
-
-    int* set = GetCellResource(*(ResourceKey*)((char*)cell + 0xfc));
-    int* end = set + 5;
-    float best = gFar;
-    int bestIdx = -1;
-    if (set[0] > 0) {
-        int idx = 0;
-        float* e = (float*)end;
-        do {
-            if (I(set, 8 + idx * 0x48) == 0xc) {
-                float a = F(set, 0x0c + idx * 0x48);
-                float b = F(set, 0x10 + idx * 0x48);
-                float c = F(set, 0x14 + idx * 0x48);
-                float ra = F(set, 0x3c + idx * 0x48);
-                if ((B_s00e6_b370(cell, 0x48) & 2) != 0) {
-                    float na = F(cell, 0x74) * c + F(cell, 0x68) * b + F(cell, 0x5c) * a;
-                    float nb = F(cell, 0x60) * a + F(cell, 0x78) * c + F(cell, 0x6c) * b;
-                    float nc = F(cell, 0x64) * a + F(cell, 0x7c) * c + F(cell, 0x70) * b;
-                    a = na; b = nb; c = nc;
-                }
-                float scale = F(cell, 0x58);
-                ra = F(set, 0x3c + idx * 0x48) * scale;
-                a = F(cell, 0x4c) + a * scale;
-                b = F(cell, 0x50) + b * scale;
-                c = F(cell, 0x54) + c * scale;
-
-                float dx = pos[0] - a;
-                float dy = pos[1] - b;
-                float dz = pos[2] - c;
-                float dist = (float)sqrt((double)(dx * dx + (dy * dy + dz * dz)));
-                float d = 0.0f;
-                float* sel = (float*)&d;
-                if (dist - ra > 0.0f)
-                    sel = (float*)&pos;      // choose the position itself
-                float score = *sel;
-                if (score < best) {
-                    float invd = (float)(1.0 / sqrt((double)(dx * dx + (dy * dy + dz * dz)) + (double)gEpsilon));
-                    bestIdx = idx;
-                    best = score;
-                    out[0] = invd * dx * ra + a;
-                    out[1] = invd * dy * ra + b;
-                    out[2] = invd * dz * ra + c;
-                }
-            }
-            idx++;
-            e += 0x12;
-        } while (idx < set[0]);
-        if (bestIdx != -1)
-            return;
-    }
-
-    out[0] = l18 * l34 + F(cell, 0x4c);
-    out[1] = F(cell, 0x50) + l14 * l34;
-    out[2] = F(cell, 0x54) + l10 * l34;
+    if (closest == -1)
+        return Sum(Scaled(direction, cellRadius), cell->mTransform.mTranslation);
+    return closestPoint;
 }
 
 // @ 0x00e6b9b0
@@ -11522,12 +11545,11 @@ void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* c
     FUN_00e68000((int)fx, a5, (cSPTransform_s00e6_7890*)&xf);
 
     Vector3f pos(xf.mTranslation[0], xf.mTranslation[1], xf.mTranslation[2]);
-    Vector3f out;
-    FUN_00e6b5d0(&out.x, &pos.x, cell);
+    const cSPVector3 surface = FUN_00e6b5d0((const cSPVector3&)pos, (SP::cSPCell*)cell);
     Vector3f pts[21];
     for (int i = 0; i <= 20; ++i) {
         float t = (float)i * 0.05f;
-        const Vector3f point = (out - pos) * t + pos;
+        const Vector3f point = ((const Vector3f&)surface - pos) * t + pos;
         pts[i].x = point.x;
         pts[i].y = point.y;
         pts[i].z = point.z;
