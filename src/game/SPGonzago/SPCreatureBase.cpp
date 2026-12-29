@@ -1323,7 +1323,7 @@ virtual void s43();
     void Func_c17350(int, int);                                      // 0x00c17350
 };
 float __cdecl FUN_00d38a30(int zero, struct cSPCreatureBase* c);            // 0x00d38a30
-const uint kCombatantTypeId = 0x018eb45e;
+const uint kNounCreatureAnimal = 0x018eb45e;
 struct Quat {
     float x, y, z, w;
 };
@@ -2069,7 +2069,7 @@ public:
     void SetCreatureTarget(cCombatant* pTarget, bool bFlag, int nIntention);  // 0x00c0ed60
     void* GetTargetAsCreature();                                // 0x00c0ee70
     void* ApplyCombatTarget();                                  // 0x00c0ee90
-    void UpdateSteering(int nDelta, float fAmount);              // 0x00c0eec0
+    void UpdateGlideMotion(uint32_t nDelta, bool bGliding);      // 0x00c0eec0
     void Hide();                                                // 0x00c0f280
     void Show();                                                // 0x00c0f2b0
     bool TraceTo(const Vec3* pFrom, const Vec3* pTo, Vec3* pOut);  // 0x00c0f2e0
@@ -2845,7 +2845,7 @@ struct cSPCreatureBase_s00c1_7350 {
                                    int32_t part, float* outPos, uint8_t* outHit,
                                    float radiusAdd);
     // 0x00c17a30
-    bool GetBodyPartPosition(cSPVector3& outPos, uint32_t kind, bool world, int32_t part);  // 0x00c17a30 (cSPCreatureBase::GetBodyPartPosition)
+    __declspec(noalias) bool GetBodyPartPosition(cSPVector3& outPos, uint32_t kind, bool world, int32_t part);  // 0x00c17a30 (cSPCreatureBase::GetBodyPartPosition)
 };
 uint32_t QueryCreatureBodyParts(cSPCreatureBase_s00c1_7350* self, int32_t kind, uint32_t* out,
                                 uint32_t max);
@@ -6061,7 +6061,7 @@ virtual void c44();
     void      UpdateNetDirection();                               // 0x00c18370
     void      UpdateWaveMotion(float fBlend, uint32_t nAmount);    // 0x00c18740
     void      ClearLookAt();                                      // 0x00c0d240
-    void      LookAtTo(float fBlend, cSPVector3& vPoint, int nMode); // 0x00c133d0
+    __declspec(noalias) void LookAtTo(float fBlend, cSPVector3& vPoint, int nMode); // 0x00c133d0 (does not keep vPoint)
     int       FindIndex(int nID);                                 // 0x00c0c080
     void      ApplyWave(float fAmount);                           // 0x00c15dc0
     void      InterruptAnimation(uint32_t nID, int nA, int nB);    // 0x00c12310
@@ -8791,41 +8791,53 @@ void C_s00c0_bd70::Execute(bool useStopMode, const int& currentAnimation, int& a
     }
 }
 
+// A vector that is copied member by member, as the launch solver passes them.
+struct LaunchVector {
+    float x, y, z;
+    LaunchVector() {}
+    LaunchVector(float a, float b, float c) : x(a), y(b), z(c) {}
+    LaunchVector(const LaunchVector& o) : x(o.x), y(o.y), z(o.z) {}
+    LaunchVector& operator=(const LaunchVector& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline LaunchVector LaunchMinus(const LaunchVector& a, const LaunchVector& b) { return LaunchVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline LaunchVector LaunchPlus(const LaunchVector& a, const LaunchVector& b) { return LaunchVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline void LaunchMove(LaunchVector& a, const LaunchVector& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline LaunchVector LaunchTimes(const LaunchVector& a, float s) { return LaunchVector(a.x * s, a.y * s, a.z * s); }
+static __forceinline float LaunchDistance(const LaunchVector& v) { float sum = v.z * v.z; sum += v.y * v.y; sum += v.x * v.x; return sqrtf(sum); }
+static __forceinline float LaunchLength(const LaunchVector& v) { const float* p = &v.x; return sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]); }
+// The sine of twice the launch angle that reaches `distance` at `speed`.
+static __forceinline float LaunchSine(float distance, float gravity, float speed) { return -(distance * gravity) / (speed * speed); }
+static __forceinline float FlightTime(float upSpeed, const float& pull) { return (upSpeed + upSpeed) / pull; }
+
+// Finds the velocity that throws something from `start` onto `target`, which may be moving. False when it is out of reach.
 // @ 0x00c0ca00
-bool __cdecl FUN_00c0ca00(float* p1, float* p2, float t, float* out, float* vel)
+bool __cdecl FUN_00c0ca00(const LaunchVector& start, const LaunchVector& target, float speed, LaunchVector* out, const LaunchVector* targetVelocity)
 {
-  PlanetModelObj* pm = (PlanetModelObj*)SP::PlanetModel();
-  float g = ((cPlanetModel*)pm)->GetScale();
-  float dx = p2[0] - p1[0];
-  float dy = p2[1] - p1[1];
-  float dz = p2[2] - p1[2];
-  float dist = sqrtf(dx*dx + dy*dy + dz*dz);
-  float a1 = asinf(-((dist * g) / (t * t)));
-  float bx = p2[0], by = p2[1], bz = p2[2];
-  if (vel[0] != gCreatureZeroVector.x || vel[1] != gCreatureZeroVector.y || vel[2] != gCreatureZeroVector.z) {
-    float s1 = sinf(a1 * 0.5f);
-    float f = (s1 * t + s1 * t) / -g;
-    bx += vel[0] * f;
-    by += vel[1] * f;
-    bz += vel[2] * f;
-  }
-  dx = bx - p1[0];
-  dy = by - p1[1];
-  dz = bz - p1[2];
-  dist = sqrtf(dx*dx + dy*dy + dz*dz);
-  float inv = 1.0f / dist;
-  float q = -((dist * g) / (t * t));
-  if (q <= 1.0f && q >= -1.0f) {
-    float ang = 0.5f * asinf(q);
-    float s2 = sinf(ang) * t;
-    float c2 = cosf(ang) * t;
-    float invA = 1.0f / sqrtf(p1[0]*p1[0] + p1[1]*p1[1] + p1[2]*p1[2]);
-    out[0] = (dx * inv) * c2 + (p1[0] * invA) * s2;
-    out[1] = (dy * inv) * c2 + (p1[1] * invA) * s2;
-    out[2] = (dz * inv) * c2 + (p1[2] * invA) * s2;
+    const float gravity = ((cPlanetModel*)SP::PlanetModel())->GetScale();
+    Vec3f place;
+    place.x = target.x;
+    place.y = target.y;
+    place.z = target.z;
+    LaunchVector& at = *(LaunchVector*)&place;
+    const LaunchVector way = LaunchMinus(target, start);
+    const float firstAngle = asinf(LaunchSine(LaunchDistance(way), gravity, speed)) * 0.5f;
+    if (targetVelocity->x != gCreatureZeroVector.x || targetVelocity->y != gCreatureZeroVector.y || targetVelocity->z != gCreatureZeroVector.z) {
+        const float time = FlightTime(sinf(firstAngle) * speed, -gravity);
+        const LaunchVector step = LaunchTimes(*targetVelocity, time);
+        LaunchMove(at, step);
+    }
+    LaunchVector to;
+    to = LaunchMinus(at, start);
+    const float distance = LaunchDistance(to);
+    const LaunchVector direction = LaunchTimes(to, 1.0f / distance);
+    const float sine = LaunchSine(distance, gravity, speed);
+    if (!(sine <= 1.0f) || !(sine >= -1.0f))
+        return false;
+    const float angle = asinf(sine) * 0.5f;
+    const float up = speed * sinf(angle), along = speed * cosf(angle);
+    const LaunchVector vertical = LaunchTimes(start, (float)(1.0 / LaunchLength(start)));
+    *out = LaunchPlus(LaunchTimes(direction, along), LaunchTimes(vertical, up));
     return true;
-  }
-  return false;
 }
 
 // 0x00c0ccc0: byte-exact, lifted from retail (match/slices/s00c0ccc0/s00c0ccc0.cpp).
@@ -10267,62 +10279,111 @@ void* Simulator_cCreatureBase::ApplyCombatTarget()
     return nullptr;
 }
 
-// @ 0x00c0eec0
-void Simulator_cCreatureBase::UpdateSteering(int nDelta, float fAmount)
+struct tVec_00c0eec0 {
+    float x, y, z;
+    __forceinline tVec_00c0eec0() {}
+    __forceinline tVec_00c0eec0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline tVec_00c0eec0(const tVec_00c0eec0& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline tVec_00c0eec0& operator=(const tVec_00c0eec0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline tVec_00c0eec0 operator*(float s) const { return tVec_00c0eec0(x * s, y * s, z * s); }
+    __forceinline void operator+=(const tVec_00c0eec0& v) { x = v.x + x; y = v.y + y; z = v.z + z; }
+};
+extern uint32_t const kMaxGlideTime;    // 0x01571738
+extern float const kGlideScale;         // 0x01571734
+struct tGlideTarget_00c0eec0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54();
+    virtual void GetCurrentAnimation(uint32_t* out, int a, int b, int c);   // +0x58
+};
+struct tGlideBody_00c0eec0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const tVec_00c0eec0& GetPosition();                                 // +0x2c
+    __forceinline const tVec_00c0eec0& GetVelocity() { return *(const tVec_00c0eec0*)((Loco_s00d2_0610*)this)->GetVelocity(); }
+    __forceinline void OffsetPosition(const tVec_00c0eec0& offset, bool now) { ((cMarkerOwner*)this)->AddMarker((const float*)&offset, now); }
+};
+struct tGlideSpecies_00c0eec0 { char mPad000[0x548]; float mGlideSpeed; char mPad54c[0x698 - 0x54c]; uint32_t mGlideLevel; };
+struct tGlider_00c0eec0 {
+    char mPad000[0xc0];
+    tGlideBody_00c0eec0 mBody;              // +0xc0
+    char mPad0c4[0x137 - 0xc4];
+    bool mbLeaping;                         // +0x137
+    char mPad138[0x2b0 - 0x138];
+    int mnGlideState;                       // +0x2b0
+    char mPad2b4[0xb20 - 0x2b4];
+    tGlideSpecies_00c0eec0* mpSpecies;      // +0xb20
+    char mPadb24[0xb54 - 0xb24];
+    tGlideTarget_00c0eec0* mpAnimated;      // +0xb54
+    uint32_t mFlags;                        // +0xb58
+    char mPadb5c[0xe58 - 0xb5c];
+    float mGlideEnergy;                     // +0xe58
+    char mPade5c[0xe62 - 0xe5c];
+    bool mbGlideEnded;                      // +0xe62
+    bool mbGliding;                         // +0xe63
+    uint32_t mnGlideTime;                   // +0xe64
+};
+static __forceinline float LengthSquared_00c0eec0(const tVec_00c0eec0& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+// The same products summed x, z, y: the order the compiler was given for these.
+static __forceinline float DotXZY_00c0eec0(const tVec_00c0eec0& a, const tVec_00c0eec0& b)
 {
-    mSteeringTimer += nDelta;
+    float sum = a.x * b.x;
+    sum += a.z * b.z;
+    sum += a.y * b.y;
+    return sum;
+}
+static __forceinline float LengthSquaredXZY_00c0eec0(const tVec_00c0eec0& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline tVec_00c0eec0 SafeUnit_00c0eec0(const tVec_00c0eec0& v) { return v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
 
-    if (fAmount == 0.0f) {
-        mSteeringTimer = 0;
-        mPathValid = 0;
-        return;
-    }
-
-    if (mSteeringTimer > 1000u) {
-        mSteeringTimer = 0;
-        mPathValid = 0;
-    }
-
-    Vec3 offset;
-    offset.mX = 0.0f;
-    offset.mY = 0.0f;
-    offset.mZ = 0.0f;
-
-    float fScale = 1.0f;
-    if ((mSteeringFlags >> 9 & 1) != 0 && mpSteeringModel != nullptr && mOrientationValid != 0) {
-        Vec3* pDirection = GetDirection();
-        if (pDirection->mX * pDirection->mX + pDirection->mY * pDirection->mY +
-                pDirection->mZ * pDirection->mZ == 0.0f) {
-            offset.mX = 0.0f;
-            offset.mY = 1.0f;
+// @ 0x00c0eec0
+// Pushes a gliding creature away from the planet for this frame, and ends the glide after its longest time.
+void Simulator_cCreatureBase::UpdateGlideMotion(uint32_t nDelta, bool bGliding)
+{
+    tGlider_00c0eec0* const self = (tGlider_00c0eec0*)this;
+    self->mnGlideTime += nDelta;
+    if (bGliding) {
+        if (self->mnGlideTime > kMaxGlideTime) {
+            self->mnGlideTime = 0;
+            self->mbGliding = false;
         }
+        tVec_00c0eec0 offset = *(const tVec_00c0eec0*)&gCreatureZeroVector;
+        const uint32_t flags = self->mFlags;
+        const bool bLeaping = self->mbLeaping;
+        if (GetBit(flags, 9) && SP::g_KeyboardGoalActive) {
+            const tVec_00c0eec0& velocity = self->mBody.GetVelocity();
+            if (LengthSquared_00c0eec0(velocity) == 0.0f)
+                offset = *(const tVec_00c0eec0*)&gGravityDirection * gGravityScale;
+        }
+        float speed = self->mpSpecies->mGlideSpeed;
+        if (!bLeaping) {
+            const tVec_00c0eec0 velocity = self->mBody.GetVelocity();
+            const tVec_00c0eec0 up = SafeUnit_00c0eec0(self->mBody.GetPosition());
+            if (LengthSquaredXZY_00c0eec0(velocity) > 0.0f) {
+                const tVec_00c0eec0 climb = up * DotXZY_00c0eec0(up, velocity);
+                if (DotXZY_00c0eec0(climb, up) < 0.0f)
+                    speed += sqrtf(LengthSquaredXZY_00c0eec0(climb));
+            }
+        }
+        const float delta = (float)nDelta;
+        offset += SafeUnit_00c0eec0(self->mBody.GetPosition()) * speed * delta * 0.001f * kGlideScale;
+        self->mBody.OffsetPosition(offset, false);
+    } else {
+        uint32_t animation = 0;
+        if (self->mpAnimated) {
+            self->mpAnimated->GetCurrentAnimation(&animation, 0, 0, 0);
+            if (animation == 0x77300f2 || animation == 0x25b3bc0 || animation == 0x5261d56)
+                return;
+        }
+        self->mnGlideTime = 0;
+        self->mbGliding = false;
     }
-
-    float fSpeed = *(float*)((uint8_t*)mpSteeringModel + 0x548);
-    if (mOrientationValid == 0) {
-        Vec3 velocity;
-        Vec3* pDirection = GetDirection();
-        float fLen = pDirection->mX * pDirection->mX + pDirection->mY * pDirection->mY +
-                     pDirection->mZ * pDirection->mZ;
-        float fInv = 1.0f / (float)__builtin_sqrtf(fLen + 1e-08f);
-        velocity.mX = pDirection->mX * fInv;
-        velocity.mY = pDirection->mY * fInv;
-        velocity.mZ = pDirection->mZ * fInv;
-        float fDot = velocity.mX * offset.mX + velocity.mY * offset.mY + velocity.mZ * offset.mZ;
-        if (fDot < 0.0f)
-            fSpeed += fDot;
-    }
-
-    Vec3* pForward = GetDirection();
-    float fLen = pForward->mX * pForward->mX + pForward->mY * pForward->mY +
-                 pForward->mZ * pForward->mZ;
-    float fInv = 1.0f / (float)__builtin_sqrtf(fLen + 1e-08f);
-    float fAmountScaled = (float)mSteeringTimer;
-    offset.mX += pForward->mX * fInv * fSpeed * fAmountScaled * 0.001f * fScale;
-    offset.mY += pForward->mY * fInv * fSpeed * fAmountScaled * 0.001f * fScale;
-    offset.mZ += pForward->mZ * fInv * fSpeed * fAmountScaled * 0.001f * fScale;
-
-    CreatureMoveStep(&offset, 0);
 }
 
 // @ 0x00c0f280
@@ -11605,58 +11666,52 @@ bool CreatureBase::funcC0h(CreatureBase* other, float angle, float range)
     return IsWithinSight(otherPos, rs, angle);
 }
 
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }   // 0x0067ddd0
+// The part of the attacker's class that gives its place in the world.
+struct cGameDataSpatial { virtual void V00(); virtual void V04(); virtual cSpatialObject_s00c1_1410* AsSpatialObject(); };   // +0x08
+static __forceinline Vector3Ops ScaledUp(const Vector3Ops& v, float s) { Vector3Ops r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return Vector3Ops(r.x, r.y, r.z); }
+static __forceinline Vector3Ops DirectionOf(const Vector3Ops& v) { return ScaledUp(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)); }
+// The same for a vector of the caller's own, handed over by value and scaled in the copy.
+static __forceinline Vector3Ops Normalized(Vector3Ops v) { const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); v = v * s; return v; }
+
+// Starts a visual effect on a creature that was hit: it faces away from the attacker, or the way the creature stands if
+// there is none. The caller gets the effect without a reference of its own.
 // @ 0x00c11690
-void* FUN_00c11690(CreatureBase* self, void* unusedArg, void* obj, uint32_t id)
+RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker)
 {
-    void* ref = 0;
-    cEffectsManager* mgr = (cEffectsManager*)SP::EffectsManager();
-    void* effect = 0;
-    (void)unusedArg;
-    if (!mgr->CreateVisualEffect(id, 0, &ref))
-        return 0;
-    effect = ref;
-
-    Transform t;
-    t.mFlags = 0;
-    t.mVersion = 0;
-    t.mOffset = gV_168d988;
-    t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168d964);
-    t.mOffset = self->GetSpatial().GetPosition();
-    t.mFlags |= 4;
-    t.mVersion++;
-
-    if (obj) {
-        CreatureBase* other = (CreatureBase*)obj;
-        const Vector3Ops& faceFrom = other->GetSpatial().GetPosition();
-        const Vector3Ops& faceTo = self->GetSpatial().GetPosition();
-        Vector3Ops nf = faceTo - faceFrom;
-        Vector3Ops nu = faceTo;
-        float fi = 1.0f / sqrtf(nf.x * nf.x + nf.y * nf.y + nf.z * nf.z);
-        nf = nf * fi;
-        float ui = 1.0f / sqrtf(nu.x * nu.x + nu.y * nu.y + nu.z * nu.z);
-        nu = nu * ui;
-        Matrix3 rot;
-        Matrix3FromFacingAndUp(&rot, &nf, &nu);
-        t.mRot = rot;
-    } else {
-        Matrix3 rot;
-        Matrix3FromQuaternion(&rot, &self->GetSpatial().GetOrientation());
-        t.mRot = rot;
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (SP::EffectsManager()->CreateVisualEffect(id, 0, effect.AsPPTypeParam())) {
+        Transform t;
+        t.mFlags = 0;
+        t.mVersion = 0;
+        t.mOffset.x = gV_168d988.x;
+        t.mOffset.y = gV_168d988.y;
+        t.mOffset.z = gV_168d988.z;
+        t.mScale = 1.0f;
+        t.mRot.Assign(&gM_168d964);
+        cSpatialObject_s00c1_1410& spatial = ((CreatureBase*)b)->GetSpatial();
+        t.mOffset = spatial.GetPosition();
+        t.mFlags |= 4;
+        t.mVersion++;
+        if (attacker) {
+            const Vector3Ops& from = ((cGameDataSpatial*)attacker)->AsSpatialObject()->GetPosition();
+            const Vector3Ops away = spatial.GetPosition() - from;
+            const Vector3Ops up = DirectionOf(spatial.GetPosition());
+            const Vector3Ops facing = Normalized(away);
+            t.SetRotation(Matrix3FromFacingAndUp(facing, up));
+        } else {
+            Matrix3 standing;
+            t.SetRotation(*(const Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&standing,
+                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&spatial.GetOrientation()));
+        }
+        t.SetScale(spatial.GetScale());
+        effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
     }
-    t.mFlags |= 2;
-    t.mVersion++;
-    t.mScale = self->GetSpatial().GetScale();
-    t.mVersion++;
-
-    if (effect) {
-        ((cIVisualEffect*)effect)->SetTransform(t);
-        ((cIVisualEffect*)effect)->Start(0);
-    }
-    if (ref)
-        ((cRefObj*)ref)->Release();
-
-    return (void*)1;
+    return (RefObj*)effect.mpObject;
 }
 
 #include "EA/AutoRefCount.h"
@@ -12253,76 +12308,71 @@ void __fastcall FUN_00c135f0(CCreature* self, void* edx, int dummy)
     ((ICombatant*)self)->SetCreatureTarget(0, 0, 0);
 }
 
+struct JumpBody_00c13650 { uint8_t mPad00[0xc0]; ILoco mSpatial; };                 // the creature's spatial object at +0xc0
+static __forceinline ILoco& SpatialOf_00c13650(CCreature* creature) { return ((JumpBody_00c13650*)creature)->mSpatial; }
+static __forceinline const cSPVector3& VelocityOf_00c13650(ILoco* spatial) { return *(const cSPVector3*)((Loco_s00d2_0610*)spatial)->GetVelocity(); }
+static __forceinline float LengthSquared_00c13650(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float Dot_00c13650(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float DotSum_00c13650(const cSPVector3& a, const cSPVector3& b) { float sum = a.x * b.x; sum += a.z * b.z; sum += a.y * b.y; return sum; }
+static __forceinline cSPVector3 Scale_00c13650(const cSPVector3& v, float s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static __forceinline cSPVector3 ScaleEach_00c13650(const cSPVector3& v, float s) { const float x = s * v.x; const float y = s * v.y; const float z = s * v.z; return cSPVector3(x, y, z); }
+static __forceinline cSPVector3 Normalized_00c13650(const cSPVector3& v) { const float length = (float)sqrt(LengthSquared_00c13650(v) + 1e-8f); return Scale_00c13650(v, 1.0f / length); }
+static __forceinline void Assign_00c13650(cSPVector3& a, const cSPVector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+static __forceinline void Add_00c13650(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+
 // @ 0x00c13650
-void __fastcall FUN_00c13650(CCreature* self, void* edx)
+// cSPCreatureBase::Jump: jumps ahead by the profile's jump distance, further when the creature is moving backwards.
+void __fastcall FUN_00c13650(CCreature* self)
 {
-    (void)edx;
-    cSPVector3 pos = (const cSPVector3&)gCreatureZeroVector;
-    uint32_t fl = self->mFlagsB58 >> 9;
-    uint8_t bl = self->mb137;
-    ILoco* loco = (ILoco*)((char*)self + 0xc0);
-
-    if ((fl & 1) && SP::g_KeyboardGoalActive) {
-        cSPVector3* v = (cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity();
-        if (v->x * v->x + v->y * v->y + v->z * v->z == 0.0f) {
-            pos.x = gFlockDirection.x * gFlockScale;
-            pos.y = gFlockDirection.y * gFlockScale;
-            pos.z = gFlockDirection.z * gFlockScale;
-        }
+    cSPVector3 jump(((const cSPVector3*)&gCreatureZeroVector)->x, ((const cSPVector3*)&gCreatureZeroVector)->y, ((const cSPVector3*)&gCreatureZeroVector)->z);
+    const uint8_t isPlayer = (uint8_t)(self->mFlagsB58 >> 9) & 1;
+    const uint8_t isRunning = self->mb137;
+    if (isPlayer && SP::g_KeyboardGoalActive) {
+        if (LengthSquared_00c13650(*(const cSPVector3*)((Loco_s00d2_0610*)&((JumpBody_00c13650*)self)->mSpatial)->GetVelocity()) == 0.0f)
+            Assign_00c13650(jump, ScaleEach_00c13650(gFlockDirection, gFlockScale));
     }
 
-    CAnimator* anim = (CAnimator*)self->mpAnimator;
-    float dist = anim->mF548;
-
-    if (!bl) {
-        cSPVector3* v = (cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity();
-        cSPVector3 dir = *(loco->Get2c());
-        float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + gProp3f14);
-        cSPVector3 n(dir.x * inv, dir.y * inv, dir.z * inv);
-        if (v->x * v->x + v->y * v->y + v->z * v->z > 0.0f) {
-            float d = n.x * v->x + n.y * v->y + n.z * v->z;
-            cSPVector3 proj(n.x * d, n.y * d, n.z * d);
-            if (proj.x * n.x + proj.y * n.y + proj.z * n.z < 0.0f)
-                dist += sqrtf(proj.x * proj.x + proj.y * proj.y + proj.z * proj.z);
+    const CAnimator* const profile = (CAnimator*)self->mpAnimator;
+    float distance = profile->mF548;
+    if (!isRunning) {
+        ILoco* const spatial = (ILoco*)((char*)self + 0xc0);
+        const cSPVector3 velocity = *(const cSPVector3*)((Loco_s00d2_0610*)spatial)->GetVelocity();
+        const cSPVector3 forward = Normalized_00c13650(*spatial->Get2c());
+        if (LengthSquared_00c13650(velocity) > 0.0f) {
+            const float speed = DotSum_00c13650(forward, velocity);
+            const cSPVector3 along = ScaleEach_00c13650(forward, speed);
+            if (Dot_00c13650(along, forward) < 0.0f)
+                distance += (float)sqrt(LengthSquared_00c13650(along));
         }
     }
+    Add_00c13650(jump, Scale_00c13650(ScaleEach_00c13650(Normalized_00c13650(*((JumpBody_00c13650*)self)->mSpatial.Get2c()), distance), gHoverMul));
+    ((cMarkerOwner*)&((JumpBody_00c13650*)self)->mSpatial)->AddMarker((const float*)&jump, 0);
 
-    cSPVector3* f = loco->Get2c();
-    float inv = 1.0f / sqrtf(f->x * f->x + f->y * f->y + f->z * f->z + gProp3f14);
-    pos.x += f->x * inv * dist * gHoverMul;
-    pos.y += f->y * inv * dist * gHoverMul;
-    pos.z += f->z * inv * dist * gHoverMul;
-    ((cMarkerOwner*)loco)->AddMarker((float const*)((float const*)&pos), 0);
+    cSPCreatureBase_s00c1_2310* const creature = (cSPCreatureBase_s00c1_2310*)self;
+    if (isRunning) {
+        const CAnimator* const levels = (CAnimator*)self->mpAnimator;
+        if ((uint32_t)levels->mI61c > 0 && (uint32_t)levels->mI6a0 <= 0) {
+            if ((uint32_t)levels->mI698 > 0)
+                creature->InterruptAnimation(0x77300f2, -1, 0);
+            else
+                creature->InterruptAnimation(0x5261d56, -1, 0);
+        } else if ((uint32_t)levels->mI6a0 > 0)
+            creature->InterruptAnimation(0x7995fdc, -1, 0);
+        else
+            creature->InterruptAnimation(0x25b3bc0, -1, 0);
 
-    if (!bl) {
-        if (anim->mI698 == 0) {
-            ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5485a4c, -1, 0);
-            return;
-        }
-        ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x77300ff, -1, 0);
-        return;
-    }
-
-    int clip;
-    if (anim->mI61c == 0) {
-        clip = (anim->mI6a0 == 0) ? 0x25b3bc0 : 0x7995fdc;
-    } else if (anim->mI6a0 == 0) {
-        clip = (anim->mI698 == 0) ? 0x5261d56 : 0x77300f2;
+        self->mAnim3 = 3;
+        self->mb137 = 0;
+        if ((uint8_t)(self->mFlagsB58 >> 9) & 1)
+            *(RwVector3*)&gStoredDirection = *(const RwVector3*)((JumpBody_00c13650*)self)->mSpatial.Get2c();
+        self->mbE63 = 1;
+        self->mE64 = 0;
     } else {
-        clip = 0x7995fdc;
+        if ((uint32_t)((CAnimator*)self->mpAnimator)->mI698 > 0)
+            creature->InterruptAnimation(0x77300ff, -1, 0);
+        else
+            creature->InterruptAnimation(0x5485a4c, -1, 0);
     }
-    ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(clip, -1, 0);
-
-    self->mAnim3 = 3;
-    self->mb137 = 0;
-    if ((fl & 1)) {
-        cSPVector3* p = loco->Get2c();
-        gStoredDirection.x = p->x;
-        gStoredDirection.y = p->y;
-        gStoredDirection.z = p->z;
-    }
-    self->mbE63 = 1;
-    self->mE64 = 0;
 }
 
 // @ 0x00c13a30
@@ -14497,260 +14547,184 @@ uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffectChecked2(bool flag, uint32_
     return 0;
 }
 
+// The parts of the creature that LookAtUpdate reads.
+struct LookAtSpatial_00c17de0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();                          // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool IsMoving();                                          // +0x48
+    virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual bool IsFacing();                                          // +0x58
+    virtual cSPVector3 GetFacing();                                   // +0x5c
+};
+struct LookAtView_00c17de0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual cSPVector3 GetCursorPosition(int mode, cSPVector3 normal);   // +0x38
+};
+struct LookAtCreature_00c17de0;
+struct LookAtNouns_00c17de0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual LookAtCreature_00c17de0* FindCreature(uint32_t id);       // +0x5c
+};
+struct LookAtCreature_00c17de0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual void SetGoal(cAnimData* goal);                            // +0x74
+    char mPad004[0xc0 - 0x4];
+    int mSpatial;                                                     // +0xc0
+    char mPad0c4[0xb4c - 0xc4];
+    void* mpContext;                                                  // +0xb4c
+    char mPadb50[4];
+    cAnimTarget* mpAnimatedCreature;                                  // +0xb54
+    uint32_t mFlags;                                                  // +0xb58
+    char mPadb5c[2];
+    bool mbHasMouth;                                                  // +0xb5e
+    char mPadb5f[7];
+    bool mbKeepLookAt;                                                // +0xb66
+    char mPadb67[0xe7c - 0xb67];
+    LookAtNouns_00c17de0* mpNouns;                                    // +0xe7c
+    char mPade80[0xeac - 0xe80];
+    int mLookAtState;                                                 // +0xeac
+
+    LookAtSpatial_00c17de0& Spatial() { return *(LookAtSpatial_00c17de0*)&mSpatial; }
+    void LookAtUpdate(float blend);
+};
+typedef rw::math::fpu::Vector3Template<float, 0> LookAtBase_00c17de0;
+#define LOOKAT_ONTO_SURFACE_00c17de0 (((cPlanetModel_s00c1_7de0*)SP::PlanetModel())->*(cSPVector3 (cPlanetModel_s00c1_7de0::*)(const cSPVector3&))&cPlanetModel_s00c1_7de0::DirectionToSurfacePosition)
+static __forceinline cSPVector3 Scale_00c17de0(const cSPVector3& v, float s) { const float z = s * v.z; const float x = s * v.x; const float y = s * v.y; return cSPVector3(x, y, z); }
+static __forceinline cSPVector3 Sum_00c17de0(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = b.x + a.x; r.y = b.y + a.y; r.z = b.z + a.z; return cSPVector3(r.x, r.y, r.z); }
+static __forceinline cSPVector3 Add_00c17de0(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return cSPVector3(r.x, r.y, r.z); }
+static __forceinline bool IsDirection_00c17de0(const cSPVector3& v) { return rw::math::fpu::operator!=((const LookAtBase_00c17de0&)v, (const LookAtBase_00c17de0&)SP::kNoDirection); }
+
 // @ 0x00c17de0
-void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
+// cSPCreatureBase::LookAtUpdate: chooses the point the creature looks at, then turns its head there.
+void LookAtCreature_00c17de0::LookAtUpdate(float blend)
 {
-    cSPVector3 vTarget;
-    cSPVector3 vScale;
-    cSPVector3 vPos;
-    cSPVector3 vForward;
-
-    if (!mpAnimTarget)
-        return;
-    if (!mLocomotion.IsOrientationLocked())
-        return;
-    if (mLookAtState != 2)
+    cAnimTarget* const body = mpAnimatedCreature;
+    if (body == 0 || !Spatial().IsMoving() || mLookAtState != 2)
         return;
 
-    vTarget = SP::kNoDirection;
-
-    do {
-    if (mbLookAtEnabled)
-    {
-        if (mpNounManager)
-        {
-            cSPCreatureBase_s00c1_7de0* pFound = mpNounManager->FindCreature(0xce9f6639);
-            if (pFound)
-            {
-                if (pFound->mpAnimTarget)
-                {
-                    if (pFound->mbHasPartFlag)
-                        ((CCB_s00c0_ce80*)this)->d200((int)pFound, ((cSPCreatureBase_s00c1_7350*)pFound->mpAnimTarget)->GetBodyPartIndex(1, 0));
-                    else
-                        ((CCB_s00c0_ce80*)this)->d200((int)pFound, ((cSPCreatureBase_s00c1_7350*)pFound->mpAnimTarget)->GetBodyPartIndex(2, 0));
-                    break;
-                }
+    cSPVector3 target(SP::kNoDirection.x, SP::kNoDirection.y, SP::kNoDirection.z);
+    if (!mbKeepLookAt) {
+        LookAtNouns_00c17de0* const nouns = mpNouns;
+        LookAtCreature_00c17de0* const other = nouns != 0 ? nouns->FindCreature(0xce9f6639) : 0;
+        if (other != 0 && other->mpAnimatedCreature != 0) {
+            if (other->mbHasMouth)
+                ((CCB_s00c0_ce80*)this)->d200((int)other, ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(1, 0));
+            else
+                ((CCB_s00c0_ce80*)this)->d200((int)other, ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(2, 0));
+        } else if (Spatial().IsFacing()) {
+            if ((uint8_t)(mFlags >> 9) & 1) {
+                // the player's creature looks where it is going, or at the cursor
+                (LookAtBase_00c17de0&)target = SP::g_KeyboardGoalActive
+                    ? LOOKAT_ONTO_SURFACE_00c17de0(Sum_00c17de0(Spatial().GetPosition(), Scale_00c17de0(Spatial().GetFacing(), 10.0f)))
+                    : ((LookAtView_00c17de0*)SP::GameViewManager())->GetCursorPosition(1, SP::kNoDirection);
+                if (rw::math::fpu::operator==((const LookAtBase_00c17de0&)target, (const LookAtBase_00c17de0&)SP::kNoDirection))
+                    (LookAtBase_00c17de0&)target = LOOKAT_ONTO_SURFACE_00c17de0(Sum_00c17de0(Scale_00c17de0(Spatial().GetFacing(), 10.0f), Spatial().GetPosition()));
+            } else if (Spatial().IsMoving()) {
+                cAnimData* const goal = (cAnimData*)((::Spatial*)&mSpatial)->GetContext();
+                if (goal->mpTarget != 0)
+                    (RwVector3&)target = (const RwVector3&)goal->mOffset;
+                else
+                    (LookAtBase_00c17de0&)target = LOOKAT_ONTO_SURFACE_00c17de0(Sum_00c17de0(Spatial().GetPosition(), Scale_00c17de0(Spatial().GetFacing(), 10.0f)));
+            }
+        } else {
+            ((CCB_s00c0_ce80*)this)->d240();
+            if (FUN_00ac80d0_00ac80d0((IObj*)this, 0x18eb45e)) {
+                if (cAnimData* context = ((cAnimationPlayer*)((char*)mpContext + 8))->Play(0x4000000, 0))
+                    if (LookAtCreature_00c17de0* watched = (LookAtCreature_00c17de0*)WatchMemoryBlock((cStimulusContext*)context))
+                        if (watched->mpAnimatedCreature)
+                            ((cSPCreatureBase_s00c1_7350*)watched)->GetBodyPartPosition(target, 2, 1, -1);
             }
         }
     }
 
-    if (mLocomotion.IsFacingValid())
-        {
-            if ((mFlags & 0x200) != 0)
-            {
-                if (SP::g_KeyboardGoalActive)
-                {
-                    cSPVector3* pForward = mLocomotion.GetForward();
-                    vScale.x = pForward->x * kLookAtScale;
-                    vScale.y = pForward->y * kLookAtScale;
-                    vScale.z = pForward->z * kLookAtScale;
-                    cSPVector3* pPosition = mLocomotion.GetPosition();
-                    vPos.x = pPosition->x + vScale.x;
-                    vPos.y = pPosition->y + vScale.y;
-                    vPos.z = pPosition->z + vScale.z;
-                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::PlanetModel();
-                    vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
-                }
-                else
-                {
-                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::GameViewManager();
-                    cSPVector3 vOffset = SP::kNoDirection;
-                    vTarget = *pModel->GetSurfaceOffset(&vPos, 1, vOffset);
-                }
-
-                if (Vector3Equal(&vTarget, &SP::kNoDirection))
-                {
-                    cSPVector3* pForward = mLocomotion.GetForward();
-                    vScale.x = pForward->x * kLookAtScale;
-                    vScale.y = pForward->y * kLookAtScale;
-                    vScale.z = pForward->z * kLookAtScale;
-                    cSPVector3* pPosition = mLocomotion.GetPosition();
-                    vPos.x = pPosition->x + vScale.x;
-                    vPos.y = pPosition->y + vScale.y;
-                    vPos.z = pPosition->z + vScale.z;
-                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::PlanetModel();
-                    vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
-                }
+    cAnimTarget* const animated = mpAnimatedCreature;
+    switch (animated->mState) {
+    case 2:
+        if (!mbKeepLookAt) {
+            const uint32_t noun = (uint32_t)((CCM*)this)->e040();
+            cAnimData* const goal = (cAnimData*)((::Spatial*)&mSpatial)->GetContext();
+            if (((SP::cAnimatingCreature*)mpAnimatedCreature)->IsOrientIdleAnim(noun) && goal->mpTarget != 0) {
+                SetGoal(goal);
+                return;
             }
-            else if (mLocomotion.IsOrientationLocked())
-            {
-                cAnimData* pData = ((cAnimData*)((Spatial*)&mLocomotion)->GetContext());
-                if (pData->mpTarget)
-                {
-                    vTarget = pData->mOffset;
-                }
-                else
-                {
-                    cSPVector3* pForward = mLocomotion.GetForward();
-                    vScale.x = pForward->x * kLookAtScale;
-                    vScale.y = pForward->y * kLookAtScale;
-                    vScale.z = pForward->z * kLookAtScale;
-                    cSPVector3* pPosition = mLocomotion.GetPosition();
-                    vPos.x = pPosition->x + vScale.x;
-                    vPos.y = pPosition->y + vScale.y;
-                    vPos.z = pPosition->z + vScale.z;
-                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::PlanetModel();
-                    vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
-                }
+            if (IsDirection_00c17de0(target)) {
+                ((cSPCreatureBase_s00c1_7de0*)this)->LookAtTo(blend, target, 1);
+                return;
             }
-        }
-        else
-        {
             ((CCB_s00c0_ce80*)this)->d240();
-
-            if (FUN_00ac80d0_00ac80d0((IObj*)this, 0x18eb45e))
-            {
-                cAnimData* pData = mpAnimPlayer->Play(0x4000000, 0);
-                if (pData)
-                {
-                    cSPCreatureBase_s00c1_7de0* pCreature = (cSPCreatureBase_s00c1_7de0*)WatchMemoryBlock((cStimulusContext*)pData);
-                    if (pCreature)
-                    {
-                        if (pCreature->mpAnimTarget)
-                            pCreature->mpAnimTarget->GetBodyPartPosition(&vTarget, 2, 1, -1);
-                    }
-                }
-            }
-        }
-    } while (0);
-    switch (mpAnimTarget->mState)
-    {
-    case 0:
-        {
-            cPose* pSource = mpAnimTarget->mpPose;
-            if (pSource && pSource->mpParent && mpAnimTarget->mSubState == 2)
-            {
-                cPose* pPose = pSource->mpParent;
-                cSPVector3 vLocal;
-                cSPVector3* pRotated = (cSPVector3*)checkerlib::QuaternionVectorTransform(
-                    (float*)&vLocal, (float*)&pPose->mRotation,
-                    (float*)&pPose->mpBones[mpAnimTarget->mBoneIndex].mLocalPosition);
-                mpAnimTarget->mLookAtPoint.x = pRotated->x + pPose->mPosition.x;
-                mpAnimTarget->mLookAtPoint.y = pRotated->y + pPose->mPosition.y;
-                mpAnimTarget->mLookAtPoint.z = pRotated->z + pPose->mPosition.z;
-            }
         }
         break;
     case 1:
-        if (Vector3_NotEqual(&vTarget, &SP::kNoDirection))
-            LookAtTo(fBlend, vTarget, 0);
+        if (IsDirection_00c17de0(target))
+            ((cSPCreatureBase_s00c1_7de0*)this)->LookAtTo(blend, target, 0);
         break;
-    case 2:
-        if (!mbLookAtEnabled)
-        {
-            uint32_t nGUID = (uint32_t)((CCM*)this)->e040();
-            cAnimData* pData = ((cAnimData*)((Spatial*)&mLocomotion)->GetContext());
-            if (((SP::cAnimatingCreature*)mpAnimTarget)->IsOrientIdleAnim(nGUID) && pData->mpTarget)
-            {
-                SetAnimData(pData);
-                return;
+    case 0: {
+        cPose* const lookedAt = animated->mpPose;
+        if (lookedAt != 0 && lookedAt->mpParent != 0) {
+            switch (animated->mSubState) {
+            case 2: {
+                _ReadWriteBarrier();   // retail reads the instance again here
+                const nSPCreatureAnim::RetailCreatureInstanceData* const instance = InstanceOf((SP::cAnimatingCreature*)lookedAt);
+                const nSPCreatureAnim::RetailCreatureBone& bone = instance->mBonesBegin[animated->mBoneIndex];
+                animated->mLookAtPoint = Add_00c17de0(FUN_0099c1a0(instance->rot, bone.pos), *(const cSPVector3*)&instance->pos);
             }
-            if (!Vector3_NotEqual(&vTarget, &SP::kNoDirection))
-            {
-                ((CCB_s00c0_ce80*)this)->d240();
-                return;
             }
-            LookAtTo(fBlend, vTarget, 1);
         }
         break;
+    }
     }
 }
 
 // @ 0x00c18370
+// A creature takes off: pushes it away from the planet, starts its wing effect and picks the animation that follows.
 void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
 {
-    cSPVector3 vDir;
-    cSPVector3 vVel;
-
-    vDir = SP::kNoDirection;
-
-    uint32_t nFlags = mFlags;
-    bool bSteering = mbSteering;
-
-    if ((nFlags & 0x200) != 0)
-    {
+    tGlider_00c0eec0* const self = (tGlider_00c0eec0*)this;
+    tVec_00c0eec0 offset = *(const tVec_00c0eec0*)&SP::kNoDirection;
+    const uint32_t flags = self->mFlags;
+    const bool bLeaping = self->mbLeaping;
+    if (GetBit(flags, 9)) {
         ((cMessageServer*)SP::MessageServer())->PostMessage(0x7c66a67, 0, 0);
-
-        if (SP::g_KeyboardGoalActive)
-        {
-            cSPVector3* pVel = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
-            float fLenSq = pVel->x * pVel->x + pVel->y * pVel->y + pVel->z * pVel->z;
-            if (fLenSq == kZero)
-            {
-                vDir.x = gGravityDirection.x * gGravityScale;
-                vDir.y = gGravityDirection.y * gGravityScale;
-                vDir.z = gGravityDirection.z * gGravityScale;
-            }
+        if (SP::g_KeyboardGoalActive) {
+            const tVec_00c0eec0& velocity = self->mBody.GetVelocity();
+            if (LengthSquared_00c0eec0(velocity) == 0.0f)
+                offset = *(const tVec_00c0eec0*)&gGravityDirection * gGravityScale;
         }
     }
-
-    float fRadius = mpSpecies->mLookAtRadius;
-
-    if (!bSteering)
-    {
-        cSPVector3* pVel = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
-        vVel = *pVel;
-
-        cSPVector3 vUp;
-        cSPVector3* pPos = mLocomotion.GetPosition();
-        float fInv = 1.0f / sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z
-                                   + kEpsilon);
-        vUp.x = pPos->x * fInv;
-        vUp.y = pPos->y * fInv;
-        vUp.z = pPos->z * fInv;
-
-        float fVelSq = vVel.x * vVel.x + vVel.y * vVel.y + vVel.z * vVel.z;
-        if (kZero < fVelSq)
-        {
-            float fDot = vUp.x * vVel.x + vUp.z * vVel.z + vUp.y * vVel.y;
-            cSPVector3 vProj;
-            vProj.x = vUp.x * fDot;
-            vProj.y = vUp.y * fDot;
-            vProj.z = vUp.z * fDot;
-            if (kZero > (vProj.x * vUp.x + vProj.z * vUp.z + vProj.y * vUp.y))
-                fRadius = sqrtf(vProj.z * vProj.z + (vProj.y * vProj.y + vProj.x * vProj.x))
-                          + fRadius;
+    float speed = self->mpSpecies->mGlideSpeed;
+    if (!bLeaping) {
+        const tVec_00c0eec0 velocity = self->mBody.GetVelocity();
+        const tVec_00c0eec0 up = SafeUnit_00c0eec0(self->mBody.GetPosition());
+        if (LengthSquared_00c0eec0(velocity) > 0.0f) {
+            const tVec_00c0eec0 climb = up * DotXZY_00c0eec0(up, velocity);
+            if (DotXZY_00c0eec0(climb, up) < 0.0f)
+                speed += sqrtf(LengthSquaredXZY_00c0eec0(climb));
         }
     }
-
-    cSPVector3* pPos2 = mLocomotion.GetPosition();
-    float fInv2 = 1.0f / sqrtf(pPos2->x * pPos2->x + pPos2->y * pPos2->y + pPos2->z * pPos2->z
-                               + kEpsilon);
-    cSPVector3 vPush;
-    vPush.x = pPos2->x * fInv2;
-    vPush.y = pPos2->y * fInv2;
-    vPush.z = pPos2->z * fInv2;
-    vDir.x = vPush.x * fRadius * kNetScaleA + vDir.x;
-    vDir.y = vPush.y * fRadius * kNetScaleA + vDir.y;
-    vDir.z = vPush.z * fRadius * kNetScaleA + vDir.z;
-
-    mLocomotion.OffsetPosition(vDir, 0);
-
-    void* pPart = GetPartData(((C_s00c0_bd70*)this)->FindIndex(0x53));
-    ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(*(float*)((char*)pPart + 0x104));
-
-    if (bSteering)
-    {
-        uint32_t nCheck = mFlags;
-
-        mSteerState = 3;
-        mbSteering = false;
-
-        if ((nCheck & 0x200) != 0)
-        {
-            cSPVector3* pPos3 = mLocomotion.GetPosition();
-            gStoredDirection = *pPos3;
-        }
-
+    offset += SafeUnit_00c0eec0(self->mBody.GetPosition()) * speed * kNetScaleA;
+    self->mBody.OffsetPosition(offset, false);
+    ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(*(float*)((char*)GetPartData(((C_s00c0_bd70*)this)->FindIndex(0x53)) + 0x104));
+    if (bLeaping) {
+        const uint32_t flagsNow = self->mFlags;
+        self->mnGlideState = 3;
+        self->mbLeaping = false;
+        if (GetBit(flagsNow, 9))
+            gStoredDirection = (const cSPVector3&)self->mBody.GetPosition();
         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x772ff58, -1, 0);
-        mbWaveFinished = true;
-        return;
-    }
-
-    if (mpSpecies->mWaveCount > 0)
+        self->mbGlideEnded = true;
+    } else if (self->mpSpecies->mGlideLevel > 0) {
         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x77300ff, -1, 0);
-    else
+    } else {
         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x5485a4c, -1, 0);
+    }
 }
 
 // @ 0x00c18740
@@ -16620,7 +16594,7 @@ struct SoundMap {
     int mCompare; TreeNode* mpRight; TreeNode* mpLeft; TreeNode* mpParent; char mColor; uint32_t mnSize; int mAllocator;
     TreeNode* begin() { return mpLeft; } TreeNode* end() { return (TreeNode*)&mpRight; }
     void DoNukeSubtree(TreeNode* node) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)node); }
-    void clear() {
+    __forceinline void clear() {
         TreeNode* node = mpParent;
         while (node) { DoNukeSubtree(node->mpRight); TreeNode* const left = node->mpLeft; operator delete[](node); node = left; }
         reset();
@@ -16663,12 +16637,30 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cf20()
     using namespace creature_shutdown;
     creature_shutdown::Creature& creature = *(creature_shutdown::Creature*)this;
     ((cSPCreatureBase_s00c1_8b40*)this)->FUN_00c19940(0);
-    for (HashIterator i = creature.mEffects.begin(); i.mpNode != creature.mEffects.end(); ++i)
-        i.mpNode->mpEffect->Stop(0);
-    creature.mEffects.clear();
-    for (HashIterator i = creature.mGraspedEffects.begin(); i.mpNode != creature.mGraspedEffects.end(); ++i)
-        i.mpNode->mpEffect->Stop(0);
-    creature.mGraspedEffects.clear();
+    {
+        HashIterator i = creature.mEffects.begin();
+        HashNode** bucket = i.mpBucket;
+        HashNode* node = i.mpNode;
+        while (node != creature.mEffects.end()) {
+            node->mpEffect->Stop(0);
+            node = node->mpNext;
+            while (!node)
+                node = *++bucket;
+        }
+        creature.mEffects.clear();
+    }
+    {
+        HashIterator i = creature.mGraspedEffects.begin();
+        HashNode** bucket = i.mpBucket;
+        HashNode* node = i.mpNode;
+        while (node != creature.mGraspedEffects.end()) {
+            node->mpEffect->Stop(0);
+            node = node->mpNext;
+            while (!node)
+                node = *++bucket;
+        }
+        creature.mGraspedEffects.clear();
+    }
     for (TreeNode* i = creature.mSounds.begin(); i != creature.mSounds.end(); i = TreeIncrement(i)) {
         StopSound(i->mSound);
         ReleaseSound(i->mSound);
@@ -17196,7 +17188,7 @@ uint Creature::ChooseAbility(AbilityMask* mask, Creature* target, float dist, bo
     if (tc) {
         TypeObj* owner;
         TypeHolder* holder = tc->mpTypeHolder;
-        if (holder && (owner = holder->Get()) != 0 && owner->GetType() == kCombatantTypeId) {
+        if (holder && (owner = holder->Get()) != 0 && owner->GetType() == kNounCreatureAnimal) {
         } else {
             owner = 0;
         }

@@ -446,33 +446,8 @@ static inline void RotElem(const XformKernel* xf, float* p)
     p[1] = ry;
     p[2] = rz;
 }
-static inline void FullElem(const XformKernel* xf, float* p)
-{
-    if (xf->flags & 2)
-        RotElem(xf, p);
-    float s = xf->s;
-    float z = p[2];
-    p[0] = s * p[0];
-    p[1] = s * p[1];
-    p[2] = s * z;
-    float t2 = xf->t[2];
-    float t1 = xf->t[1];
-    p[0] = xf->t[0] + p[0];
-    p[1] = p[1] + t1;
-    p[2] = t2 + s * z;
-}
 static inline uint8_t Bit(uint16_t f, int n) { uint8_t b = (uint8_t)(f >> n); return b; }
 static inline float* Adv(float* p, int stride) { return (float*)((char*)p + stride); }
-static inline void RotScaleElem(const XformKernel* xf, float* p)
-{
-    if (xf->flags & 2)
-        RotElem(xf, p);
-    float s = xf->s;
-    float z = p[2];
-    p[0] = s * p[0];
-    p[1] = s * p[1];
-    p[2] = s * z;
-}
 // ---- items of slice s006b9510 end
 
 // ---- items of slice s006ba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1035,15 +1010,31 @@ void BasisM::Build(float* out)
     matrix.wAxis.w = gOne_1485720;
 }
 
+static inline void SetRow(MatrixRow& row, float x, float y, float z) { row.x = x; row.y = y; row.z = z; }
+
+// Transforms `count` points in place: rotation, scale and translation, or only the parts the transform has.
 // @ 0x006b9510
 void __cdecl FUN_006b9510(const XformKernel* xf, int count, float* p, int stride)
 {
     uint16_t f = xf->flags;
-    if (Bit(f, 1) & 1)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            FullElem(xf, p);
+    if (Bit(f, 1) & 1) {
+        for (int i = 0; i < count; ++i) {
+            MatrixRow& point = *(MatrixRow*)p;
+            if (xf->flags & 2) {
+                const float* matrix = xf->m;
+                float z = point.z, y = point.y, x = p[0];   // x through `p`: decides the mulss operand order of the scaling
+                MatrixRow result;
+                result.x = (matrix[3] * y + matrix[6] * z) + x * matrix[0];
+                result.y = matrix[1] * x + matrix[4] * y + matrix[7] * z;
+                result.z = matrix[2] * x + matrix[5] * y + matrix[8] * z;
+                SetRow(point, result.x, result.y, result.z);
+            }
+            MatrixRow& row = *(MatrixRow*)p;
+            const float& scale = xf->s;
+            SetRow(row, row.x * scale, row.y * scale, row.z * scale);
+            const MatrixRow& offset = *(const MatrixRow*)xf->t;
+            const MatrixRow& scaled = *(const MatrixRow*)p;
+            SetRow(*(MatrixRow*)p, scaled.x + offset.x, scaled.y + offset.y, scaled.z + offset.z);
             p = Adv(p, stride);
         }
         return;
@@ -1054,13 +1045,15 @@ void __cdecl FUN_006b9510(const XformKernel* xf, int count, float* p, int stride
         float t0 = xf->t[0], t1 = xf->t[1], t2 = xf->t[2];
         for (int i = 0; i < count; i++)
         {
-            p[0] = p[0] * s + t0;
-            p[1] = p[1] * s + t1;
-            p[2] = s * p[2] + t2;
+            MatrixRow moved;
+            moved.x = p[0] * s;
+            moved.y = p[1] * s;
+            moved.z = s * p[2];
+            SetRow(*(MatrixRow*)p, moved.x + t0, moved.y + t1, moved.z + t2);
             p = Adv(p, stride);
         }
     }
-    else if (s != 1.0f)
+    else if (xf->s != 1.0f)
     {
         for (int i = 0; i < count; i++)
         {
@@ -1083,27 +1076,38 @@ void __cdecl FUN_006b9510(const XformKernel* xf, int count, float* p, int stride
     }
 }
 
+// Rotates and scales `count` vectors in place, without the translation.
 // @ 0x006b9dc0
-void __cdecl FUN_006b9dc0(const XformKernel* xf, int count, float* p, int stride)
+void __cdecl FUN_006b9dc0(void* ctx, int count, char* data, int stride)
 {
-    if (Bit(xf->flags, 1) & 1)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            RotScaleElem(xf, p);
-            p = Adv(p, stride);
+    const XformKernel* xf = (const XformKernel*)ctx;
+    if (Bit(xf->flags, 1) & 1) {
+        for (int i = 0; i < count; ++i) {
+            MatrixRow& point = *(MatrixRow*)data;
+            if (xf->flags & 2) {
+                const float* matrix = xf->m;
+                float z = point.z, y = point.y, x = *(const float*)data;   // x through `data`: decides the mulss operand order of the scaling
+                MatrixRow result;
+                result.x = (matrix[3] * y + matrix[6] * z) + x * matrix[0];
+                result.y = matrix[1] * x + matrix[4] * y + matrix[7] * z;
+                result.z = matrix[2] * x + matrix[5] * y + matrix[8] * z;
+                SetRow(point, result.x, result.y, result.z);
+            }
+            MatrixRow& row = *(MatrixRow*)data;
+            const float& scale = xf->s;
+            SetRow(row, row.x * scale, row.y * scale, row.z * scale);
+            data += stride;
         }
         return;
     }
-    float s = xf->s;
-    if (s != 1.0f)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            p[0] = p[0] * s;
-            p[1] = p[1] * s;
-            p[2] = s * p[2];
-            p = Adv(p, stride);
+    float scale = xf->s;
+    if (scale != 1.0f) {
+        for (int i = 0; i < count; ++i) {
+            MatrixRow& row = *(MatrixRow*)data;
+            row.x *= scale;
+            row.y *= scale;
+            row.z *= scale;
+            data += stride;
         }
     }
 }

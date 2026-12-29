@@ -1,3 +1,0 @@
-# source  symbol  va  flags
-../src/game/SPGonzago/_at_00e6ecb0.cpp  ?sHatchFromIce_Start@@YAXPAUcCell_s00e6ecb0@@@Z  00e6ecb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e6ecb0.cpp  ?sCellSpawn44@@YA_NHM@Z  00e5ec70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

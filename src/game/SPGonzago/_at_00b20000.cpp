@@ -1482,10 +1482,8 @@ int GameModeSave::FUN_00b28c20() {
 
 namespace s00b28da0 {
 
-extern uint8_t g_vtblRefBaseA22b[];
 extern uint8_t g_str145f924[];
 extern uint8_t g_str145ed5c[];
-extern uint8_t g_wstrLtmp[];
 extern uint8_t g_18c6d19[];
 extern uint8_t g_18c816a[];
 
@@ -1558,33 +1556,10 @@ void   __cdecl FUN_00bb9b00(uint32_t, uint32_t);
 void*  __cdecl FUN_00ecdba0();
 void*  __cdecl PathJoin(void*, const void*, const void*);
 void*  __cdecl PathPick(void*, void*, void*);
-void*  __cdecl GetSetting9v();
-void*  __cdecl FUN_004df420v(void*);
-void*  __cdecl FUN_00c30c60v();
-void   __cdecl FUN_00c8b570v(void*);
-void   __cdecl FUN_00c8b590v(uint32_t);
-void   __cdecl FUN_00bb3750v();
-void*  __cdecl FUN_01021230v();
 } void*  __cdecl GetPlayerHomePlanet(); namespace s00b28da0 { using ::GetPlayerHomePlanet;
 __forceinline void   __cdecl FUN_00f47380v(void*);
-void   __cdecl FUN_00baecc0v(uint32_t, uint32_t);
-void   __cdecl FUN_00ae9790v();
-void   __cdecl FUN_00b268a0v(uint32_t);
-void*  __cdecl FUN_00b3d230v();
-void   __cdecl FUN_00692ea0v();
-void   __cdecl FUN_00693900v();
-void*  __cdecl FUN_00675250v(void*);
-void   __cdecl FUN_006755c0v(void*);
 } void   __cdecl FUN_006b4840v(); namespace s00b28da0 { using ::FUN_006b4840v;
-void   __cdecl FUN_00e5c4d0v(void*);
-void*  __cdecl FUN_00ecdba0v();
 void*  __cdecl PathJoinv(void*, const void*, const void*);
-void*  __cdecl PathPickv(void*, void*, void*);
-struct EWStr {
-    uint32_t* mBegin; uint32_t* mEnd; uint32_t* mCap;
-    void assign(uint32_t*, uint32_t*);
-    void range_initialize(const wchar_t*);
-};
 struct WideStr {
     wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCap;
     void assign(const wchar_t*, const wchar_t*);
@@ -1600,7 +1575,6 @@ struct PropListCtor { PropListCtor* FUN_006a1c40(); };
 struct SaveBootstrapT { void FUN_00b28ec0(const wchar_t*, uint8_t); };
 
 struct WideStrA : WideStr { void* mAlloc; };
-struct MsgWrapObj { void* vtbl0; void* vtbl1; uint32_t a; uint32_t b; };
 
 static inline uint32_t ModeVecCount(NounMgr* nm)
 {
@@ -1664,75 +1638,195 @@ void __cdecl FUN_00b28da0(void* self)
     _ReadWriteBarrier();
 }
 
+} // namespace s00b28da0
+#include "tm.h"
+#define _TM_DEFINED   // The game header already declares tm.
+#include <time.h>
+#include <intrin.h>
+#include <wchar.h>
+#include "SP/LoadSaveHelp.h"
+#include "SP/SlotMessage.h"
+#include "SP/cActionCircle.h"
+#include "SP/cCivilizationViews.h"
+#include "SP/SpeciesManagerTypes.h"
+#include "EA/AutoRefCount.h"
+namespace EA { namespace UTFWinControls { class IWinText; } }
+// Retail folds the smart-pointer assignment and the getter at +0x2c with these definitions.
+template<> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);
+#pragma intrinsic(wcslen)
+
+extern "C" char vtbl_SlotMessage[], vtbl_UI_BehaviorMessage[], g_1897c18[];
+extern "C" int __fastcall cEmpireFUN_00c30c60(SP::cEmpire*);
+namespace SP { unsigned GetActiveStarID(); }
+namespace n00bb3750 {
+struct GameObj;
+struct cStarRecord {
+    virtual void AddRef();
+    virtual void Release();
+    void FUN_00c8b590(int);
+};
+struct StarMgr { void FUN_00bb3750(GameObj*, cStarRecord**); };
+}
+namespace n00bb59b0 {
+struct cPlanetRecord_s00bb59b0;
+struct cPlanet;
+struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0*, cPlanet**); };
+}
+namespace Ns00ae9490 { struct AutoRef { n00bb59b0::cPlanet* mpPlanet; AutoRef* Reset(); }; }
+namespace migrated_bae6f0 { struct cUberTool_s00baecc0 { void AppendEntry(void*, bool); }; }
+namespace n00bb4ba0 { struct cStarManager { void FUN_00bb4ba0(); void FUN_00bb66f0(); }; }
+struct Obj48 { void sub_b570(int); };
+int GetUniverseContext();
+struct GO_00b268a0 { void Serialize_00b268a0(void*); };
+struct SaveClassSet {
+    unsigned compare;
+    struct Node { Node *right, *left, *parent; unsigned char color; } anchor;
+    unsigned size, allocator;
+    SaveClassSet() : anchor() { anchor.left = anchor.right = &anchor; anchor.parent = 0; anchor.color = 0; size = 0; }
+    void Clear() {
+        reinterpret_cast<SavedGameTree*>(this)->DoNukeSubtree(
+            reinterpret_cast<eastl::rbtree_node_base*>(anchor.parent));
+    }
+};
+void* CommitJob(const wchar_t*);
+void JobCommitFile(const wchar_t*, const wchar_t*);
+void FUN_00e5c4d0(void*);
+struct C3_s0069_2ea0 { int FUN_00692ea0(); };
+struct Binder_00693900 { virtual ~Binder_00693900(); };
+namespace mig_006755c0 { struct ISaveStream; struct SaveSubject { int FUN_006755C0(ISaveStream*); }; }
+namespace s00b28da0 {
+// The stack notification uses the short message layout. No listener slots are owned.
+struct SaveNotification {
+    const void* vptr;
+    volatile long refs;
+    unsigned stage, fields[9], argument, extra, mask, tail;
+    SaveNotification() {
+        argument = 0;
+        vptr = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&refs, 0);
+        vptr = vtbl_SlotMessage;
+        mask = 0;
+    }
+    ~SaveNotification() { reinterpret_cast<SlotMessage*>(this)->Destruct(); }
+};
+struct SaveKey { unsigned instance, type, group; };
+
+struct SaveBase : GO_00b268a0 {
+    void *primary, *secondary;
+    unsigned refs;
+    SaveBase() : refs(0) { primary = g_145faa8; secondary = g_145fa98; }
+};
+struct SaveMetadata : SaveBase {
+    unsigned version, kind;
+    SaveClassSet classes;
+    tm date;
+    unsigned mode;
+    bool autosave;
+    SaveKey key;
+    __forceinline SaveMetadata() {
+        key.group = key.type = key.instance = 0;
+        kind = 3; version = 0x25;
+    }
+    ~SaveMetadata() {
+        primary = g_145faa8; secondary = g_145fa98;
+        classes.Clear();
+        secondary = g_13ec458; primary = vtbl_cEditorResource;
+    }
+};
+static __forceinline void SavePlanet(HomeObj* home)
+{
+    Ns00ae9490::AutoRef planet = {0};
+    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet(
+        (n00bb59b0::cPlanetRecord_s00bb59b0*)home, &planet.Reset()->mpPlanet);
+    FUN_00b28da0(planet.mpPlanet);
+    if (planet.mpPlanet)
+        ((void (__thiscall*)(void*))(*(void***)planet.mpPlanet)[48])(planet.mpPlanet);
+}
+struct SaveJob { void* vtable; IC3Target file; };
+#define SAVE_CALL(obj, index, type) ((type (__thiscall*)(void*))(*(void***)(obj))[index])(obj)
+struct WriteSession { void* vtable; void* job; void* stream; };
+
 // @ 0x00b28ec0  save-game bootstrap
 void __fastcall FUN_00b28ec0(void* self, void* dummy, const void* name, uint8_t flag)
 {
-    if (name == 0) return;
-    if (((const wchar_t*)name)[0] == 0) return;
-    MsgWrapObj wrap;
-    wrap.vtbl0 = g_vtblRefBaseA22b;
-    wrap.vtbl1 = 0;
-    wrap.a = 1;
-    wrap.b = 0;
-    void* ms = SP::MessageServer();
-    {
-        typedef void (__thiscall *TEmit)(void*, uint32_t, void*, uint32_t);
-        TEmit emit = (TEmit)(*(void***)ms)[5];
-        emit(ms, 0x1a0219e, &wrap, 0);
-    }
-    void* avatar = ((void* (__thiscall*)(void*))FUN_004df420v)(GetSetting9v());
-    if (flag != 0) {
-        HomeObj* home = (HomeObj*)((void* (*)())SP::GetPlayerEmpire)();
-        if (home != 0) {
-            void* key = FUN_00c30c60v();
-            StarMgr* sm = StarManager();
-            sm->FUN_00c4f030((uint32_t)key);
-            FUN_00bb3750v();
-            void* t = FUN_01021230v();
-            (void)t;
-            if (avatar != 0)
-                FUN_00c8b570v(avatar);
-            HomeObj* h2 = (HomeObj*)GetPlayerHomePlanet();
-            uint32_t mode = SP::GetCurrentGameMode();
-            switch (mode) {
-            case 0x1654c00: FUN_00c8b590v(0); h2->m194 = 0; break;
-            case 0x1654c01: FUN_00c8b590v(1); h2->m194 = 1; break;
-            case 0x1654c02: FUN_00c8b590v(2); h2->m194 = 2; FUN_00ae9790v(); break;
-            case 0x1654c04: FUN_00c8b590v(4); h2->m194 = 4; FUN_00ae9790v(); break;
-            case 0x1654c05: FUN_00c8b590v(5); h2->m194 = 5; break;
-            }
-            FUN_00baecc0v(0, flag);
-            if (h2 != 0)
-                ((void (__thiscall*)(void*))(*(void***)h2)[1])(h2);
+    if (!name || !wcslen((const wchar_t*)name)) return;
+    SaveNotification message;
+    message.stage = 1;
+    SP::MessageServer()->MessageSend(0x1a0219e, &message, 0);
+    SP::cSpeciesProfile_s004d_f2d0* avatar =
+        reinterpret_cast<SP::cSPEditorSpeciesManager_s004d_f2d0*>(SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+    if (flag && SP::GetPlayerEmpire()) {
+        n00bb3750::cStarRecord* star = 0;
+        ((n00bb3750::StarMgr*)SP::StarManager())->FUN_00bb3750(
+            (n00bb3750::GameObj*)cEmpireFUN_00c30c60(SP::GetPlayerEmpire()), &star);
+        if (!star) {
+            typedef EA::AutoRefCount<EA::UTFWinControls::IWinText> StarRef;
+            *(StarRef*)&star = (EA::UTFWinControls::IWinText*)SP::GetActiveStarID();
         }
+        if (avatar) ((Obj48*)star)->sub_b570((int)avatar);
+        HomeObj* home = (HomeObj*)GetPlayerHomePlanet();
+        switch (SP::GetCurrentGameMode()) {
+        case 0x1654c00: star->FUN_00c8b590(0); home->m194 = 0; break;
+        case 0x1654c01: star->FUN_00c8b590(1); home->m194 = 1; break;
+        case 0x1654c02: star->FUN_00c8b590(2); home->m194 = 2; SavePlanet(home); break;
+        case 0x1654c04: star->FUN_00c8b590(4); home->m194 = 4; SavePlanet(home); break;
+        case 0x1654c05: star->FUN_00c8b590(5); home->m194 = 5; break;
+        }
+        bool update;
+        memcpy(&update, &flag, sizeof(update));
+        ((migrated_bae6f0::cUberTool_s00baecc0*)SP::StarManager())->AppendEntry(star, update);
+        if (star) star->Release();
     }
-    EWStr base;
-    base.mBegin = 0; base.mEnd = 0; base.mCap = 0;
-    base.range_initialize((const wchar_t*)name);
-    EWStr ext;
-    ext.mBegin = 0; ext.mEnd = 0; ext.mCap = 0;
-    ext.range_initialize((const wchar_t*)&g_wstrLtmp);
-    EWStr out;
-    out.mBegin = 0; out.mEnd = 0; out.mCap = 0;
-    EWStr* picked = (EWStr*)PathPickv(&out, &base, &ext);
-    if (picked != &out)
-        out.assign(picked->mBegin, picked->mEnd);
-    if (out.mCap != 0 && out.mCap != out.mBegin)
-        FUN_00f47380v(out.mBegin);
-    void* job = (void*)FUN_00ecdba0v();
-    if (job != 0) {
-        FUN_00692ea0v();
-        FUN_00b268a0v(0);
-        void* cnt = FUN_00b3d230v();
-        ((void (__thiscall*)(void*, uint32_t))(*(void***)cnt)[0x48 / 4])(cnt, 0);
-        FUN_00675250v(0);
-        FUN_006755c0v(0);
-        if (SP::GetCurrentGameMode() == 0x1654c00)
-            FUN_00e5c4d0v(0);
-        FUN_00693900v();
+    SaveMetadata data;
+    time_t now = time(0);
+    tm* local = localtime(&now);
+    if (local) data.date = *local;
+    else memset(&data.date, 0, sizeof(data.date));
+    data.mode = SP::GetCurrentGameMode();
+    data.autosave = !flag;
+    if (!GetUniverseContext()) {
+        // GetPlanetKey shares its address with the orientation getter.
+        const SP::cActionCircle* model = reinterpret_cast<const SP::cActionCircle*>(SP::PlanetModel());
+        data.key = reinterpret_cast<const SaveKey&>(model->GetOrientation());
     }
-    FUN_006b4840v();
+    struct ScopedMap : SaveClassSet { ~ScopedMap() { Clear(); } } other;
+    ((cGameNounManager_s00b2_5c30*)SP::NounManager())->BuildClassSets(
+        reinterpret_cast<SetMap*>(&data.classes), reinterpret_cast<SetMap*>(&other));
+    WString path((const wchar_t*)name);
+    using port_00688f00::operator+;
+    path = path + WString(L".tmp");
+    SaveJob* job = (SaveJob*)CommitJob(path.c_str());
+    if (job) {
+        SAVE_CALL(job, 0, void);
+        WriteSession session;
+        new (&session) C3ObjB((IC3Target*)job, g_1897c18, g_1897c18, g_1897c18);
+        ((C3_s0069_2ea0*)&session)->FUN_00692ea0();
+        data.Serialize_00b268a0(session.stream);
+        void* system = SP::GonzagoSystem();
+        ((void (__thiscall*)(void*,void*))(*(void***)system)[18])(system, session.stream);
+        void* output = SAVE_CALL(session.stream, 8, void*);
+        mig_006755c0::ISaveStream* stream = SAVE_CALL(output, 6, mig_006755c0::ISaveStream*);
+        ((mig_006755c0::SaveSubject*)SP::Achievements::GetController())->FUN_006755C0(stream);
+        if (data.mode == 0x1654c00) FUN_00e5c4d0(session.stream);
+        ((Binder_00693900*)&session)->Binder_00693900::~Binder_00693900();
+    }
+    // Retail tests the job only around serialization. Finalization and release are unconditional.
+    SAVE_CALL(job, 11, void);
+    SAVE_CALL(&job->file, 7, void);
+    SAVE_CALL(&job->file, 2, void);
+    JobCommitFile(path.c_str(), (const wchar_t*)name);
+    if (flag) {
+        if (((s00b25c30::cSPUITimeline*)self)->mFlag44)
+            ((n00bb4ba0::cStarManager*)SP::StarManager())->FUN_00bb66f0();
+        else
+            ((n00bb4ba0::cStarManager*)SP::StarManager())->FUN_00bb4ba0();
+    }
+    message.stage = 6;
+    SP::MessageServer()->MessageSend(0x1a0219e, &message, 0);
+    SAVE_CALL(job, 1, void);
 }
+#undef SAVE_CALL
 
 // @ 0x00b294c0  reload / stats path
 uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8_t flag)
@@ -3541,8 +3635,10 @@ static void CopyBytes(void* dst, const void* src, unsigned n) {
 }
 
 struct SpaceTool {
-  int* mpBegin;
-  int* mpEnd;
+  // This slice also uses the first two words as a vector view.
+  union { int* mpBegin; void* mpHandlerTable; };
+  union { int* mpEnd; void* mpSubsystemTable; };
+  void* mpRefCountTable;
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
   void  FUN_00b2c980(void* obj, char flag);
   void  FUN_00b2ca30(unsigned n);
@@ -3722,15 +3818,23 @@ struct Vector15c {
     }
 };
 struct List170 {
-    void* mAnchor[2];
+    struct Anchor { Anchor* mpNext; Anchor* mpPrevious; } mAnchor;
     int   mAllocator;
     ~List170() { ((PropertyValue*)this)->listErase(); }
 };
 struct Vector17c {
-    void* mData[5];
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
     ~Vector17c() { ((PropertyValue*)this)->b002a0(); }
 };
-struct TreeNodeBase { TreeNodeBase* mpRight; TreeNodeBase* mpLeft; TreeNodeBase* mpParent; char mColor; };
+struct TreeNodeBase {
+    TreeNodeBase* mpRight;
+    TreeNodeBase* mpLeft;
+    TreeNodeBase* mpParent;
+    union { unsigned mColorWord; char mColor; };
+};
 struct StringTree {
     int          mnCompare;
     TreeNodeBase mAnchor;
@@ -3747,12 +3851,23 @@ struct Tree {
 };
 class cMarkerSubsystem : public Interface, public SP::cGonzagoSubsystem {
 public:
-    int         mPad20[7];
+    unsigned    mField20;
+    float       mField24;
+    unsigned    mField28;
+    unsigned    mField2c;
+    unsigned    mField30;
+    bool        mFlag34;
+    void*       mpSystem;
+    struct Slot {
+        unsigned mFirst, mSecond, mThird;
+        unsigned mData[4];
+        void Clear() { mFirst = 0; mSecond = 0; mThird = 0; }
+    };
     RefPtr      mpFirst;            // +0x3c
     RefPtr      mpSecond;           // +0x40
-    int         mPad44[63];
+    Slot        mSlots[9];
     HandlerRegistration mHandler;           // +0x140
-    int         mPad154[2];
+    int         mField154, mField158;
     Vector15c   mRecords;           // +0x15c
     List170     mList;              // +0x170
     Vector17c   mElements;          // +0x17c
@@ -3905,87 +4020,100 @@ void SpaceTool::FUN_00b2d250(char* pos, char* value) {
     *(int*)((char*)t1003 + 8) = (int)(((int)(t1073 + ((t1072 + (t1072 * 2)) * 8))));
 }
 
-// @ 0x00b2d480 — big object constructor
+// @ 0x00b2d480
 void* SpaceTool::FUN_00b2d480() {
-  char* base = (char*)this;
-  *(void**)(base + 0x00) = (void*)vtbl_IHandlerRC;
-  ((PropertyValue*)(base + 4))->gonzagoCtor();
-  *(void**)(base + 0x00) = (void*)g_145fdf8;
-  *(void**)(base + 0x04) = (void*)g_145fda8;
-  *(void**)(base + 0x08) = (void*)g_145fda0;
+    using namespace port_00b2cc40;
+    cMarkerSubsystem* owner = reinterpret_cast<cMarkerSubsystem*>(this);
+    mpHandlerTable = vtbl_IHandlerRC;
+    reinterpret_cast<PropertyValue*>(&mpSubsystemTable)->gonzagoCtor();
+    mpHandlerTable = g_145fdf8;
+    mpSubsystemTable = g_145fda8;
+    mpRefCountTable = g_145fda0;
 
-  *(void**)(base + 0x20) = 0;
-  *(void**)(base + 0x28) = 0;
-  *(void**)(base + 0x2c) = 0;
-  *(void**)(base + 0x30) = 0;
-  *(unsigned char*)(base + 0x34) = 0;
-  *(void**)(base + 0x38) = 0;
-  *(float*)(base + 0x24) = 0.0f;
-  *(void**)(base + 0x3c) = 0;
-  *(void**)(base + 0x40) = 0;
+    _ReadWriteBarrier();
+    owner->mField20 = 0;
+    owner->mField28 = 0;
+    owner->mField2c = 0;
+    owner->mField30 = 0;
+    owner->mFlag34 = false;
+    owner->mpSystem = 0;
+    _ReadWriteBarrier();
+    owner->mField24 = 0.0f;
+    owner->mpFirst.mpObject = 0;
+    owner->mpSecond.mpObject = 0;
 
-  int* p = (int*)(base + 0x44);
-  p[0] = 0; p[1] = 0; p[2] = 0;
-  p[7] = 0; p[8] = 0; p[9] = 0;
-  p[0xe] = 0; p[0xf] = 0; p[0x10] = 0;
-  p[0x15] = 0; p[0x16] = 0; p[0x17] = 0;
-  p[0x1c] = 0; p[0x1d] = 0; p[0x1e] = 0;
-  p[0x23] = 0; p[0x24] = 0; p[0x25] = 0;
-  p[0x2a] = 0; p[0x2b] = 0; p[0x2c] = 0;
-  p[0x31] = 0; p[0x32] = 0; p[0x33] = 0;
-  p[0x38] = 0; p[0x39] = 0; p[0x3a] = 0;
+    _ReadWriteBarrier();
+    cMarkerSubsystem::Slot* slots = owner->mSlots;
+    // MSVC merges these identical first-slot clears after assigning the
+    // array pointer and zero to their retail registers.
+    if (reinterpret_cast<unsigned>(slots) & 256) { slots[0].Clear(); }
+    else if (reinterpret_cast<unsigned>(slots) & 512) { slots[0].Clear(); }
+    else if (reinterpret_cast<unsigned>(slots) & 1024) { slots[0].Clear(); }
+    else if (reinterpret_cast<unsigned>(slots) & 2048) { slots[0].Clear(); }
+    else { slots[0].Clear(); }
+    slots[1].mThird = slots[1].mSecond = slots[1].mFirst = 0;
+    slots[2].mThird = slots[2].mSecond = slots[2].mFirst = 0;
+    slots[3].mThird = slots[3].mSecond = slots[3].mFirst = 0;
+    slots[4].mThird = slots[4].mSecond = slots[4].mFirst = 0;
+    slots[5].mThird = slots[5].mSecond = slots[5].mFirst = 0;
+    slots[6].mThird = slots[6].mSecond = slots[6].mFirst = 0;
+    slots[7].mThird = slots[7].mSecond = slots[7].mFirst = 0;
+    slots[8].mThird = slots[8].mSecond = slots[8].mFirst = 0;
 
-  *(void**)(base + 0x140) = 0;
-  *(void**)(base + 0x144) = 0;
-  *(void**)(base + 0x148) = 0;
-  *(void**)(base + 0x14c) = 0;
-  *(void**)(base + 0x150) = 0;
-  *(void**)(base + 0x154) = (void*)5;
-  *(void**)(base + 0x158) = (void*)0xffffffff;
-  *(void**)(base + 0x15c) = 0;
-  *(void**)(base + 0x160) = 0;
-  *(void**)(base + 0x164) = 0;
+    owner->mHandler.mpServer = 0;
+    owner->mHandler.mpHandler = 0;
+    owner->mHandler.mpIds = 0;
+    owner->mHandler.mnCount = 0;
+    owner->mHandler.mnPriority = 0;
+    owner->mField154 = 5;
+    owner->mField158 = -1;
+    owner->mRecords.mpBegin = 0;
+    owner->mRecords.mpEnd = 0;
+    owner->mRecords.mpCapacity = 0;
 
-  void* list = (void*)(base + 0x170);
-  *(void**)(base + 0x170) = list;
-  *(void**)(base + 0x174) = list;
-  *(void**)(base + 0x17c) = 0;
-  *(void**)(base + 0x180) = 0;
-  *(void**)(base + 0x184) = 0;
+    _ReadWriteBarrier();
+    List170::Anchor* list = &owner->mList.mAnchor;
+    list->mpNext = list;
+    list->mpPrevious = list;
+    owner->mElements.mpBegin = 0;
+    owner->mElements.mpEnd = 0;
+    owner->mElements.mpCapacity = 0;
 
-  *(void**)(base + 0x198) = 0;
-  *(void**)(base + 0x19c) = 0;
-  *(void**)(base + 0x1a0) = 0;
-  void* t1 = (void*)(base + 0x194);
-  *(void**)(base + 0x194) = t1;
-  *(void**)(base + 0x198) = t1;
-  *(void**)(base + 0x19c) = 0;
-  *(unsigned char*)(base + 0x1a0) = 0;
-  *(void**)(base + 0x1a4) = 0;
+    owner->mStrings.mAnchor.mpLeft = 0;
+    owner->mStrings.mAnchor.mpParent = 0;
+    owner->mStrings.mAnchor.mColorWord = 0;
+    _ReadWriteBarrier();
+    TreeNodeBase* strings = &owner->mStrings.mAnchor;
+    strings->mpRight = strings;
+    owner->mStrings.mAnchor.mpLeft = strings;
+    owner->mStrings.mAnchor.mpParent = 0;
+    owner->mStrings.mAnchor.mColor = 0;
+    owner->mStrings.mnSize = 0;
 
-  void* t2 = (void*)(base + 0x1b0);
-  *(void**)(base + 0x1b4) = 0;
-  *(void**)(base + 0x1b8) = 0;
-  *(void**)(base + 0x1bc) = 0;
-  *(void**)(base + 0x1b0) = t2;
-  *(void**)(base + 0x1b4) = t2;
-  *(void**)(base + 0x1b8) = 0;
-  *(unsigned char*)(base + 0x1bc) = 0;
-  *(void**)(base + 0x1c0) = 0;
+    _ReadWriteBarrier();
+    TreeNodeBase* first = &owner->mFirstTree.mAnchor;
+    first->mpLeft = 0;
+    first->mpParent = 0;
+    first->mColorWord = 0;
+    owner->mFirstTree.mAnchor.mpRight = first;
+    owner->mFirstTree.mAnchor.mpLeft = first;
+    owner->mFirstTree.mAnchor.mpParent = 0;
+    owner->mFirstTree.mAnchor.mColor = 0;
+    owner->mFirstTree.mnSize = 0;
 
-  void* t3 = (void*)(base + 0x1cc);
-  *(void**)(base + 0x1d0) = 0;
-  *(void**)(base + 0x1d4) = 0;
-  *(void**)(base + 0x1d8) = 0;
-  *(void**)(base + 0x1cc) = t3;
-  *(void**)(base + 0x1d0) = t3;
-  *(void**)(base + 0x1d4) = 0;
-  *(unsigned char*)(base + 0x1d8) = 0;
-  *(void**)(base + 0x1dc) = 0;
-  // the original calls memset(this + 0x44, 0, 0xfc) between these stores; the ranges do not overlap
-  memset(base + 0x44, 0, 0xfc);
+    _ReadWriteBarrier();
+    TreeNodeBase* second = &owner->mSecondTree.mAnchor;
+    second->mpLeft = 0;
+    second->mpParent = 0;
+    second->mColorWord = 0;
+    owner->mSecondTree.mAnchor.mpRight = second;
+    owner->mSecondTree.mAnchor.mpLeft = second;
+    owner->mSecondTree.mAnchor.mpParent = 0;
+    owner->mSecondTree.mAnchor.mColor = 0;
+    owner->mSecondTree.mnSize = 0;
 
-  return base;
+    memset(slots, 0, sizeof(owner->mSlots));
+    return this;
 }
 
 // @ 0x00b2d660 — create sub-systems (cAppModeTerrainEditor::Activate)

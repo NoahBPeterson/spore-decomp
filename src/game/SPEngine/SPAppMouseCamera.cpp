@@ -742,76 +742,83 @@ bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d
     return false;
 }
 
+// The identity transform about the subject's origin (retail inlines it).
+__forceinline EA::Swarm::cTransform::cTransform()
+{
+    mFlags = 0;
+    mModificationCount = 0;
+    mTranslation.x = g_subjectOrigin[0];
+    mTranslation.y = g_subjectOrigin[1];
+    mTranslation.z = g_subjectOrigin[2];
+    mScale = 1.0f;
+    mRotation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_identity3_1637eb8);
+}
+
+// One step of the camera's smoothing: every animated value moves the fraction t towards its target.
+static float sPi = 3.1415927410125732f;   // 0x0153e5c0
+
+__forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
+__forceinline float WrapToRange(float v, float lo, float hi)
+{
+    const float range = hi - lo;
+    if (range <= 0.0f)
+        return v;
+    while (v < lo)
+        v += range;
+    while (v >= hi)
+        v -= range;
+    return v;
+}
+
+__forceinline void StepTowards(SP::tLerpAngle_s007d_a2d0& angle, float t)
+{
+    angle.mCurrent = angle.mCurrent + WrapToRange(angle.mTarget - angle.mCurrent, -sPi, sPi) * t;
+}
+
+__forceinline void StepTowards(SP::tLerpVector3& v, float t)
+{
+    AddTo(v.mCurrent, Scaled(Difference(v.mTarget, v.mCurrent), t));
+}
+
+__forceinline void StepTowards(SP::tLerpScalar& s, float t)
+{
+    const float d = s.mTarget - s.mCurrent;
+    if (fabsf(d) < s.mMinChange)
+        s.mCurrent = s.mTarget;
+    else
+        s.mCurrent += d * t;
+}
+
 // @ 0x007da9f0
 void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
 {
+    SP::cViewer* const viewer = (SP::cViewer*)ed;
     if (mFieldOfView.mCurrent > 0.0f)
-        ((SP::cViewer*)ed)->SetViewAngle(mFieldOfView.mCurrent * kRadToDeg);
-    if (mNearClip > 0.0f)
-        ((SP::cViewer*)ed)->SetNearClip(mNearClip);
-    if (mFarClip > 0.0f)
-        ((SP::cViewer*)ed)->SetFarClip(mFarClip);
+        viewer->SetViewAngle(mFieldOfView.mCurrent * kRadToDeg);
+    const float nearClip = mNearClip;
+    if (nearClip > 0.0f)
+        viewer->SetNearClip(nearClip);
+    const float farClip = mFarClip;
+    if (farClip > 0.0f)
+        viewer->SetFarClip(farClip);
 
-    cTransform t;
-    t.mFlags = 0;
-    t.mModificationCount = 0;
-    t.mTranslation.x = g_subjectOrigin[0];
-    t.mTranslation.y = g_subjectOrigin[1];
-    t.mTranslation.z = g_subjectOrigin[2];
-    t.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8));
+    EA::Swarm::cTransform transform;
+    BuildTransform((cTransform*)&transform);
+    viewer->SetBasisPtr(&transform);
 
-    BuildTransform(&t);
-    ((SP::cViewer*)ed)->SetBasisPtr(&t);
+    StepTowards(mCameraTheta, k01);
+    StepTowards(mCameraPhi, k01);
+    StepTowards(mCameraRoll, k01);
+    StepTowards(mCamOffset, k01);
+    StepTowards(mSubjectPosition, k01);
 
-    float lo = -kPi;
-    float range = kPi - lo;
-
-    float d = mCameraTheta.mTarget - mCameraTheta.mCurrent;
-    if (0.0f < range) {
-        while (d < lo) d += range;
-        while (kPi <= d) d -= range;
-    }
-    mCameraTheta.mCurrent = d * k01 + mCameraTheta.mCurrent;
-
-    d = mCameraPhi.mTarget - mCameraPhi.mCurrent;
-    if (0.0f < range) {
-        while (d < lo) d += range;
-        while (kPi <= d) d -= range;
-    }
-    mCameraPhi.mCurrent = d * k01 + mCameraPhi.mCurrent;
-
-    d = mCameraRoll.mTarget - mCameraRoll.mCurrent;
-    if (0.0f < range) {
-        while (d < lo) d += range;
-        while (kPi <= d) d -= range;
-    }
-    mCameraRoll.mCurrent = d * k01 + mCameraRoll.mCurrent;
-
-    mCamOffset.mCurrent.x += (mCamOffset.mTarget.x - mCamOffset.mCurrent.x) * k01;
-    mCamOffset.mCurrent.y += (mCamOffset.mTarget.y - mCamOffset.mCurrent.y) * k01;
-    mCamOffset.mCurrent.z += (mCamOffset.mTarget.z - mCamOffset.mCurrent.z) * k01;
-
-    mSubjectPosition.mCurrent.x +=
-        (mSubjectPosition.mTarget.x - mSubjectPosition.mCurrent.x) * k01;
-    mSubjectPosition.mCurrent.y +=
-        (mSubjectPosition.mTarget.y - mSubjectPosition.mCurrent.y) * k01;
-    mSubjectPosition.mCurrent.z +=
-        (mSubjectPosition.mTarget.z - mSubjectPosition.mCurrent.z) * k01;
-
-    if (mFieldOfView.mCurrent == -1.0f) {
-        if (mFieldOfView.mTarget > 0.0f) {
-            mFieldOfView.mCurrent = mFieldOfView.mTarget;
-            return;
-        }
-    }
-    if (mFieldOfView.mTarget == -1.0f && mFieldOfView.mCurrent > 0.0f) {
-        mFieldOfView.mTarget = mFieldOfView.mCurrent;
-        return;
-    }
-    float diff = mFieldOfView.mTarget - mFieldOfView.mCurrent;
-    if (fabsf(diff) >= mFieldOfView.mMinChange)
-        mFieldOfView.mCurrent += diff * k01;
-    else
+    // A field of view of -1 is unset: it takes the other value at once.
+    if (mFieldOfView.mCurrent == -1.0f && mFieldOfView.mTarget > 0.0f)
         mFieldOfView.mCurrent = mFieldOfView.mTarget;
+    else if (mFieldOfView.mTarget == -1.0f && mFieldOfView.mCurrent > 0.0f)
+        mFieldOfView.mTarget = mFieldOfView.mCurrent;
+    else
+        StepTowards(mFieldOfView, k01);
 }

@@ -51,6 +51,9 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 #include "SP/EastlStandIns.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cDirectPropertyList.h"
+#include "SP/cIModelManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -870,8 +873,11 @@ struct cPlanetModel {
 static __forceinline cPlanetModel* SP_PlanetModel_s00b8_9a30() { return (cPlanetModel*)SP::PlanetModel(); }   // 0xb3d350
 SP::cGameNounManager* __cdecl SP_NounManager();                              // 0xb3d300
 struct TileKey {
-    int x, y, z;
+    int x, y, z;                                   // z: cube face, +/- pairs of one axis
     bool operator==(const TileKey& b) const { return x == b.x && y == b.y && z == b.z; }
+    int X() const { return x; }
+    int Y() const { return y; }
+    int& operator[](int axis) { return (&x)[axis]; }
 };
 struct TileNode {
     TileKey     mKey;        // +0x00
@@ -911,7 +917,73 @@ struct TileMap {
     TileIterator find(const TileKey& k);                                 // 0xb83af0
     TileNode* end_node() const { return mpBucketArray[mnBucketCount]; }
 };
-void __cdecl FUN_00b7e220(uint32_t face, TileKey* key, int* dx, int* dy); // 0xb7e220 cube-map step
+
+// Steps a cube-map cell that left its face onto the neighbouring face, as often as needed; the
+// direction (dx, dy), when given, turns with it.
+// @ 0x00b7e220
+void __cdecl FUN_00b7e220(uint32_t size, TileKey* key, int* dx, int* dy)
+{
+  const int even = (key->z & 1) - 1;
+  const int odd = ~even;
+  const int sign = (odd & 2) - 1;
+  const int pair = key->z >> 1;
+  const int edgeX = pair >> 1;
+  int x, y, step;
+
+  if (key->X() < edgeX) {
+    (*key)[2] = g_cubeFaceAxes[pair * 4 + 1] * 2 + (even & 1);
+    x = key->X() + size;
+    y = key->Y();
+    key->x = y * sign + (even & size);
+    (*key)[1] = (odd & size) - x * sign;
+    if (dx) {
+      step = *dx;
+      *dx = *dy * sign;
+      *dy = -(step * sign);
+    }
+    FUN_00b7e220(size, key, dx, dy);
+  } else if (key->X() > (int)(size - edgeX)) {
+    (*key)[2] = g_cubeFaceAxes[pair * 4 + 1] * 2 + (odd & 1);
+    x = key->X() - size;
+    y = key->Y();
+    key->x = (odd & size) - y * sign;
+    (*key)[1] = x * sign + (even & size);
+    if (dx) {
+      step = *dx;
+      *dx = -(*dy * sign);
+      *dy = step * sign;
+    }
+    FUN_00b7e220(size, key, dx, dy);
+  } else {
+    const int edgeY = (pair + 1) >> 1;
+    if (key->Y() < edgeY) {
+      (*key)[2] = g_cubeFaceAxes[pair * 4 + 2] * 2 + 1;
+      x = key->X();
+      y = key->Y() + size;
+      key->x = y * sign + (even & size);
+      (*key)[1] = (odd & size) - x * sign;
+      if (dx) {
+        step = *dx;
+        *dx = *dy * sign;
+        *dy = -(step * sign);
+      }
+      FUN_00b7e220(size, key, dx, dy);
+    } else if (key->Y() > (int)(size - edgeY)) {
+      (*key)[2] = g_cubeFaceAxes[pair * 4 + 2] * 2;
+      x = key->X();
+      y = key->Y() - size;
+      key->x = y * sign + (even & size);
+      (*key)[1] = (odd & size) - x * sign;
+      if (dx) {
+        step = *dx;
+        *dx = *dy * sign;
+        *dy = -(step * sign);
+      }
+      FUN_00b7e220(size, key, dx, dy);
+    }
+  }
+}
+
 struct cRefCounted {
     int mnRefCount;
     cRefCounted() { _InterlockedExchange((long*)&mnRefCount, 0); }
@@ -963,16 +1035,13 @@ struct cNatlBoundsBuilder {
 
 // ---- items of slice s00b8a760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const unsigned char g_cubeFaceAxes[];   // 0x014653b8: 4 bytes per face pair
-struct TileKey_s00b8_a760 {
-    int x, y, z;
-};
 struct TileValue {              // node + 0x0c
     Vec3        mPos;           // +0x00
     signed char mLevel[4];      // +0x0c zone id per texel around the vertex
     bool        mDone[4];       // +0x10 edge is not a border
 };
 struct TileNode_s00b8_a760 {
-    TileKey_s00b8_a760     mKey;           // +0x00
+    TileKey     mKey;           // +0x00
     TileValue   mValue;         // +0x0c
     TileNode_s00b8_a760*   mpNext;         // +0x20
 };
@@ -1004,7 +1073,7 @@ struct TileMap_s00b8_a760 {
     TileNode_s00b8_a760** mpBucketArray;   // +4
     uint32_t   mnBucketCount;   // +8
     uint32_t   mnElementCount;  // +0xc
-    TileValue& operator[](const TileKey_s00b8_a760& k);                              // 0xb85ca0
+    TileValue& operator[](const TileKey& k);                              // 0xb85ca0
     void DoFreeNodes(TileNode_s00b8_a760** pBuckets, uint32_t n);                    // 0xb7f430
     TileNode_s00b8_a760* end_node() const { return mpBucketArray[mnBucketCount]; }
     void clear()
@@ -1016,19 +1085,23 @@ struct TileMap_s00b8_a760 {
 namespace SP {
  int __cdecl WrapCubeFace(int size, int* face, int* x, int* y, int a, int b);   // 0x684ca0
 }
-struct CubeCell { int x, y, face; };
-__forceinline void CubeVertexDirection(int face, float fx, float fy, float* v)
+struct CubeCell {
+    int x, y, face;
+    __forceinline void Set(int cellX, int cellY, int cellFace) { y = cellY; face = cellFace; x = cellX; }
+};
+// The unit direction of a corner of the 64 x 64 cells of a cube face.
+static __forceinline void VertexDirection(int face, int x, int y, float* direction)
 {
-    const unsigned char* axes = &g_cubeFaceAxes[(face >> 1) * 4];
-    float d = fy * fy; d += fx * fx; d += 1.0f; float inv = 1.0f / sqrtf(d);
-    float s = inv;
-    if (face & 1)
-        s = -s;
-    v[axes[0]] = s * fx;
-    v[axes[1]] = inv * fy;
-    v[axes[2]] = s;
+    const unsigned char* const axes = &g_cubeFaceAxes[(face >> 1) * 4];
+    const float u = (float)x * 0.03125f - 1.0f;
+    const float v = (float)y * 0.03125f - 1.0f;
+    const float inverse = 1.0f / sqrtf(v * v + u * u + 1.0f);
+    const float w = (face & 1) ? -inverse : inverse;
+    direction[axes[0]] = w * u;
+    direction[axes[1]] = inverse * v;
+    direction[axes[2]] = w;
 }
-inline float VertexCoord(int i) { return (float)i * 0.03125f - 1.0f; }
+static __forceinline void AddInPlace(float& sum, const float& value) { sum += value; }
 struct cTerrainMapSet_s00b8_a760 {
     char  pad00[0x34];
     float mRadius;      // +0x34
@@ -1518,7 +1591,6 @@ struct cPlanetModel_s00b8_15a0 {
     void  FUN_00b81c80(Vec3* out, const Vec3* a, const Vec3* b, float s);        // 0x00b81c80
     int   IsPositionBelowSurface(const Vec3* dir);                   // 0x00b81f90
     Vec3* FUN_00b82060(Vec3* out, int a, int b);                     // 0x00b82060
-    Vec3* FUN_00b82110(Vec3* out, const Vec3* from, const Vec3* direction);   // 0x00b82110
     long double FUN_00b82310(void* param);                           // 0x00b82310
 };
 // ---- items of slice s00b815a0 end
@@ -1720,15 +1792,17 @@ struct UnionFind {
   uint16_t* mpBegin;
   uint16_t* mpEnd;
   uint16_t* mpCapacity;
+  int mAllocator[2];
   UnionFind() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~UnionFind()
   {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
       operator_delete__(mpBegin);
   }
-  void reserve(unsigned int n);                       // 0x00b849e0, ret 4
-  uint16_t Union(uint32_t a, uint32_t b);             // 0x00b7e6f0, ret 8
-  int Flatten(int limit, uint32_t seed);              // 0x00b7e790, ret 8
+  // noalias: the compiler keeps the vector's own fields in registers across these calls.
+  __declspec(noalias) void reserve(unsigned int n);             // 0x00b849e0, ret 4
+  __declspec(noalias) uint16_t Union(uint32_t a, uint32_t b);   // 0x00b7e6f0, ret 8
+  __declspec(noalias) int Flatten(int limit, uint32_t seed);    // 0x00b7e790, ret 8
 };
 }
 namespace SP {
@@ -1736,19 +1810,19 @@ struct ByteVector {
   uint8_t* mpBegin;
   uint8_t* mpEnd;
   uint8_t* mpCapacity;
-  void DoInsertValues(uint8_t* pos, unsigned int n, const uint8_t* value);   // 0x005151b0, ret 0xc
+  __declspec(noalias) void DoInsertValues(uint8_t* pos, unsigned int n, const uint8_t* value);   // 0x005151b0, ret 0xc
+  __forceinline uint8_t* erase(uint8_t* first, uint8_t* last)
+  {
+    MemMove(first, last, (unsigned int)(mpEnd - last));
+    mpEnd -= (last - first);
+    return first;
+  }
   __forceinline void resize(unsigned int n)
   {
-    const unsigned int sz = (unsigned int)(mpEnd - mpBegin);
-    if (n > sz) {
-      uint8_t fill = 0;
-      DoInsertValues(mpEnd, n - sz, &fill);
-    } else {
-      uint8_t* first = mpBegin + n;
-      uint8_t* last = mpEnd;
-      MemMove(first, last, (unsigned int)(mpEnd - last));
-      mpEnd = mpEnd + (first - last);
-    }
+    if (n > (unsigned int)(mpEnd - mpBegin))
+      DoInsertValues(mpEnd, n - (unsigned int)(mpEnd - mpBegin), &(const uint8_t&)uint8_t());
+    else
+      erase(mpBegin + n, mpEnd);
   }
 };
 }
@@ -1757,26 +1831,20 @@ struct UIntVector {
   uint32_t* mpBegin;
   uint32_t* mpEnd;
   uint32_t* mpCapacity;
-  void DoInsertValues(uint32_t* pos, unsigned int n, const uint32_t* value);   // 0x004cea40, ret 0xc
-  __forceinline void clear()
+  __declspec(noalias) void DoInsertValues(uint32_t* pos, unsigned int n, const uint32_t* value);   // 0x004cea40, ret 0xc
+  __forceinline uint32_t* erase(uint32_t* first, uint32_t* last)
   {
-    uint32_t* first = mpBegin;
-    uint32_t* last = mpEnd;
     MemMove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
-    mpEnd = (uint32_t*)((char*)mpEnd + (first - last) * 4);
+    mpEnd -= (last - first);
+    return first;
   }
-  __forceinline void resize(unsigned int n)
+  __forceinline void clear() { erase(mpBegin, mpEnd); }
+  __forceinline void resize(unsigned int n, const uint32_t& value)
   {
-    const unsigned int sz = (unsigned int)(mpEnd - mpBegin);
-    if (n > sz) {
-      uint32_t fill = 0;
-      DoInsertValues(mpEnd, n - sz, &fill);
-    } else {
-      uint32_t* first = mpBegin + n;
-      uint32_t* last = mpEnd;
-      MemMove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
-      mpEnd = (uint32_t*)((char*)mpEnd + (first - last) * 4);
-    }
+    if (n > (unsigned int)(mpEnd - mpBegin))
+      DoInsertValues(mpEnd, n - (unsigned int)(mpEnd - mpBegin), &value);
+    else
+      erase(mpBegin + n, mpEnd);
   }
 };
 }
@@ -4445,6 +4513,7 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
   const uint8_t* heights = mpISphere->GetMap()->mpHeights->mpData;
   uint32_t* cells = mContinentMap;
 
+  uint32_t nextLabel = 1;
   UnionFind uf;
   uf.reserve(0x10000);
   {
@@ -4460,56 +4529,50 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
 
   // Pass 1: classify every cell (land bit 30, partial-water bit 31, attribute word) from its
   // 2x2 block of height samples and label connected runs with union-find.
-  const __m64 thr = _mm_set1_pi32((int)threshold - 1);
-  const __m64 zero = _mm_setzero_si64();
-  const __m64 ones = _mm_set1_pi32(-1);
-  uint32_t nextLabel = 1;
-  int rowBase = 0;
-  const uint8_t* rowPtr = heights;
+  const __m64 landLimit = _mm_set1_pi32((int)threshold - 1);
   uint32_t* prev = cells - 1;
-  do {
-    uint32_t row = 0;
-    do {
+  for (int face = 0; face < 6; face++) {
+    for (uint32_t row = 0; row < 0x80; row++) {
+      const int rowBase = (face * 0x80 + row) * 0x80;
+      const uint8_t* rowHeights = heights + rowBase * 0x20;
       uint32_t col = 0;
-      const uint8_t* sample = rowPtr;
-      const uint8_t* info = rowPtr + 0x804;
+      const uint8_t* block = rowHeights;
       do {
-        __m64 anyAbove = zero;
-        __m64 allAbove = ones;
-        const uint8_t* q = sample;
+        __m64 anyAbove = _mm_setzero_si64();
+        __m64 allAbove = _mm_set1_pi32(-1);
+        const uint8_t* sample = block;
         int k = 2;
         do {
-          __m64 v = *(const __m64*)q;
-          __m64 lo = _mm_cmpgt_pi32(_mm_unpacklo_pi16(v, zero), thr);
-          __m64 hi = _mm_cmpgt_pi32(_mm_unpackhi_pi16(v, zero), thr);
+          const __m64 zero = _mm_setzero_si64();
+          __m64 v = *(const __m64*)sample;
+          __m64 lo = _mm_cmpgt_pi32(_mm_unpacklo_pi16(v, zero), landLimit);
+          __m64 hi = _mm_cmpgt_pi32(_mm_unpackhi_pi16(v, zero), landLimit);
           anyAbove = _mm_or_si64(anyAbove, lo);
           anyAbove = _mm_or_si64(anyAbove, hi);
           allAbove = _mm_and_si64(allAbove, lo);
           allAbove = _mm_and_si64(allAbove, hi);
-          q += 0x800;
+          sample += 0x800;
         } while (--k);
-        uint32_t land = (anyAbove.m64_u32[1] | anyAbove.m64_u32[0]) & 0x40000000;
-        uint32_t cell = (~(allAbove.m64_u32[1] & allAbove.m64_u32[0]) & 0x80000000) |
-                        *(const uint16_t*)info | land;
+        uint32_t any[2];
+        *(__m64*)any = anyAbove;
+        uint32_t all[2];
+        *(__m64*)all = allAbove;
+        uint32_t land = (any[0] | any[1]) & 0x40000000;
+        uint32_t cell = (~(all[0] & all[1]) & 0x80000000) |
+                        *(const uint16_t*)(rowHeights + 0x804 + col * 8) | land;
         prev[1] = cell;
 
-        bool hasUp = false;
-        if (row != 0 && (cells[rowBase + col - 0x80] & 0x40000000) == land)
-          hasUp = true;
-        bool hasLeft = false;
-        if (col != 0 && (prev[0] & 0x40000000) == land)
-          hasLeft = true;
+        const bool hasUp = row != 0 && (cells[rowBase + col - 0x80] & 0x40000000) == land;
+        const bool hasLeft = col != 0 && (prev[0] & 0x40000000) == land;
 
         if (hasUp) {
           if (hasLeft) {
             uint32_t upLabel = cells[rowBase + col - 0x80] & 0x3fff0000;
             uint32_t leftLabel = prev[0] & 0x3fff0000;
-            if (upLabel == leftLabel) {
+            if (upLabel == leftLabel)
               prev[1] = cell | upLabel;
-            } else {
-              uint16_t merged = uf.Union(upLabel >> 16, leftLabel >> 16);
-              prev[1] |= (uint32_t)merged << 16;
-            }
+            else
+              prev[1] |= (uint32_t)uf.Union(upLabel >> 16, leftLabel >> 16) << 16;
           } else {
             prev[1] = (cells[rowBase + col - 0x80] & 0x3fff0000) | cell;
           }
@@ -4519,16 +4582,12 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
           prev[1] = ((nextLabel & 0x3fff) << 16) | cell;
           nextLabel++;
         }
-        sample += 8;
-        info += 8;
+        block += 8;
         col++;
         prev++;
       } while (col < 0x80);
-      rowPtr += 0x1000;
-      rowBase += 0x80;
-      row++;
-    } while (row < 0x80);
-  } while (rowBase < 0x18000);
+    }
+  }
   _mm_empty();
 
   // Pass 2: merge labels across the cube-face seams (faces 0-3 against their higher neighbours).
@@ -4538,23 +4597,23 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
   int stepY[4] = {0, -1, 0, 1};
   int outX[4] = {0, -1, 0, 1};
   int outY[4] = {-1, 0, 1, 0};
-  int faceRow = 0;
-  for (int f = 0; faceRow < 0x200; f++, faceRow += 0x80) {
+  for (int f = 0; f < 4; f++) {
     for (int j = 0; j < 4; j++) {
-      int face = f;
-      int x = outX[j] + startX[j];
-      int y = outY[j] + startY[j];
-      int dx = stepX[j];
-      int dy = stepY[j];
+      int face, x, y, dx, dy;
+      const int sx = startX[j];
+      const int sy = startY[j];
+      dy = stepY[j];
+      face = f;
+      x = sx + outX[j];
+      y = sy + outY[j];
+      dx = stepX[j];
       WrapCubeFace(0x80, &face, &x, &y, &dx, &dy);
       if (f < face) {
-        uint32_t* cur = cells + (faceRow + startY[j]) * 0x80 + startX[j];
-        int stride = stepY[j] * 0x80 + stepX[j];
         for (uint32_t t = 0; t < 0x80; t++) {
-          uint32_t other = cells[(face * 0x80 + y) * 0x80 + (dy * 0x80 + dx) * t + x];
-          if (((other ^ *cur) & 0x40000000) == 0)
-            uf.Union((*cur >> 16) & 0x3fff, (other >> 16) & 0x3fff);
-          cur += stride;
+          const uint32_t other = (face * 0x80 + y) * 0x80 + (dy * 0x80 + dx) * (int)t + x;
+          const uint32_t* cur = &cells[(f * 0x80 + sy) * 0x80 + sx + (stepY[j] * 0x80 + stepX[j]) * (int)t];
+          if (((cells[other] ^ *cur) & 0x40000000) == 0)
+            uf.Union((*cur >> 16) & 0x3fff, (cells[other] >> 16) & 0x3fff);
         }
       }
     }
@@ -4563,29 +4622,26 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
   const unsigned int regions = (unsigned int)uf.Flatten(nextLabel, 0x3ff);
   mContinentAboveWater.resize(regions);
   mContinentAreas.clear();
-  mContinentAreas.resize(regions);
+  mContinentAreas.resize(regions, 0);
 
   // Pass 3: replace the provisional labels by the flattened ones, accumulate the region areas and
   // above-water flags, and fold in the per-cell attribute nibble (two cells per byte).
-  const uint8_t* nibbles = mCellNibbles;
   uint8_t* aboveWater = mContinentAboveWater.mpBegin;
   uint32_t* areas = mContinentAreas.mpBegin;
-  uint32_t* end = cells + 0x18000;
-  for (uint32_t* p = cells; p < end; p += 2) {
-    uint32_t b = *nibbles++;
-    uint32_t c0 = p[0];
-    uint32_t id0 = uf.mpBegin[((const uint16_t*)p)[1] & 0x3fff] & 0x3ff;
-    uint32_t n0 = (c0 & 0xc000ffff) | ((((b & 0xf0) << 6) | id0) << 16);
-    p[0] = n0;
-    aboveWater[id0] = (uint8_t)((n0 >> 30) & 1);
-    areas[id0]++;
-
-    uint32_t c1 = p[1];
-    uint32_t id1 = uf.mpBegin[((const uint16_t*)p)[3] & 0x3fff] & 0x3ff;
-    uint32_t n1 = (c1 & 0xc000ffff) | ((((b & 0xf) << 10) | id1) << 16);
-    p[1] = n1;
-    aboveWater[id1] = (uint8_t)((n1 >> 30) & 1);
-    areas[id1]++;
+  const uint8_t* nibbles = mCellNibbles;
+  uint32_t* const end = cells + 0x18000;
+  while (cells < end) {
+    const uint8_t pair = *nibbles++;
+    const uint32_t first = uf.mpBegin[((const uint16_t*)cells)[1] & 0x3fff] & 0x3ff;
+    cells[0] = (cells[0] & 0xc000ffff) | ((((pair & 0xf0) << 6) | first) << 16);
+    aboveWater[first] = (uint8_t)((cells[0] >> 30) & 1);
+    areas[first]++;
+    cells++;
+    const uint32_t second = uf.mpBegin[((const uint16_t*)cells)[1] & 0x3fff] & 0x3ff;
+    cells[0] = (cells[0] & 0xc000ffff) | ((((pair & 0xf) << 10) | second) << 16);
+    aboveWater[second] = (uint8_t)((cells[0] >> 30) & 1);
+    areas[second]++;
+    cells++;
   }
   mContinentMapDirty = false;
 }
@@ -4991,6 +5047,8 @@ void cNatlBoundsBuilder::Build(TileMap* tiles)
     mbBuilt = true;
 }
 
+static __forceinline cSPVector3 OnSphere(const cSPVector3& v, float radius) { return ScaleVec3(UnitVector(v), radius); }
+
 // @ 0x00b8a760
 namespace SP {
 void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
@@ -4999,16 +5057,17 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
     uint8_t* zoneMap = mPoliticalZoneIdxMap;
     mTileMap.clear();
 
+    // Collect every cell corner whose four cells do not all belong to the same zone.
     for (int face = 0; face < 6; ++face) {
         int yMin = (face + 2) >> 2;
         int xMin = face >> 2;
         for (int y = yMin; y <= 0x40 - yMin; ++y) {
             for (int x = xMin; x <= 0x40 - xMin; ++x) {
                 CubeCell cells[4];
-                cells[0].x = x - 1; cells[0].y = y - 1; cells[0].face = face;
-                cells[1].x = x;     cells[1].y = y - 1; cells[1].face = face;
-                cells[2].x = x;     cells[2].y = y;     cells[2].face = face;
-                cells[3].x = x - 1; cells[3].y = y;     cells[3].face = face;
+                cells[0].Set(x - 1, y - 1, face);
+                cells[1].Set(x, y - 1, face);
+                cells[2].Set(x, y, face);
+                cells[3].Set(x - 1, y, face);
                 if ((cells[0].x | cells[0].y) & ~63)
                     WrapCubeFace(64, &cells[0].face, &cells[0].x, &cells[0].y, 0, 0);
                 if ((cells[1].x | cells[1].y) & ~63)
@@ -5023,15 +5082,15 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
                 c[2] = zoneMap[(cells[2].face * 64 + cells[2].y) * 64 + cells[2].x];
                 c[3] = zoneMap[(cells[3].face * 64 + cells[3].y) * 64 + cells[3].x];
                 if (c[0] != c[1] || c[0] != c[2] || c[0] != c[3]) {
-                    TileKey_s00b8_a760 wrapped;
+                    TileKey wrapped;
                     wrapped.x = x; wrapped.y = y; wrapped.z = face;
-                    ((void (__cdecl *)(uint32_t, void *, int *, int *))FUN_00b7e220)(64, &wrapped, 0, 0);
-                    TileKey_s00b8_a760 key;
+                    FUN_00b7e220(64, &wrapped, 0, 0);
+                    TileKey key;
                     key.x = x; key.y = y; key.z = face;
                     TileValue& value = mTileMap[key];
-                    Vec3 pv;
-                    CubeVertexDirection(face, VertexCoord(x), VertexCoord(y), &pv.x);
-                    value.mPos = pv;
+                    Vec3 position;
+                    VertexDirection(face, x, y, &position.x);
+                    value.mPos = position;
                     value.mLevel[0] = c[0];
                     value.mLevel[1] = c[1];
                     value.mLevel[2] = c[2];
@@ -5045,43 +5104,40 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
         }
     }
 
-    for (TileIterator_s00b8_a760 it(mTileMap.mpBucketArray); it.mpNode != mTileMap.end_node(); it.increment()) {
+    // Put the corners on the surface; a corner with two border edges is smoothed towards its neighbours.
+    TileIterator_s00b8_a760 first(mTileMap.mpBucketArray);
+    for (TileIterator_s00b8_a760 it = first; it.mpNode != mTileMap.end_node(); it.increment()) {
         TileNode_s00b8_a760* node = it.mpNode;
-        float sx = 0.0f, sy = 0.0f, sz = 0.0f;
+        cSPVector3 sum(0.0f, 0.0f, 0.0f);
         int borders = 0;
-        int prev = 3;
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0, prev = 3; i < 4; prev = i++) {
             if (node->mValue.mLevel[prev] != node->mValue.mLevel[i]) {
-                TileKey_s00b8_a760 key;
-                uint32_t a = (i & 2) - 1;
-                uint32_t b = (i & 1) - 1;
-                key.x = node->mKey.x + (b & a);
-                key.y = node->mKey.y + (~b & a);
-                key.z = node->mKey.z;
-                ((void (__cdecl *)(uint32_t, void *, int *, int *))FUN_00b7e220)(64, &key, 0, 0);
-                float v[3];
-                CubeVertexDirection(key.z, VertexCoord(key.x), VertexCoord(key.y), v);
+                TileKey key = node->mKey;
+                key.x += ((i & 1) - 1) & ((i & 2) - 1);
+                key.y += ~((i & 1) - 1) & ((i & 2) - 1);
+                FUN_00b7e220(64, &key, 0, 0);
+                cSPVector3 neighbour;
+                VertexDirection(key.z, key.x, key.y, &neighbour.x);
                 ++borders;
-                sx = sx + v[0];
-                sy = v[1] + sy;
-                sz = v[2] + sz;
+                sum.x += neighbour.x;
+                AddInPlace(sum.y, neighbour.y);
+                AddInPlace(sum.z, neighbour.z);
             }
-            prev = i;
         }
-        float d[3];
-        CubeVertexDirection(node->mKey.z, VertexCoord(node->mKey.x), VertexCoord(node->mKey.y), d);
         if (borders == 2) {
-            float wx = d[0] * 2.0f + sx;
-            float wy = d[1] * 2.0f + sy;
-            float wz = d[2] * 2.0f + sz;
-            float inv = 1.0f / sqrtf(wx * wx + (wy * wy + wz * wz));
-            node->mValue.mPos.x = inv * wx * radius;
-            node->mValue.mPos.y = wy * inv * radius;
-            node->mValue.mPos.z = wz * inv * radius;
+            cSPVector3 direction;
+            VertexDirection(node->mKey.z, node->mKey.x, node->mKey.y, &direction.x);
+            const cSPVector3 position = OnSphere(AddVec3(ScaleVec3(direction, 2.0f), sum), radius);
+            node->mValue.mPos.x = position.x;
+            node->mValue.mPos.y = position.y;
+            node->mValue.mPos.z = position.z;
         } else {
-            node->mValue.mPos.x = d[0] * radius;
-            node->mValue.mPos.y = d[1] * radius;
-            node->mValue.mPos.z = d[2] * radius;
+            cSPVector3 direction;
+            VertexDirection(node->mKey.z, node->mKey.x, node->mKey.y, &direction.x);
+            const cSPVector3 position = ScaleVec3(direction, radius);
+            node->mValue.mPos.x = position.x;
+            node->mValue.mPos.y = position.y;
+            node->mValue.mPos.z = position.z;
         }
     }
 
@@ -5965,15 +6021,16 @@ struct tTerrain_00b82110 {
 
 // @ 0x00b82110
 // Where a ray meets the planet: the ground, or its water sphere when that is nearer or there is no ground to hit.
-Vec3* cPlanetModel_s00b8_15a0::FUN_00b82110(Vec3* out, const Vec3* pFrom, const Vec3* pDirection)
+cSPVector3 SP::cPlanetModel::WorldRayToSurfaceOrWaterPosition(cSPVector3 const & rayStart, cSPVector3 const & rayDirection) const
 {
-    const tPoint_00b82110& from = *(const tPoint_00b82110*)pFrom;
-    const tPoint_00b82110& direction = *(const tPoint_00b82110*)pDirection;
+    cPlanetModel_s00b8_15a0* const planet = (cPlanetModel_s00b8_15a0*)this;
+    const tPoint_00b82110& from = (const tPoint_00b82110&)rayStart;
+    const tPoint_00b82110& direction = (const tPoint_00b82110&)rayDirection;
     tPoint_00b82110 hit;
-    FUN_00b82060((Vec3*)&hit, (int)pFrom, (int)pDirection);
+    planet->FUN_00b82060((Vec3*)&hit, (int)&rayStart, (int)&rayDirection);
     float radius;
-    if (mpISphere) {
-        const tTerrainScale_00b82110* const scale = ((tTerrain_00b82110*)mpISphere)->GetScale();
+    if (planet->mpISphere) {
+        const tTerrainScale_00b82110* const scale = ((tTerrain_00b82110*)planet->mpISphere)->GetScale();
         radius = scale->mHeight * scale->mScale + scale->mBase;
     } else {
         radius = 0.0f;
@@ -5983,13 +6040,11 @@ Vec3* cPlanetModel_s00b8_15a0::FUN_00b82110(Vec3* out, const Vec3* pFrom, const 
         if (IntersectRaySphere((const Vec3_s00b82470&)from, (const Vec3_s00b82470&)direction, g_InvalidPosition, radius, &distance)) {
             const tPoint_00b82110 water = from + direction * distance;
             if (hit == (const tPoint_00b82110&)g_InvalidPosition || (water - from).LengthSquared() < (hit - from).LengthSquared()) {
-                *(tPoint_00b82110*)out = water;
-                return out;
+                return (const cSPVector3&)water;
             }
         }
     }
-    *(tPoint_00b82110*)out = hit;
-    return out;
+    return (const cSPVector3&)hit;
 }
 
 // @ 0x00b82470
@@ -6494,145 +6549,154 @@ void HashTableB_s00b83b70::Insert(const HashNode_s00b83b70* src)
     node->next = 0;
 }
 
+struct GridVector : Vec3POD {
+    GridVector() {}
+    GridVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+    GridVector(const Vec3POD& v) { x = v.x; y = v.y; z = v.z; }
+    GridVector(const GridVector& v) { x = v.x; y = v.y; z = v.z; }
+    GridVector& operator/=(float divisor)
+    {
+        const float inverse = 1.0f / divisor;
+        x *= inverse;
+        y *= inverse;
+        z *= inverse;
+        return *this;
+    }
+};
+
+// A cell of one face of the 128 x 128 x 6 terrain grid.
+struct GridCell {
+    int x, y, face;
+};
+
+static __forceinline void DirectionToGridCell(const Vec3POD& direction, GridCell& cell)
+{
+    const float ax = (float)fabs(direction.x);
+    const float ay = (float)fabs(direction.y);
+    const float az = (float)fabs(direction.z);
+    if (az >= ax && az >= ay) {
+        cell.x = SseTruncToInt((direction.x / direction.z + 1.0f) * 64.0f);
+        cell.y = SseTruncToInt((direction.y / az + 1.0f) * 64.0f);
+        cell.face = direction.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        cell.x = SseTruncToInt((direction.z / direction.y + 1.0f) * 64.0f);
+        cell.y = SseTruncToInt((direction.x / ay + 1.0f) * 64.0f);
+        cell.face = direction.y >= 0.0f ? 4 : 5;
+    } else {
+        cell.x = SseTruncToInt((direction.y / direction.x + 1.0f) * 64.0f);
+        cell.y = SseTruncToInt((direction.z / ax + 1.0f) * 64.0f);
+        cell.face = direction.x >= 0.0f ? 2 : 3;
+    }
+    if (cell.x == 128)
+        cell.x = 127;
+    if (cell.y == 128)
+        cell.y = 127;
+}
+
+static __forceinline void GridCellToDirection(u32 face, int x, int y, float* direction)
+{
+    const u8* const axes = &g_cubeFaceAxes[((int)face >> 1) * 4];
+    const float u = ((float)x + 0.5f) * 0.015625f - 1.0f;
+    const float v = ((float)y + 0.5f) * 0.015625f - 1.0f;
+    const float inverse = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
+    const float w = (face & 1) ? -inverse : inverse;
+    direction[axes[0]] = w * u;
+    direction[axes[1]] = inverse * v;
+    direction[axes[2]] = w;
+}
+
+static __forceinline float GridVectorLength(Vec3POD v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return (float)sqrt(square);
+}
+
+static __forceinline float GridDistanceSquared(const Vec3POD& a, const Vec3POD& b)
+{
+    const GridVector d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.y * d.y + d.z * d.z + d.x * d.x;
+}
+
+static __forceinline GridVector PointAtRadius(GridVector direction, float radius)
+{
+    GridVector unit(direction);
+    const float inverse = 1.0f / (float)sqrt(unit.x * unit.x + unit.y * unit.y + unit.z * unit.z + 1.0e-8f);
+    unit.x = direction.x * inverse;
+    unit.y = direction.y * inverse;
+    unit.z *= inverse;
+    return GridVector(unit.x * radius, unit.y * radius, unit.z * radius);
+}
+
+static __forceinline float SurfaceRadiusAt(const cPlanetModel_s00b8_32d0* planet, const Vec3POD& direction)
+{
+    if (planet->mpSphere)
+        return ((const ::SP::cTerrainMapSet*)planet->mpISphere->s3())->GetHeightAt(*(const cSPVector3*)&direction);
+    if (cITerrainSphere* sphere = planet->mpISphere)
+        if (sphere->s3())
+            return planet->mpISphere->s3()->f34;
+    return 500.0f;
+}
+
+// Sets `flags` on every terrain grid cell within `radius` of `dir`. A cell whose flags are all set already is
+// skipped, and so is one whose surface position `cb` rejects.
 // @ 0x00b83c40
 void cPlanetModel_s00b8_32d0::FUN_00b83c40(const float* dir, float radius, uint flags, char (*cb)(float*))
 {
-    float local_b8 = dir[0];
-    float local_b4 = dir[1];
-    float local_b0 = dir[2];
-    float fVar13 = (float)sqrt((double)((local_b0 * local_b0 + local_b4 * local_b4) + local_b8 * local_b8));
-    if (1.5258789e-05f < fVar13) {
-        fVar13 = 1.0f / fVar13;
-        float local_88 = (fVar13 * 128.0f) * radius;
-        int iVar7 = _mm_cvtss_si32(_mm_set_ss(local_88));   // cvtss2si: round to nearest even
-        if ((float)iVar7 < local_88)                        // cmovb: ceil semantics
-            iVar7 = iVar7 + 1;
-        if (iVar7 != 0) {
-            local_b8 = fVar13 * local_b8;
-            float local_c8 = fabsf(local_b8);
-            local_b4 = local_b4 * fVar13;
-            local_b0 = local_b0 * fVar13;
-            float fVar12 = fabsf(local_b4);
-            float local_8c = (fVar13 * radius) * (fVar13 * radius);
-            float local_c0 = fabsf(local_b0);
-            int local_d8, local_d4;
-            uint local_d0;
-            if ((local_c0 < local_c8) || (local_c0 < fVar12)) {
-                if (fVar12 < local_c8) {
-                    local_d8 = (int)((local_b4 / local_b8 + 1.0f) * 64.0f);
-                    local_d4 = (int)((local_b0 / local_c8 + 1.0f) * 64.0f);
-                    local_d0 = 2;
-                    if (local_b8 < 0.0f)
-                        local_d0 = 3;
-                } else {
-                    local_d8 = (int)((local_b0 / local_b4 + 1.0f) * 64.0f);
-                    local_d4 = (int)((local_b8 / fVar12 + 1.0f) * 64.0f);
-                    if (local_b4 < 0.0f)
-                        local_d0 = 5;
-                    else
-                        local_d0 = 4;
-                }
-            } else {
-                local_d8 = (int)((local_b8 / local_b0 + 1.0f) * 64.0f);
-                local_d4 = (int)((local_b4 / local_c0 + 1.0f) * 64.0f);
-                if (local_b0 < 0.0f)
-                    local_d0 = 1;
-                else
-                    local_d0 = 0;
-            }
-            if (local_d8 == 0x80)
-                local_d8 = 0x7f;
-            if (local_d4 == 0x80)
-                local_d4 = 0x7f;
-            int local_d8b[3];                       // {d8, d4, d0} passed by pointer
-            local_d8b[0] = local_d8;
-            local_d8b[1] = local_d4;
-            local_d8b[2] = (int)local_d0;
-            StampSpan spans[29];
-            int local_dc = ((int (*)(int, int *, int, void *))FUN_00685450)(0x80, local_d8b, iVar7, spans);
-            unsigned* local_94 = *(unsigned**)((char*)this + 0x4c);
-            flags = flags & 0x3c000000;
-            unsigned char* local_90 = *(unsigned char**)((char*)this + 0x7c);
-            unsigned char cc[4];
-            cc[0] = (unsigned char)(flags >> 0x16);
-            cc[1] = (unsigned char)(flags >> 0x1a);
-            if (0 < local_dc) {
-                float offset = 0.0f;
-                do {
-                    int local_bc = *(int*)((char*)spans + (int)offset + 8);
-                    float fVar13b = offset;
-                    if (local_bc < *(int*)((char*)spans + (int)offset + 0x10)) {
-                        do {
-                            int local_a0 = *(int*)((char*)spans + (int)fVar13b + 4);
-                            if (local_a0 < *(int*)((char*)spans + (int)fVar13b + 0xc)) {
-                                do {
-                                    uint uVar4 = *(uint*)((char*)spans + (int)fVar13b);
-                                    uint uVar9 = (uVar4 * 0x80 + local_bc) * 0x80 + local_a0;
-                                    unsigned char* pbVar10 = (unsigned char*)((uVar9 >> 1) + (unsigned)local_90);
-                                    unsigned char bVar2 = cc[uVar9 & 1];
-                                    if ((*pbVar10 & bVar2) != bVar2) {
-                                        int iVar7b = ((int)uVar4 >> 1) * 4;
-                                        float local_98 = ((float)local_a0 + 0.5f) * 0.015625f - 1.0f;
-                                        float local_c4b = ((float)local_bc + 0.5f) * 0.015625f - 1.0f;
-                                        float local_c0b = 1.0f / (float)sqrt((double)((local_c4b * local_c4b + local_98 * local_98) + 1.0f));
-                                        float fVar12b = local_c0b;
-                                        if ((uVar4 & 1) != 0)
-                                            fVar12b = -local_c0b;
-                                        float local_ac[3];
-                                        const unsigned char* tab = (const unsigned char*)&kBasis9[0];
-                                        local_ac[(unsigned char)tab[iVar7b]] = fVar12b * local_98;
-                                        unsigned char bVar3 = tab[iVar7b + 2];
-                                        local_ac[(unsigned char)tab[iVar7b + 1]] = local_c0b * local_c4b;
-                                        local_ac[bVar3] = fVar12b;
-                                        if (((local_ac[0] - local_b8) * (local_ac[0] - local_b8) +
-                                             (local_ac[2] - local_b0) * (local_ac[2] - local_b0)) +
-                                            (local_ac[1] - local_b4) * (local_ac[1] - local_b4) <= local_8c) {
-                                            bool skipMark = false;
-                                            if (cb != 0) {
-                                                float local_88b, fStack_84, fStack_80b;
-                                                if (mFlagF0 == '\0') {
-                                                    if (mpSphere == 0) {
-                                                        cTerrainMapSet_s00b8_32d0* p = (mpISphere == 0) ? 0 : mpISphere->s3();
-                                                        if (p == 0)
-                                                            fStack_80b = 500.0f;
-                                                        else
-                                                            fStack_80b = p->f34;
-                                                    } else {
-                                                        cTerrainMapSet_s00b8_32d0* p = mpISphere->s3();
-                                                        fStack_80b = p->GetHeightAt((const Vec3POD*)local_ac);
-                                                    }
-                                                    local_c4b = 1.0f / (float)sqrt((double)((local_ac[2] * local_ac[2] + (local_ac[0] * local_ac[0] + local_ac[1] * local_ac[1])) + 1e-08f));
-                                                    local_88b = (local_c4b * local_ac[0]) * fStack_80b;
-                                                    fStack_84 = (local_c4b * local_ac[1]) * fStack_80b;
-                                                    fStack_80b = (local_ac[2] * local_c4b) * fStack_80b;
-                                                } else {
-                                                    Vec3POD out;
-                                                    FUN_00b81630(&out, (const Vec3POD*)local_ac);
-                                                    local_88b = out.x; fStack_84 = out.y; fStack_80b = out.z;
-                                                }
-                                                float r[4];
-                                                r[0] = local_88b; r[1] = fStack_84; r[2] = fStack_80b;
-                                                char cVar6 = cb(r);
-                                                fVar13b = offset;
-                                                if (cVar6 == '\0')
-                                                    skipMark = true;
-                                            }
-                                            if (!skipMark) {
-                                                *pbVar10 = *pbVar10 | bVar2;
-                                                unsigned* puVar1 = (unsigned*)((char*)local_94 + uVar9 * 4);
-                                                *puVar1 = *puVar1 | flags;
-                                            }
-                                        }
-                                    }
-                                    local_a0 = local_a0 + 1;
-                                } while (local_a0 < *(int*)((char*)spans + (int)fVar13b + 0xc));
+    GridVector center(*(const Vec3POD*)dir);
+    const float length = GridVectorLength(center);
+    if (!(1.5258789e-05f >= length)) {
+        const float cellsPerUnit = 128.0f * (1.0f / length);
+        const int range = SseCeilToInt(cellsPerUnit * radius);
+        if (range != 0) {
+            center /= length;
+            const float scale = 1.0f / length;
+            const float reach = (scale * radius) * (scale * radius);
+
+            GridCell cell;
+            DirectionToGridCell(center, cell);
+            StampSpan spans[5];
+            const int count = ((int (*)(int, int*, int, void*))FUN_00685450)(128, &cell.x, range, spans);
+
+            u8* const marks = (u8*)mpBitmap;
+            u32* const cells = (u32*)mpContinentMap;
+            flags &= 0x3c000000;
+            u8 nibble[2];
+            nibble[0] = (u8)(flags >> 22);
+            nibble[1] = (u8)(flags >> 26);
+
+            for (int i = 0; i < count; ++i) {
+                for (int y = spans[i].m_minC; y < spans[i].m_maxC; ++y) {
+                    for (int x = spans[i].m_minB; x < spans[i].m_maxB; ++x) {
+                        const u32 face = spans[i].m_plane;
+                        const u32 index = (face * 128 + y) * 128 + x;
+                        u8* const mark = marks + (index >> 1);
+                        const u8 bits = nibble[index & 1];
+                        if ((*mark & bits) == bits)
+                            continue;
+
+                        GridVector direction;
+                        GridCellToDirection(face, x, y, &direction.x);
+                        if (GridDistanceSquared(direction, center) <= reach) {
+                            if (cb != 0) {
+                                GridVector position;
+                                if (mFlagF0) {
+                                    FUN_00b81630(&position, &direction);
+                                } else {
+                                    const GridVector point(PointAtRadius(direction, SurfaceRadiusAt(this, direction)));
+                                    position.x = point.x;
+                                    position.y = point.y;
+                                    position.z = point.z;
+                                }
+                                if (!cb(&position.x))
+                                    continue;
                             }
-                            local_bc = local_bc + 1;
-                        } while (local_bc < *(int*)((char*)spans + (int)fVar13b + 0x10));
+                            *mark |= bits;
+                            cells[index] |= flags;
+                        }
                     }
-                    local_dc = local_dc - 1;
-                    offset = (float)((int)fVar13b + 0x14);
-                } while (local_dc != 0);
+                }
             }
         }
     }
@@ -7851,6 +7915,45 @@ bool RC::cPlanetModel::RayCast(const Vec3* pos, float maxDist, Vec3* out, float 
 
 struct CellRect_s00b88770 { int face, vBegin, uBegin, vEnd, uEnd; };
 
+static __forceinline const int& LargerCount(const int& a, const int& b) { return a > b ? a : b; }
+
+static __forceinline GridVector GridDifference(const Vec3POD& a, const Vec3POD& b)
+{
+    return GridVector(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline GridVector GridSum(const Vec3POD& a, const Vec3POD& b)
+{
+    return GridVector(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+
+static __forceinline GridVector UnitGridVector(GridVector v)
+{
+    GridVector unit(v);
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.z * v.z + v.y * v.y + 1.0e-8f);
+    unit.x = v.x * inverse;
+    unit.y *= inverse;
+    unit.z *= inverse;
+    return unit;
+}
+
+static __forceinline float RayVectorLength(const Vec3POD& v)
+{
+    float square = v.y * v.y;
+    square += v.x * v.x;
+    square += v.z * v.z;
+    return (float)sqrt(square);
+}
+
+static __forceinline float GridLengthSquared(GridVector v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return square;
+}
+
+// Averages the directions from every land cell within `maxDist` of `dir` towards `dir`. False if there is no such cell.
 // @ 0x00b88f60
 bool RC::cPlanetModel::RayCellNormal(const Vec3* dir, float maxDist, Vec3* out)
 {
@@ -7859,88 +7962,287 @@ bool RC::cPlanetModel::RayCellNormal(const Vec3* dir, float maxDist, Vec3* out)
         Rebuild();
     }
 
-    float c[3];
-    c[0] = dir->x;
-    c[1] = dir->y;
-    c[2] = dir->z;
-    float len = (float)sqrt(c[2] * c[2] + (c[0] * c[0] + c[1] * c[1]));
-    if (len <= 1.5258789e-05f)
+    GridVector center(*(const Vec3POD*)dir);
+    const float length = RayVectorLength(center);
+    if (length <= 1.5258789e-05f)
         return false;
 
-    float inv = 1.0f / len;
-    int radius = SseCeilToInt(inv * 128.0f * maxDist);
-    if (radius < 1)
-        radius = 1;
+    const float scale = 1.0f / length;
+    const float cellsPerUnit = scale * 128.0f;
+    int range = SseCeilToInt(cellsPerUnit * maxDist);
+    range = LargerCount(range, 1);
+    center.x *= scale;
+    center.y *= scale;
+    center.z *= scale;
 
-    c[0] = c[0] * inv;
-    c[1] = c[1] * inv;
-    c[2] = c[2] * inv;
-
-    float ax = (float)fabs(c[0]);
-    float ay = (float)fabs(c[1]);
-    float az = (float)fabs(c[2]);
-
-    int cell[3];
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            cell[0] = SseTruncToInt((c[1] / c[0] + 1.0f) * 64.0f);
-            cell[1] = SseTruncToInt((c[2] / ax + 1.0f) * 64.0f);
-            cell[2] = (c[0] < 0.0f) ? 3 : 2;
-        } else {
-            cell[0] = SseTruncToInt((c[2] / c[1] + 1.0f) * 64.0f);
-            cell[1] = SseTruncToInt((c[0] / ay + 1.0f) * 64.0f);
-            cell[2] = (c[1] < 0.0f) ? 5 : 4;
-        }
-    } else {
-        cell[0] = SseTruncToInt((c[0] / c[2] + 1.0f) * 64.0f);
-        cell[1] = SseTruncToInt((c[1] / az + 1.0f) * 64.0f);
-        cell[2] = (c[2] < 0.0f) ? 1 : 0;
-    }
-    if (cell[0] == 128)
-        cell[0] = 127;
-    if (cell[1] == 128)
-        cell[1] = 127;
-
-    float accX = g_cellAccumX;
-    float accY = g_cellAccumY;
-    float accZ = g_cellAccumZ;
     bool found = false;
-
+    GridVector total(g_cellAccumX, g_cellAccumY, g_cellAccumZ);
+    GridCell cell;
+    DirectionToGridCell(center, cell);
     CellRect_s00b88770 rects[5];
-    int n = GridCellRects(128, cell, radius, (int*)rects);
-    for (int i = 0; i < n; ++i) {
-        const CellRect_s00b88770* r = &rects[i];
-        for (int u = r->uBegin; u < r->uEnd; ++u) {
-            for (int v = r->vBegin; v < r->vEnd; ++v) {
-                if ((int)mpCells[(r->face * 128 + u) * 128 + v] < 0) {
-                    const unsigned char* axes = &::g_cubeFaceAxes[(unsigned)(r->face >> 1) * 4];
-                    float fv = ((float)v + 0.5f) * 0.015625f - 1.0f;
-                    float fu = ((float)u + 0.5f) * 0.015625f - 1.0f;
-                    float t = 1.0f / (float)sqrt(fu * fu + fv * fv + 1.0f);
-                    float s = (r->face & 1) ? -t : t;
-                    float pt[3];
-                    pt[axes[0]] = s * fv;
-                    pt[axes[1]] = t * fu;
-                    pt[axes[2]] = s;
-                    float dx = c[0] - pt[0];
-                    float dy = c[1] - pt[1];
-                    float dz = c[2] - pt[2];
+    const int count = GridCellRects(128, &cell.x, range, (int*)rects);
+    for (int i = 0; i < count; ++i) {
+        const CellRect_s00b88770& rect = rects[i];
+        for (int y = rect.uBegin; y < rect.uEnd; ++y) {
+            for (int x = rect.vBegin; x < rect.vEnd; ++x) {
+                const int face = rect.face;
+                const unsigned char land = (unsigned char)(mpCells[(face * 128 + y) * 128 + x] >> 31);
+                if (land & 1) {
+                    GridVector direction;
+                    GridCellToDirection(face, x, y, &direction.x);
                     found = true;
-                    float k = 1.0f / (float)sqrt(dx * dx + dz * dz + dy * dy + 1e-08f);
-                    accX = k * dx + accX;
-                    accY = k * dy + accY;
-                    accZ = k * dz + accZ;
+                    const GridVector away(GridDifference(center, direction));
+                    const GridVector sum(GridSum(UnitGridVector(away), total));
+                    total.x = sum.x;
+                    total.y = sum.y;
+                    total.z = sum.z;
                 }
             }
         }
     }
 
     if (found) {
-        float k = 1.0f / (float)sqrt(accY * accY + (accZ * accZ + accX * accX) + 1e-08f);
-        out->x = k * accX;
-        out->y = k * accY;
-        out->z = k * accZ;
+        const float inverse = 1.0f / (float)sqrt(GridLengthSquared(total) + 1.0e-8f);
+        total.x *= inverse;
+        total.y *= inverse;
+        total.z *= inverse;
+        const GridVector normal(total);
+        *(Vec3POD*)out = normal;
+    }
+    return found;
+}
+
+// ---- 0x00b84270 --------------------------------------------------------------------------------------------------
+struct BoundsPoint {
+    float x, y, z;
+    BoundsPoint() {}
+    BoundsPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct WorldBounds {                             // cSPBoundingBox
+    BoundsPoint mMin;
+    BoundsPoint mMax;
+    void MakeEmpty()
+    {
+        mMin = BoundsPoint(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+        mMax = BoundsPoint(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    }
+    WorldBounds() { MakeEmpty(); }
+    void MakeCube(const RwVector3& center, float radius)
+    {
+        mMin.x = center.x - radius;
+        mMin.y = center.y - radius;
+        mMin.z = center.z - radius;
+        mMax.x = center.x + radius;
+        mMax.y = center.y + radius;
+        mMax.z = center.z + radius;
+    }
+};
+struct U16String_b84270 {                        // eastl::basic_string<wchar_t>
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+// N unused virtual methods between two named ones
+template <class Base, int N> struct SkipSlots : SkipSlots<Base, N - 1> { virtual void Skip(Base*, char (*)[N]); };
+template <class Base> struct SkipSlots<Base, 0> : Base {};
+struct NoSlots {};
+struct LoadedModel {                             // SP::cMWModel
+    uint32_t mPad00[3];
+    float mPosition[3];                          // +0x0c
+    uint32_t mPad18[(0x90 - 0x18) / 4];
+    SP::cPropertyList* mpProperties;             // +0x90
+};
+struct HeightRange {
+    float x, y;
+    HeightRange(float px, float py) : x(px), y(py) {}
+    HeightRange(const HeightRange& other) : x(other.x), y(other.y) {}
+};
+struct LoadedMapSet {                            // SP::cTerrainMapSet
+    uint32_t mPad00[13];
+    float mRadius;                               // +0x34
+    float mMaxHeight;                            // +0x38
+    uint32_t mPad3c[5];
+    HeightRange mHeightRange;                    // +0x50, fractions of mMaxHeight
+    HeightRange GetHeightRange() const { return mHeightRange; }
+};
+struct SphereSlots0c : SkipSlots<NoSlots, 3> {
+    virtual LoadedMapSet* GetMapSet();                    // +0x0c
+};
+struct SphereSlotsb0 : SkipSlots<SphereSlots0c, 40> {
+    virtual int GetModels(LoadedModel*** models);                          // +0xb0
+};
+struct SphereSlotse4 : SkipSlots<SphereSlotsb0, 12> {
+    virtual void AddModelWorld(SP::cIModelWorld* world, int layer);        // +0xe4
+};
+struct LoadedSphere : SkipSlots<SphereSlotse4, 2> {                        // SP::cITerrainSphere
+    virtual void AddCreatureWorld(unsigned int world, int layer);          // +0xf0
+};
+struct LoadedTerrain : SkipSlots<NoSlots, 38> {                            // SP::cTerrainSphere
+    virtual void SetPlanetVisible(bool visible);                           // +0x98
+    uint32_t mPad04[(0x18 - 4) / 4];
+    IVec3U mKey;                                 // +0x18
+    uint32_t mPad24[(0x924 - 0x24) / 4];
+    int mBrushTexture;                           // +0x924
+    const IVec3U& GetKey() const { return mKey; }
+};
+struct BoundedWorldAddRef { virtual int AddRef(); virtual int Release(); };
+struct BoundedWorld : SkipSlots<BoundedWorldAddRef, 82> {                  // SP::cIModelWorld
+    virtual void SetWorldBounds(const WorldBounds& bounds, float nearClip, float farClip);      // +0x150
+};
+struct BoundedEffects : SkipSlots<NoSlots, 41> {                           // SP::cIEffectsRenderer
+    virtual void SetWorldBounds(const WorldBounds& bounds, float nearClip, float farClip);      // +0xa4
+};
+struct LoadRenderer : SkipSlots<NoSlots, 19> {                             // SP::cIRenderer
+    virtual void AddToLayer(void* object, int layer, int priority);        // +0x4c
+};
+struct BrushTextures : SkipSlots<NoSlots, 15> {                            // the object at 0x0167ea54
+    virtual void SetBrushTexture(int texture);                             // +0x3c
+};
+struct MinimapGfx {
+    uint32_t mPad00[10];
+    bool mbInRenderer;                           // +0x28
+    void AddToRenderer()
+    {
+        if (!mbInRenderer) {
+            ((LoadRenderer*)SP::Renderer())->AddToLayer(this, 9, 0);
+            ((LoadRenderer*)SP::Renderer())->AddToLayer(this, 0x19, 0);
+        }
+        mbInRenderer = true;
+    }
+};
+struct LoadedPlanetModel {                       // SP::cPlanetModel
+    uint32_t mPad00[8];
+    LoadedTerrain* mpTerrain;                    // +0x20
+    LoadedSphere* mpSphere;                      // +0x24
+    uint32_t mPad28;
+    IVec3U mPlanetKey;                           // +0x2c
+    U16String_b84270 mPlanetName;                // +0x38
+    uint32_t mPad44;
+    bool mbRegistered;                           // +0x48
+    uint32_t* mpContinentMap;                    // +0x4c
+    uint32_t mPad50[10];
+    bool mbContinentMapDirty;                    // +0x78
+    uint32_t* mpObstacleBits;                    // +0x7c
+    uint32_t mPad80[10];
+    MinimapGfx* mpMinimapGfx;                    // +0xa8
+
+    void ClearObstacles()
+    {
+        Memset32(mpObstacleBits, 0, 0x3000);
+        unsigned int* cells = mpContinentMap;
+        for (int i = 0; i < 0x18000; ++i)
+            cells[i] &= 0xc3ffffff;
+    }
+    void MarkObstacle(const float* position, float radius, unsigned int flags)
+    {
+        ((cPlanetModel_s00b8_32d0*)this)->FUN_00b83c40(position, radius, flags, 0);
+    }
+    bool FinishLoadGeneratedPlanet();            // 0x00b84270
+};
+namespace SP {
+void* TerrainEditor();                                                     // 0x00f48a70
+cIModelWorld* GonzagoModelWorld();                                         // 0x00b3d520
+extern cDirectPropertyList* sAppProperties;                                // 0x015fd918
+}
+struct cEditorObj_s00f6_78a0 { bool Reset(); };                            // 0x00f678a0
+void FUN_00f48af0(unsigned int activeSphere);                              // 0x00f48af0
+void FUN_00b7e0b0(void* sphere);                                           // 0x00b7e0b0
+extern "C" unsigned int FUN_00b33f40() throw(...);                         // 0x00b33f40, the creature world
+extern "C" float ModeRadiusScale() throw(...);                             // 0x00c9eb60
+extern "C" void* EffectsRenderer() throw(...);            // 0x0067de00
+extern BrushTextures* g_Renderer;                                          // 0x0167ea54
+
+static __forceinline bool GetBool(SP::cPropertyList* list, unsigned int id, bool& result)
+{
+    EA::Variant* value;
+    if (list && list->GetProperty(id, (EA::Variant const**)&value) && value->mTypeId == EA::Variant::kTypeBool) {
+        result = *((value->mFlags & 0x30) ? (bool*)value->mPointer.mpData : &value->mBool);
         return true;
     }
     return false;
+}
+static __forceinline bool GetFloat(SP::cPropertyList* list, unsigned int id, float& result)
+{
+    EA::Variant* value;
+    if (list && list->GetProperty(id, (EA::Variant const**)&value) && value->mTypeId == EA::Variant::kTypeFloat) {
+        result = *value->GetFloat();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00b84270
+bool LoadedPlanetModel::FinishLoadGeneratedPlanet()
+{
+    const IVec3U& key = mpTerrain->GetKey();
+    LoadedSphere* const sphere = mpSphere;
+    if ((SP::cTerrainSphere*)sphere != SP::ActiveTerrainSphere())
+        FUN_00f48af0((unsigned int)sphere);
+    FUN_00b7e0b0(mpSphere);
+    mpTerrain->SetPlanetVisible(true);
+    if (!((cEditorObj_s00f6_78a0*)SP::TerrainEditor())->Reset())
+        g_Renderer->SetBrushTexture(mpTerrain->mBrushTexture);
+
+    if (!mbRegistered) {
+        mbRegistered = true;
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x1b537e5);
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x182c582);
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x44448ed);
+        SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)this, 0x45fe992);
+    }
+
+    LoadedMapSet* const map = mpSphere->GetMapSet();
+    const HeightRange& range = map->GetHeightRange();
+    const float radius = map->mMaxHeight * range.y + map->mRadius + 50.0f;
+    WorldBounds bounds;
+    bounds.MakeCube(gNoSurfacePosition, radius);
+
+    EA::AutoRefCount<BoundedWorld> world((BoundedWorld*)SP::GonzagoModelWorld());
+    world->SetWorldBounds(bounds, 0.1f, 100.0f);
+    if (SP::sAppProperties->mDirectProps[60])
+        ((BoundedEffects*)EffectsRenderer())->SetWorldBounds(bounds, 0.1f, 100.0f);
+
+    mPlanetKey = key;
+    mPlanetName.clear();
+    mbContinentMapDirty = true;
+    ClearObstacles();
+
+    if (mpSphere) {
+        mpMinimapGfx->AddToRenderer();
+        mpSphere->AddModelWorld(SP::GonzagoModelWorld(), 5);
+        mpSphere->AddCreatureWorld(FUN_00b33f40(), 5);
+        if (SP::sAppProperties->BoolProp(0x5404855)) {
+            SP::cIModelWorld* const plantWorld = SP::ModelManager()->GetModelWorld(0x3fbae24);
+            mpSphere->AddModelWorld(plantWorld, 1);
+        }
+
+        LoadedModel** models;
+        const int count = mpSphere->GetModels(&models);
+        for (int i = 0; i < count; ++i) {
+            LoadedModel* const model = models[i];
+            if (!model)
+                continue;
+            bool isPhantom = false;
+            GetBool(model->mpProperties, 0x3f6d22a, isPhantom);
+            if (isPhantom)
+                continue;
+            float obstacleRadius = 18.0f;
+            GetFloat(model->mpProperties, 0x254cf89, obstacleRadius);
+            MarkObstacle(model->mPosition, obstacleRadius, 0x10000000);
+            float height = 0.0f;
+            GetFloat(model->mpProperties, 0x254cf97, height);
+            if (height >= ModeRadiusScale()) {
+                GetFloat(model->mpProperties, 0x254cf8f, obstacleRadius);
+                MarkObstacle(model->mPosition, obstacleRadius, 0x20000000);
+            }
+        }
+    }
+    return mpSphere != 0;
 }

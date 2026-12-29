@@ -4231,7 +4231,12 @@ extern u8 g_HotSpotLess;                                                     // 
 uint64_t g_NextFishTime;                                                     // 0x01695368
 struct CubeIndex {
     int x, y, face;
-    uint32_t GetKey() const { return (((x & 0xffff8fff) + (face << 13)) << 16) + y; }
+    uint32_t MakeKey() const { return (((x & 0xffff8fff) + (face << 13)) << 16) + y; }   // the same without the ordered load
+    uint32_t GetKey() const
+    {
+        const volatile int& column = x;  // Keep the column load ahead of the face shift.
+        return (((column & 0xffff8fff) + (face << 13)) << 16) + y;
+    }
 };
 struct CubeCoord { float u, v; int face; };
 int* __cdecl CoordToIndex(int* out, int res, float* in);                        // 0x00684bf0
@@ -4280,8 +4285,8 @@ struct HotSpot {
         : mFood(30.0f), mMaxFood(30.0f), mResupply(0.0f), mpEffect(0), mpHitSphere(0),
           mStartTime(0), mbActive(false), mbRemove(false), mpOrnament(0), mpArray(0)
     {
-        pad44 = 0; pad48 = 0; pad4c = 0;
-        mPos.x = 0; mPos.y = 0; mPos.z = 0;
+        pad44 = 0; pad48 = 0;
+
     }
     ~HotSpot()
     {
@@ -4907,7 +4912,7 @@ bool __fastcall FUN_00c8e870(Tribe* pSelf)
 }
 
 // @ 0x00c8e890
-Vec6* __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
+Vec6* __fastcall FUN_00c8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
 {
     Vec6* __restrict result = pOut;
     Vec6 empty;
@@ -5236,6 +5241,7 @@ inline RwVector3 MakeVector3(float x, float y, float z)
 }
 inline RwVector3 operator+(const RwVector3& a, const RwVector3& b) { return MakeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline RwVector3 operator*(const RwVector3& v, float s) { return MakeVector3(v.x * s, v.y * s, v.z * s); }
+inline RwVector3 operator*(float s, const RwVector3& v) { return v * s; }
 inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
 {
     x = v.x;
@@ -5439,8 +5445,12 @@ uint32_t HotSpotGetClosest(const RwVector3& position, float radius)
     uint32_t closest = 0xffffffff;
     bool bFoundFood = false;
     float closestDistSq = radius * radius;
-    if (g_HotSpots.mpBegin != g_HotSpots.mpEnd) {
-        for (HotSpotElem* it = g_HotSpots.mpBegin; it != g_HotSpots.mpEnd; ++it) {
+    HotSpotElem* const first = g_HotSpots.mpBegin;
+    HotSpotElem* const last = g_HotSpots.mpEnd;
+    // Keep the empty-range case explicit so cl loads the bounds in iterator order.
+    HotSpotElem* const end = first == last ? first : last;
+    if (first != end) {
+        for (HotSpotElem* it = g_HotSpots.mpBegin; it != end; ++it) {
             const HotSpot& spot = it->value;
             if (spot.mbActive) {
                 const float dx = spot.mPos.x - position.x;
@@ -6109,7 +6119,7 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 position += AsSpatial()->GetPosition();
             } else {
                 TribeHut* const hut = mpHut368;
-                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -7.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+                position = -7.5f * (const RwVector3&)hut->AsSpatial()->GetFacing() + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
             position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 
@@ -6140,7 +6150,7 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 position += AsSpatial()->GetPosition();
             } else {
                 TribeHut* const hut = mpHut368;
-                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -15.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+                position = -15.5f * (const RwVector3&)hut->AsSpatial()->GetFacing() + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
             position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 
@@ -10237,30 +10247,51 @@ void HotSpotsShutdown()
 
 namespace SP { struct cTribe_s00c9_a080 { void UpdateModel(); }; }   // 0x00c91a40
 
+static __forceinline float FloatProperty(PropertyList* list, uint32_t id, float fallback)
+{
+    Property_s00c9_a080* property;
+    if (list && list->GetProperty(id, property))
+        return *property->GetValueFloat();
+    return fallback;
+}
+static __forceinline bool SamePoint(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static __forceinline bool EatsPlants(const cSpecies* s) { if (s == 0) return false; return s->mCount60c > 0; }
+static __forceinline bool EatsMeat(const cSpecies* s) { if (s == 0) return false; return s->mCount608 > 0; }
+static __forceinline cSPVector3 Direction(const cSPVector3& v)
+{
+    return cSPVector3(v / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+}
+static __forceinline cSPVector3 Minus(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+// Founds a tribe at a place: puts down its hut and food mat, and gives it members and food.
 // @ 0x00c9a100
 void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmount, bool flag)
 {
     SetOwner(0);
     mIdentity.Init();
     mZoningRadius = g_ZoningRadius;
-    cPlanetModel_s00c9_a080* const pPlanet = ((cPlanetModel_s00c9_a080*)SP::PlanetModel());
-    pPlanet->mpGrid->GetMapSet()->GetHeightAt(pos);
-    cSPVector3 surfPos;
-    surfPos = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->DirectionToSurfacePosition(*pos);
+    cPlanetModel_s00c9_a080* planet = ((cPlanetModel_s00c9_a080*)SP::PlanetModel());
+    ((const SP::cTerrainMapSet*)planet->mpGrid->GetMapSet())->GetHeightAt(*pos);
+    cSPVector3 surfPos = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->DirectionToSurfacePosition(*pos);
     cSpatialPart_s00c9_a080* sp = &mSpatial;
     sp->SetPosition(surfPos);
     Quaternion orient;
     if (sp->IsEditor()) {
-        const cSPVector3* w = (const cSPVector3*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater();
-        if (w->x == kInvalidPos.x && w->y == kInvalidPos.y && w->z == kInvalidPos.z) {
-            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos);
-        } else {
-            const cSPVector3& c = sp->GetPosition();
-            cSPVector3 d(w->x - c.x, w->y - c.y, w->z - c.z);
-            float inv = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f);
-            cSPVector3 dir(d.x * inv, d.y * inv, d.z * inv);
-            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos, dir);
+        const cSPVector3* water = (const cSPVector3*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater();
+        if (!SamePoint(*water, kInvalidPos)) {
+            const cSPVector3 toWater = Minus(*water, sp->GetPosition());
+            const cSPVector3 direction = Direction(toWater);
+            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos, direction);
             mbCheckedForWater = 0;
+        } else {
+            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos);
         }
     } else {
         orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos);
@@ -10270,57 +10301,43 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     if (GetPoliticalID() == -1)
         funcA8();
     mpHut = (cTribeHut*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x1e4daae);
-    {
-        cTribeHut* hut = mpHut;
-        hut->mPart.SetModelWorld((cModelWorld*)SP::GonzagoModelWorld());
-        hut->SetTribe(this);
-        hut = mpHut;
-        hut->mPart.SetOrientation(&sp->GetOrientation());
-        hut = mpHut;
-        hut->mPart.SetPosition(&sp->GetPosition());
-        (void)sp->GetPosition();
-    }
+    mpHut->mPart.SetModelWorld((cModelWorld*)SP::GonzagoModelWorld());
+    mpHut->SetTribe(this);
+    mpHut->mPart.SetOrientation(&sp->GetOrientation());
+    mpHut->mPart.SetPosition(&sp->GetPosition());
+    sp->GetPosition();
     PropManager* pm = ((PropManager*)::SP::PropertyManager());
     pm->GetPropertyList(0x535dc193, 0x2be764e2, mpPropList.AsPPTypeParam());
     ((SP::cTribe_s00c9_5980*)this)->SetupChatAreas();
     UpdateToolPositions();
     mFlag6c = 1;
-    float scale = g_Species.GetRadius(mpSpecies[0]);
-    float base;
-    Property_s00c9_a080* prop;
-    if (mpPropList && mpPropList->GetProperty(0x1fb2b4e, prop))
-        base = *prop->GetValueFloat();
-    else
-        base = 1.5f;
-    float r = base * scale * 2.0f;
-    mRSquareSize = r;
-    mRGrid.ComputeGridResolution(r, 0.0f);
+    cSpecies* species = mpSpecies[0];
+    float scale = g_Species.GetRadius(species);
+    float squareSize = FloatProperty(mpPropList.mpObject, 0x1fb2b4e, 1.5f) * scale * 2.0f;
+    mRSquareSize = squareSize;
+    mRGrid.ComputeGridResolution(squareSize, 0.0f);
     mPopulationTimer.Restart();
-    cSPVector3 center = mHutLocations[1];
+    surfPos = cSPVector3(mHutLocations[1].x, mHutLocations[1].y, mHutLocations[1].z);
     {
-        cTribeFoodMat* fm = (cTribeFoodMat*)0;
-        IRefCounted* n = (IRefCounted*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x629bafe);
-        if (n) fm = (cTribeFoodMat*)((cTribeNoun*)n)->Cast(0x629baec);
-        mpFoodMat.Assign(fm);
+        SP::cGameNounManager* nouns = SP::NounManager();
+        cTribeNoun* noun = (cTribeNoun*)nouns->CreateNoun((EA::COM::ClassId)0x629bafe);
+        mpFoodMat.Assign(noun ? (cTribeFoodMat*)noun->Cast(0x629baec) : 0);
     }
     mpFoodMat.p->SetTribe(this);
-    mpFoodMat.p->mPart.SetPosition(&center);
-    {
-        cSPVector3 nd = -mpHut->mPart.GetDirection();
-        Quaternion q = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(center, nd);
-        mpFoodMat.p->mPart.SetOrientation(&q);
-    }
+    mpFoodMat.p->mPart.SetPosition(&surfPos);
+    const Quaternion matOrientation = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos, cSPVector3(Negated(mpHut->mPart.GetDirection())));
+    mpFoodMat.p->mPart.SetOrientation(&matOrientation);
     ((cTribe_s00c9_47d0*)this)->ResetToolLayout();
     ((::cTribe*)this)->ResetDefaultToolPlacement(10);
     if (!sp->IsEditor()) {
-        int n = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
-        FUN_00ff03b0(FUN_00c00aa0(n));
+        const int population = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
+        FUN_00ff03b0(FUN_00c00aa0(population));
     }
     ((SP::cTribe*)this)->ChooseNewHutModel();
     ((cTribe_s00c9_9140*)this)->ReserveToolsSlots(true);
     if (!sp->IsEditor()) {
-        int n = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
-        FUN_00ff03b0(FUN_00c00aa0(n));
+        const int population = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
+        FUN_00ff03b0(FUN_00c00aa0(population));
         ((cTribe_s00c9_0b40*)this)->UpgradeHut();
     }
     ((SP::cTribe_s00c9_a080*)this)->UpdateModel();
@@ -10332,33 +10349,18 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     if (mbRoboTribe) {
         mRoboPopulationCount = numMembers;
     } else {
-        int have = mSelectableMembers.size();
-        if (have < numMembers) {
-            int n = numMembers - have;
-            do {
-                cCitizen_s00c9_a080* c;
-                if (mbRoboTribe && !mbVisualized) {
-                    c = 0;
-                } else {
-                    c = (cCitizen_s00c9_a080*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18eb4b7);
-                    c->Init(0, this, 1, &kInvalidPos);
-                    ((cTimerLike*)((char*)c + 0x5a8))->SetEnabled(1);
-                    ((BehaviorMgr*)SP::BehaviorManager())->Register((char*)c + 0x58);
-                }
-                AddExistingCreatureInternal(c, 0);
-            } while (--n);
-        }
+        for (int i = mSelectableMembers.size(); i < numMembers; ++i)
+            AddExistingCreatureInternal((cCitizen_s00c9_a080*)Tribe_CreateCreature((Tribe*)this, 0, 1), 0);
     }
     if (foodAmount == 0x29a)
         foodAmount = g_Species.GetFood();
-    int mode;
-    cSpecies* spc = mpSpecies[0];
-    if (spc && HasA(spc) && !HasB(spc)) mode = 1;
-    else if (spc && HasB(spc) && !HasA(spc)) mode = 2;
-    else mode = 3;
-    float f = (float)foodAmount;
-    mBundle.Init(this, 8, 1000.0f, f * 0.85f, mode);
-    ((cBundleMgr*)SP::BundleManager())->Add(f * 0.15f, &mBundle, 4);
+    int diet;
+    if (EatsPlants(mpSpecies[0]) && !EatsMeat(mpSpecies[0])) diet = 1;
+    else if (EatsMeat(mpSpecies[0]) && !EatsPlants(mpSpecies[0])) diet = 2;
+    else diet = 3;
+    float food = (float)foodAmount;
+    mBundle.Init(this, 8, 1000.0f, food * 0.85f, diet);
+    ((cBundleMgr*)SP::BundleManager())->Add(food * 0.15f, &mBundle, 4);
     MsgTribe msg(this, 0x1e8c9e0);
     ((IMsgServer*)SP::MessageServer())->Post(msg.mID, &msg, 0);
 }
@@ -10803,6 +10805,39 @@ cSPVector3* GetHotSpotPosition(cSPVector3* out, const cSPVector3* pos)
     return out;
 }
 
+struct HotSpotRange { HotSpotElem* first; HotSpotElem* second; HotSpotRange(HotSpotElem* a, HotSpotElem* b) : first(a), second(b) {} };
+static __forceinline HotSpotRange HotSpotsEqualRange(const uint32_t& key)
+{
+    HotSpotElem* const end = g_HotSpots.mpEnd;
+    HotSpotElem* const it = ((HotSpotElem*(__cdecl*)(HotSpotElem*, HotSpotElem*, const uint32_t*, uint8_t))::HotSpotLowerBound)(g_HotSpots.mpBegin, end, &key, g_HotSpotLess);
+    if (it != end && !(key < it->key))
+        return HotSpotRange(it, it + 1);
+    return HotSpotRange(it, it);
+}
+static __forceinline RwVector3 HotSpotDirection(const CubeIndex& cell)
+{
+    CubeCoord uv;
+    IndexToCoord(&uv, 0x80, &cell);
+    const uint8_t* const axes = kFaceAxes[uv.face >> 1];
+    const float u = uv.u * 2.0f - 1.0f;
+    const float v = uv.v * 2.0f - 1.0f;
+    const float k = 1.0f / sqrtf(v * v + u * u + 1.0f);
+    const float w = (uv.face & 1) ? -k : k;
+    RwVector3 direction;
+    (&direction.x)[axes[0]] = w * u;
+    (&direction.x)[axes[1]] = k * v;
+    (&direction.x)[axes[2]] = w;
+    return direction;
+}
+static __forceinline float HotSpotProperty(uint32_t id, float def)
+{
+    mig_c9ae30::Property* prop;
+    if (::gPropertyManager && static_cast<mig_c9ae30::PropertyList*>(::gPropertyManager)->GetProperty(id, prop))
+        return *prop->GetValueFloat();
+    return def;
+}
+
+// Sets up a fishing spot at the water closest to a direction from the planet's centre, or finds the one that is there.
 // @ 0x00c9afb0
 namespace SP {
 uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
@@ -10811,84 +10846,77 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
     float x = dir.x, y = dir.y, z = dir.z;
     float ax = (float)fabs(x), ay = (float)fabs(y), az = (float)fabs(z);
     CubeCoord coord;
-    if (ax > az || ay > az) {
-        if (ax > ay) {
-            coord.u = (y / x + 1.0f) * 0.5f;
-            coord.v = (z / ax + 1.0f) * 0.5f;
-            coord.face = 2;
-            if (x < 0.0f) coord.face = 3;
-        } else {
-            coord.u = (z / y + 1.0f) * 0.5f;
-            coord.v = (x / ay + 1.0f) * 0.5f;
-            if (y < 0.0f) coord.face = 5;
-            else coord.face = 4;
-        }
-    } else {
+    if (az >= ax && az >= ay) {
         coord.u = (x / z + 1.0f) * 0.5f;
         coord.v = (y / az + 1.0f) * 0.5f;
-        if (z < 0.0f) coord.face = 1;
-        else coord.face = 0;
+        if (z >= 0.0f) coord.face = 0;
+        else coord.face = 1;
+    } else if (ay >= ax) {
+        coord.u = (z / y + 1.0f) * 0.5f;
+        coord.v = (x / ay + 1.0f) * 0.5f;
+        if (y >= 0.0f) coord.face = 4;
+        else coord.face = 5;
+    } else {
+        coord.u = (y / x + 1.0f) * 0.5f;
+        coord.v = (z / ax + 1.0f) * 0.5f;
+        if (x >= 0.0f) coord.face = 2;
+        else coord.face = 3;
     }
+    CubeIndex index;
+    CoordToIndex((int*)&index, 0x80, (float*)&coord);
+    const int xStart = index.x - 4;
+    const int yStart = index.y - 4;
+    const int xEnd = index.x + 4;
+    const int yEnd = index.y + 4;
 
-    CubeIndex idx;
-    CoordToIndex((int*)&idx, 0x80, (float*)&coord);
-    int xStart = idx.x - 4, xEnd = idx.x + 4;
-    int yStart = idx.y - 4, yEnd = idx.y + 4;
-
-    HotSpot spot;
     bool bFound = false;
-    bool bWater = false;
     uint32_t result = 0xffffffff;
-    RwVector3 d;
-    uint64_t now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
-
-    for (int i = xStart; i < xEnd; ++i) {
-        if (bFound) break;
-        for (int j = yStart; j < yEnd; ++j) {
-            if (bFound) break;
-            int face = idx.face, wx = i, wy = j;
-            WrapCubeFace(0x80, &face, &wx, &wy, 0, 0);
+    bool bWater = false;
+    HotSpot spot;
+    RwVector3 direction;
+    const uint64_t now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
+    for (int i = xStart; i < xEnd && !bFound; ++i) {
+        for (int j = yStart; j < yEnd && !bFound; ++j) {
+            int cellX = i;
+            int face = index.face;
+            int cellY = j;
+            WrapCubeFace(0x80, &face, &cellX, &cellY, 0, 0);
             CubeIndex cell;
-            cell.x = wx; cell.y = wy; cell.face = face;
-            uint32_t key = (((wx & 0xffff8fff) + (face << 13)) << 16) + wy;
-            HotSpotElem* it = ((HotSpotElem*(__cdecl*)(HotSpotElem*, HotSpotElem*, const uint32_t*, uint8_t))::HotSpotLowerBound)(g_HotSpots.mpBegin, g_HotSpots.mpEnd, &key, g_HotSpotLess);
-            if (it != g_HotSpots.mpEnd && key >= it->key) {
-                bFound = true;
-                result = key;
-                d = ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mPos;
-                ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mStartTime = now;
-            } else {
-                CubeCoord uv;
-                IndexToCoord(&uv, 0x80, &cell);
-                float up = (float)((double)uv.u * 2.0 - 1.0);
-                float vp = (float)((double)uv.v * 2.0 - 1.0);
-                float k = (float)(1.0 / sqrt((double)(vp * vp + up * up) + 1.0));
-                float kn = (uv.face & 1) ? -k : k;
-                const uint8_t* axes = kFaceAxes[uv.face >> 1];
-                float* dv = &d.x;
-                dv[axes[0]] = kn * up;
-                dv[axes[1]] = k * vp;
-                dv[axes[2]] = kn;
-                if (((PlanetModelT*)SP::PlanetModel())->ClassifyPoint(&d) == 3) {
-                    spot.mCube = cell;
-                    spot.mPos = ((PlanetModelT*)SP::PlanetModel())->SurfacePoint(d);
-                    bWater = true;
+            cell.face = face;
+            cell.x = cellX;
+            cell.y = cellY;
+            {
+                const uint32_t key = cell.MakeKey();
+                const HotSpotRange range = HotSpotsEqualRange(key);
+                if (range.first != range.second) {
+                    bFound = true;
+                    result = key;
+                    direction = ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mPos;
+                    ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mStartTime = now;
+                    continue;
                 }
+            }
+            direction = HotSpotDirection(cell);
+            if (((PlanetModelT*)SP::PlanetModel())->ClassifyPoint(&direction) == 3) {
+                spot.mCube = cell;
+                spot.mPos = ((PlanetModelT*)SP::PlanetModel())->SurfacePoint(direction);
+                bWater = true;
             }
         }
     }
     if (!bFound && bWater) {
-        float food = ReadFloatProperty(0xd1e9eaf0, 15.0f);
-        float resupply = ReadFloatProperty(0x3c8e6fb2, 0.05f);
+        const float food = HotSpotProperty(0xd1e9eaf0, 15.0f);
+        const float resupply = HotSpotProperty(0x3c8e6fb2, 0.05f);
         spot.mbActive = true;
-        float v = (food > 1.0f) ? food : 1.0f;
-        spot.mFood = v;
-        spot.mMaxFood = v;
+        spot.mFood = spot.mMaxFood = mig_c9ae30::Max(food, 1.0f);
         spot.mResupply = resupply;
-        result = (((spot.mCube.x & 0xffff8fff) + (spot.mCube.face << 13)) << 16) + spot.mCube.y;
         spot.mStartTime = now;
-        ((HotSpotMapRef*)&g_HotSpots)->at(&result)->Assign(spot);
-        ((cFishingHotSpot_s00c9_0b40*)((HotSpotMapRef*)&g_HotSpots)->at(&result))->SetupArea(*(const cSPVector3*)&spot.mPos, 10.0f);
+        result = spot.mCube.MakeKey();
+        {
+            const uint32_t key = result;
+            ((HotSpotMapRef*)&g_HotSpots)->at(&key)->Assign(spot);
+            ((cFishingHotSpot_s00c9_0b40*)((HotSpotMapRef*)&g_HotSpots)->at(&key))->SetupArea(*(const cSPVector3*)&spot.mPos, 10.0f);
+        }
     }
     if (!g_FishTimer.IsRunning()) {
         g_FishTimer.Start();
@@ -10899,6 +10927,7 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
     return result;
 }
 }  // namespace SP
+
 
 // @ 0x00c9b6d0
 void __cdecl FUN_00c9b6d0(SP::cTribe_s00c9_afb0* self)

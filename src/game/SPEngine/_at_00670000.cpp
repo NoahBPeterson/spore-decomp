@@ -41,6 +41,8 @@ extern "C" float g_fHalf;
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/Accessor.h"
+#include "SP/cIConfigManager.h"
+#include "SP/cPollinator.h"
 #include "EA/ArgScript/cCommandBase.h"
 
 // Definitions in other files that this module calls.
@@ -54,7 +56,6 @@ struct HM590_s67aaf0 { void possibly(char a, char b); };
 struct Elem { Elem* CopyFrom(Elem* other); };
 namespace mig_00679630 { struct Elem_s679ff0; struct Deque134 { void GrowPush(Elem_s679ff0* other); }; }
 void __fastcall FUN_0067a120(char* p);
-void __fastcall FUN_0066f9f0(void* self, void* edx, char arg);
 namespace n005fe1d0 { struct cSPUIIDCollector { void Shutdown(); }; }
 struct HeldBase { bool Reset(); };
 struct Held;
@@ -571,6 +572,9 @@ extern "C" char g_1400934[];
 extern "C" char g_1400944[];
 
 namespace SP { namespace Pollen { class IAuthManager; IAuthManager* AuthManager(); } }
+bool IsAssetAvailable(unsigned __int64 assetID);                                                   // 0x0066f150
+void CenterWindowAtPoint(UIWindowInterface* w, float x, float y);                                  // 0x00806ca0
+extern "C" void AutoSizeWindowForText_00806e40(EA::UTFWin::IWindow* pWindow, int, int) throw(...); // 0x00806e40
 
 // The header only declares it; retail has it inline in each caller.
 inline void EA::Messaging::AutoHandler::AddHandler(Server* pServer, IHandler* pHandler, const unsigned int* pIds, unsigned int nCount)
@@ -619,62 +623,48 @@ typedef int    (__thiscall *FnVi2ii)(void*, int, int);
 
 void DeleteObj(void* p);
 
-struct String16 {
-    void* mBegin;
-    void* mEnd;
-    void* mCap;
-    void* mPad;
-    void  assign(void* begin, void* end);
+// A server answer to an asset query: the ids asked for and one record per asset found.
+struct AssetAuthor {
+    char             mPad00[8];
+    WideText         mName;                  // +0x08
+    unsigned __int64 mUserID;                // +0x18
 };
-
-struct AssetKey {
-    unsigned lo, hi;
+struct AssetRecord {
+    char             mPad00[0x10];
+    unsigned __int64 mAssetID;               // +0x10
+    char             mPad18[0x20];
+    unsigned __int64 mParentID;              // +0x38
+    unsigned __int64 mParentAuthorID;        // +0x40
+    WideText         mParentAuthorName;      // +0x48
+    unsigned __int64 mOriginalID;            // +0x58
+    unsigned __int64 mOriginalAuthorID;      // +0x60
+    WideText         mOriginalAuthorName;    // +0x68
+    char             mPad78[0x2c];
+    AssetAuthor*     mpAuthor;               // +0xa4
+    char             mPadA8[0x70];
 };
-
-struct cAssetMetadata_s006708d0 {
-    const AssetKey& GetAssetID() const;
-    void SetAssetIdA_00551b60(unsigned lo, unsigned hi);
-    void SetAssetIdB_00551b80(unsigned lo, unsigned hi);
+struct AssetRecordVector {
+    AssetRecord* mpBegin;
+    AssetRecord* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    AssetRecord& operator[](unsigned n) { return *(mpBegin + n); }
 };
-
-struct KeyVector {
-    unsigned* mBegin;
-    unsigned* mEnd;
-    unsigned  pad08;
+struct AssetIdVector {
+    unsigned __int64* mpBegin;
+    unsigned __int64* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const unsigned __int64& operator[](unsigned n) const { return *(mpBegin + n); }
 };
-
-struct Entry118 {
-    char       pad00[0x10];
-    unsigned   assetLo;
-    unsigned   assetHi;
-    char       pad18[0x20];
-    unsigned   flags38;
-    unsigned   flags3c;
-    unsigned   listLo;
-    unsigned   listHi;
-    char       pad4c[0x0c];
-    unsigned   altKeyLo;
-    unsigned   altKeyHi;
-    unsigned   altKey2Lo;
-    unsigned   altKey2Hi;
-    String16   altName;
-    char       pad78[0x2c];
-    cAssetMetadata_s006708d0* mpMeta;
+struct AssetFeed {
+    char              mPad00[0x60];
+    AssetRecordVector mRecords;              // +0x60
 };
-
-struct MetaBlock {
-    char       pad00[0x60];
-    Entry118*  mBegin;
-    Entry118*  mEnd;
-};
-
-struct SlideBlock {
-    unsigned   mKind;
-    char       pad04[4];
-    MetaBlock* mpMetaBlock;
-    char       pad0c[0x24];
-    KeyVector* mpKeys;
-    char       pad34[4];
+struct AssetQueryResult {
+    char          mPad00[8];
+    AssetFeed*    mpFeed;                    // +0x08
+    int           mKind;                     // +0x0c: 4 = asset ids
+    char          mPad10[0x20];
+    AssetIdVector mIds;                      // +0x30
 };
 
 // One of the two assets this one was made from; mbEmpty until its author is known.
@@ -710,7 +700,7 @@ struct GalaxyGameEntry : EA::UTFWin::IWinProc, EA::Messaging::IHandler {
     WindowRef mpRowWindowB0[2];
     EA::Messaging::AutoHandler mMessages;
 
-    void ShowParents(char bWaiting) { ((void (__thiscall*)(void*, char))&::FUN_0066f9f0)(this, bWaiting); }
+    __declspec(noinline) void ShowParents(bool bWaiting);
     // Through a pointer: cl would otherwise expand the body in DeleteGame, where retail calls it.
     void SendIds(bool bAsset, bool bParent, bool bOriginal)
     {
@@ -718,232 +708,303 @@ struct GalaxyGameEntry : EA::UTFWin::IWinProc, EA::Messaging::IHandler {
         u.mpMember = &mig_0066f9f0::port_006707a0::Sender::SendIds;
         u.mpFunction(this, bAsset, bParent, bOriginal);
     }
-    void DeleteGame(int reason, SlideBlock* slide);
+    void DeleteGame(int reason, AssetQueryResult* pResult);
+    // 0x00670370, called with the arguments built in place (an inline member would copy the id first)
+    typedef bool (__thiscall* ReadRowFn)(void*, unsigned __int64, ParentRow*);
+    const unsigned __int64& AssetID() const { return *(const unsigned __int64*)((::S_005507a0*)mpMetaThumb.get())->f(); }
+    const unsigned __int64& ParentID() const { return *(const unsigned __int64*)((::S_00550800*)mpMetaThumb.get())->f(); }
+    const unsigned __int64& OriginalID() const { return *(const unsigned __int64*)((::S_00550820*)mpMetaThumb.get())->f(); }
+    SP::Pollen::PollinatorAssetMetadata* Metadata() const { return (SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get(); }
     void SetupPage(cSPUILayout* layout, SP::Pollen::cAssetMetadata* meta);
 };
-
-__forceinline const AssetKey* FUN_005507a0(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_005507a0*)self)->f(); }
-__forceinline const AssetKey* FUN_00550800(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_00550800*)self)->f(); }
-__forceinline const AssetKey* FUN_00550820(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_00550820*)self)->f(); }
-__forceinline bool FUN_00670370(unsigned lo, unsigned hi, const void* field) { return ((bool (__cdecl*)(unsigned, unsigned, const void*))&mig_0066f9f0::FUN_00670370)(lo, hi, field); }
-void* GetManager();
-struct cPollinator_s006708d0 { void FUN_00610460(void* p); };
-__forceinline cPollinator_s006708d0* FUN_0067cb30() { return (cPollinator_s006708d0*)SP::Pollinator_0067cb30(); }
 
 extern const unsigned int DAT_014008b4[2];   // the messages the page listens to
 
 inline bool IsLoggedIn(SP::Pollen::IAuthManager* pAuth) { return ((bool (__thiscall*)(void*))((VObj*)pAuth)->vt[0x24 / 4])(pAuth); }
 
+// The slots of the authentication service this page calls.
+struct AuthService {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual bool IsLoggedIn();                                          // +0x24
+    virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual unsigned __int64 GetUserID();                               // +0x40
+};
+inline bool IsUserLoggedIn() { return ((AuthService*)SP::Pollen::AuthManager())->IsLoggedIn(); }
+
+typedef EA::Point2DT<float> Point;
+struct WindowArea {
+    float mLeft, mTop, mRight, mBottom;
+    WindowArea(const EA::RectT<float>& area) : mLeft(area.mLeft), mTop(area.mTop), mRight(area.mRight), mBottom(area.mBottom) {}
+};
+
+inline Point CenterOf(const WindowArea& area) { return Point((area.mLeft + area.mRight) * 0.5f, (area.mTop + area.mBottom) * 0.5f); }
+typedef void (__cdecl* CenterWindowFn)(EA::UTFWin::IWindow*, Point);
+
+// Shows the two assets this one was made from (its parent and the original): author name, and the buttons to view,
+// download, or add their author as a buddy.  While the server is asked, only the waiting window is shown.
+// @ 0x0066f9f0
+void GalaxyGameEntry::ShowParents(bool bWaiting)
+{
+    if (mpWindow78 != 0)
+    {
+        mpWindow78->SetFlag(1, true);
+        if (bWaiting)
+        {
+            if (mpWindow80 != 0)
+                mpWindow80->SetFlag(1, true);
+            if (mpWindow84 != 0)
+                mpWindow84->SetFlag(1, false);
+            return;
+        }
+        if (mpWindow80 != 0)
+            mpWindow80->SetFlag(1, false);
+        if (mpWindow84 != 0)
+            mpWindow84->SetFlag(1, true);
+
+        for (int i = 0; i < 2; ++i)
+        {
+            if (mpRowWindow98[i] != 0)
+            {
+                mpRowWindow98[i]->SetText(mRows[i].mAuthorName.mpBegin);
+                AutoSizeWindowForText_00806e40(mpRowWindow98[i], 0, 0);
+                if (mpRowWindow98[i]->GetParent() != 0)
+                {
+                    const WindowArea parentArea = mpRowWindow98[i]->GetParent()->GetPhysicalArea();
+                    const WindowArea area = mpRowWindow98[i]->GetPhysicalArea();
+                    mpRowWindow98[i]->SetPhysicalPosition((parentArea.mLeft + parentArea.mRight) * 0.5f - (area.mRight - area.mLeft) * 0.5f, area.mTop);
+                }
+                const bool bNoAuthor = mRows[i].mAuthorID == ~0ui64;
+                const bool bOffline = SP::ConfigManager()->GetOption(0x5de7b4a) != 0;
+                const bool bLoggedIn = IsUserLoggedIn();
+                const bool bShowName = !bOffline && !bLoggedIn && !bNoAuthor;
+                mpRowWindow98[i]->SetFlag(2, bShowName);
+            }
+
+            const unsigned __int64 assetID = mRows[i].mAssetID;
+            const bool bEmpty = mRows[i].mbEmpty;
+            bool bShow88 = false;
+            bool bShow90 = false;
+            if (assetID != ~0ui64 && assetID != 0)
+            {
+                if (IsAssetAvailable(assetID))
+                {
+                    SP::Pollen::PollinatorAssetDirectory* pDirectory = (SP::Pollen::PollinatorAssetDirectory*)SP::Pollinator_0067cb30()->mpAsssetDirectory;
+                    if (!pDirectory->IsPending(assetID))
+                        bShow90 = true;
+                }
+                else if (bEmpty && !IsUserLoggedIn())
+                    bShow88 = true;
+            }
+            if (mpRowWindow88[i] != 0)
+                mpRowWindow88[i]->SetFlag(1, bShow88);
+            if (mpRowWindow90[i] != 0)
+                mpRowWindow90[i]->SetFlag(1, bShow90);
+        }
+
+        if (!IsUserLoggedIn())
+        {
+            bool bSubscribed[2] = { false, false };
+            const eastl::vector<SP::Feed::FeedDescription, eastl::sp_vector_allocator>& feeds = SP::Pollinator_0067cb30()->mMySubscriptions;
+            for (unsigned int i = 0; i < feeds.size(); ++i)
+            {
+                if (feeds[i].mFeedType == 2 && feeds[i].mnAuthorID == mRows[0].mAuthorID)
+                    bSubscribed[0] = true;
+                if (feeds[i].mFeedType == 2 && feeds[i].mnAuthorID == mRows[1].mAuthorID)
+                    bSubscribed[1] = true;
+            }
+
+            for (int i = 0; i < 2; ++i)
+            {
+                if (mpRowWindowB0[i] != 0)
+                    mpRowWindowB0[i]->SetFlag(1, bSubscribed[i]);
+                if (mpRowWindowA0[i] != 0)
+                {
+                    mpRowWindowA0[i]->SetFlag(1, mRows[i].mAuthorID != ~0ui64 && !bSubscribed[i] && mRows[i].mAuthorID != ((AuthService*)SP::Pollen::AuthManager())->GetUserID()
+                                                 && mRows[i].mAuthorID != (unsigned __int64)-2);
+                    if (mpRowWindowA0[i] != 0 && mpRowWindow98[i] != 0)
+                    {
+                        const WindowArea nameArea = mpRowWindow98[i]->GetPhysicalArea();
+                        const WindowArea buttonArea = mpRowWindowA0[i]->GetPhysicalArea();
+                        mpRowWindowA0[i]->SetPhysicalPosition(nameArea.mRight, buttonArea.mTop);
+                        const WindowArea area = mpRowWindowA0[i]->GetPhysicalArea();
+                        if (mpRowWindowA8[i] != 0)
+                            ((CenterWindowFn)CenterWindowAtPoint)(mpRowWindowA8[i], CenterOf(area));
+                        if (mpRowWindowB0[i] != 0)
+                            ((CenterWindowFn)CenterWindowAtPoint)(mpRowWindowB0[i], CenterOf(area));
+                        if (mpRowWindow88[i] != 0)
+                            mpRowWindow88[i]->SetPhysicalPosition(area.mRight, mpRowWindow88[i]->GetPhysicalArea().mTop);
+                        if (mpRowWindow90[i] != 0)
+                            mpRowWindow90[i]->SetPhysicalPosition(area.mRight, mpRowWindow90[i]->GetPhysicalArea().mTop);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Answer of the server to SendIds: fills in the parent, the original and their authors, and moves to the next state.
 // @ 0x006708d0
-void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
-    (void)reason;
-    if (slide->mKind != 4) return;
+void GalaxyGameEntry::DeleteGame(int reason, AssetQueryResult* pResult)
+{
+    if (pResult->mKind != 4)
+        return;
 
-    bool wantPrimary = (mState & 1) != 0;
-    bool wantOne = (mState & 2) != 0;
-    bool wantTwo = (((unsigned)mState >> 2) & 1) != 0;
-
-    KeyVector* keys = slide->mpKeys;
-    unsigned count = (unsigned)((keys->mEnd - keys->mBegin) >> 3);
-    bool havePrimary = false, haveOne = false, haveTwo = false;
-    for (unsigned i = 0; i < count; ++i) {
-        unsigned lo = keys->mBegin[i * 2];
-        unsigned hi = keys->mBegin[i * 2 + 1];
-        const AssetKey& kA = *FUN_005507a0(mpMetaThumb);
-        if (lo == kA.lo && hi == kA.hi) havePrimary = true;
-        const AssetKey& kB = *FUN_00550800(mpMetaThumb);
-        if (lo == kB.lo && hi == kB.hi) haveOne = true;
-        const AssetKey& kC = *FUN_00550820(mpMetaThumb);
-        if (lo == kC.lo && hi == kC.hi) haveTwo = true;
+    bool bAsset = (mState & 1) != 0;
+    bool bParent = ((mState >> 1) & 1) != 0;
+    bool bOriginal = ((mState >> 2) & 1) != 0;
+    {
+        bool bHasAsset = false;
+        bool bHasParent = false;
+        bool bHasOriginal = false;
+        for (unsigned i = 0; i < pResult->mIds.size(); ++i) {
+            const unsigned __int64 id = pResult->mIds[i];
+            if (id == AssetID())
+                bHasAsset = true;
+            if (id == ParentID())
+                bHasParent = true;
+            if (id == OriginalID())
+                bHasOriginal = true;
+        }
+        if (bAsset && !bHasAsset)
+            return;
+        if (bParent && !bHasParent)
+            return;
+        if (bOriginal && !bHasOriginal)
+            return;
     }
-    if (wantPrimary && !havePrimary) return;
-    if (wantOne && !haveOne) return;
-    if (wantTwo && !haveTwo) return;
 
-    MetaBlock* blk = slide->mpMetaBlock;
-    int n = (int)((blk->mEnd - blk->mBegin) / 0x118);
-    bool changed = false;
-    if (n != 0) {
-        for (int i = 0; i < n; ++i) {
-            Entry118* e = &blk->mBegin[i];
-
-            if (wantPrimary && e->assetLo == FUN_005507a0(mpMetaThumb)->lo &&
-                e->assetHi == 0) {
-                if ((e->flags38 & e->flags3c) != 0xffffffffu) {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetParentAssetID(((unsigned __int64)e->flags3c << 32) | e->flags38);
-                    changed = true;
-                }
-                unsigned lo = e->altKeyLo, hi = e->altKeyHi;
-                if ((lo & hi) == 0xffffffffu || (lo == 0 && hi == 0)) {
-                    lo = e->flags38;
-                    hi = e->flags3c;
-                    if ((lo & hi) != 0xffffffffu) {
-                        ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
-                        changed = true;
-                    }
-                } else {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
-                    changed = true;
-                }
-
-                if (mField70 != 0) {
-                    for (int j = 0; j < 2; ++j) {
-                        String16* dst = (String16*)((char*)this + 0x18 + j * 0x28);
-                        if ((*(unsigned*)((char*)dst) &
-                             *(unsigned*)((char*)dst + 4)) == 0xffffffffu) {
-                            unsigned kLo, kHi, sLo, sHi;
-                            String16* src;
-                            if (j == 0) {
-                                kLo = e->flags3c;
-                                sLo = e->listLo;
-                                kHi = e->flags38;
-                                sHi = e->listHi;
-                                src = &e->altName;
-                            } else {
-                                kLo = e->altKeyHi;
-                                kHi = e->altKeyLo;
-                                sLo = e->altKey2Lo;
-                                sHi = e->altKey2Hi;
-                                src = (String16*)((char*)e + 0x68);
-                            }
-                            *(unsigned*)((char*)dst) = kHi;
-                            *(unsigned*)((char*)dst + 4) = kLo;
-                            if (src != (String16*)((char*)dst + 0x10)) {
-                                dst->assign(src->mBegin, src->mEnd);
-                            }
-                            *(unsigned*)((char*)dst + 8) = sLo;
-                            *(unsigned*)((char*)dst + 0xc) = sHi;
-                            *(unsigned char*)((char*)dst + 0x20) = 0;
+    bool bChanged = false;
+    for (unsigned i = 0; i < pResult->mpFeed->mRecords.size(); ++i) {
+        AssetRecord& record = pResult->mpFeed->mRecords[i];
+        if (bAsset && record.mAssetID == AssetID()) {
+            const unsigned __int64 parentID = record.mParentID;
+            if (parentID != ~0ui64) {
+                Metadata()->SetParentAssetID(parentID);
+                bChanged = true;
+            }
+            if (record.mOriginalID != ~0ui64 && record.mOriginalID != 0) {
+                Metadata()->SetOriginalParentAssetID(record.mOriginalID);
+                bChanged = true;
+            } else if (record.mParentID != ~0ui64) {
+                Metadata()->SetOriginalParentAssetID(record.mParentID);
+                bChanged = true;
+            }
+            if (mField70) {
+                for (int j = 0; j < 2; ++j) {
+                    if (mRows[j].mAssetID == ~0ui64) {
+                        unsigned __int64 assetID, authorID;
+                        const WideText* pName;
+                        if (j == 0) {
+                            assetID = record.mParentID;
+                            pName = &record.mParentAuthorName;
+                            authorID = record.mParentAuthorID;
+                        } else {
+                            pName = &record.mOriginalAuthorName;
+                            assetID = record.mOriginalID;
+                            authorID = record.mOriginalAuthorID;
                         }
+                        mRows[j].mAssetID = assetID;
+                        mRows[j].mAuthorName = *pName;
+                        mRows[j].mAuthorID = authorID;
+                        mRows[j].mbEmpty = false;
                     }
                 }
-                wantPrimary = false;
             }
+            bAsset = false;
+        }
+        if (bParent && record.mAssetID == ParentID()) {
+            unsigned __int64 originalID = ~0ui64;
+            if (record.mOriginalID != ~0ui64 && record.mOriginalID != 0)
+                originalID = record.mOriginalID;
+            else if (record.mParentID != ~0ui64)
+                originalID = record.mParentID;
+            if (OriginalID() != originalID) {
+                Metadata()->SetOriginalParentAssetID(originalID);
+                bChanged = true;
+            }
+            mRows[0].mAssetID = record.mAssetID;
+            mRows[0].mAuthorID = record.mpAuthor->mUserID;
+            mRows[0].mAuthorName = record.mpAuthor->mName;
+            bParent = false;
+        }
+        if (bOriginal && record.mAssetID == OriginalID()) {
+            mRows[1].mAssetID = record.mAssetID;
+            mRows[1].mAuthorID = record.mpAuthor->mUserID;
+            mRows[1].mAuthorName = record.mpAuthor->mName;
+            bOriginal = false;
+        }
+    }
 
-            if (wantOne && e->assetLo == FUN_00550800(mpMetaThumb)->lo &&
-                e->assetHi == 0) {
-                unsigned lo = e->altKeyLo, hi = e->altKeyHi;
-                unsigned wantLo = 0xffffffffu, wantHi = 0xffffffffu;
-                if ((lo & hi) == 0xffffffffu || (lo == 0 && hi == 0)) {
-                    lo = e->flags38;
-                    hi = e->flags3c;
-                    if ((lo & hi) != 0xffffffffu) {
-                        wantLo = lo;
-                        wantHi = hi;
-                    }
+    unsigned state = mState;
+    switch (state) {
+    case 1:
+        if (bAsset) {
+            state = 0;
+        } else if (mField70) {
+            state = 0;
+            mField70 = false;
+        } else {
+            const bool bParentRead = ((ReadRowFn)&mig_0066f9f0::FUN_00670370)(this, ParentID(), &mRows[0]);
+            const bool bOriginalRead = ((ReadRowFn)&mig_0066f9f0::FUN_00670370)(this, OriginalID(), &mRows[1]);
+            if (bParentRead) {
+                if (bOriginalRead) {
+                    state = 8;
                 } else {
-                    wantLo = lo;
-                    wantHi = hi;
+                    state = 4;
+                    SendIds(false, false, true);
                 }
-                const AssetKey& k = *FUN_00550820(mpMetaThumb);
-                if (k.lo != wantLo || k.hi != wantHi) {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)wantHi << 32) | wantLo);
-                    changed = true;
-                }
-                ((AssetKey&)mRows[0].mAssetID).lo = e->assetLo;
-                ((AssetKey&)mRows[0].mAssetID).hi = e->assetHi;
-                cAssetMetadata_s006708d0* meta = e->mpMeta;
-                ((AssetKey&)mRows[0].mAuthorID).lo = *(unsigned*)((char*)meta + 0x18);
-                ((AssetKey&)mRows[0].mAuthorID).hi = *(unsigned*)((char*)meta + 0x1c);
-                String16* src = (String16*)((char*)meta + 8);
-                if (src != (String16*)&mRows[0].mAuthorName) {
-                    ((String16*)&mRows[0].mAuthorName)->assign(src->mBegin, src->mEnd);
-                }
-                wantOne = false;
-            }
-
-            if (wantTwo && e->assetLo == FUN_00550820(mpMetaThumb)->lo &&
-                e->assetHi == 0) {
-                ((AssetKey&)mRows[1].mAssetID).lo = e->assetLo;
-                ((AssetKey&)mRows[1].mAssetID).hi = e->assetHi;
-                cAssetMetadata_s006708d0* meta = e->mpMeta;
-                ((AssetKey&)mRows[1].mAuthorID).lo = *(unsigned*)((char*)meta + 0x18);
-                ((AssetKey&)mRows[1].mAuthorID).hi = *(unsigned*)((char*)meta + 0x1c);
-                String16* src = (String16*)((char*)meta + 8);
-                if (src != (String16*)&mRows[1].mAuthorName) {
-                    ((String16*)&mRows[1].mAuthorName)->assign(src->mBegin, src->mEnd);
-                }
-                wantTwo = false;
+            } else {
+                state = 6;
+                SendIds(false, true, true);
             }
         }
-    }
-
-    int next = mState;
-    switch ((int)mState) {
-        case 1:
-            if (wantPrimary) { next = 0; break; }
-            if (mField70 == 0) {
-                const AssetKey& k1 = *FUN_00550800(mpMetaThumb);
-                bool r1 = FUN_00670370(k1.lo, k1.hi, &((AssetKey&)mRows[0].mAssetID));
-                const AssetKey& k2 = *FUN_00550820(mpMetaThumb);
-                bool r2 = FUN_00670370(k2.lo, k2.hi, &((AssetKey&)mRows[1].mAssetID));
-                if (!r1) {
-                    next = 6;
-                    SendIds(false, true, true);
-                    break;
-                }
-                if (!r2) { next = 4; SendIds(false, false, true); break; }
-                next = 8;
-                break;
-            }
-            next = 0;
-            mField70 = 0;
-            break;
-        case 2:
-            if (wantOne) { next = 0; break; }
-            if ((((AssetKey&)mRows[1].mAssetID).lo & ((AssetKey&)mRows[1].mAssetID).hi) == 0xffffffffu) {
-                const AssetKey& k = *FUN_00550820(mpMetaThumb);
-                if (FUN_00670370(k.lo, k.hi, &((AssetKey&)mRows[1].mAssetID))) { next = 8; break; }
-                next = 4;
+        break;
+    case 2:
+        if (bParent) {
+            state = 0;
+        } else if (mRows[1].mAssetID == ~0ui64) {
+            if (((ReadRowFn)&mig_0066f9f0::FUN_00670370)(this, OriginalID(), &mRows[1])) {
+                state = 8;
+            } else {
+                state = 4;
                 SendIds(false, false, true);
-                break;
             }
-            next = 8;
-            break;
-        case 4:
-            if (wantTwo) { next = 0; break; }
-            next = 8;
-            break;
-        case 6:
-            if (!wantOne && !wantTwo) { next = 8; break; }
-            next = 0;
-            break;
-        default:
-            if (mState == 1) { next = 0; break; }
-            break;
+        } else {
+            state = 8;
+        }
+        break;
+    case 4:
+        if (bOriginal)
+            state = 0;
+        else
+            state = 8;
+        break;
+    case 6:
+        if (bParent || bOriginal)
+            state = 0;
+        else
+            state = 8;
+        break;
     }
 
-    if (wantOne || wantTwo) {
-        next = 1;
-        mField70 = 1;
+    if (state == 0 && (bParent || bOriginal)) {
+        state = 1;
+        mField70 = true;
         if (mpMetaThumb != 0) {
-            unsigned tmp[6];
-            unsigned* dst = tmp;
-            const AssetKey& k = *FUN_005507a0(mpMetaThumb);
-            if (dst != 0) {
-                dst[0] = k.lo;
-                dst[1] = k.hi;
-                dst += 2;
-            }
-            if (tmp != dst) {
-                FUN_0067cb30()->FUN_00610460(tmp);
-            }
-            if (tmp != 0 && tmp[-1] != 0) {
-                operator delete[](tmp);
-            }
+            mig_0066f9f0::port_006707a0::FixedIdVector ids;
+            ids.push_back((const mig_0066f9f0::port_006707a0::Id&)AssetID());
+            if (!ids.empty())
+                ((mig_0066f9f0::port_006707a0::Receiver*)SP::Pollinator_0067cb30())->Send(ids);
         }
     }
 
-    if (next != mState) {
-        mState = next;
-        if (changed) {
-            int* mgr = (int*)GetManager();
-            ((void(__thiscall*)(void*, void*, int, int, int, int))((void**)*mgr)[0x20 / 4])(
-                (void*)mgr, (void*)mpMetaThumb.get(), 0, 0, 0, 0);
-        }
-        if (mState == 8 || mState == 0) {
+    if (state != mState) {
+        mState = state;
+        if (bChanged)
+            SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource*)Metadata(), 0, 0, 0, 0);
+        if (mState == 8 || mState == 0)
             ShowParents(false);
-        }
     }
 }
 
@@ -1039,7 +1100,7 @@ bool MsgHandler::Handle(unsigned msg, int* arg)
         VObj* target = (VObj*)data[1];
         if (target) {
             if (((FnVi0)target->vt[0x10 / 4])(target) == (int)0x86080586) {
-                ((GalaxyGameEntry*)(self - 4))->DeleteGame((int)arg, (SlideBlock*)data[1]);
+                ((GalaxyGameEntry*)(self - 4))->DeleteGame((int)arg, (AssetQueryResult*)data[1]);
             }
             if (((FnVi0)((VObj*)data[1])->vt[0x10 / 4])((void*)data[1]) == 0x3053c62) {
                 const int* obj = (const int*)data[1];
@@ -2995,17 +3056,6 @@ int GetRecorderState();                                  // 0x00435e90
 void RecordEvent2(unsigned int id, unsigned int state);  // 0x00435ed0
 namespace mig_006783c0 {
 
-struct VObj { void** vt; };
-typedef void (__thiscall *FnV1)(void*);
-typedef void   (__thiscall *FnV2)(void*, int, int);
-typedef void   (__thiscall *FnVF2)(void*, float, float);
-typedef float* (__thiscall *FnVR)(void*);
-typedef bool   (__thiscall *FnVb)(void*);
-typedef void   (__thiscall *FnVf)(void*, float);
-typedef float  (__thiscall *FnVr)(void*);
-typedef float* (__thiscall *GetRectFn)(void*);
-typedef void   (__thiscall *SetPosFn)(void*, float, float);
-
 struct HudRect;
 extern "C" void __cdecl AnchorWindowToWindow_00807340(EA::UTFWin::IWindow* target, EA::UTFWin::IWindow* anchor, int flags, int zero) throw(...);
 extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(HudRect* out, EA::UTFWin::IWindow* w, char flags) throw(...);
@@ -3017,8 +3067,6 @@ static __forceinline float HudSqrt(float x) { return (float)sqrt((double)x); }
 static __forceinline float HudAtan2(float y, float x) { return (float)atan2((double)y, (double)x); }
 static __forceinline float HudFabs(float x) { return (float)fabs((double)x); }
 
-extern "C" void __cdecl FUN_00678310(void* text, void* w, char flag);
-
 struct WinText {
     void SetFromArgScript(void* s);
     void FUN_0082e380(float* vec, int i, int n);
@@ -3027,7 +3075,6 @@ struct AutoRefText {
     WinText* mpPtr;
     AutoRefText& operator=(void* p);
 };
-struct CallbackSlot1 { void FUN_0092a7a0(int ms); };
 
 struct HudVec2 {
     float x, y;
@@ -3039,6 +3086,7 @@ struct HudVec2 {
     HudVec2 operator*(float s) const { return HudVec2(x * s, y * s); }
     HudVec2 operator/(float s) const { return HudVec2(x / s, y / s); }
     HudVec2 operator-(const HudVec2& o) const { return HudVec2(x - o.x, y - o.y); }
+    HudVec2 operator+(const HudVec2& o) const { return HudVec2(x + o.x, y + o.y); }
     HudVec2& operator+=(const HudVec2& o) { x += o.x; y += o.y; return *this; }
     float Length() const { return HudSqrt(x * x + y * y); }
 };
@@ -3236,123 +3284,79 @@ void StartCalloutAnimation(Hud* hud)
 }
 
 // @ 0x00678910
-void FUN_00678910(char* p, int arg2, int ts) {
-    (void)arg2;
-    if (p) ((FnV1)((VObj*)p)->vt[1])(p);
-    char* q = p + 0x3c;
-    if (*(char*)(p + 0x3c) != 0 && *(int*)(q + 0xb4) != 0 && *(int*)(q + 0xac) != 0 &&
-        ((::CalloutMessageBox*)*(void**)(q + 0xac))->sub816ca0() != 0) {
-        void* fB4 = *(void**)(q + 0xb4);
-        if (*(int*)(q + 0xb0) != 0) {
-            float rect[4];
-            SPUIHelpers_GetBoundingScreenRect_00808d20((HudRect*)rect, *(EA::UTFWin::IWindow**)(q + 0xb0), 0);
-            rect[0] -= kOne;
-            rect[2] += kOne;
-            rect[3] += kOne;
-            rect[1] -= kOne;
-            float cx = (rect[2] + rect[0]) * g_fHalf;
-            float cy = (rect[3] + rect[1]) * g_fHalf;
-            float dx = cx - *(float*)(q + 0xc8);
-            float dy = cy - *(float*)(q + 0xcc);
-            if (HudFabs(dx) > 0.0f || HudFabs(dy) > 0.0f) {
-                *(float*)(q + 0xbc) = cx;
-                *(float*)(q + 0xc8) = cx;
-                *(float*)(q + 0xc0) = cy;
-                *(float*)(q + 0xcc) = cy;
-                float params[4];
-                params[0] = 0.0f;
-                params[1] = 0.0f;
-                params[2] = kOne;
-                params[3] = 0.0f;
-                SetWindowRotation((UIWindowInterface*)fB4, (const F4*)params);
-                ((Hud*)p)->PositionWindow((HudParams*)q);
-                float* r = ((FnVR)((VObj*)fB4)->vt[14])(fB4);
-                float r0 = r[0];
-                float r1 = r[1];
-                float rr = r[2] - r0;
-                *(float*)(p + 0x17c) = r0;
-                *(float*)(p + 0x180) = r1;
-                *(float*)(p + 0x174) = *(float*)(p + 0x17c) - *(float*)(q + 0xd0) * rr;
-                *(float*)(p + 0x178) = *(float*)(p + 0x180) - *(float*)(q + 0xd4) * rr;
+// One step of the callout's animation: follows the target, slides the callout from its box to its place, and fades it.
+void UpdateCalloutAnimation(Hud* hud, void*, unsigned int milliseconds)
+{
+    const EA::AutoRefCount<Hud> hold(hud);
+    HudParams& params = hud->mParams;
+    if (params.mbEnabled && params.mpWindow && params.mpBox && params.mpBox->sub816ca0()) {
+        if (params.mpTarget) {
+            HudRect targetArea;
+            SPUIHelpers_GetBoundingScreenRect_00808d20(&targetArea, params.mpTarget, 0);
+            targetArea.Inflate(HudVec2(1.0f, 1.0f));
+            const HudVec2 center = targetArea.Center();
+            const HudVec2 offset(center.x - params.mTargetCenter.x, center.y - params.mTargetCenter.y);
+            if (HudFabs(offset.x) > 0.0f || HudFabs(offset.y) > 0.0f) {
+                params.mPosition.x = center.x;
+                params.mTargetCenter.x = center.x;
+                params.mPosition.y = center.y;
+                params.mTargetCenter.y = center.y;
+                TurnWindow(params.mpWindow, 0.0f);
+                hud->PositionWindow(&params);
+
+                const EA::RectT<float>& area = params.mpWindow->GetPhysicalArea();
+                const float left = area.mLeft;
+                const float top = area.mTop;
+                const float right = area.mRight;
+                const HudVec2 corner(left, top);
+                hud->mTo = corner;
+                const float width = right - left;
+                const HudVec2 along = HudVec2(params.mDirection.x, params.mDirection.y) * width;
+                const HudVec2 from = hud->mTo - along;
+                hud->mFrom.Set(from.x, from.y);
             }
         }
 
-        float fT = (float)(unsigned)ts * C_13f9428;
-        void* a = *(void**)(p + 0x1a4);
-        void* b = *(void**)(p + 0x1a8);
-        void* c = *(void**)(p + 0x1ac);
-        void* d = *(void**)(p + 0x1b0);
-        WinText* text = ((AutoRefText*)(p + 0x194))->mpPtr;
-        float px = 0.0f;
-        float py = 0.0f;
-
-        if (!((FnVb)((VObj*)a)->vt[15])(a)) {
-            px = *(float*)(p + 0x174);
-            py = *(float*)(p + 0x178);
-            if (*(char*)(p + 0x1a0) != 0) {
-                px = *(float*)(p + 0x17c) - *(float*)(q + 0xd0) * g_015fc748;
-                py = *(float*)(p + 0x180) - *(float*)(q + 0xd4) * g_015fc748;
+        const float seconds = milliseconds * 0.001f;
+        HudVec2 position;
+        if (!hud->mTimes[0]->IsExpired()) {
+            position.Assign(hud->mFrom);
+            if (hud->mbFlag1a0)
+                position = HudVec2(hud->mTo.x - params.mDirection.x * g_015fc748, hud->mTo.y - params.mDirection.y * g_015fc748);
+            hud->mTimes[0]->UpdateTime(seconds);
+            const float amount = hud->mTimes[0]->GetCurrentValue();
+            position.Assign((hud->mTo - position) * amount + position);
+            if (hud->mTimes[0]->IsExpired()) {
+                hud->mbFlag1a0 = false;
+                hud->mTimes[1]->ResetTime();
+                hud->mTimes[2]->ResetTime();
             }
-            ((FnVf)((VObj*)a)->vt[11])(a, fT);
-            float fU = ((FnVr)((VObj*)a)->vt[6])(a);
-            px = (*(float*)(p + 0x17c) - px) * fU + px;
-            py = (*(float*)(p + 0x180) - py) * fU + py;
-            if (((FnVb)((VObj*)a)->vt[15])(a)) {
-                *(char*)(p + 0x1a0) = 0;
-                ((FnV1)((VObj*)b)->vt[9])(b);
-                ((FnV1)((VObj*)c)->vt[9])(c);
+        } else if (!hud->mTimes[1]->IsExpired()) {
+            hud->mTimes[1]->UpdateTime(seconds);
+            const float amount = hud->mTimes[1]->GetCurrentValue();
+            position.Assign((hud->mFrom - hud->mTo) * amount + hud->mTo);
+            if (!hud->mTimes[2]->IsExpired()) {
+                hud->mTimes[2]->UpdateTime(seconds);
+                const float fade = hud->mTimes[2]->GetCurrentValue();
+                HudColor color((hud->mColor.r - 1.0f) * fade + 1.0f, (hud->mColor.g - 1.0f) * fade + 1.0f, (hud->mColor.b - 1.0f) * fade + 1.0f);
+                ((::LayerWinProc*)hud->mShader.mpPtr)->SetFloat((hud->mAlpha - 1.0f) * fade + 1.0f, 4);
+                hud->mShader.mpPtr->FUN_0082e380(&color.r, 0, 3);
+                if (hud->mTimes[2]->IsExpired())
+                    hud->mTimes[3]->ResetTime();
+            } else if (!hud->mTimes[3]->IsExpired()) {
+                hud->mTimes[3]->UpdateTime(seconds);
+                const float fade = hud->mTimes[3]->GetCurrentValue();
+                HudColor color((1.0f - hud->mColor.r) * fade + hud->mColor.r, (1.0f - hud->mColor.g) * fade + hud->mColor.g, (1.0f - hud->mColor.b) * fade + hud->mColor.b);
+                ((::LayerWinProc*)hud->mShader.mpPtr)->SetFloat((1.0f - hud->mAlpha) * fade + hud->mAlpha, 4);
+                hud->mShader.mpPtr->FUN_0082e380(&color.r, 0, 3);
             }
-        } else {
-            if (!((FnVb)((VObj*)b)->vt[15])(b)) {
-
-                ((FnVf)((VObj*)b)->vt[11])(b, fT);
-                float fV = ((FnVr)((VObj*)b)->vt[6])(b);
-                px = (*(float*)(p + 0x174) - *(float*)(p + 0x17c)) * fV + *(float*)(p + 0x17c);
-                py = *(float*)(p + 0x180) + (*(float*)(p + 0x178) - *(float*)(p + 0x180)) * fV;
-
-                if (((FnVb)((VObj*)c)->vt[15])(c)) {
-                    if (!((FnVb)((VObj*)d)->vt[15])(d)) {
-                        ((FnVf)((VObj*)d)->vt[11])(d, fT);
-                        float fW = ((FnVr)((VObj*)d)->vt[6])(d);
-                        float f1 = *(float*)(p + 0x184);
-                        float f2 = *(float*)(p + 0x188);
-                        float f3 = *(float*)(p + 0x18c);
-                        float f4 = *(float*)(p + 0x190);
-                        float vec[3];
-                        vec[0] = (kOne - f1) * fW + f1;
-                        vec[1] = (kOne - f2) * fW + f2;
-                        vec[2] = (kOne - f3) * fW + f3;
-                        ((::LayerWinProc*)text)->SetFloat((kOne - f4) * fW + f4, 4);
-                        text->FUN_0082e380(vec, 0, 3);
-                    }
-                } else {
-                    ((FnVf)((VObj*)c)->vt[11])(c, fT);
-                    float fA = ((FnVr)((VObj*)c)->vt[6])(c);
-                    float f1 = *(float*)(p + 0x184);
-                    float f2 = *(float*)(p + 0x188);
-                    float f3 = *(float*)(p + 0x18c);
-                    float f4 = *(float*)(p + 0x190);
-                    float vec[3];
-                    vec[0] = (f1 - kOne) * fA + kOne;
-                    vec[1] = (f2 - kOne) * fA + kOne;
-                    vec[2] = (f3 - kOne) * fA + kOne;
-                    ((::LayerWinProc*)text)->SetFloat((f4 - kOne) * fA + kOne, 4);
-                    text->FUN_0082e380(vec, 0, 3);
-                    if (((FnVb)((VObj*)c)->vt[15])(c))
-                        ((FnV1)((VObj*)d)->vt[9])(d);
-                }
-
-                if (((FnVb)((VObj*)b)->vt[15])(b)) {
-                    unsigned st = GetRecorderState();
-                    RecordEvent2(0x1104b3ab, st);
-                    ((FnV1)((VObj*)a)->vt[9])(a);
-                }
+            if (hud->mTimes[1]->IsExpired()) {
+                RecordEvent2(0x1104b3ab, GetRecorderState());
+                hud->mTimes[0]->ResetTime();
             }
         }
-        ((FnVF2)((VObj*)fB4)->vt[28])(fB4, px, py);
+        params.mpWindow->SetPhysicalPosition(position.x, position.y);
     }
-    ((EA::CallbackSystem::Callback*)(p + 0x1b4))->Cancel();
-    if (p) ((FnV1)((VObj*)p)->vt[2])(p);
 }
 
 }  // namespace mig_006783c0
@@ -3493,7 +3497,7 @@ void HM880::setup()
     } else {
         t1010 = 0;
     }
-    ((C_00929da0_s0067a880*)(t1003 + 472))->FUN_00929da0((unsigned int)((int)&::mig_006783c0::FUN_00678910), t1003, t1010);
+    ((C_00929da0_s0067a880*)(t1003 + 472))->FUN_00929da0((unsigned int)((int)&::mig_006783c0::UpdateCalloutAnimation), t1003, t1010);
     if (t1003 != 0) {
         t1015 = t1003 + 8;
     } else {

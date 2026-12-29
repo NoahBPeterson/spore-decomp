@@ -1211,217 +1211,230 @@ namespace mig_s00c3a180 { struct cSPGameDataUFO_s00c3a180 {
 #define VTOBJ(o) (*(void***)(o))
 // ---- items of slice s00dc0b00 end
 
-// @ 0x00dc0b00
-bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
-                               float* p6, int a7, float p8)
+extern const float kEscortTargetRange;            // 0x0159d5d8
+extern const float kEscortApproachTravel;         // 0x0159d620
+extern const float kEscortOrbitSpeed;             // 0x0159d624
+namespace mig_s00c37a90 { float PlanetDistanceScale(cSPVector3 v); }   // 0x00c387b0
+struct cSPSpaceCombatTuning_s0102_97e0 {          // defined in SPSpaceCombatUtilities.cpp
+    float LootChanceA(int type);                  // 0x0102a840
+    float LootChanceB(int type);
+    float FUN_0102a9b0();                         // 0x0102a9b0
+    float FUN_0102aa00();                         // 0x0102aa00
+};
+namespace ufo_attack {
+struct Leader;
+template <class T> struct LeaderRef {
+    T* mp;
+    T* get() const { return mp; }
+    T* operator->() const { return mp; }
+    operator T*() const { return mp; }
+    LeaderRef& operator=(T* p)
+    {
+        if (p != mp) {
+            T* const old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct Orientation { float x, y, z, w; Orientation() {} };
+struct Mover {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();     // +0x2c
+    virtual const Orientation& GetOrientation(); // +0x30
+};
+struct EscortTools {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void Stop();                         // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void SetTarget(void* target);        // +0x50
+};
+struct LeaderHead { virtual void AddRef(); virtual void Release(); char pad_004[0x34 - 4]; };
+struct LeaderSpatial : Mover { char pad_038[0x508 - 0x38]; };
+struct Leader : LeaderHead, LeaderSpatial, EscortTools {};
+struct cEscort {
+    char pad_000[0x34];
+    Mover mSpatial;                              // +0x034
+    char pad_038[0x508 - 0x38];
+    EscortTools mToolUser;                       // +0x508
+    char pad_50c[0x624 - 0x50c];
+    bool mbHasHeading;                           // +0x624
+    char pad_625[0x68c - 0x625];
+    LeaderRef<Leader> mpLeader;                  // +0x68c
+    char pad_690[4];
+    cSPVector3 mOffset;                          // +0x694
+    char pad_6a0[0x6ac - 0x6a0];
+    float mAltitude;                             // +0x6ac
+    char pad_6b0[4];
+    float mSpeed;                                // +0x6b4
+    char pad_6b8[0x714 - 0x6b8];
+    int mType;                                   // +0x714
+    cSPVector3 mNextPosition;                    // +0x718
+    char pad_724[0x750 - 0x724];
+    cSPVector3 mDestination;                     // +0x750
+};
+struct cTargetData {
+    char pad_000[0x120];
+    Mover mSpatial;                              // +0x120
+};
+struct FollowState {
+    float mTimeLeft;                             // +0x00  -1: no limit
+    float mDistance;                             // +0x04
+    float mTimer;                                // +0x08
+    int mTool;                                   // +0x0c
+    bool mbFiring;                               // +0x10
+    cSPVector3 mStart;                           // +0x14
+};
+__forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline cSPVector3 operator*(const cSPVector3& a, const float& s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+__forceinline void SetVector(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+__forceinline Orientation AxisQuaternion(const cSPVector3& axis, float angle)
 {
-    char* s = (char*)p1;
-    int iVar7 = *(int*)(s + 0x68c);
-    if (iVar7 == 0)
-        return 0;
-    if (*(int*)(s + 0x714) == 3)
-    {
-        int edi = iVar7 + 0x508;
-        int eax = (int)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator());
-        int r = (int)((Opaque_s00bd_dd10*)eax)->F_bddd10();
-        if (edi != r)
-            return 0;
+    const float half = angle * 0.5f;
+    const float s = sinf(half);
+    const float c = cosf(half);
+    Orientation q;
+    const cSPVector3 v = axis * s;
+    q.x = v.x; q.y = v.y; q.z = v.z; q.w = c;
+    return q;
+}
+__declspec(noinline) inline cSPVector3 Unit_00436ce0(const cSPVector3& v)   // 0x00436ce0
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+__declspec(noinline) inline cSPVector3 Rotate_0059aed0(const cSPVector3& v, const Orientation& q)   // 0x0059aed0
+{
+    const float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+    const float xy = q.y * q.x, xz = q.z * q.x, yz = q.z * q.y;
+    const float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    return cSPVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                      2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+}  // namespace ufo_attack
+// @ 0x00dc0b00
+bool __cdecl FUN_00dc0b00(void* ufo, int, int, uint32_t flags, int, ufo_attack::FollowState* state, int, float dt)
+{
+    using namespace ufo_attack;
+    cEscort* const self = (cEscort*)ufo;
+    if (!self->mpLeader)
+        return false;
+    if (self->mType == 3) {
+        void* const leaderTools = static_cast<EscortTools*>(self->mpLeader.get());
+        if (leaderTools != ((Opaque_s00bd_dd10*)SP::GetUFOSimulator())->F_bddd10())
+            return false;
     }
-    if (*p6 != g_3eb1bc)
-    {
-        float f = *p6 - p8;
-        *p6 = f;
-        if (f <= 0.0f)
-        {
-            int pi = *(int*)(s + 0x68c);
-            if (pi != 0)
-            {
-                *(int*)(s + 0x68c) = 0;
-                (*(void(__thiscall*)(int))((*(int*)pi) + 4))(pi);
+
+    if (state->mTimeLeft != -1.0f) {
+        state->mTimeLeft -= dt;
+        if (state->mTimeLeft <= 0.0f) {
+            self->mpLeader = 0;
+            self->mToolUser.Stop();
+            return false;
+        }
+    }
+    if (GameTarget* const target = (GameTarget*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent()) {
+        if (cTargetData* const data = (cTargetData*)target->AsInterface(0xee9b2232)) {
+            if (Length(self->mSpatial.GetPosition() - data->mSpatial.GetPosition()) > kEscortTargetRange) {
+                self->mpLeader = 0;
+                self->mToolUser.Stop();
+                return false;
             }
-            (*(void(__thiscall*)(void*))(VTOBJ(s + 0x508)[0x38 / 4]))(s + 0x508);
-            return 0;
         }
     }
-    int obj = (int)((Behaviour_s00c3_8b00*)s)->GetTargetComponent();
-    if (obj != 0)
-    {
-        int iv = (*(int(__thiscall*)(int, int))(VTOBJ(obj)[0xc / 4]))(obj, 0xee9b2232);
-        if (iv != 0)
-        {
-            float* pf8 = (float*)(*(int(__thiscall*)(int))(VTOBJ(iv + 0x120)[0x2c / 4]))(iv + 0x120);
-            float* pf9 = (float*)(*(int(__thiscall*)(int))(VTOBJ(s + 0x34)[0x2c / 4]))((int)(s + 0x34));
-            float d1 = pf9[1] - pf8[1];
-            float d0 = pf9[2] - pf8[2];
-            float d2 = *pf9 - *pf8;
-            float dist = sqrtf(d1 * d1 + (d0 * d0 + d2 * d2));
-            if (*(float*)0x159d5d8 < dist)
-            {
-                int pi = *(int*)(s + 0x68c);
-                if (pi != 0)
-                {
-                    *(int*)(s + 0x68c) = 0;
-                    (*(void(__thiscall*)(int))((*(int*)pi) + 4))(pi);
-                }
-                (*(void(__thiscall*)(void*))(VTOBJ(s + 0x508)[0x38 / 4]))(s + 0x508);
-                return 0;
-            }
-        }
-    }
-    if (((cSPGameDataUFO_s00c3a180*)(*(int*)(s + 0x68c)))->FUN_00c38990(1))
-    {
-        int pi = *(int*)(s + 0x68c);
-        if (pi != 0)
-        {
-            *(int*)(s + 0x68c) = 0;
-            (*(void(__thiscall*)(int))((*(int*)pi) + 4))(pi);
-        }
-        return 0;
+    if (((cSPGameDataUFO_s00c3a180*)self->mpLeader.get())->FUN_00c38990(1)) {
+        self->mpLeader = 0;
+        return false;
     }
 
-    float* pf8 = (float*)(s + 0x694);
-    float ang = *(float*)0x159d624 * p8 * 0.5f;
-    float sn = (float)sin((double)ang);
-    float cs = (float)cos((double)ang);
-    float quat[4];
-    quat[0] = sn * *(float*)0x169fa0c;
-    quat[1] = sn * *(float*)0x169fa10;
-    quat[2] = sn * *(float*)0x169fa14;
-    quat[3] = cs;
-    float nrm[3];
-    FUN_00436ce0(nrm, pf8);
-    float out[3];
-    float* pf9 = (float*)RotateVector(out, nrm, quat);
-    pf8[0] = pf9[0];
-    pf8[1] = pf9[1];
-    pf8[2] = pf9[2];
-    long double fVar11 = UfoData(s)->GetScale();
-    float fVar13 = *(float*)(p6 + 1);
-    float fVar3 = (float)fVar11;
-    float fVar1 = pf8[1];
-    float pv2 = pf8[2];
-    pf8[0] = (fVar13 * pf8[0]) * fVar3;
-    pf8[1] = (fVar1 * fVar13) * fVar3;
-    pf8[2] = (pv2 * fVar13) * fVar3;
-
-    float* pf9b = (float*)(*(int(__thiscall*)(int))(VTOBJ(*(int*)(s + 0x68c) + 0x34)[0x2c / 4]))(*(int*)(s + 0x68c) + 0x34);
-    ((UFO*)s)->func3daa0((float)(sqrtf(*pf9b * *pf9b + pf9b[1] * pf9b[1] + pf9b[2] * pf9b[2]) + *(float*)(s + 0x6ac)));
-
-    iVar7 = *(int*)(s + 0x68c);
-    int uVar10 = (*(int(__thiscall*)(int))(VTOBJ(iVar7 + 0x34)[0x30 / 4]))(iVar7 + 0x34);
-    float* pf8b = (float*)RotateVector(out, pf8, (const float*)uVar10);
-    float* pf9c = (float*)(*(int(__thiscall*)(int))(VTOBJ(iVar7 + 0x34)[0x2c / 4]))(iVar7 + 0x34);
-    float tmp[3];
-    tmp[0] = pf9c[0] + pf8b[0];
-    tmp[1] = pf9c[1] + pf8b[1];
-    tmp[2] = pf9c[2] + pf8b[2];
-    UfoData(s)->SetHeading((const cSPVector3*)(tmp));
-    *(uint8_t*)(s + 0x624) = 1;
-    float df0 = *(float*)(s + 0x750) - *(float*)(s + 0x718);
-    float df1 = *(float*)(s + 0x754) - *(float*)(s + 0x71c);
-    float df2 = *(float*)(s + 0x758) - *(float*)(s + 0x720);
-    float dsc = sqrtf(df0 * df0 + (df1 * df1 + df2 * df2));
-    if (*(float*)(p6 + 1) + *(float*)(p6 + 1) <= dsc)
+    // Circles around the leader.
+    SetVector(self->mOffset, Rotate_0059aed0(Unit_00436ce0(self->mOffset),
+                                             AxisQuaternion(*(const cSPVector3*)k3940_basis, kEscortOrbitSpeed * dt)));
+    SetVector(self->mOffset, self->mOffset * state->mDistance * UfoData(self)->GetScale());
+    const float leaderHeight = Length(self->mpLeader->GetPosition());
+    ((UFO*)self)->func3daa0(leaderHeight + self->mAltitude);
     {
-        *(float*)(s + 0x6b4) = *(float*)0x159d618;
+        Leader* const leader = self->mpLeader;
+        cSPVector3 heading;
+        SetVector(heading, leader->GetPosition() + Rotate_0059aed0(self->mOffset, leader->GetOrientation()));
+        UfoData(self)->SetHeading(&heading);
     }
+    self->mbHasHeading = true;
+
+    const float remaining = Length(self->mDestination - self->mNextPosition);
+    if (remaining < state->mDistance * 2.0f)
+        self->mSpeed = kEscortApproachTravel / mig_s00c37a90::PlanetDistanceScale(self->mNextPosition);
     else
-    {
-        long double fv = ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c387b0(*(float*)(s + 0x718), *(float*)(s + 0x71c), *(float*)(s + 0x720));
-        *(float*)(s + 0x6b4) = (float)(*(float*)0x159d620 / fv);
+        self->mSpeed = kRingField6b4;
+
+    const bool lockedOnly = (flags >> 12) & 1;
+    int const enemy = FUN_0102bc90(self, lockedOnly, 0);
+    if (state->mTool == 0) {
+        if (((cSPGameDataUFO_s00c3a180*)self)->FUN_00c37890(enemy, 3)) {
+            state->mTool = 3;
+            (RwVector3&)state->mStart = (const RwVector3&)self->mSpatial.GetPosition();
+            ((cSPGameDataUFO_s00c3a180*)self)->FUN_00c389c0(8, 1);
+        } else if (((cSPGameDataUFO_s00c3a180*)self)->FUN_00c37890(enemy, 2)) {
+            state->mTool = 2;
+            (RwVector3&)state->mStart = (const RwVector3&)self->mSpatial.GetPosition();
+            ((cSPGameDataUFO_s00c3a180*)self)->FUN_00c389c0(8, 1);
+        } else if (((cSPGameDataUFO_s00c3a180*)self)->FUN_00c37890(enemy, 1)) {
+            state->mTool = 1;
+            state->mbFiring = false;
+            (RwVector3&)state->mStart = (const RwVector3&)self->mSpatial.GetPosition();
+            ((cSPGameDataUFO_s00c3a180*)self)->FUN_00c389c0(8, 1);
+        }
     }
 
-    int uVar = (int)GetBestUFOTarget(s, (p4 >> 0xc) & 1u, 0);
-    if (*(int*)(p6 + 3) == 0)
-    {
-        bool matched = false;
-        if (((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37890(uVar, 3))
-        {
-            *(int*)(p6 + 3) = 3;
-            matched = true;
+    switch (state->mTool) {
+    case 2:
+    case 3: {
+        state->mTimer += dt;
+        ((UFO*)self)->func3daa0(VectorLength(&state->mStart));
+        UfoData(self)->SetHeading(&state->mStart);
+        self->mbHasHeading = true;
+        ((cSPGameDataUFO_s00c3a180*)self)->FUN_00c37e60();
+        const int type = self->mType;
+        const float delay = state->mTool == 2 ? ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->LootChanceA(type) : ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->LootChanceB(type);
+        const bool ready = state->mTimer >= delay;
+        if (ready) {
+            state->mTimer = 0.0f;
+            ((cSPGameDataUFO_s00c3a180*)self)->SetNPCToolIndexed((void*)enemy, state->mTool);
+            state->mTool = 0;
         }
-        else if (((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37890(uVar, 2))
-        {
-            *(int*)(p6 + 3) = 2;
-            matched = true;
-        }
-        else if (((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37890(uVar, 1))
-        {
-            *(int*)(p6 + 3) = 1;
-            *(uint8_t*)(p6 + 4) = 0;
-            matched = true;
-        }
-        if (matched)
-        {
-            float* pfx = (float*)(*(int(__thiscall*)(int))(VTOBJ(s + 0x34)[0x2c / 4]))((int)(s + 0x34));
-            *(float*)(p6 + 5) = pfx[0];
-            *(float*)(p6 + 6) = pfx[1];
-            *(float*)(p6 + 7) = pfx[2];
-            ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c389c0(8, 1);
-        }
+        return true;
     }
-    if (*(int*)(p6 + 3) == 1)
-    {
-        if (!((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37890(uVar, 1))
-        {
-            *(int*)(p6 + 3) = 0;
-            *(uint8_t*)(p6 + 4) = 0;
-        }
-        else
-        {
-            *(float*)(p6 + 2) = *(float*)(p6 + 2) + p8;
-            if (*(uint8_t*)(p6 + 4) == 0)
-            {
-                ((cSPGameDataUFO_s00c3a180*)s)->SetNPCToolIndexed((void *)uVar, 1);
-                int t = (int)GetSpaceCombatTuning();
-                long double lim = ((cSPGameDataUFO_s00c3a180*)t)->FUN_0102a9b0();
-                if ((long double)*(float*)(p6 + 2) < lim)
-                    return 1;
-                *(uint8_t*)(p6 + 4) = 1;
+    default:
+        state->mTimer = 0.0f;
+        self->mToolUser.SetTarget((void*)enemy);
+        return true;
+    case 1:
+        if (!((cSPGameDataUFO_s00c3a180*)self)->FUN_00c37890(enemy, 1)) {
+            state->mTool = 0;
+            state->mbFiring = false;
+        } else {
+            state->mTimer += dt;
+            if (state->mbFiring) {
+                self->mToolUser.SetTarget(0);
+                const float delay = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->FUN_0102aa00();
+                if (!(state->mTimer >= delay))
+                    return true;
+                state->mbFiring = false;
+            } else {
+                ((cSPGameDataUFO_s00c3a180*)self)->SetNPCToolIndexed((void*)enemy, 1);
+                const float delay = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->FUN_0102a9b0();
+                if (!(state->mTimer >= delay))
+                    return true;
+                state->mbFiring = true;
             }
-            else
-            {
-                (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, 0);
-                int t = (int)GetSpaceCombatTuning();
-                long double lim = ((cSPGameDataUFO_s00c3a180*)t)->FUN_0102aa00();
-                if ((long double)*(float*)(p6 + 2) < lim)
-                    return 1;
-                *(uint8_t*)(p6 + 4) = 0;
-            }
-            *(float*)(p6 + 2) = 0.0f;
         }
-        return 1;
+        state->mTimer = 0.0f;
+        return true;
     }
-    if (1 < (uint32_t)(*(int*)(p6 + 3) - 2))
-    {
-        *(float*)(p6 + 2) = 0.0f;
-        (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, uVar);
-        return 1;
-    }
-    *(float*)(p6 + 2) = *(float*)(p6 + 2) + p8;
-    float fLen = (float)VectorLength((const cSPVector3*)(p6 + 5));
-    ((UFO*)s)->func3daa0(fLen);
-    UfoData(s)->SetHeading((const cSPVector3*)(p6 + 5));
-    *(uint8_t*)(s + 0x624) = 1;
-    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37e60();
-    float fArg = *(float*)(s + 0x714);
-    long double lim2;
-    if (*(int*)(p6 + 3) == 2)
-    {
-        int t = (int)GetSpaceCombatTuning();
-        lim2 = ((cSPGameDataUFO_s00c3a180*)t)->LootChanceA(fArg);
-    }
-    else
-    {
-        int t = (int)GetSpaceCombatTuning();
-        lim2 = ((cSPGameDataUFO_s00c3a180*)t)->LootChanceB(fArg);
-    }
-    if ((long double)*(float*)(p6 + 2) < lim2)
-        return 1;
-    *(float*)(p6 + 2) = 0.0f;
-    ((cSPGameDataUFO_s00c3a180*)s)->SetNPCToolIndexed((void *)uVar, *(int*)(p6 + 3));
-    *(int*)(p6 + 3) = 0;
-    return 1;
 }
 
 // The spatial subobject at +0x34 of a game object.
@@ -1469,63 +1482,58 @@ bool __cdecl FUN_00dc1060(void* p1)
     return true;
 }
 
+inline float Length_dc1190(const ShipVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// A sum in a class with a copy constructor.
+struct ShipSum_dc1190 : ShipVector3 {
+    ShipSum_dc1190() {}
+    ShipSum_dc1190(const ShipSum_dc1190& o) { x = o.x; y = o.y; z = o.z; }
+};
+inline ShipSum_dc1190 Sum_dc1190(const ShipVector3& a, const ShipVector3& b) { ShipSum_dc1190 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+
 // @ 0x00dc1190
 bool __cdecl FUN_00dc1190(void* p1, int a2, int a3, int a4, int a5, int a6,
                                int a7, float p8)
 {
     char* s = (char*)p1;
-    int pi4 = (int)((Behaviour_s00c3_8b00*)s)->GetTargetComponent();
-    if (pi4 != 0)
-    {
-        int p = (*(int(__thiscall*)(int, int))(VTOBJ(pi4)[0xc / 4]))(pi4, 0xee9b2232);
-        if (p != 0)
-        {
-            if (!(*(bool(__thiscall*)(int))(VTOBJ(p)[0x2c / 4]))(p))
+    void* target = ((Behaviour_s00c3_8b00*)s)->GetTargetComponent();
+    if (target != 0) {
+        char* p = (char*)(*(int(__thiscall*)(void*, int))(VTOBJ(target)[0xc / 4]))(target, 0xee9b2232);
+        if (p != 0 && !(*(bool(__thiscall*)(void*))(VTOBJ(p)[0x2c / 4]))(p)
+            && (((cSPGameDataUFO_s00c3a180*)p)->FUN_00c004c0(0) || !(*(float*)(p + 0x220) <= 0.0f))) {
+            // turn the offset about the axis from the planet's centre through the target
+            Spatial_dc1060* spatial = (Spatial_dc1060*)(p + 0x120);
+            const ShipVector3* pos = spatial->GetPosition();
+            const float* const v = &pos->x;
+            const float x = v[0];
+            const float inv = 1.0f / Length_dc1190(*pos);
+            const float axisX = x * inv;
+            const ShipVector3 axis(axisX, inv * v[1], inv * v[2]);
+            const float& axisY = axis.y;
+            const float& axisZ = axis.z;
+            ShipVector3& offset = *(ShipVector3*)(s + 0x6a0);
+            const float half = p8 * 0.5f;
+            const float sn = (float)sin((double)half);
+            const float cs = (float)cos((double)half);
+            float q[4];
+            *(ShipVector3*)q = ShipVector3(axisX * sn, axisY * sn, axisZ * sn);
+            q[3] = cs;
             {
-                if (((cSPGameDataUFO_s00c3a180*)p)->FUN_00c004c0(0) || 0.0f < *(float*)(p + 0x220))
-                {
-                    float* pf5 = (float*)(*(int(__thiscall*)(int))(VTOBJ(p + 0x120)[0x2c / 4]))(p + 0x120);
-                    float f8 = pf5[0];
-                    float* pf1 = (float*)(s + 0x6a0);
-                    float f7 = 1.0f / sqrtf(f8 * f8 + pf5[1] * pf5[1] + pf5[2] * pf5[2]);
-                    float sn = (float)sin((double)(p8 * 0.5f));
-                    float cs = (float)cos((double)(p8 * 0.5f));
-                    float quat[4];
-                    quat[0] = sn * (f8 * f7);
-                    quat[1] = (f7 * pf5[1]) * sn;
-                    quat[2] = (f7 * pf5[2]) * sn;
-                    quat[3] = cs;
-                    float out[3];
-                    float* pf5b = (float*)RotateVector(out, pf1, quat);
-                    pf1[0] = pf5b[0];
-                    pf1[1] = pf5b[1];
-                    pf1[2] = pf5b[2];
-                    float* pf5c = (float*)(*(int(__thiscall*)(int))(VTOBJ(p + 0x120)[0x2c / 4]))(p + 0x120);
-                    float fv2 = pf5c[2] + pf1[2];
-                    float fv1 = pf5c[1] + pf1[1];
-                    float fv0 = pf1[0] + pf5c[0];
-                    float tmp[3];
-                    tmp[0] = fv0;
-                    tmp[1] = fv1;
-                    tmp[2] = fv2;
-                    ((UFO*)s)->func3daa0((float)sqrtf(fv0 * fv0 + (fv1 * fv1 + fv2 * fv2)));
-                    UfoData(s)->SetHeading((const cSPVector3*)(tmp));
-                    (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, 0);
-                    *(uint8_t*)(s + 0x624) = 1;
-                    float df0 = *(float*)(s + 0x718) - fv0;
-                    float df1 = *(float*)(s + 0x71c) - fv1;
-                    float df2 = *(float*)(s + 0x720) - fv2;
-                    if (sqrtf(df0 * df0 + (df1 * df1 + df2 * df2)) < *(float*)0x1473c70)
-                    {
-                        *(float*)(s + 0x6b4) = *(float*)0x1485720;
-                        *(float*)(s + 0x6b8) = *(float*)0x1485720;
-                    }
-                    return 1;
-                }
+                ShipVector3 rotated;
+                offset = *(const ShipVector3*)RotateVector(&rotated.x, &offset.x, q);
             }
+            const ShipVector3 heading = Sum_dc1190(offset, *spatial->GetPosition());
+            ((UFO*)s)->func3daa0(Length_dc1190(heading));
+            UfoData(s)->SetHeading((const cSPVector3*)&heading);
+            *(uint8_t*)(s + 0x624) = 1;
+            ((Locomotion_dc1060*)(s + 0x508))->SetTarget(0);
+            if (Length_dc1190(*(const ShipVector3*)(s + 0x718) - heading) < 10.0f) {
+                *(float*)(s + 0x6b4) = 1.0f;
+                *(float*)(s + 0x6b8) = 1.0f;
+            }
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 struct il2c_vc0_s00dc13d0 {

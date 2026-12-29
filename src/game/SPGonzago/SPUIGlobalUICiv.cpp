@@ -2747,60 +2747,82 @@ void Self440::FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, in
         mgr->GetProfile(*it);
 }
 
+bool GetPropertyAsKeyArray(void* holder, int key, int* count, void** array);   // 0x006a0ae0
+struct Boid_s00dd_be40;
+template <class T> struct SPVec4 { __declspec(noalias) void DoInsertKey4(T* position, const T& value); };   // 0x00b96600, SPGonzago/_at_00b90000.cpp
+struct PlantSpecies {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual const Key* GetKey();                        // +0x18
+};
+struct PlantArray : IntVec {                            // an eastl::vector<PlantSpecies*>
+    uint32_t mAllocator[2];                             // +0x0c
+    PlantArray() { mBegin = 0; mEnd = 0; mCap = 0; }
+    uint32_t size() const { return (uint32_t)(mEnd - mBegin); }
+    bool empty() const { return mBegin == mEnd; }
+    int& operator[](uint32_t i) { return mBegin[i]; }
+    void push_back(PlantSpecies* const& value)
+    {
+        if (mEnd < mCap) {
+            int* const position = mEnd++;
+            if (position)
+                *position = (int)value;
+        } else
+            ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)mEnd, (Boid_s00dd_be40* const&)value);
+    }
+    static int* CopyPlants(const int* first, const int* last, int* result)
+    {
+        return (int*)memcpy(result, first, (char*)last - (char*)first) + (last - first);
+    }
+    int* erase(int* position)
+    {
+        if (position + 1 < mEnd)
+            CopyPlants(position + 1, mEnd, position);
+        --mEnd;
+        return position;
+    }
+};
+// Moves the key of one randomly chosen species of the list to `out`.
+static __forceinline void DrawPlant(PlantArray& plants, KeyVec_s00ba_c830* out)
+{
+    if (!plants.empty()) {
+        int* const pick = &plants[Rnd(plants.size())];
+        ((KeyArray*)out)->push_back(*((PlantSpecies*)*pick)->GetKey());
+        plants.erase(pick);
+    }
+}
+
 // @ 0x00bad080
 void Self440::FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
 {
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
-    RefCount* local = 0;
-    if (local) { RefCount* t = local; local = 0; t->Release(); }
-
-    KeyVec_s00ba_c830 ml = { 0, 0, 0 };
-    pm->LookupRefs(base->mInstance, base->mGroup, &ml);
-
-    if ((int)(ml.mEnd - ml.mBegin) > 0) {
-        for (Key* p = ml.mBegin; p != ml.mEnd; ++p) out->push_back(*p);
-        if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) operator delete[](ml.mBegin);
-        return;
-    }
-
-    IntVec vZ = { 0, 0, 0 };        // hash 0x6d60a1cc
-    IntVec vX = { 0, 0, 0 };        // hash 0x29c388a
-    IntVec vY = { 0, 0, 0 };        // hash 0x3a8be428
-
-    RBTree* tree = FUN_006b42e0();
-    void* head = (char*)tree + 4;
-    for (void* n = *(void**)((char*)tree + 8); n != head; n = RBTreeIncrement((RBNode*)n)) {
-        uint32_t id = *(uint32_t*)((char*)n + 0x1c);
-        uint32_t h = ((S*)id)->FUN_00b8f860();
-        if (h == 0x29c388a) vX.push_back((int)id);
-        else if (h == 0x3a8be428) vY.push_back((int)id);
-        else if (h == 0x6d60a1cc) vZ.push_back((int)id);
-    }
-
-    for (int round = 0; round < 3; ++round) {
-        if (vZ.mBegin != vZ.mEnd) {
-            int* chosen = vZ.mBegin + Rnd((uint32_t)(vZ.mEnd - vZ.mBegin));
-            Obj080* o = (Obj080*)*chosen;
-            Key* k = o->GetKey();
-            out->push_back(*k);
-            vZ.erase(chosen);
+    EA::AutoRefCount<SP::cPropertyList> list;
+    SP::PropertyManager()->GetPropertyList(base->mInstance, base->mGroup, list.AsPPTypeParam());
+    int count = 0;
+    Key* keys = 0;
+    GetPropertyAsKeyArray(list, 0x4e13cb7, &count, (void**)&keys);
+    if (count > 0) {
+        for (int i = 0; i < count; ++i)
+            ((KeyArray*)out)->push_back(keys[i]);
+    } else {
+        SpeciesManager* const mgr = (SpeciesManager*)SP::PlantSpeciesManager();
+        PlantArray vA;                                  // hash 0x6d60a1cc
+        PlantArray vB;                                  // hash 0x29c388a
+        PlantArray vC;                                  // hash 0x3a8be428
+        RBTree* const species = (RBTree*)mgr->FUN_006b42e0();
+        void* const end = &species->mHead;
+        for (RBNode* n = (RBNode*)species->mRoot; n != end; n = RBTreeIncrement(n)) {
+            PlantSpecies* const plant = *(PlantSpecies**)((char*)n + 0x1c);
+            switch (((S*)plant)->FUN_00b8f860()) {
+            case 0x6d60a1cc: vA.push_back(plant); break;
+            case 0x3a8be428: vC.push_back(plant); break;
+            case 0x29c388a:  vB.push_back(plant); break;
+            }
         }
-        if (vX.mBegin != vX.mEnd) {
-            int* chosen = vX.mBegin + Rnd((uint32_t)(vX.mEnd - vX.mBegin));
-            Obj080* o = (Obj080*)*chosen;
-            Key* k = o->GetKey();
-            out->push_back(*k);
-            vX.erase(chosen);
-        }
-        if (vY.mBegin != vY.mEnd) {
-            int* chosen = vY.mBegin + Rnd((uint32_t)(vY.mEnd - vY.mBegin));
-            Obj080* o = (Obj080*)*chosen;
-            Key* k = o->GetKey();
-            out->push_back(*k);
-            vY.erase(chosen);
+        for (int round = 0; round < 3; ++round) {
+            DrawPlant(vC, out);
+            DrawPlant(vB, out);
+            DrawPlant(vA, out);
         }
     }
-    if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) operator delete[](ml.mBegin);
 }
 
 // Chooses the animals and plants of a planet from its tech level (1 to 3) and the optional settings of the caller.

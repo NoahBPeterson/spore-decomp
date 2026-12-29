@@ -213,6 +213,7 @@ struct cTimerNode : public cTreeNode
 struct TimerIterator {
     cTimerNode* mpNode;
     TimerIterator(cTimerNode* node) : mpNode(node) {}
+    TimerIterator(const TimerIterator& x) : mpNode(x.mpNode) {}
 };
 struct cTimerInsertResult
 {
@@ -716,7 +717,6 @@ float    gRelationshipThresholdClass1;     // 0x0158135c  relationship threshold
 float    gRelationshipThresholdClass2;     // 0x01581360  relationship threshold (class 2)
 float    gRelationshipThresholdClass3;     // 0x01581364  relationship threshold (class 3)
 float    gRelationshipResetValue;     // 0x01581378  relationship reset value
-#define g_t15812c0 ((uint64_t)gTimeLimit)
 struct Boid_s00dd_be40;
 template <class T> struct SPVec4 { __declspec(noalias) void DoInsertKey4(T* position, const T& value); };   // 0x00b96600
 struct Triple_004e19a0;
@@ -1072,22 +1072,50 @@ struct cProfileVector           // vector of profile pointers
             ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)mpEnd, (Boid_s00dd_be40* const&)v);
     }
 };
+class cCreature;
+typedef EA::AutoRefCount<cCreature> CreatureRef;
 struct GonzagoNode
 {
-    GonzagoNode* mpLeft;    // +0x00
-    GonzagoNode* mpRight;   // +0x04
-    char         pad8[0x8];
-    void*        mpKey;     // +0x10
+    GonzagoNode* mpRight;   // +0x00
+    GonzagoNode* mpLeft;    // +0x04
+    GonzagoNode* mpParent;  // +0x08
+    uint32_t     mColor;    // +0x0c
+    cCreature*   mpKey;     // +0x10
 };
+// eastl::map<cCreature, cGonzagoTimer> with the calls OnTick has inline
 struct cTimerMap_s00cc_5fe0
 {
-    char        pad0[0x4];
-    GonzagoNode* mpEnd;     // +0x04
-    char        pad8[0x4];
+    uint32_t     mCompare;  // +0x00
+    GonzagoNode* mpRight;   // +0x04  (anchor)
+    GonzagoNode* mpLeft;    // +0x08
     GonzagoNode* mpRoot;    // +0x0c
-    __forceinline cSPTimer_s00cc_5fe0* operator[](void** key)
+    GonzagoNode* end() { return (GonzagoNode*)&mpRight; }
+    __forceinline GonzagoNode* find(const CreatureRef& key)
     {
-        return (cSPTimer_s00cc_5fe0*)&(*(cCreatureTimerMap*)this)[(cIRefCounted**)key];
+        GonzagoNode* node = mpRoot;
+        GonzagoNode* lower = end();
+        while (node) {
+            if (!((uint32_t)node->mpKey < (uint32_t)key.mpObject)) {
+                lower = node;
+                node = node->mpLeft;
+            } else {
+                node = node->mpRight;
+            }
+        }
+        if (lower != end() && !((uint32_t)key.mpObject < (uint32_t)lower->mpKey))
+            return lower;
+        return end();
+    }
+    __forceinline SP::cSPTimer& operator[](const CreatureRef& key)
+    {
+        return (SP::cSPTimer&)(*(cCreatureTimerMap*)this)[(cIRefCounted**)&key];
+    }
+    __forceinline void erase(cCreature* const& key)
+    {
+        cTimerMap* const map = (cTimerMap*)this;
+        const TimerIterator it(map->find((const cKeyRef&)key));
+        if (it.mpNode != map->end())
+            map->Erase(it);
     }
 };
 class cNpcTribeControllerW
@@ -1146,56 +1174,16 @@ virtual void v35();
     void FUN_00cc5fe0();
     void OnTick(uint64_t dt);
 };
-struct cModeStrategy
+struct cToolList_s00cc_6910
 {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-    virtual void v40();
-    virtual int  GetToolPrice();                // +0xa4
+    uint8_t* mpBegin; uint8_t* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin) >> 4; }                   // 16 bytes each
+    bool empty() const { return mpBegin == mpEnd; }
 };
 struct cModeStrategyWide
 {
     char pad0[0x40];
-    int  mField40;                              // +0x40
-    int  mField44;                              // +0x44
+    cToolList_s00cc_6910 mTools;                // +0x40
 };
 struct cConfigManager
 {
@@ -1214,61 +1202,63 @@ virtual void v11();
     virtual int  GetFlag(uint32_t id);          // +0x30
 };
 struct TM { unsigned int F_cd4460(int id); };           // 0x00cd4460 (ret 4)
-static __forceinline bool TerrainHasKey(uint32_t id) { return ((TM*)TribeModeStrategy())->F_cd4460(id) != 0; }
-extern "C" void* TribeMissionManager() throw(...);                                   // 0x00cd3440
-void  FUN_00b706a0(uint32_t id);                        // 0x00b706a0 (ret 4)
-extern "C" int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def) throw(...);   // 0x004e1c30
-int   GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
+typedef bool (TM::*HasTutorialOccurredFn)(int id);
+#include "SP/MissionMgr.h"
+extern "C" void* TribeMissionManager() throw(...);                             // 0x00cd3440
+struct PropertyHolder;
+extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue) throw(...);  // 0x004e1c30
+struct RelBook { float CalculateAbsolute(uint32_t a, uint32_t b, int flag); }; // 0x00d05a20
+struct CreatureList { cCreature** mpBegin; cCreature** mpEnd; };
+// what OnTick calls on a tribe and on its members
 class cCreature
 {
 public:
     virtual void AddRef();                              // +0x00
     virtual void Release();                             // +0x04
-virtual void c08();
-virtual void c0c();
-virtual void c10();
-virtual void c14();
-virtual void c18();
-virtual void c1c();
-virtual void c20();
-virtual void c24();
-virtual void c28();
-virtual void c2c();
-virtual void c30();
-virtual void c34();
-virtual void c38();
-virtual void c3c();
-virtual void c40();
-virtual void c44();
+    virtual void c08();
+    virtual void c0c();
+    virtual void c10();
+    virtual void c14();
+    virtual void c18();
+    virtual void c1c();
+    virtual void c20();
+    virtual void c24();
+    virtual void c28();
+    virtual void c2c();
+    virtual void c30();
+    virtual void c34();
+    virtual void c38();
+    virtual void c3c();
+    virtual void c40();
+    virtual void c44();
     virtual void c48();
-    virtual int  GetEmpire(int empire);                 // +0x4c
-virtual void c50();
-virtual void c54();
-virtual void c58();
-virtual void c5c();
-virtual void c60();
-virtual void c64();
-virtual void c68();
-virtual void c6c();
-virtual void c70();
-virtual void c74();
+    virtual int GetPoliticalID();                       // +0x4c
+    virtual void c50();
+    virtual void c54();
+    virtual void c58();
+    virtual void c5c();
+    virtual void c60();
+    virtual void c64();
+    virtual void c68();
+    virtual void c6c();
+    virtual void c70();
+    virtual void c74();
     virtual void OnDeath();                             // +0x78
-virtual void c7c();
-virtual void c80();
-virtual void c84();
+    virtual void c7c();
+    virtual void c80();
+    virtual void c84();
     virtual void Tick(float seconds);                   // +0x88
-    virtual void* GetChildList();                       // +0x90
+    virtual void c8c();
+    virtual CreatureList& GetMembers();                 // +0x90
+    virtual void c94();
+    virtual void c98();
+    virtual void c9c();
+    virtual void ca0();
+    virtual int GetFood();                              // +0xa4
 
     char    pad04[0x2cc - 0x04];                        // +0x04
     float   mField2cc;                                  // +0x2cc
 };
-static __forceinline float FUN_00c8ead0_of(cCreature* c) { return ((C_00c8ead0*)c)->Get(); }
-static __forceinline int FUN_00c0b760_of(cCreature* c) { return ((Creature_s00c0_b760*)c)->FUN_00c0b760(); }
-void  MapTimerFind(void* out, void* key);               // 0x00e5c780
-static __forceinline void FUN_00cc5340(cTimerMap* map, void* node)
-{
-    map->Erase(TimerIterator((cTimerNode*)node));
-}
 // ---- items of slice s00cc5fe0 end
 
 struct il2c_vc0_s00cc4fa0 {
@@ -2143,208 +2133,139 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     }
 }
 
+static __forceinline PtrVector& AllTribes()
+{
+    cGameNounManager_s00cc_5fe0* const nouns = (cGameNounManager_s00cc_5fe0*)SP::NounManager();
+    return nouns->GetGameDataVector((void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00accbb0,
+                                    FUN_00b1e500, 0x18c6d19)->mVector;
+}
+static __forceinline float ToSeconds(uint64_t milliseconds) { return milliseconds * 0.001f; }
+static __forceinline bool HasTutorialOccurred(uint32_t id)
+{
+    return (((TM*)SP::TribeModeStrategy())->*(HasTutorialOccurredFn)&TM::F_cd4460)(id);
+}
+// Starts the timer if it is not running yet; whether it has run longer than the property allows.
+static __forceinline bool HasExpired(SP::cSPTimer& timer, uint32_t limitId)
+{
+    if (!timer.IsRunning())
+        timer.Restart();
+    const float limit = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, limitId, kDefaultFeedbackTimerLimit);
+    bool expired[1];
+    expired[0] = ToSeconds(timer.GetElapsedTime()) > limit;
+    return expired[0];
+}
+
+// Hands the tribe over once its tutorials are done, lets the tribes forget gifts over time and their children grow up.
 // @ 0x00cc6910
 void cNpcTribeControllerW::OnTick(uint64_t dt)
 {
-    {
-        cTriggerMgr* tm = (cTriggerMgr*)SP::TribeRelationshipManager();
-        int mode = *(int*)((char*)tm + 0x2c);
-        if (mode == 1)
-            return;
-        if (mode == 2)
-            return;
-    }
-    {
-        char* gt = (char*)SP::GameTimeManager();
-        if ((*(unsigned char*)(gt + 0x48) & 1) != 0)
-            return;
-    }
+    const int mode = *(const int*)((const char*)SP::TribeRelationshipManager() + 0x2c);
+    if (mode == 1 || mode == 2)
+        return;
+    if (*((const uint8_t*)SP::GameTimeManager() + 0x48) & 1)
+        return;
 
-    cTribe* trib = ((cTribe*)SP::NounManager()->GetPlayerTribe());
-    (void)trib;
-
-    float scale = g_fTribeScale;
-    float seconds = (float)(__int64)dt * C_13f9428;
-    scale = scale - seconds;
-    g_fTribeScale = scale;
-
-goTail:
-    if (scale < 0.0f)
-    {
-        GameDataVector* tribes = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetGameDataVector(
-            (void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
-        int n = (int)(tribes->mVector.mpEnd - tribes->mVector.mpBegin);
-        int idx = n - 1;
-        if ((unsigned)idx <= 4u)
-        {
-            switch (idx)
-            {
-            case 0:
-            {
-                int flag = ((cConfigManager*)SP::ConfigManager())->GetFlag(0x4ea96cb);
-                bool b3 = (flag == 0);
-                bool b1 = TerrainHasKey(0x11ade9ce);
-                if (b1 || b3)
-                {
-                    if (!((SP::cSPTimer*)&mTimer10)->IsRunning())
-                        ((SP::cSPTimer*)&mTimer10)->Restart();
-                    float lim = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, 0x3d346a77, kDefaultFeedbackTimerLimit);
-                    uint64_t el = ((SP::cSPTimer*)&mTimer10)->GetElapsedTime();
-                    b1 = ((double)(unsigned __int64)el * 0.001 < (double)lim);
-                }
-                bool b2 = TerrainHasKey(0x14363974);
-                if (b2 || b3)
-                {
-                    if (!((SP::cSPTimer*)&mTimer30)->IsRunning())
-                        ((SP::cSPTimer*)&mTimer30)->Restart();
-                    float lim = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, 0x1a09d79e, kDefaultFeedbackTimerLimit);
-                    uint64_t el = ((SP::cSPTimer*)&mTimer30)->GetElapsedTime();
-                    b2 = ((double)lim < (double)(unsigned __int64)el * 0.001);
-                }
-                if (b1 || b2)
-                {
-                    SetActiveMode(0);
-                    void* p = TribeMissionManager();
-                    if (p)
-                        FUN_00b706a0(0xdcdf2f2f);
-                }
-                break;
-            }
-            case 1:
-            {
-                cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategy();
-                if (st->mField40 == st->mField44)
-                {
-                    int price = GetTutorialToolPrice(gPropertyList, 0x4c87e711, 100);
-                    int have = ((cModeStrategy*)st)->GetToolPrice();
-                    if (have <= price)
-                        break;
-                }
+    cCreature* const player = (cCreature*)SP::NounManager()->GetPlayerTribe();
+    const float seconds = ToSeconds(dt);
+    g_fTribeScale -= seconds;
+    if (g_fTribeScale < 0.0f) {
+        switch (AllTribes().size()) {
+        case 1: {
+            const bool skipTutorials = ((cConfigManager*)SP::ConfigManager())->GetFlag(0x4ea96cb) == 0;
+            bool matingDone = HasTutorialOccurred(0x11ade9ce);
+            if (matingDone || skipTutorials)
+                matingDone = HasExpired((SP::cSPTimer&)mTimer10, 0x3d346a77);
+            bool foodDone = HasTutorialOccurred(0x14363974);
+            if (foodDone || skipTutorials)
+                foodDone = HasExpired((SP::cSPTimer&)mTimer30, 0x1a09d79e);
+            if (matingDone || foodDone) {
                 SetActiveMode(0);
-                break;
+                MissionMgr* const missions = (MissionMgr*)TribeMissionManager();
+                if (missions)
+                    missions->AddTutorialMission(0xdcdf2f2f);
             }
-            case 2:
-            case 3:
+            break;
+        }
+        case 2:
+            if (!((cModeStrategyWide*)SP::TribeModeStrategy())->mTools.empty())
                 SetActiveMode(0);
-                break;
-            case 4:
-            {
-                cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategy();
-                if ((unsigned)((st->mField44 - st->mField40) >> 4) < 3u)
-                    break;
+            else if (player->GetFood() > GetTutorialToolPrice((PropertyHolder*)gPropertyList, 0x4c87e711, 100))
                 SetActiveMode(0);
-                break;
-            }
-            default:
-                break;
-            }
+            break;
+        case 5:
+            if ((uint32_t)((cModeStrategyWide*)SP::TribeModeStrategy())->mTools.size() >= 3)
+                SetActiveMode(0);
+            break;
+        case 3:
+        case 4:
+            SetActiveMode(0);
+            break;
         }
     }
 
-    {
-        GameDataVector* tribes = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetGameDataVector(
-            (void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
-        char** it = (char**)tribes->mVector.mpBegin;
-        char** end = (char**)tribes->mVector.mpEnd;
-        if (it != end)
-        {
-            do
-            {
-                cCreature* obj = (cCreature*)*it;
-                if (obj->mField2cc > 0.0f)
-                {
-                    float v = obj->mField2cc - seconds;
-                    obj->mField2cc = v;
-                    if (!(v > 0.0f))
-                    {
-                        int emp = GetPlayerEmpireOrMinus1();
-                        obj->GetEmpire(emp);
-                        cRelationshipManager* rm = (cRelationshipManager*)SP::RelationshipManager();
-                        float rel = ((SP::cRelationshipManager*)rm)->CalculateRelationshipAbsolute(0, 0);
-                        (void)rel;
-                        int cls = rm->Classify(rel);
-                        if (cls == 4)
-                        {
-                            obj->mField2cc = 0.0f;
-                        }
-                        else
-                        {
-                            float self = FUN_00c8ead0_of(obj);
-                            int cls2 = rm->Classify(self);
-                            float delta = 0.0f;
-                            if (cls == 1)      delta = gRelationshipThresholdClass1 - rel;
-                            else if (cls == 2) delta = gRelationshipThresholdClass2 - rel;
-                            else if (cls == 3) delta = gRelationshipThresholdClass3 - rel;
-                            if (delta < 0.0f)
-                            {
-                                int emp2 = GetPlayerEmpireOrMinus1();
-                                obj->GetEmpire(emp2);
-                                SP::RelationshipManager()->RecordEvent(0, 0, SP::kRETribeGift, delta);
-                            }
-                            int emp3 = GetPlayerEmpireOrMinus1();
-                            obj->GetEmpire(emp3);
-                            float rel3 = SP::RelationshipManager()->CalculateRelationshipAbsolute(0, 0);
-                            int cls3 = ((cRelationshipManager*)SP::RelationshipManager())->Classify(rel3);
-                            obj->mField2cc = (cls3 > cls2) ? gRelationshipResetValue : 0.0f;
-                        }
+    PtrVector& tribes = AllTribes();
+    void** const lastTribe = tribes.mpEnd;
+    for (void** it = tribes.mpBegin; it != lastTribe; ++it) {
+        cCreature* const tribe = (cCreature*)*it;
+        if (tribe->mField2cc > 0.0f) {
+            tribe->mField2cc -= seconds;
+            if (tribe->mField2cc <= 0.0f) {
+                const float relation = ((RelBook*)SP::RelationshipManager())->CalculateAbsolute(tribe->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), 0);
+                const int level = ((cRelationshipManager*)SP::RelationshipManager())->Classify(relation);
+                if (level == 4) {
+                    tribe->mField2cc = 0.0f;
+                } else {
+                    const int natural = ((cRelationshipManager*)SP::RelationshipManager())->Classify(((C_00c8ead0*)tribe)->Get());
+                    switch (level) {
+                    case 3: {
+                        const float change = gRelationshipThresholdClass3 - relation;
+                        if (change < 0.0f)
+                            SP::RelationshipManager()->RecordEvent(tribe->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), SP::kRETribeGift, change);
+                        break;
                     }
+                    case 2: {
+                        const float change = gRelationshipThresholdClass2 - relation;
+                        if (change < 0.0f)
+                            SP::RelationshipManager()->RecordEvent(tribe->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), SP::kRETribeGift, change);
+                        break;
+                    }
+                    case 1: {
+                        const float change = gRelationshipThresholdClass1 - relation;
+                        if (change < 0.0f)
+                            SP::RelationshipManager()->RecordEvent(tribe->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), SP::kRETribeGift, change);
+                        break;
+                    }
+                    }
+                    const int current = ((cRelationshipManager*)SP::RelationshipManager())->Classify(
+                        ((RelBook*)SP::RelationshipManager())->CalculateAbsolute(tribe->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), 0));
+                    tribe->mField2cc = current > natural ? gRelationshipResetValue : 0.0f;
                 }
+            }
+        }
 
+        CreatureList& members = tribe->GetMembers();
+        cCreature** const lastMember = members.mpEnd;
+        for (cCreature** member = members.mpBegin; member != lastMember; ++member) {
+            cCreature* const child = *member;
+            if (((Creature_s00c0_b760*)child)->FUN_00c0b760() == 0) {
+                bool isNew;
                 {
-                    void* childList = obj->GetChildList();
-                    char** cit = (char**)childList;
-                    char** cend = (char**)((char**)childList)[1];
-                    char** cur = (char**)((char**)childList)[0];
-                    if (cur != cend)
-                    {
-                        do
-                        {
-                            cCreature* child = (cCreature*)*cur;
-                            if (FUN_00c0b760_of(child) == 0)
-                            {
-                                child->AddRef();
-                                // lower_bound over mMap60
-                                cTimerMap_s00cc_5fe0& map = mMap60;
-                                GonzagoNode* node = map.mpRoot;
-                                GonzagoNode* cand = map.mpEnd;
-                                while (node)
-                                {
-                                    if ((unsigned int)node->mpKey < (unsigned int)child)
-                                        node = node->mpLeft;
-                                    else { cand = node; node = node->mpRight; }
-                                }
-                                if (cand != map.mpEnd && (unsigned int)child < (unsigned int)cand->mpKey)
-                                    cand = map.mpEnd;
-                                bool missing = (cand == map.mpEnd);
-                                child->Release();
-                                if (missing)
-                                {
-                                    child->AddRef();
-                                    cSPTimer_s00cc_5fe0* t = mMap60[(void**)&child];
-                                    ((SP::cSPTimer*)t)->Start();
-                                    child->Release();
-                                }
-                                child->AddRef();
-                                cSPTimer_s00cc_5fe0* t2 = mMap60[(void**)&child];
-                                child->Release();
-                                if (((SP::cSPTimer*)t2)->IsRunning() && ((SP::cSPTimer*)t2)->GetElapsedTime() > g_t15812c0)
-                                {
-                                    child->OnDeath();
-                                    child->AddRef();
-                                    void* found = 0;
-                                    MapTimerFind(&found, &child);
-                                    if (found != mMap60.mpEnd)
-                                        FUN_00cc5340((cTimerMap*)&mMap60, found);
-                                    child->Release();
-                                }
-                            }
-                            child->Tick(seconds);
-                            ++cur;
-                        } while (cur != cend);
-                    }
+                    const CreatureRef key(child);
+                    GonzagoNode* const none = mMap60.end();
+                    isNew = mMap60.find(key) == none;
                 }
-                ++it;
-            } while (it != end);
+                if (isNew)
+                    mMap60[child].Start();
+                SP::cSPTimer& growth = mMap60[child];
+                if (growth.IsRunning() && growth.GetElapsedTime() > (uint64_t)gTimeLimit) {
+                    child->OnDeath();
+                    cCreature* key = child;
+                    key->AddRef();
+                    mMap60.erase(key);
+                    child->Release();
+                }
+            }
+            child->Tick(ToSeconds(dt));
         }
     }
 }

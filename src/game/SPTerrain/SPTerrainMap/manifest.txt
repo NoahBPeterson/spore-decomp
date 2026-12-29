@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPTerrain/SPTerrainMap.cpp  ?FUN_00f7bf90@Swarm_s00f7_b520@@QAEXM@Z  00f7bf90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?SetTransformHeight@@YGXPAUcTerrainHeightSource@@PBX1PAUcSPTransformOps@@@Z  00f71f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?F7d990@cParticlesEffectView@Swarm@EA@@QAEXPAUcParticlesDescription_s00f7_caf0@23@@Z  00f7d990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Grow@VecFAssign@@QAEPAXHPBX0@Z  00f8eef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -82,3 +83,8 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?SetTransforms@cDistributeEffectOld@@QAEXPBX0@Z  00f75990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?DownSampleMap@?$cTerrainMap@M@SP@@QAEXABV12@@Z  00f87ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?FUN_00f7ba80@Swarm_s00f7_b520@@QAEXM@Z  00f7ba80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?SampleOffset@TerrainHeightSampler@@QAE_NMHPAV?$Vector3Template@M$0A@@fpu@math@rw@@0PBUXform@@H@Z  00f73760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?PushOutMoved@cTerrainSphereProbe@@QAE_NMPBUProbeVector3@@PAU2@1PBUcProbeBlock@@H@Z  00f72600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?TestEffect@CubeOwner@@QAEMPBM@Z  00f70660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  _TerrainRayCast  00f8e6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryB@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f70c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

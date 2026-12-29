@@ -169,21 +169,6 @@ int cCellMode::Activate()
 } // namespace SP
 
 // =====================================================================
-// @ 0x00e553a0
-// =====================================================================
-void FUN_00e553a0(int* outA, int* outB, int* src, int n)
-{
-    outA[0] = g_16b3c28; outA[1] = g_16b3c2c; outA[2] = g_16b3c30;
-    outB[0] = g_16b3c28; outB[1] = g_16b3c2c; outB[2] = g_16b3c30;
-    if (n < 4) return;
-    // The full routine accumulates positions from a geometry array; approximated.
-    for (int i = 0; i < n; i += 4) {
-        (void)src;
-        outA[0] += 0; outA[1] += 0; outA[2] += 0;
-    }
-}
-
-// =====================================================================
 // @ 0x00e54d30
 // =====================================================================
 float* FUN_00e54d30(float* out, void* key, float t)
@@ -201,27 +186,6 @@ float* FUN_00e54d30(float* out, void* key, float t)
     }
     FUN_00e82130(local);
     return out;
-}
-
-// =====================================================================
-// @ 0x00e55770
-// =====================================================================
-float FUN_00e55770(float* a, char flag)
-{
-    float* in = (float*)0;   // original reads direction from eax at entry (custom ABI)
-    (void)in;
-    float la = a[0]*a[0] + a[1]*a[1] + a[2]*a[2] + 1e-08f;
-    float lb = 0.0f;
-    (void)lb;
-    float dot = 0.0f;
-    if (flag == 0) {
-        float t = 0.0f;
-        if (0.0f <= dot) t = dot;
-        if (1.0f <= t) t = 1.0f;
-        return t;
-    }
-    if (dot <= 0.9f) return 0.0f;
-    return dot;
 }
 
 // small forwarder (defined in slice 27 in a real build)

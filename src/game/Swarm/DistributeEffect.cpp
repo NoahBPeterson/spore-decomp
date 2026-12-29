@@ -961,13 +961,9 @@ void cDistributeSimulator::UpdateDecal(float dt, float blend, cComponentStats* s
     float time = mTime + dt;
     mTime = time;
     float tt = mInvDuration * time;
-    cDecalDescription* desc = mDesc;
-    uint8_t mode = desc->mPlayMode;
+    uint8_t mode = mDesc->mPlayMode;
     if (mode == 0) {
-        int n = static_cast<int>(tt);
-        if (tt < static_cast<float>(n))
-            n = n - 1;
-        tt = tt - static_cast<float>(n);
+        tt -= static_cast<float>(SseFloorToInt(tt));
     } else if (tt > 1.0f) {
         if (mode == 1) {
             Stop(0);
@@ -976,46 +972,53 @@ void cDistributeSimulator::UpdateDecal(float dt, float blend, cComponentStats* s
         tt = 1.0f;
     }
 
-    float c0 = SampleCurve1(desc->mAlphaCurve, tt);
-    float value = mColorAlphaScale * mAlphaScale * c0
-        * ((mBlendEnd - mBlendStart) * blend + mBlendStart);
-    cDecalHandle* target = mHandle;
-    Vec3f color = MakeVec3(1.0f, 1.0f, 1.0f);
+    float opacity = (mParam60 - mParam5c) * blend + mParam5c;
+    float alphaCurve = SampleCurve1P(mDesc->mAlphaCurve, tt);
+    float value = mColorAlphaScale * mAlphaScale * alphaCurve * opacity;
+    Vec3f color;
+    color.x = 1.0f;
+    color.y = 1.0f;
+    color.z = 1.0f;
+    if (static_cast<unsigned char>((mDesc->mFlags >> 2) & 1)) {
+        if (mHandle->mAlpha != value) {
+            mHandle->mAlpha = value;
+            mRenderer->NotifyDecal(mHandle);
+        }
+    } else {
+        float scale = (mBlendEnd - mBlendStart) * blend + mBlendStart;
+        mHandle->mTransform = mTransform;
 
-    if (((desc->mFlags >> 2) & 1) == 0) {
-        target->mTransform = mTransform;
+        float size = SampleCurve1P(mDesc->mSizeCurve, tt);
+        cSPTransform& xf = mHandle->mTransform;
+        xf.mFlags |= 1;
+        xf.mModificationCount += 1;
+        float scaledSize = size * scale;
+        xf.mScale = scaledSize * xf.mScale;
 
-        float c1 = SampleCurve1(desc->mSizeCurve, tt);
-        target->mTransform.mFlags |= 1;
-        target->mTransform.mModificationCount += 1;
-        target->mTransform.mScale = c1 * blend * target->mTransform.mScale;
+        float pitch = SampleCurve1P(mDesc->mPitchCurve, tt);
+        mHandle->mPitch = mPitchScale * pitch;
 
-        float c2 = SampleCurve1(desc->mPitchCurve, tt);
-        target->mPitch = mPitchScale * c2;
+        float roll = SampleCurve1P(mDesc->mRollCurve, tt);
+        mHandle->mRoll = mRollScale * roll;
 
-        float c3 = SampleCurve1(desc->mRollCurve, tt);
-        target->mRoll = mRollScale * c3;
-
-        if (!desc->mColorCurve.empty())
-            color = SampleCurve3(desc->mColorCurve, tt);
+        if (!mDesc->mColorCurve.empty())
+            color = SampleCurve3P(mDesc->mColorCurve, tt);
 
         if (mColorMap != 0) {
-            Vec3f local = mTransform.mTranslation;
+            Vec3f local;
+            local.x = mTransform.mTranslation.x;
+            local.y = mTransform.mTranslation.y;
+            local.z = mTransform.mTranslation.z;
             if (mColorMap->PointInMap(local)) {
                 Vec4f out = mColorMap->ColorAlpha(local);
-                value = out.z * value;
-                Vec3f factor = MakeVec3(out.x, out.y, out.z);
-                MulVec3(&color, &factor);
+                value = out.w * value;
+                MulVec3_00705290(&color, reinterpret_cast<const Vec3f*>(&out));
             }
         }
-        target->mAlpha = value;
-        target->mColor = color;
-    } else {
-        if (target->mAlpha == value)
-            return;
-        target->mAlpha = value;
+        mHandle->mAlpha = value;
+        mHandle->mColor = color;
+        mRenderer->NotifyDecal(mHandle);
     }
-    mRenderer->NotifyDecal(target);
 }
 
 // @ 0x00a88220
@@ -1978,6 +1981,108 @@ void Stream_Quad_V4F_N4F_C4B_T2F(cDistributeEffect* effect, cITextureParticleRen
                     WriteVertex2_00a8aec0(pPos, pNrm, pCol, pTex, stride, posRow, nrmRow, color, uv2);
                     WriteVertex2_00a8aec0(pPos, pNrm, pCol, pTex, stride, posRow, nrmRow, color, uv3);
                 }
+            }
+
+            stream->ReleaseAndDrawBuffer();
+            remaining -= n;
+        } while (remaining > 0);
+    }
+}
+}}  // namespace EA::Swarm
+
+// A corner of the quad: base +- axis, written component by component.
+struct QuadPoint : Vec3f {
+    QuadPoint(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+
+static __forceinline QuadPoint PointPlus(const Vec3f& a, const Vec3f& b)
+{
+    return QuadPoint(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+
+static __forceinline QuadPoint PointMinus(const Vec3f& a, const Vec3f& b)
+{
+    return QuadPoint(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline void CopyRow(Vec3f& d, const Vec3f& s)
+{
+    const Vec3f r = QuadPoint(s.x, s.y, s.z);
+    d = r;
+}
+
+static __forceinline void CopyXfRows(XfCopy_00a8aec0& d, const EA::Swarm::cTransform& s)
+{
+    d.mFlags = s.mFlags;
+    d.mModificationCount = s.mModificationCount;
+    d.mTranslation.x = s.mTranslation.x;
+    d.mTranslation.y = s.mTranslation.y;
+    d.mTranslation.z = s.mTranslation.z;
+    d.mScale = s.mScale;
+    CopyRow(d.mRotation.xAxis, s.mRotation.xAxis);
+    CopyRow(d.mRotation.yAxis, s.mRotation.yAxis);
+    CopyRow(d.mRotation.zAxis, s.mRotation.zAxis);
+}
+
+static __forceinline void WriteCorner(uint8_t*& pPos, uint8_t*& pCol, uint8_t*& pTex, const int& stride,
+                                      const Vec3f& pos, uint32_t color, const T2F& uv)
+{
+    *static_cast<Vec3f*>(static_cast<void*>(pPos)) = pos;
+    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+    *static_cast<T2F*>(static_cast<void*>(pTex)) = uv;
+    pPos += stride;
+    pCol += stride;
+    pTex += stride;
+}
+
+// @ 0x00a8a8b0
+namespace EA { namespace Swarm {
+void StreamQuads_V3F_C4B_T2F(cDistributeEffect* effect, cITextureParticleRenderer* stream, uint8_t* offsets)
+{
+    int remaining = static_cast<int>(effect->mRenderSamples.size());
+    int sampleIndex = 0;
+
+    if (remaining > 0) {
+        T2F uv0; uv0.u = 0.0f; uv0.v = 0.0f;
+        T2F uv1; uv1.u = 1.0f; uv1.v = 0.0f;
+        T2F uv2; uv2.u = 1.0f; uv2.v = 1.0f;
+        T2F uv3; uv3.u = 0.0f; uv3.v = 1.0f;
+
+        do {
+            uint8_t* buffer;
+            int stride;
+            int n = stream->GetBuffer(remaining, &buffer, &stride);
+
+            uint8_t* pPos = buffer + offsets[0];
+            uint8_t* pCol = buffer + offsets[1];
+            uint8_t* pTex = buffer + offsets[2];
+
+            for (int k = 0; k < n; ++k) {
+                cDistributeSample* sample = &effect->mRenderSamples.mpBegin[sampleIndex];
+                XfCopy_00a8aec0 xfRaw;
+                CopyXfRows(xfRaw, sample->mTransform);
+                cTransform& xf = reinterpret_cast<cTransform&>(xfRaw);
+                // Read again for every sample: retail does not keep the address of the parent transform.
+                xf.PostTransformBy((*(cDistributeEffect* volatile*)&effect)->mRigidTransform);
+
+                // The quad's half axes: rows 0 and 1 of the rotation, scaled by the sample's own size.
+                const float scale = sample->mTransform.mScale;
+                const Vec3f& center = xf.mTranslation;
+                const QuadPoint right(xf.mRotation.xAxis.x * scale, xf.mRotation.xAxis.y * scale, xf.mRotation.xAxis.z * scale);
+                const QuadPoint up(xf.mRotation.yAxis.x * scale, xf.mRotation.yAxis.y * scale, xf.mRotation.yAxis.z * scale);
+                Vec4f c = sample->mColorAlpha;
+                ++sampleIndex;
+
+                uint8_t r = SseSaturate255ToByte(c.x);
+                uint8_t g = SseSaturate255ToByte(c.y);
+                uint8_t b = SseSaturate255ToByte(c.z);
+                uint8_t a = SseSaturate255ToByte(c.w);
+                uint32_t color = ((((static_cast<uint32_t>(a) << 8 | r) << 8) | g) << 8) | b;
+
+                WriteCorner(pPos, pCol, pTex, stride, PointMinus(QuadPoint(center.x - right.x, center.y - right.y, center.z - right.z), up), color, uv0);
+                WriteCorner(pPos, pCol, pTex, stride, PointMinus(QuadPoint(center.x + right.x, center.y + right.y, center.z + right.z), up), color, uv1);
+                WriteCorner(pPos, pCol, pTex, stride, PointPlus(QuadPoint(center.x + right.x, center.y + right.y, center.z + right.z), up), color, uv2);
+                WriteCorner(pPos, pCol, pTex, stride, PointPlus(QuadPoint(center.x - right.x, center.y - right.y, center.z - right.z), up), color, uv3);
             }
 
             stream->ReleaseAndDrawBuffer();
@@ -4978,6 +5083,8 @@ BumpFlat110_s(step); BumpInline32(step); BumpInline32(step); BumpInline32(step);
     }
 }
 
+static __forceinline bool TestFlag(uint32_t flags, int bit);
+
 // @ 0x00a92450
 bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
 {
@@ -4985,7 +5092,7 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         if (param != 0xe) {
             switch (param) {
             case 1: {
-                if ((mFlags >> 0xd) & 1)
+                if (TestFlag(mFlags, 13))
                     mSizeScale = data[0];
                 break;
             }
@@ -5001,29 +5108,31 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         } else {
             if (mSetID >= 0) {
                 uint32_t flags = mDesc->mFlags;
-                return mWorld->GetRenderer()->SetShaderParams((~static_cast<int>(flags >> 8)) & 1, mSetID, 0, count, data);
+                return mWorld->GetRenderer()->SetShaderParams(!TestFlag(flags, 8), mSetID, 0, count, data);
             }
         }
     } else {
         switch (param) {
+        case 0x11: {
+            mSubdivOffset = *reinterpret_cast<const Vec3f*>(data);
+            float s = mDesc->mScale;
+            mSubdivScale = MakeVec3(s, s, s);
+            MulVec3(&mSubdivScale, reinterpret_cast<const Vec3f*>(data + 3));
+            return true;
+        }
         case 0x10: {
             cDistributeDescription* d = mDesc;
-            if (!((d->mFlags >> 2) & 1))
+            if (!TestFlag(d->mFlags, 2))
                 break;
             float v0 = d->mAltitudeRange[0];
             float v1 = d->mAltitudeRange[1];
-            const float* p = data;
-            int i = 0;
-            if (count > 0) {
-                do {
-                    if (count == 2 || static_cast<int>(p[2]) == static_cast<int>(d->mOverrideSet)) {
-                        v0 = p[0];
-                        v1 = p[1];
-                        break;
-                    }
-                    i += 3;
-                    p += 3;
-                } while (i < count);
+            for (int i = 0; i < count; i += 3) {
+                const float* p = data + i;
+                if (count == 2 || SseRoundToInt(p[2]) == mDesc->mOverrideSet) {
+                    v0 = p[0];
+                    v1 = p[1];
+                    break;
+                }
             }
             if (mAltitudeRange.x != v0 || !(mAltitudeRange.y == v1)) {
                 mAltitudeRange.x = v0;
@@ -5032,25 +5141,18 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
             }
             return true;
         }
-        case 0x11: {
-            mSubdivOffset = MakeVec3(data[0], data[1], data[2]);
-            float s = mDesc->mScale;
-            mSubdivScale = MakeVec3(s, s, s);
-            Vec3f scaleMul = MakeVec3(data[3], data[4], data[5]);
-            MulVec3(&mSubdivScale, &scaleMul);
-            return true;
-        }
         case 0x14: {
-            if ((mFlags >> 0xd) & 1) {
+            if (TestFlag(mFlags, 13)) {
                 if (count == 1) {
                     mSizeScale = data[0];
                     return true;
                 }
                 mSizeScale = 1.0f;
                 float want = static_cast<float>(mDesc->mOverrideSet);
-                for (int i = 0; i < count; i += 2) {
-                    if (data[i + 1] == want) {
-                        mSizeScale = data[i];
+                const float* p = data;
+                for (int i = 0; i < count; i += 2, p += 2) {
+                    if (p[1] == want) {
+                        mSizeScale = p[0];
                         break;
                     }
                 }
@@ -5061,9 +5163,10 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         case 0x101: {
             mLODAlphaScale.x = data[2];
             mLODAlphaScale.y = data[5];
+            _ReadWriteBarrier();  // Keep both LOD stores ahead of the description load.
             if (mDesc->mEffectType >= 1) {
-                unsigned n = mEffects.size();
-                for (unsigned i = 0; i < n; ++i)
+                const int n = mEffects.size();
+                for (int i = 0; i < n; ++i)
                     mEffects[i]->SetFloatParams(param, data, count);
             }
             return true;
@@ -5072,18 +5175,12 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
     }
 
     // default: propagate to children, then store in the child parameter block.
-    unsigned n = mEffects.size();
     bool changed = false;
-    for (unsigned i = 0; i < n; ++i) {
-        bool r = mEffects[i]->SetFloatParams(param, data, count);
-        changed = r || changed;
-    }
-    if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
-        if (p)
-            ::new (p) cEffectParams();
-        mChildParams = p;
-    }
+    const int numEffects = mEffects.size();
+    for (int i = 0; i < numEffects; ++i)
+        changed = mEffects[i]->SetFloatParams(param, data, count) || changed;
+    if (mChildParams == 0)
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams();
     mChildParams->FloatStore(param, data, count);
     return changed;
 }
@@ -5725,13 +5822,12 @@ extern "C" int __cdecl FUN_00a88640(int a4, int a8)
 }
 
 namespace EA { namespace Swarm {
-void FUN_00a8a8b0();                                                               // 0x00a8a8b0
 // @ 0x00a8bf10
 void RegisterMeshStreamers(bool install)
 {
   if (install) {
     memset(gRenderFns, 0, 32 * sizeof(RenderFn));
-    gRenderFns[0] = (RenderFn)&FUN_00a8a8b0;
+    gRenderFns[0] = (RenderFn)&StreamQuads_V3F_C4B_T2F;
     gRenderFns[2] = (RenderFn)&Stream_Quad_V4F_N4F_C4B_T2F;
     gRenderFns[3] = (RenderFn)&Stream_Quad_V4F_N4F_C4B_T4B;
     gRenderFns[4] = (RenderFn)&Stream_Quad_V4F_N4F_G3F_C4B_T4B;
@@ -6333,7 +6429,6 @@ class cDistributeEffect_s00a91860 { public:
   SampleVec_s00a91860& samples() { return at<SampleVec_s00a91860>(0xa8); }
   SurfaceRecVec_s00a91860& surfaceRecs() { return at<SurfaceRecVec_s00a91860>(0x11c); }
   void PinSamplesToSurface(int first, int last);
-  void Start(void* a, void* b, int* counts);
   void Shutdown();
   void Start(int renderSet);
   void Stop(int renderSet);
@@ -6349,65 +6444,86 @@ void ClearBitVector(void* begin, int end, void* endField);
 struct StubEffect_s00a91860 { void e3(int v); };
 struct cEffectParams_s00a91860 { uint8_t m[0x4c]; ~cEffectParams_s00a91860(); };
 void operator_delete(void* p);
-// @ 0x00a91e40
-void cDistributeEffect_s00a91860::Start(void* a, void* b, int* counts)
+}  // namespace migrated_00a91860
+namespace EA { namespace Swarm {
+static float kMaxFloat = 3.402823466e+38f;                            // 0x01565020
+
+inline EA::Swarm::cBoundingBox::cBoundingBox(float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
 {
-  this->setFlags(this->flags() | 0x1000u);
-  RefPtrVec_s00a91860& fx = this->effects();
-  int n = fx.size();
-  for (int i = 0; i < n; ++i) {
-    int* child = (int*)fx.mpBegin[i];
-    if (child[0x34] != child[0x35]) {
-      ((void (*)(int*, void*, void*, int))*(void**)(*child + 0x14))(child, a, b, 0);
-      (void)counts;
-      if (child[0x34] != child[0x35]) this->setFlags(this->flags() & ~0x1000u);
-    }
-  }
-  if (this->flags() >> 0xc & 1) {
-    if (this->at<int>(0xec) >= 0) {
-      cRenderTarget_s00a91860* rt = this->at<cRenderer_s00a91860*>(0x1c)->GetTarget();
-      if ((this->flags() >> 0xe & 1) == 0) rt->t2(); else rt->t5();
-      (void)rt;
-      this->at<int>(0xec) = -1;
-    }
-    reinterpret_cast<EA::Swarm::cDistributeEffect*>(this)->CreateRenderSet();
-    if (this->at<int>(0xec) >= 0) {
-      float fMin = *(float*)0x01565020;
-      float fMax = fMin;
-      float loX = fMax, hiX = -fMin;
-      float loY = fMax, hiY = -fMin;
-      float loZ = fMax, hiZ = -fMin;
-      float maxW = 0.0f;
-      int m = fx.size();
-      for (int i = 0; i < m; ++i) {
-        uint8_t* child = (uint8_t*)this->effects().mpBegin[i];
-        int cBegin = *(int*)(child + 0xa8);
-        int cEnd = *(int*)(child + 0xac);
-        int cN = (cEnd - cBegin) / 0x4c;
-        float s0 = this->at<float>(0xbc + 0x38);
-        (void)s0;
-        for (int j = 0; j < cN; ++j) {
-          float* v = (float*)(unsigned)(cBegin + j * 0x4c + 0xc);
-          if (v[-2] < loX) loX = v[-2];
-          if (hiX < v[-2]) hiX = v[-2];
-          if (v[-1] < loY) loY = v[-1];
-          if (hiY < v[-1]) hiY = v[-1];
-          if (v[0] < loZ) loZ = v[0];
-          if (hiZ < v[0]) hiZ = v[0];
-          if (v[1] > maxW) maxW = v[1];
-        }
-      }
-      cRenderTarget_s00a91860* rt = this->at<cRenderer_s00a91860*>(0x1c)->GetTarget();
-      if ((this->flags() >> 0xe & 1) == 0) {
-        if (loX != fMax) { rt->t0(); rt->t1(); }
-      } else if (loX != fMax) {
-        rt->t4(); rt->t5();
-      }
-      (void)rt;
-    }
-  }
-  counts[2] += fx.size();
+    mMin = MakeVec3(minX, minY, minZ);
+    mMax = MakeVec3(maxX, maxY, maxZ);
 }
+
+static __forceinline Vec4f MakeVec4(float x, float y, float z, float w)
+{
+    Vec4f v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    v.w = w;
+    return v;
+}
+
+// @ 0x00a91e40
+void cDistributeEffect::Start(float dt, float time, cComponentStats* stats)
+{
+    mFlags |= 0x1000;
+
+    const int numEffects = mEffects.size();
+    for (int i = 0; i < numEffects; ++i) {
+        cDistributeEffect* const effect = static_cast<cDistributeEffect*>(mEffects[i]);
+        if (effect->mTargetSampleCount != effect->mRenderSampleCount) {
+            effect->ApplyEffect(dt, time, stats);
+            if (effect->mTargetSampleCount != effect->mRenderSampleCount)
+                mFlags &= ~0x1000;
+        }
+    }
+
+    if (TestFlag(mFlags, 12)) {
+        if (mSetID >= 0) {
+            if (TestFlag(mFlags, 14))
+                mWorld->GetRenderer()->ReleaseShared(mSetID);
+            else
+                mWorld->GetRenderer()->ReleaseUnshared(mSetID);
+            mSetID = -1;
+        }
+        CreateRenderSet();
+
+        if (mSetID >= 0) {
+            const float big = kMaxFloat;
+            EA::Swarm::cBoundingBox bounds(big, big, big, -big, -big, -big);
+            float maxScale = 0.0f;
+            const int count = mEffects.size();
+            for (int i = 0; i < count; ++i) {
+                const Vec4f& source = mSamples[i].mColorAlpha;
+                cDistributeEffect* const effect = static_cast<cDistributeEffect*>(mEffects[i]);
+                const Vec4f color = MakeVec4(source.x, source.y, source.z, source.w);
+                const int numSamples = effect->mRenderSamples.size();
+                cDistributeSample* const samples = effect->mRenderSamples.mpBegin;
+                for (int j = 0; j < numSamples; ++j) {
+                    cDistributeSample& sample = samples[j];
+                    BoundsAddPoint_00a92d90(bounds, sample.mTransform.mTranslation);
+                    maxScale = SseMax(sample.mTransform.mScale, maxScale);
+                    Vec4f& own = sample.mColorAlpha;
+                    own = MakeVec4(color.x * own.x, own.y * color.y, own.z * color.z, own.w * color.w);
+                }
+            }
+
+            cDistributeRenderer* const renderer = mWorld->GetRenderer();
+            if (TestFlag(mFlags, 14)) {
+                if (bounds.mMin.x != kMaxFloat)
+                    renderer->SetModelSetBounds(mSetID, &bounds.mMin, maxScale);
+            } else {
+                if (bounds.mMin.x != kMaxFloat)
+                    renderer->SetTextureSetBounds(mSetID, &bounds.mMin, maxScale);
+            }
+        }
+    }
+
+    stats->mChildEffects += mEffects.size();
+}
+} }
+namespace migrated_00a91860 {
 
 struct il2c921_gm0 { void m(unsigned int); };
 typedef void (il2c921_gm0::*il2c921_gp0)(unsigned int);
@@ -6972,14 +7088,14 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned char>(self, 0x014) = 0;
     Fld<unsigned>(self, 0x018) = 0;
     Fld<unsigned char>(self, 0x01c) = 0;
-    Fld<float>(self, 0x020) = one;
-    Fld<unsigned>(self, 0x010) = 0xffffffff;
-    Fld<unsigned short>(self, 0x024) = zlo;
+    Fld<volatile float>(self, 0x020) = one;
+    Fld<volatile unsigned>(self, 0x010) = 0xffffffff;
+    Fld<volatile unsigned short>(self, 0x024) = zlo;
     Fld<unsigned short>(self, 0x026) = zhi;
     Fld<float>(self, 0x028) = gfa;
     Fld<float>(self, 0x02c) = gfb;
     Fld<float>(self, 0x030) = gfc;
-    Fld<float>(self, 0x034) = one;
+    Fld<volatile float>(self, 0x034) = one;
     ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)self + 0x38))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_default_matrix)));
     Fld<float>(self, 0x05c) = gf_tenth;
     Fld<unsigned>(self, 0x060) = 0;
@@ -7032,12 +7148,14 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned>(self, 0x150) = 0xffffffff;
     Fld<unsigned>(self, 0x154) = 0xffffffff;
     Fld<float>(self, 0x148) = 0.0f;
+    _ReadWriteBarrier();
     Fld<unsigned short>(self, 0x144) = 0;
     Fld<unsigned char>(self, 0x158) = 0;
     Fld<unsigned>(self, 0x15c) = 0;
     Fld<unsigned>(self, 0x160) = 0;
     Fld<unsigned>(self, 0x164) = 0;
     Fld<float>(self, 0x168) = 0.0f;
+    _ReadWriteBarrier();
     Fld<unsigned>(self, 0x16c) = 0;
     Fld<unsigned>(self, 0x170) = 0;
     Fld<unsigned>(self, 0x174) = 0;

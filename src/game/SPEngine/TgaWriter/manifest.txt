@@ -5,3 +5,4 @@
 ../src/game/SPEngine/TgaWriter.cpp  ?FindMatch@@YAEPBEGGGW4PacketKind@@@Z  007c5920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/TgaWriter.cpp  ?NextPixelsRepeat@@YA?AW4PacketKind@@PBEGGG@Z  007c5820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/TgaWriter.cpp  ?WriteScan@@YAHPAU_iobuf@@PBUTgaHeader@@PBE@Z  007c5a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/TgaWriter.cpp  ?WriteImage@@YAIPAU_iobuf@@PBUTgaHeader@@@Z  007c5b90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

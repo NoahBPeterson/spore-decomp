@@ -1,4 +1,3 @@
 00fb7f00 307 SampleTileC: blend arithmetic reordered; equiv memory identical, only leftover eax differs (void fn)
 00fb8060 142 ReplicateRows: nested stride-0x400 copy loop; equiv memory identical, only leftover eax differs (void fn)
-00fb8100 715 BuildQuadTiles: hand-unrolled 4-way lerp loop; unroll/constant layout differ; equiv PASS (memory identical)
 00fb8410 195 CopySubBuffer: stride-4 row copy/expansion; loop tail and extent differ; equiv memory identical, only leftover eax differs

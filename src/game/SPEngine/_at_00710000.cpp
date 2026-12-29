@@ -20,6 +20,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include "eastl/memory.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+#include "SP/cMDPrimitive.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
@@ -569,14 +570,12 @@ struct SelRecD0 {                   // 0xd0-byte usage record
     int*     view2Cap;  // +0xb0
     char     padB4[0x08];// +0xb4
     IntVecF  remap;     // +0xbc index remap
+    int      remapAllocator[2];
 };
-struct AttrEnt {                      // 0x14-byte attribute/range entry
-    int tag;     // +0x00 attribute channel (0..9)
-    int rec;     // +0x04 owner record index
-    int begin;   // +0x08 first index into the record remap
-    int end;     // +0x0c last index into the record remap
-    int inner;   // +0x10 inner index
-};
+inline SP::cMDPrimitive::cMDPrimitive()
+    : mPrimType(SP::kMDTriangleList), mSection(0), mStart(0), mEnd(0), mSubset(0)
+{
+}
 struct SelEditor {
     char       pad00[0x08];  // +0x00
     float*     sizeBegin;    // +0x08 vertex-size triples
@@ -588,8 +587,8 @@ struct SelEditor {
     SelRecD0*  recBegin;     // +0xd0
     SelRecD0*  recEnd;       // +0xd4
     char       padD8[0x0c];  // +0xd8
-    AttrEnt*   entBegin;     // +0xe4 attribute/range entries
-    AttrEnt*   entEnd;       // +0xe8
+    SP::cMDPrimitive* primBegin;  // +0xe4
+    SP::cMDPrimitive* primEnd;    // +0xe8
     char       padEC[0x0c];  // +0xec
     char*      keyBegin;     // +0xf8 8-byte inner keys
     char*      keyEnd;       // +0xfc
@@ -636,19 +635,8 @@ static void PushU32(IntVec* v, int value)
     v->end = p + cur + 1;
     v->cap = p + ncap;
 }
-struct Span5 {                        // 0x14-byte description span
-    int tag;     // +0x00
-    int rec;     // +0x04
-    int begin;   // +0x08
-    int end;     // +0x0c
-    int inner;   // +0x10
-};
 struct Rec20;
-struct Rec20Vec { void DoInsertValue(Rec20* position, const Rec20& value); };
-struct Span5Vec {
-    Span5* begin; Span5* end; Span5* cap;
-    void DoInsertValue(Span5* pos, const Span5& value) { ((Rec20Vec*)this)->DoInsertValue((Rec20*)pos, *(const Rec20*)&value); }     // 0x00428900
-};
+struct Rec20Vec { __declspec(noalias) void DoInsertValue(Rec20* position, const Rec20& value); };
 // 0x004aa350: SP::evector<SP::cSPEditorPart*>::evector(unsigned, unsigned const&) — declared here
 // with the definition's exact spelling so the decorated name resolves to the SPBake definition.
 namespace SP {
@@ -762,46 +750,52 @@ struct Byte4 { u8 b[4]; Byte4() { b[0] = 0; b[1] = 0; b[2] = 0; b[3] = 0; } };
 struct Vertex6 { int a[4]; int b[2]; };
 Vec2_s0071_8640 gDefaultTexCoord;      // 0x0162a4e8
 extern u32  gUVMask;               // 0x015366b8 (bitset<11> mask)
-template<> void AlignedPairVector<E8, 4>::DoInsertValue(E8* position, const E8& value);   // 0x00476000
+template<> __declspec(noalias) void AlignedPairVector<E8, 4>::DoInsertValue(E8* position, const E8& value);   // 0x00476000
 struct PairIF;
-template <class T, int A> struct vector_s0047_3e40 { void reserve(unsigned int n); };
+template <class T, int A> struct vector_s0047_3e40 { __declspec(noalias) void reserve(unsigned int n); };
 struct Pair8;
-template <class T, int A> struct vector { vector& operator=(const vector& x); };
+template <class T, int A> struct vector { __declspec(noalias) vector& operator=(const vector& x); };
 template <class T, class D> struct SVecBase {
     T* mpBegin; T* mpEnd; T* mpCapacity;
+    u32 mAllocator[2];
     SVecBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    explicit SVecBase(u32 n) {
-        mpBegin = n ? (T*)operator new[](n * sizeof(T), "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
+    static void* AllocateBytes(const u32& size) { return operator new[](size, "Graphics", 0, 0, ALLOC_H, 0xd1); }
+    static T* DoAllocate(u32 n) { return (T*)(n ? AllocateBytes(n * sizeof(T)) : 0); }
+    __forceinline explicit SVecBase(u32 n) {
+        T*& begin = mpBegin;
+        begin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+        T* p = mpBegin;
+        for (u32 left = n; left > 0; --left, ++p) *p = T();
         mpEnd = mpBegin + n;
-        mpCapacity = mpEnd;
-        for (T* p = mpBegin; n; --n) { *p = T(); ++p; }
     }
-    ~SVecBase() { if (mpBegin && ((u32*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
-    int size() const { return (int)(mpEnd - mpBegin); }
-    void erase(T* first, T* last) {
+    static void Destruct(T* first, T* last) { for (; first < last; ++first) {} }
+    ~SVecBase() { Destruct(mpBegin, mpEnd); if (mpBegin && ((u32*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    T& operator[](u32 i) { return mpBegin[i]; }
+    T* erase(T* first, T* last) {
         memcpy(first, last, (char*)mpEnd - (char*)last);
-        mpEnd = mpEnd - (last - first);
+        mpEnd -= (last - first);
+        return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
-    void resize(u32 n, const T& v) {
-        u32 cur = (u32)(mpEnd - mpBegin);
-        if (cur < n) static_cast<D*>(this)->insert(mpEnd, n - cur, v);
+    __forceinline void Grow(const u32& more) { static_cast<D*>(this)->insert(mpEnd, more, T()); }
+    void resize(u32 n) {
+        if (n > (u32)(mpEnd - mpBegin)) Grow(n - (u32)(mpEnd - mpBegin));
         else erase(mpBegin + n, mpEnd);
     }
     void push_back(const T& v) {
-        if (mpEnd < mpCapacity) { if (mpEnd) *mpEnd = v; ++mpEnd; }
+        if (mpEnd < mpCapacity) ::new ((void*)mpEnd++) T(v);
         else static_cast<D*>(this)->DoInsertValue(mpEnd, v);
     }
-};
-struct UIntVec : SVecBase<u32, UIntVec> {
-    UIntVec() {}
-    explicit UIntVec(u32 n) : SVecBase<u32, UIntVec>(n) {}
-    void DoInsertValue(u32* pos, const u32& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned*)pos, (const unsigned&)v); }   // 0x004558a0
 };
 struct IntVec_s0071_8640 : SVecBase<int, IntVec_s0071_8640> {
     IntVec_s0071_8640() {}
     explicit IntVec_s0071_8640(u32 n) : SVecBase<int, IntVec_s0071_8640>(n) {}
     void insert(int* pos, u32 n, const int& v);                    // 0x004cea40
+    void DoInsertValue(int* pos, const int& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned*)pos, *(const unsigned*)&v); }   // 0x004558a0
 };
 struct Vec2Vec : SVecBase<Vec2_s0071_8640, Vec2Vec> {
     void reserve(u32 n) { ((vector_s0047_3e40<PairIF, 4>*)this)->reserve(n); }                  // 0x00473e40
@@ -816,49 +810,49 @@ struct Byte4Vec : SVecBase<Byte4, Byte4Vec> {
     void DoInsertValue(Byte4* pos, const Byte4& v) { ((Vec4_s0071_4f20*)this)->insert((int*)pos, (const int*)&v); }   // 0x00715350
     void assign(const Byte4Vec& o) { ((Vec4_s0071_4f20*)this)->assign(*(const Vec4_s0071_4f20*)&o); }   // 0x00715250
 };
-template <class V> struct Slot { V v; u32 pad[2]; };
-struct VertexVec {
-    Vertex6* mpBegin; Vertex6* mpEnd; Vertex6* mpCapacity;
-    void resize(u32 n);                                            // 0x00717890 masked
+struct VertexVec : SVecBase<Vertex6, VertexVec> {
+    void resize(u32 n) { ((Vec18*)this)->resize(n); }              // 0x00717890
 };
-static __forceinline void SortVertexOrder(int* first, int* last, VertexVec* verts)   // 0x00717960
+static __forceinline void SortVertexOrder(int* first, int* last, VertexVec& verts)   // 0x00717960
 {
     RecordCmp c;
-    c.mpBase = (const uint32_t**)verts;
+    c.mpBase = (const uint32_t**)&verts;
     eastl::sort<int, RecordCmp>(first, last, c);
 }
+struct AttributeBits {                 // bitset<11>
+    u32 mWord;
+    AttributeBits operator&(const AttributeBits& b) const
+    {
+        AttributeBits r(*this); r.mWord &= b.mWord; return r;
+    }
+    bool any() const { return mWord != 0; }
+};
 struct Section {
-    u32 flags; int count; char pad8[0x28];
-    Slot<IntVec_s0071_8640> tex[4];    // +0x30
-    Slot<IntVec_s0071_8640> col[2];    // +0x80
+    AttributeBits flags; int count; char pad8[0x28];
+    IntVec_s0071_8640 tex[4];          // +0x30
+    IntVec_s0071_8640 col[2];          // +0x80
     IntVec_s0071_8640 indices;         // +0xa8
-    char padB4[0xd0 - 0xb4];
+    char padBC[0xd0 - 0xbc];
 };
 struct MeshBuilderUV {
     char pad0[0x30];
-    Slot<Vec2Vec> tex[4];  // +0x30
-    Slot<Byte4Vec> col[2]; // +0x80
+    Vec2Vec tex[4];                    // +0x30
+    Byte4Vec col[2];                   // +0x80
     char padA8[0xd0 - 0xa8];
     Section* mpSectionsBegin;   // +0xd0
     Section* mpSectionsEnd;     // +0xd4
 
     void CompactAttributeVertices();
 };
-static inline bool SameVertex(const Vertex6* p, const Vertex6* q)
+static inline bool SameVertex(const Vertex6& p, const Vertex6& q)
 {
     for (int k = 0; k < 4; ++k)
-        if (p->a[k] != q->a[k]) return false;
+        if (p.a[k] != q.a[k]) return false;
     for (int k = 0; k < 2; ++k)
-        if (p->b[k] != q->b[k]) return false;
+        if (p.b[k] != q.b[k]) return false;
     return true;
 }
-static inline void Bump(u32& c, int& id)
-{
-    if (c != 0xffffffff) {
-        ++c;
-        id = (id < (int)c) ? (int)c : id;
-    }
-}
+static inline const int& MaxIndex(const int& a, const int& b) { return a < b ? b : a; }
 struct ElemD0
 {
     u8    pad00[0xc];    // +0x00
@@ -2788,58 +2782,68 @@ void __fastcall FUN_00717ce0(SelEditor* self)
     }
 }
 
+// eastl::vector<SP::cMDPrimitive>
+struct PrimitiveVector_00718050 {
+    SP::cMDPrimitive* mpBegin;
+    SP::cMDPrimitive* mpEnd;
+    SP::cMDPrimitive* mpCapacity;
+    int mAllocator[2];
+    PrimitiveVector_00718050() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PrimitiveVector_00718050() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline void push_back(const SP::cMDPrimitive& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SP::cMDPrimitive(value);
+        else
+            ((Rec20Vec*)this)->DoInsertValue((Rec20*)mpEnd, (const Rec20&)value);
+    }
+};
+static __forceinline void AppendIndices_00718050(GroupVector_00717ce0& indices, const int* first, const int* last)
+{
+    Empty_s0042b9e0 category;
+    ((mig_s0042b9e0::IntVecF*)&indices)->DoInsertFromIterator((unsigned int*)indices.mpEnd, (const unsigned int*)first, (const unsigned int*)last, category);
+}
+
 // @ 0x00718050
+// Sorts the primitives of every section by type and subset; triangle lists of one subset become one primitive.
 void __fastcall FUN_00718050(SelEditor* self)
 {
-    IntVecF accum = { 0, 0, 0 };
-    Span5Vec spans = { 0, 0, 0 };
-    int recs = (int)(self->recEnd - self->recBegin);
-    for (int i = 0; i < recs; ++i) {
-        SelRecD0* r = self->recBegin + i;
-        accum.begin = 0;
-        accum.end = 0;
-        accum.cap = 0;
-        for (int tag = 0; tag < 10; ++tag) {
-            for (int j = 0; j < (int)((self->keyEnd - self->keyBegin) >> 3); ++j) {
-                int start = (int)(accum.end - accum.begin);
-                int nEnt = (int)((self->entEnd - self->entBegin) / 0x14);
-                for (int e = 0; e < nEnt; ++e) {
-                    AttrEnt* en = self->entBegin + e;
-                    if (en->rec != i || en->tag != tag || en->inner != j)
-                        continue;
-                    accum.DoInsertFromIterator(accum.end, r->remap.begin + en->begin * 4,
-                                               r->remap.begin + en->end * 4, recs);
-                    int end = (int)(accum.end - accum.begin);
-                    if (tag != 4 && start < end) {
-                        Span5 s = { tag, i, start, end, j };
-                        if (spans.end < spans.cap) {
-                            *spans.end = s;
-                            ++spans.end;
-                        } else {
-                            spans.DoInsertValue(spans.end, s);
+    PrimitiveVector_00718050 primitives;
+    for (int section = 0, numSections = (int)(self->recEnd - self->recBegin); section < numSections; ++section) {
+        GroupVector_00717ce0 indices;
+        SP::cMDPrimitive prim;
+        prim.mSection = section;
+        for (int type = 0; type < SP::kMaxMDPrimTypes; ++type) {
+            bool canMerge = type == SP::kMDTriangleList;
+            for (int subset = 0, numSubsets = (int)((self->keyEnd - self->keyBegin) >> 3); subset < numSubsets; ++subset) {
+                prim.mSubset = subset;
+                prim.mStart = indices.size();
+                for (int i = 0, n = (int)(self->primEnd - self->primBegin); i < n; ++i) {
+                    const int primSection = self->primBegin[i].mSection;
+                    if (primSection == section && self->primBegin[i].mPrimType == type && self->primBegin[i].mSubset == subset) {
+                        const int* remap = self->recBegin[section].remap.begin;
+                        const int end = self->primBegin[i].mEnd;
+                        const int start = self->primBegin[i].mStart;
+                        const int* last = remap + end;
+                        const int* first = remap + start;
+                        AppendIndices_00718050(indices, first, last);
+                        if (!canMerge && prim.mStart < indices.size()) {
+                            prim.mPrimType = (SP::tMDPrimType)type;
+                            prim.mEnd = indices.size();
+                            primitives.push_back(prim);
                         }
                     }
                 }
-                int end = (int)(accum.end - accum.begin);
-                if (tag == 4 && start < end) {
-                    Span5 s = { 4, i, start, end, j };
-                    if (spans.end < spans.cap) {
-                        *spans.end = s;
-                        ++spans.end;
-                    } else {
-                        spans.DoInsertValue(spans.end, s);
-                    }
+                if (canMerge && prim.mStart < indices.size()) {
+                    prim.mPrimType = (SP::tMDPrimType)type;
+                    prim.mEnd = indices.size();
+                    primitives.push_back(prim);
                 }
             }
         }
-        r->remap.assign(accum);
-        if (accum.begin != 0 && ((int*)accum.begin)[-1] != 0)
-            operator delete[](accum.begin);
+        (FloatVec&)self->recBegin[section].remap = (const FloatVec&)indices;
     }
-    Span5* first = spans.begin;
-    ((Vec20*)&self->entBegin)->assign(*(const Vec20*)&spans);
-    if (first != 0 && ((int*)first)[-1] != 0)
-        operator delete[](first);
+    ((Vec20*)&self->primBegin)->assign((const Vec20&)primitives);
 }
 
 // @ 0x00718370
@@ -2976,108 +2980,102 @@ void MeshBuilder8::addIndicesSlot6(int count, const int* values, int index, int 
 // @ 0x00718820
 void MeshBuilderUV::CompactAttributeVertices()
 {
-    u32 c4[4];
-    u32 c2[2];
-    VertexVec verts = { 0, 0, 0 };
-    UIntVec starts;
+    VertexVec verts;
+    IntVec_s0071_8640 starts;
 
     for (Section* sec = mpSectionsBegin; sec != mpSectionsEnd; ++sec) {
-        u32 base = (u32)(verts.mpEnd - verts.mpBegin);
-        starts.push_back(base);
-        u32 m = sec->flags & gUVMask;
-        if (m) {
-            verts.resize(base + sec->count);
-            Vertex6* dst = verts.mpBegin + ((verts.mpEnd - verts.mpBegin) - sec->count);
+        starts.push_back((int)verts.size());
+        if ((sec->flags & (const AttributeBits&)gUVMask).any()) {
+            ((Vec18*)&verts)->resize(verts.size() + sec->count);
+            Vertex6* dst = &verts[verts.size() - sec->count];
             for (int i = 0; i < 4; ++i) {
-                IntVec_s0071_8640& v = sec->tex[i].v;
-                if (v.mpBegin != v.mpEnd) {
-                    for (int j = 0; j < sec->count; ++j) dst[j].a[i] = v.mpBegin[j];
-                    v.clear();
+                if (!sec->tex[i].empty()) {
+                    for (int j = 0; j < sec->count; ++j) dst[j].a[i] = sec->tex[i][j];
+                    sec->tex[i].clear();
                 }
             }
             for (int i = 0; i < 2; ++i) {
-                IntVec_s0071_8640& v = sec->col[i].v;
-                if (v.mpBegin != v.mpEnd) {
-                    for (int j = 0; j < sec->count; ++j) dst[j].b[i] = v.mpBegin[j];
-                    v.clear();
+                if (!sec->col[i].empty()) {
+                    for (int j = 0; j < sec->count; ++j) dst[j].b[i] = sec->col[i][j];
+                    sec->col[i].clear();
                 }
             }
         }
     }
+    if (verts.empty()) return;
 
-    if (verts.mpBegin != verts.mpEnd) {
-        u32 nv = (u32)(verts.mpEnd - verts.mpBegin);
-        IntVec_s0071_8640 order(nv);
-        for (int i = 0; i < order.size(); ++i) order.mpBegin[i] = i;
-        SortVertexOrder(order.mpBegin, order.mpEnd, (VertexVec*)&verts);
+    IntVec_s0071_8640 order(verts.size());
+    for (int i = 0; i < (int)order.size(); ++i) order[i] = i;
+    SortVertexOrder(order.mpBegin, order.mpEnd, verts);
 
-        u32 nv2 = (u32)(verts.mpEnd - verts.mpBegin);
-        UIntVec remap(nv2);
-        UIntVec unique;
-        u32 first = order.mpBegin[0];
-        unique.DoInsertValue(unique.mpEnd, first);
-        remap.mpBegin[first] = 0;
+    IntVec_s0071_8640 remap(verts.size());
+    IntVec_s0071_8640 unique;
+    int first = order[0];
+    unique.push_back(first);
+    remap[first] = 0;
 
-        c4[0] = c4[1] = c4[2] = c4[3] = 0;
-        c2[0] = c2[1] = 0;
-        const Vertex6* cur = verts.mpBegin + first;
-        int n = remap.size();
-        int id = 0;
-        for (int i = 1; i < n; ++i) {
-            u32 oi = order.mpBegin[i];
-            const Vertex6* v = verts.mpBegin + oi;
-            if (!SameVertex(cur, v)) {
-                cur = v;
-                unique.push_back(oi);
-                id = -1;
-                for (int k = 0; k < 4; ++k) Bump(c4[k], id);
-                for (int k = 0; k < 2; ++k) Bump(c2[k], id);
-            }
-            remap.mpBegin[oi] = id;
+    int c4[4];
+    int c2[2];
+    memset(c4, 0, sizeof(c4));
+    memset(c2, 0, sizeof(c2));
+    int id = 0;
+    const Vertex6* cur = &verts[order[0]];
+    for (int i = 1; i < (int)remap.size(); ++i) {
+        const Vertex6* v = &verts[order[i]];
+        if (!SameVertex(*cur, *v)) {
+            cur = v;
+            unique.push_back(order[i]);
+            id = -1;
+            for (int k = 0; k < 4; ++k)
+                if (c4[k] != -1) { ++c4[k]; id = MaxIndex(id, c4[k]); }
+            for (int k = 0; k < 2; ++k)
+                if (c2[k] != -1) { ++c2[k]; id = MaxIndex(id, c2[k]); }
         }
-        order.clear();
+        remap[order[i]] = id;
+    }
+    order.clear();
 
-        u32* st = starts.mpBegin;
-        for (Section* sec = mpSectionsBegin; sec != mpSectionsEnd; ++sec, ++st) {
-            if (sec->flags & gUVMask) {
-                int zero = 0;
-                sec->indices.resize(sec->count, zero);
-                for (int j = 0; j < sec->count; ++j)
-                    sec->indices.mpBegin[j] = remap.mpBegin[*st + j];
-            }
-        }
-        starts.clear();
-        remap.clear();
-
-        for (int i = 0; i < 4; ++i) {
-            Vec2Vec& v = tex[i].v;
-            if (v.mpBegin != v.mpEnd) {
-                Vec2Vec tmp;
-                tmp.reserve(unique.size());
-                for (u32* it = unique.mpBegin; it != unique.mpEnd; ++it) {
-                    int idx = verts.mpBegin[*it].a[i];
-                    if (idx == -1) tmp.push_back(gDefaultTexCoord);
-                    else tmp.push_back(v.mpBegin[idx]);
-                }
-                v.assign(tmp);
-            }
-        }
-        Byte4 defColor;
-        for (int i = 0; i < 2; ++i) {
-            Byte4Vec& v = col[i].v;
-            if (v.mpBegin != v.mpEnd) {
-                Byte4Vec tmp;
-                tmp.reserve(unique.size());
-                for (u32* it = unique.mpBegin; it != unique.mpEnd; ++it) {
-                    int idx = verts.mpBegin[*it].b[i];
-                    if (idx == -1) tmp.push_back(defColor);
-                    else tmp.push_back(v.mpBegin[idx]);
-                }
-                v.assign(tmp);
-            }
+    int k = 0;
+    for (Section* sec = mpSectionsBegin; sec != mpSectionsEnd; ++sec, ++k) {
+        if ((sec->flags & (const AttributeBits&)gUVMask).any()) {
+            sec->indices.resize(sec->count);
+            const int base = starts[k];
+            for (int j = 0; j < sec->count; ++j)
+                sec->indices[j] = remap[base + j];
         }
     }
-    if (verts.mpBegin && ((u32*)verts.mpBegin)[-1]) operator delete[](verts.mpBegin);
+    starts.clear();
+    remap.clear();
+
+    for (int i = 0; i < 4; ++i) {
+        if (!tex[i].empty()) {
+            Vec2Vec tmp;
+            const int* const from = unique.mpBegin;
+            const int* const last = unique.mpEnd;
+            tmp.reserve((u32)(last - from));
+            for (const int* it = from; it != last; ++it) {
+                const int idx = verts[*it].a[i];
+                if (idx != -1) tmp.push_back(tex[i][idx]);
+                else tmp.push_back(gDefaultTexCoord);
+            }
+            tex[i].assign(tmp);
+        }
+    }
+    Byte4 defColor;
+    for (int i = 0; i < 2; ++i) {
+        if (!col[i].empty()) {
+            Byte4Vec tmp;
+            const int* const from = unique.mpBegin;
+            const int* const last = unique.mpEnd;
+            tmp.reserve((u32)(last - from));
+            for (const int* it = from; it != last; ++it) {
+                const int idx = verts[*it].b[i];
+                if (idx != -1) tmp.push_back(col[i][idx]);
+                else tmp.push_back(defColor);
+            }
+            col[i].assign(tmp);
+        }
+    }
 }
 
 // @ 0x00719170

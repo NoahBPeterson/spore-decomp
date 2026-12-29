@@ -7,6 +7,7 @@
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/DecorationFlags.h"
 #include "EA/Allocator/ICoreAllocator.h"
+#include "EA/Hash/HashString.h"
 #include "fixed_hash_map.h"
 #include <new>
 
@@ -87,19 +88,10 @@ TextStyle::TextStyle()
 }
 
 // @ 0x00894280
-// Lifted from retail's machine code: a raw 0x278-byte trivia copy.  The destination arrives in ecx,
-// the source on the stack (the fastcall signature keeps the unused edx register argument).
-extern "C" int __fastcall FUN_00894280(char* self, int edx_unused, int a4)
+TextStyle& TextStyle::operator=(const TextStyle& other)
 {
-    int t1001;
-    int t1004;
-    int t1006;
-    (void)edx_unused;
-    t1001 = (int)((int)(a4));
-    t1004 = (int)((int)(self));
-    t1006 = (int)(t1004);
-    memcpy((void*)(t1006), (const void*)(t1001), (unsigned int)((int)632));
-    return (int)(t1004);
+    memcpy(this, &other, sizeof(TextStyle));
+    return *this;
 }
 
 // @ 0x008942A0
@@ -138,42 +130,62 @@ bool operator==(const TextStyle& a, const TextStyle& b)
 uint32_t __stdcall ComputeStyleHash(const void* pTextStyle)
 {
     const uint16_t* pBase = (const uint16_t*)pTextStyle;
-    const uint16_t* p     = pBase;
     uint8_t         buf[0x100];
     uint8_t*        d     = buf;
 
+    const uint16_t* p     = pBase;
     while (*p)
         *d++ = (uint8_t)*p++;
 
-    *d                   = (uint8_t)(int)*(const float*)(pBase + 0x100);
-    d[1]                 = (uint8_t)pBase[0x102];
-    d[2]                 = (uint8_t)(int)*(const float*)(pBase + 0x104);
-    d[3]                 = (uint8_t)pBase[0x106];
-    d[4]                 = (uint8_t)pBase[0x108];
-    d[5]                 = (uint8_t)pBase[0x10a];
-    *(uint32_t*)(d + 6)  = *(const uint32_t*)(pBase + 0x112);
-    *(uint32_t*)(d + 10) = *(const uint32_t*)(pBase + 0x114);
-    d[0x0e]              = (uint8_t)pBase[0x11c];
-    d[0x0f]              = (uint8_t)pBase[0x11e];
-    d[0x10]              = (uint8_t)pBase[0x120];
-    d[0x11]              = (uint8_t)pBase[0x122];
-    d[0x12]              = (uint8_t)pBase[0x124];
-    d[0x13]              = (uint8_t)pBase[0x126];
-    d[0x14]              = (uint8_t)pBase[0x128];
-    d[0x15]              = (uint8_t)pBase[0x12a];
-    d[0x16]              = (uint8_t)pBase[0x12c];
-    d[0x17]              = (uint8_t)pBase[0x12e];
-    d[0x18]              = (uint8_t)pBase[0x130];
-    d[0x19]              = (uint8_t)pBase[0x132];
-    d[0x1a]              = (uint8_t)(int)*(const float*)(pBase + 0x134);
-    d[0x1b]              = (uint8_t)(int)*(const float*)(pBase + 0x136);
-    d[0x1c]              = (uint8_t)(int)*(const float*)(pBase + 0x138);
-    d[0x1d]              = (uint8_t)(int)*(const float*)(pBase + 0x13a);
-
-    uint32_t hash = 0x811c9dc5;
-    for (uint8_t* q = buf; q != d + 0x1e; ++q)
-        hash = hash * 0x1000193 ^ *q;
-    return hash;
+    *d = (uint8_t)(int)*(const float*)(pBase + 0x100);
+    ++d;
+    *d = (uint8_t)pBase[0x102];
+    ++d;
+    *d = (uint8_t)(int)*(const float*)(pBase + 0x104);
+    ++d;
+    *d = (uint8_t)pBase[0x106];
+    ++d;
+    *d = (uint8_t)pBase[0x108];
+    ++d;
+    *d = (uint8_t)pBase[0x10a];
+    ++d;
+    *(uint32_t*)d = *(const uint32_t*)(pBase + 0x112);
+    d += 4;
+    *(uint32_t*)d = *(const uint32_t*)(pBase + 0x114);
+    d += 4;
+    *d = (uint8_t)pBase[0x11c];
+    ++d;
+    *d = (uint8_t)pBase[0x11e];
+    ++d;
+    *d = (uint8_t)pBase[0x120];
+    ++d;
+    *d = (uint8_t)pBase[0x122];
+    ++d;
+    *d = (uint8_t)pBase[0x124];
+    ++d;
+    *d = (uint8_t)pBase[0x126];
+    ++d;
+    *d = (uint8_t)pBase[0x128];
+    ++d;
+    *d = (uint8_t)pBase[0x12a];
+    ++d;
+    *d = (uint8_t)pBase[0x12c];
+    ++d;
+    *d = (uint8_t)pBase[0x12e];
+    ++d;
+    *d = (uint8_t)pBase[0x130];
+    ++d;
+    *d = (uint8_t)pBase[0x132];
+    ++d;
+    *d = (uint8_t)(int)*(const float*)(pBase + 0x134);
+    ++d;
+    *d = (uint8_t)(int)*(const float*)(pBase + 0x136);
+    ++d;
+    *d = (uint8_t)(int)*(const float*)(pBase + 0x138);
+    ++d;
+    *d = (uint8_t)(int)*(const float*)(pBase + 0x13a);
+    ++d;
+    return EA::Hash::FNV1(buf, (unsigned int)(d - buf), 0x811c9dc5);
 }
 
 // @ 0x008945A0

@@ -4,6 +4,9 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/eStarType.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/cSPTimer.h"
@@ -2651,6 +2654,7 @@ struct cKeyMap {
     uint32_t mCompare;
     eastl::rbtree_node_base_s00fd_eac0 mAnchor;            // +0x04
     uint32_t mnSize;                            // +0x14
+    uint32_t mAllocator;                        // +0x18
     cKeyMap();                                  // 0x00bf2c60
     ~cKeyMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
     void DoNukeSubtree(eastl::rbtree_node_base_s00fd_eac0* pNode)   // out of line at 0x009a9600
@@ -2868,11 +2872,16 @@ virtual void v48();
 };
 IBakeManager* BakeManager();                    // 0x00401010
 struct cCivData_s00fd_eac0;
+// eastl::vector<ResourceKey>, as far as this file reads it.
+struct ResourceKeyVector {
+    ResourceKey* mpBegin;
+    ResourceKey* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ResourceKey& operator[](uint32_t i) { return *(mpBegin + i); }
+};
 struct cPlanetRecord_s00fd_eac0 {
     uint32_t pad00[0xbc / 4];
-    ResourceKey* mPlantsBegin;                  // +0xbc  vector<ResourceKey>
-    ResourceKey* mPlantsEnd;                    // +0xc0
-    uint32_t size() const { return (uint32_t)(mPlantsEnd - mPlantsBegin); }
+    ResourceKeyVector mPlants;                  // +0xbc
     void* GetTransitionData() { return (void*)((cPlanetModel_s00b8_d190*)this)->FUN_00b8d9b0(); }                  // 0x00b8d9b0
     cCivData_s00fd_eac0* GetOwnerCiv();                    // 0x00b8de30
 };
@@ -2886,8 +2895,7 @@ struct cStarRecordRef {
     cBioProtector* GetBioProtector();           // 0x00b8de30
 };
 struct cPlanetItem {
-    ResourceKey* mKeysBegin;                    // +0x00 vector<ResourceKey>
-    ResourceKey* mKeysEnd;                      // +0x04
+    ResourceKeyVector mKeys;                    // +0x00
     int GetOwnerID();                           // 0x00ff0420
     void ApplyKeyMap(const cKeyMap& map);       // 0x00ff3190
     void SetActive(bool active);                // 0x00c37130
@@ -3007,7 +3015,7 @@ struct cPlanetVisits {
 struct cGameTimeManager_s00fd_eac0 { void IncPauseGate(uint32_t id) { ((SP::cGameTimeManager*)this)->IncPauseGate(id); } };   // 0x00b32220
 struct cSPUILayoutCollection { };  // 0x00801360
 cSPUILayoutCollection* LayoutCollection();      // 0x0067cab0
-struct cGameInputManager { uint32_t pad[0x110 / 4]; int mInputLock; };   // +0x110
+struct cGameInputManager { uint32_t pad[0x110 / 4]; int mInputLock; void LockInput() { ++mInputLock; } };   // +0x110
 struct cSpaceGameData { };   // 0x00bfc5f0
 __forceinline cSpaceGameData* SpaceGameGet_s00fd_eac0() { return (cSpaceGameData*)SpaceGameGet(); }                 // 0x01002bd0
 struct cGonzagoTransition { void Begin() { ((Gm_s00b7daf0*)this)->FUN_00b7dec0(); } };    // 0x00b7dec0
@@ -3036,7 +3044,7 @@ virtual void v50();
 virtual void v54();
 virtual void v58();
 virtual void v5c();
-    virtual bool IsLayerEnabled(int layer, bool flag);   // +0x60
+    virtual int IsLayerEnabled(int layer, bool flag);   // +0x60
 };
 extern "C" IRenderer* Renderer_0067dd50() throw(...);                          // 0x0067dd50
 extern const ResourceKey kDefaultKey;           // 0x016d9950
@@ -6371,6 +6379,7 @@ template <class T> struct HeldRef_s00fd_cee0 {
             old->Release();
         }
     }
+    __forceinline T** AsPPTypeParam() { Clear(); return &mpObject; }
 };
 struct SpaceGfx_s00fd_cee0 {
     char mPad00[0xc4];
@@ -6587,50 +6596,35 @@ void cAppModeSpace_s00fd_cd40::TransitionFromPlanetToSolar(void* a1, int a2)
     }
 }
 
-// ---- stand-ins for 0x00fdd4f0 (moved from slice s00fdcd40) ----
-struct cStarMgr_s00fdd4f0 { void* FUN_00ba6f20(void* a); };   // 0x00ba6f20
-struct cWorm_s00fdd4f0 { uint32_t pad00[0x8c / 4]; void* p8c; }; // +0x8c
-struct V08a_s00fdd4f0 : B01 { virtual void Unlink2(void* a) = 0; };  // +0x08
+// The effects of cSPSpaceGfx that the changes between galaxy, solar system and planet start and stop.
+struct SolarGfx_s00fd_d5a0 {
+    char mPad00[0x24];
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect> mpGalaxyScreenEffect;        // +0x24  sg_galaxy_screen
+    char mPad28[0x2c - 0x28];
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect> mpGalaxyBackgroundGalaxies;  // +0x2c  sg_galaxy_background_galaxies
+    char mPad30[0x8c - 0x30];
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect> mpWormholeEffect;            // +0x8c
+};
 
-struct il2c_vc0_s00fdd4f0 {
-    virtual void s0(); virtual void s1();
-};
-struct il2c_vc1_s00fdd4f0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10();
-    virtual int s11(int, int, int);
-};
-struct il2c_vc2_s00fdd4f0 {
-    virtual void s0(); virtual void s1();
-    virtual int s2(int);
-};
-extern "C" int __cdecl FUN_00b3d2a0(...);
-extern "C" int __cdecl FUN_00b3d300(...);
-struct C_00ba6f20_s00fdd4f0 { int FUN_00ba6f20(unsigned int); };
-struct C_00f67d90_s00fdd4f0 { int FUN_00f67d90(); };
+struct GameObj;
+struct BannerList { int FindNext(GameObj* obj); };             // 0x00ba6f20, called on the star manager
 // @ 0x00fdd4f0
+// From a black hole to the one it leads to.
 void cAppModeSpace_s00fd_cd40::TransitionThroughWormhole()
 {
-    int t1012;
-    int t1005 = (int)((int(__cdecl*)(...))&FUN_01021240)();
-    int t1013 = (int)((C_00ba6f20_s00fdd4f0*)(((int)SP::StarManager())))->FUN_00ba6f20(t1005);
-    if (t1013 != 0) {
-        *(int*)((char*)(*(int*)&mpSpaceState) + 80) |= 32;
-        int t1025 = ((int)((SP::cTerrainEditor*)((C_00f67d90_s00fdd4f0*)(int)SP::NounManager()))->GetCurrentTerrainSphere());
-        ((::cPlayer*)t1025)->FUN_00c7a160((cPlayerInner*)t1005);
-        ((SP::cAppModeSpace_s00fd_cd40*)this)->TransitionFromPlanetToSolar((void *)t1013, 1);
-        int t1036 = (int)SP::EffectsManager();
-        int t1042 = (int)SP::SpaceGfx() + 140;
-        int t1041 = *(int*)t1042;
-        if (t1041 != 0) {
-            *(int*)t1042 = 0;
-            ((il2c_vc0_s00fdd4f0*)t1041)->s1();
-        }
-        t1013 = (int)((il2c_vc1_s00fdd4f0*)t1036)->s11((int)((-1505680594)), 0, t1042);
-        if ((unsigned char)t1013 != (unsigned char)0) {
-            int t1056 = (int)SP::SpaceGfx() + 140;
-            t1013 = (int)((il2c_vc2_s00fdd4f0*)*(int*)t1056)->s2(0);
+    void* star = FUN_01021240();
+    int destination = ((BannerList*)SP::StarManager())->FindNext((GameObj*)star);
+    if (destination != 0) {
+        ((cSPSpaceGameState*)mpSpaceState)->mFlags |= 0x20;
+        ::cPlayer* player = (::cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+        player->FUN_00c7a160((cPlayerInner*)star);
+        TransitionFromPlanetToSolar((void*)destination, 1);
+
+        EA::Swarm::cIEffectsManager* effects = SP::EffectsManager();
+        HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& wormhole = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpWormholeEffect;
+        if (effects->CreateVisualEffect(0xa641232e, 0, wormhole.AsPPTypeParam())) {
+            HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& created = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpWormholeEffect;
+            created.mpObject->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
         }
     }
 }
@@ -6646,12 +6640,6 @@ struct NounVec_s00fd_d5a0 {
     uint32_t mAllocator[2];
     NounVec_s00fd_d5a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~NounVec_s00fd_d5a0() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
-};
-struct SolarGfx_s00fd_d5a0 {
-    char mPad00[0x24];
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0> mpGalaxy;     // +0x24
-    char mPad28[0x2c - 0x28];
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0> mpNebula;     // +0x2c
 };
 static inline Vector3 Scaled_s00fd_d5a0(const Vector3& v, float scale)
 {
@@ -6715,15 +6703,15 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
     if (planet != 0)
         ((cSelf_s00fd_cd40*)inv)->FUN_00c3c190(FUN_01021260());
 
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& galaxy = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxy;
-    if (((V10*)galaxy.mpObject)->IsDone()) {
-        HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxy;
-        shown.mpObject->Reset(1);
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& screen = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyScreenEffect;
+    if (screen.mpObject->IsRunning()) {
+        HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyScreenEffect;
+        shown.mpObject->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
     }
-    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& nebula = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpNebula;
-    if (((V10*)nebula.mpObject)->IsDone()) {
-        HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpNebula;
-        shown.mpObject->Reset(1);
+    HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& galaxies = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyBackgroundGalaxies;
+    if (galaxies.mpObject->IsRunning()) {
+        HeldRef_s00fd_cee0<EA::Swarm::cIVisualEffect>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxyBackgroundGalaxies;
+        shown.mpObject->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
     }
 
     void* const trading = SP::SpaceTrading();
@@ -6732,15 +6720,15 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
     IdKey key = DAT_016d9950;
     bool counted = true;
     switch (((C_00801920*)anm)->Get()) {
-    case 1:  key.a = 0x7658db5c; break;
-    case 2:  key.a = 0x7658db5f; break;
-    case 3:  key.a = 0x7658db5e; break;
-    case 7:  key.a = 0x7658db59; break;
-    case 8:  key.a = 0x7658db58; break;
-    case 9:  key.a = 0x7658db5b; break;
-    case 10: key.a = 0x7658db5a; break;
-    case 11: key.a = 0x7658db55; break;
-    case 12: key.a = 0x7658db54; break;
+    case SP::kTypeGalacticCore: key.a = 0x7658db5c; break;
+    case SP::kTypeBlackHole: key.a = 0x7658db5f; break;
+    case SP::kTypeProtoplanetary: key.a = 0x7658db5e; break;
+    case SP::kTypeBinaryOO: key.a = 0x7658db59; break;
+    case SP::kTypeBinaryOG: key.a = 0x7658db58; break;
+    case SP::kTypeBinaryOM: key.a = 0x7658db5b; break;
+    case SP::kTypeBinaryGG: key.a = 0x7658db5a; break;
+    case SP::kTypeBinaryGM: key.a = 0x7658db55; break;
+    case SP::kTypeBinaryMM: key.a = 0x7658db54; break;
     default: key = DAT_016d9950; counted = false; break;
     }
 
@@ -6756,7 +6744,7 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
 
     ((::cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c79fa0((cPlayerInner*)anm);
 
-    if (((C_00801920*)anm)->Get() == 1) {
+    if (((C_00801920*)anm)->Get() == SP::kTypeGalacticCore) {
         ((AchievementsCtl*)SP::Achievements::GetController_00675250())->AutoTest(0xf88c1342, 1);
     }
 
@@ -7042,15 +7030,32 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     mBakingForPlanetEntryEnded = false;
     mElapsedBakeTimeForTransitionMS = 0;
 
-    mPlantModels.clear();
-    for (uint32_t i = 0; i < record->size(); i++) {
-        cPlantSpecies* species = ((cPlantSpeciesManager*)SP::PlantSpeciesManager())->GetSpeciesFromID(record->mPlantsBegin[i]);
+    ModelVector_s00fd_eac0& models = mPlantModels;
+    models.clear();
+    for (uint32_t i = 0; i < record->mPlants.size(); i++) {
+        const ResourceKey& plantKey = record->mPlants[i];
+        cPlantSpecies* species = ((cPlantSpeciesManager*)SP::PlantSpeciesManager())->GetSpeciesFromID(plantKey);
         IModelWorld* world = ((IModelWorld*)SP::GonzagoModelWorld());
-        ModelPtr model = world->LoadModel(species->GetModelKey()->instanceID,
-                                          (species->GetModelKey()->groupID & 0xffff62ff) | 0x6200, 0);
-        if (model) {
-            mPlantModels.push_back(model);
-            model->mpWorld->SetModelVisible(model, false);
+        uint32_t group = (species->GetModelKey()->groupID & 0xffff62ff) | 0x6200;
+        cMWModel_s00fd_eac0* model = world->LoadModel(species->GetModelKey()->instanceID, group, 0);
+        {
+            // eastl::vector<AutoRefCount<cMWModel>>::push_back, written out.
+            cMWModel_s00fd_eac0* value = model;
+            if (model) {
+                model->AddRef();
+                if (models.mpEnd < models.mpCapacity) {
+                    ModelPtr* slot = models.mpEnd++;
+                    if (slot) {
+                        slot->mpObject = model;
+                        model->AddRef();
+                    }
+                } else {
+                    models.DoInsertValue(models.mpEnd, *(ModelPtr*)&value);
+                    model = value;
+                }
+                model->mpWorld->SetModelVisible(model, false);
+                model->Release();
+            }
         }
     }
 
@@ -7061,14 +7066,15 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     if (planet->GetPlanetType() > 1) {
         const ResourceKey* key = ((const ResourceKey*)((MC_s00bb_9b80*)planet->mpStarRecord->GetBioProtector())->f_00bb9b80());
         if (!BakeManager()->IsBaked(*key, false)) {
-            BakeParameters params(0, 4, tag);
-            BakeManager()->BakeModel(*key, params);
+            BakeManager()->BakeModel(*key, BakeParameters(0, 4, tag));
         }
     }
     mLastBakedTag = tag;
 
     if (ActiveMission() == ((cMission*)((SP::cSPEditorVerbIcon*)SP::StarManager())->GetIconData())) {
-        if (ActiveMission()->GetTargetRecord(0) == ::cSPLivingUniverse::GetActivePlanetRecord())
+        cPlanetRecord_s00fd_eac0* target = ActiveMission()->GetTargetRecord(0);
+        cPlanetRecord_s00fd_eac0* current = ::cSPLivingUniverse::GetActivePlanetRecord();
+        if (current == target)
             ((AchievementsCtl*)SP::Achievements::GetController_00675250())->AutoTest(0x7d4eb7d3, 1);
     }
 
@@ -7076,14 +7082,18 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     cKeyMap keyMap;
     cPlanet_s00fd_eac0* activePlanet = ::cSPLivingUniverse::GetActivePlanet_s00fd_eac0();
     if (activePlanet && !activePlanet->GetItems().empty()) {
-        int count = activePlanet->GetItems().size();
+        PlanetItemVector& items = activePlanet->GetItems();
+        int count = items.size();
         for (int i = 0; i < count; i++) {
             cPlanetItem* item = activePlanet->GetItem(i);
             int ownerID = item->GetOwnerID();
-            if (ownerID < 0 && ownerID != SP::NounManager()->GetPlayerPoliticalID())
-                item->ApplyKeyMap(((cEmpire_s00fd_eac0*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ownerID))->GetKeyMap());
+            if ((ownerID & 0x80000000) && ownerID != SP::NounManager()->GetPlayerPoliticalID())
+            {
+                cEmpire_s00fd_eac0* owner = (cEmpire_s00fd_eac0*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ownerID);
+                item->ApplyKeyMap(owner->GetKeyMap());
+            }
 
-            if (item->mKeysBegin[0].instanceID == 0 || item->mKeysBegin[0].instanceID == 0xffffffff) {
+            if (item->mKeys[0].instanceID == 0 || item->mKeys[0].instanceID == 0xffffffff) {
                 mSimulatorSpaceGame->FillKeyMap(keyMap);
                 if (activePlanet->GetPlanetType() == 4) {
                     uint32_t v = keyMap.Find(0x2090a11b);
@@ -7113,17 +7123,17 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
             }
 
             params.mPriority = 2;
-            int numKeys = (int)(item->mKeysEnd - item->mKeysBegin);
+            int numKeys = item->mKeys.size();
             for (int k = 0; k < numKeys; k++) {
-                const ResourceKey& key = item->mKeysBegin[k];
-                if (key.instanceID != 0 && key.instanceID != 0xffffffff) {
-                    if (!BakeManager()->IsBaked(key, false)) {
-                        if (eastl::find(mNeedsBakingForTransition.begin(), mNeedsBakingForTransition.end(), key) ==
-                            mNeedsBakingForTransition.end()) {
-                            mNeedsBakingForTransition.push_back(key);
-                            mDisabledRenderLayersForBaking = false;
-                            BakeManager()->BakeModel(key, params);
-                        }
+                if (item->mKeys[k].instanceID == 0 || item->mKeys[k].instanceID == 0xffffffff)
+                    continue;
+                const ResourceKey& key = item->mKeys[k];
+                if (!BakeManager()->IsBaked(key, false)) {
+                    if (eastl::find(mNeedsBakingForTransition.begin(), mNeedsBakingForTransition.end(), key) ==
+                        mNeedsBakingForTransition.end()) {
+                        mNeedsBakingForTransition.push_back(key);
+                        mDisabledRenderLayersForBaking = false;
+                        BakeManager()->BakeModel(key, params);
                     }
                 }
             }
@@ -7136,8 +7146,8 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     } else if (!mDisabledRenderLayersForBaking) {
         if (mpSpaceUI->mpUISpace)
             ((cSPUISpace*)mpSpaceUI->mpUISpace)->ShowBakeTimeSplash_01065ab0();
-        for (int layer = 0; layer < 28; layer++)
-            mOldRenderLayerStates.push_back(Renderer_0067dd50()->IsLayerEnabled(layer, true));
+        for (int layer = 0; layer <= 27; layer++)
+            mOldRenderLayerStates.push_back(Renderer_0067dd50()->IsLayerEnabled(layer, true) & 1);
         mBakingForPlanetEntryEnded = true;
     }
     }
@@ -7146,7 +7156,7 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     UniverseUpdateActive();
     cPlanetModel_s00fd_eac0* planetModel = ((cPlanetModel_s00fd_eac0*)SP::PlanetModel());
     if (planetModel->mpISphere == 0)
-        planetModel->Generate(targetPlanet->GetPlanetKey(), 0);
+        ((cPlanetModel_s00b8_d190*)planetModel)->FUN_00b8d750((unsigned int)targetPlanet->GetPlanetKey(), 0);
     else
         targetPlanet->SetPlanetKey(planetModel->GetPlanetKey());
     ((IMessageServer_s00fd_eac0*)SP::MessageServer())->PostMSG(0x279a5da, 0, 0);
@@ -7183,16 +7193,16 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     }
     if (visitKey != kDefaultKey) {
         if (!((PlanetCls*)planet)->FUN_00c73250())
-            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s00fd_eac0())->GetPlayerTribe())->FUN_00fe5430(0x18, 1);
+            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x18, 1);
         if (visits->GetVisitCount(&visitKey) != 1) {
             ((SP::cSPSpaceTrading_s0103_eff0*)visits)->FUN_0103fba0(&visitKey, 1);
-            ((cEventLog*)SP::EventLog())->PostFeedbackEvent(0xd7775835, 0x131a9f54, 0, 0, 1, 0);
+            ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0xd7775835, 0x131a9f54, 0, false, 1, 0);
         }
     }
 
     ((cGameTimeManager_s00fd_eac0*)SP::GameTimeManager())->IncPauseGate(0x4bf38a7);
     ((cSPUICursorManager*)LayoutCollection())->Show();
-    ((::cGameInputManager*)SP::GameInputManager())->mInputLock++;
+    ((::cGameInputManager*)SP::GameInputManager())->LockInput();
 }
 }  // namespace SP
 
@@ -9264,9 +9274,9 @@ bool __cdecl TransitionFromSolarToGalaxy()
 
     Inventory* inv = (Inventory*)((UFOSim*)GetUFOSimulator_s0104_14c0())->GetPlayerInventory();
     bool canEnter = (inv->mFlag74C != 0 && inv->CanEnterPlanetContext()) ||
-                    (((C_00801920*)FUN_01021240())->Get() == 2 &&
+                    (((C_00801920*)FUN_01021240())->Get() == SP::kTypeBlackHole &&
                      InvHasWormhole((Inventory*)((UFOSim*)SpaceGameGet())->GetPlayerInventory())) ||
-                    (((C_00801920*)FUN_01021240())->Get() == 1 && !InTerrainSphere(0x681c28e));
+                    (((C_00801920*)FUN_01021240())->Get() == SP::kTypeGalacticCore && !InTerrainSphere(0x681c28e));
 
     if (advanceID != 0 && canEnter &&
         !((CommScreen*)SP::GetCommManager())->IsActive() &&

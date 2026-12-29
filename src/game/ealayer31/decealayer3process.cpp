@@ -90,72 +90,77 @@ public:
 
 // @ 0x011495b0
 namespace rw { namespace audio { namespace core {
+struct DecodeRequest {
+    int             field_0;
+    unsigned short* mpBlockSizes;             // +0x04, big-endian
+    int             field_8;
+    int             mbInUse;                  // +0x0c
+    int             field_10;
+};
+static __forceinline int SwapBytes(int value)
+{
+    union { int all; unsigned char bytes[2]; short result; } swapped;
+    swapped.all = 0;
+    swapped.bytes[0] = (unsigned char)(value >> 8);
+    swapped.bytes[1] = (unsigned char)value;
+    return swapped.result;
+}
+static __forceinline int ReadBigEndian16(const unsigned short* data) { return SwapBytes(*data); }
+
+static __forceinline DecodeRequest* RequestAt(Decoder* decoder, unsigned int offset, int slot) { return (DecodeRequest*)((char*)decoder + offset) + slot; }
+static __forceinline DecodeRequest* CurrentRequest(Decoder* decoder, unsigned int offset, int slot)
+{
+    DecodeRequest* const request = RequestAt(decoder, offset, slot);
+    if (request->mbInUse)
+        return request;
+    return 0;
+}
+static __forceinline int FrameSize(const unsigned char* frame) { return ((frame[0] << 8) | frame[1]) & 0xfff; }
+static __forceinline int SamplesToFrames(int samples) { return samples / 576; }
+static __forceinline int FramesToSamples(int frames) { return frames * 576; }
+static __forceinline int FramesToBlocks(int frames) { return (frames - 1) / 10; }
+static __forceinline int BlocksToFrames(int blocks) { return blocks * 10; }
+// Moves the read position past the frames that lie wholly inside the samples to skip.
 void EaLayer3DecBase::SkipBlocks()
 {
-    int iVar4 = mSkipSamples;
-    if (0 < iVar4) {
-        if (mNewFeed == false || 0x2e < iVar4 || mVersion == 1) {
+    if (mSkipSamples > 0) {
+        if (mNewFeed && mSkipSamples < 47 && mVersion != 1)
+            mLatency -= 576;
+        else
             mLatency = 0;
-        } else {
-            mLatency = mLatency + -0x240;
-        }
-        int iVar7 = 0;
-        int iVar6;
-        if (mNewFeed == false || mVersion == 1) {
-            iVar6 = iVar4 / 0x240;
-            iVar7 = iVar6 * 0x240;
-        } else {
-            iVar6 = (iVar4 + 0x451) / 0x240;
-            if (1 < iVar6)
-                iVar7 = iVar6 * 0x240 + -0x451;
-        }
-        mSkipSamples = iVar4 - iVar7;
-        int descOff = (int)mRequestDescOffset + (unsigned int)mDecodeSlot * 0x14;
-        int iVar7b = (iVar6 + -1) / 10;
-        if (mVersion == 0)
-            iVar7b = iVar6;
-        char* desc = (char*)this + descOff;
-        void* base = (*(int*)(desc + 0xc) != 0) ? desc : 0;
-        unsigned short* puVar1 = (unsigned short*)*(void**)((char*)base + 4);
 
-        int local_10 = 0;
-        int local_c = 0;
-        iVar4 = 0;
-        if (1 < iVar7b) {
-            int iVar3 = (iVar7b - 2) / 2 + 1;
-            iVar4 = iVar3 * 2;
-            do {
-                unsigned short a = puVar1[0];
-                local_10 += (short)((a << 8) | (a >> 8));
-                unsigned short b = puVar1[1];
-                local_c += (short)((b << 8) | (b >> 8));
-                puVar1 += 2;
-                --iVar3;
-            } while (iVar3 != 0);
+        int frames;
+        int samples = 0;
+        if (mNewFeed && mVersion != 1) {
+            frames = SamplesToFrames(mSkipSamples + 1105);
+            if (frames > 1)
+                samples = FramesToSamples(frames) - 1105;
+        } else {
+            frames = SamplesToFrames(mSkipSamples);
+            samples = FramesToSamples(frames);
         }
-        int iVar3b = 0;
-        if (iVar4 < iVar7b) {
-            unsigned short a = *puVar1;
-            iVar3b = (short)((a << 8) | (a >> 8));
-        }
-        iVar3b = iVar3b + local_10 + local_c;
-        iVar6 = iVar6 + iVar7b * -10;
-        if (0 < iVar6) {
-            unsigned char* puVar5 = mpEncodedSample + iVar3b;
-            do {
-                if (0 < mNumEaLayer3CoreInstances) {
-                    int n = mNumEaLayer3CoreInstances;
-                    do {
-                        unsigned int uVar2 = (((unsigned int)puVar5[0] << 8) | puVar5[1]) & 0xfff;
-                        puVar5 += uVar2;
-                        iVar3b += uVar2;
-                        --n;
-                    } while (n != 0);
+        mSkipSamples -= samples;
+
+        int blocks = FramesToBlocks(frames);
+        if (mVersion == 0)
+            blocks = frames;
+        int offset = 0;
+        const unsigned short* sizes = CurrentRequest(this, mRequestDescOffset, mDecodeSlot)->mpBlockSizes;
+        for (int i = 0; i < blocks; i++)
+            offset += ReadBigEndian16(sizes++);
+
+        const int left = frames - BlocksToFrames(blocks);
+        if (left > 0) {
+            const unsigned char* data = mpEncodedSample + offset;
+            for (int f = left; f != 0; f--) {
+                for (int i = 0; i < mNumEaLayer3CoreInstances; i++) {
+                    const int size = FrameSize(data);
+                    data += size;
+                    offset += size;
                 }
-                --iVar6;
-            } while (iVar6 != 0);
+            }
         }
-        mpEncodedSample = mpEncodedSample + iVar3b;
+        mpEncodedSample += offset;
     }
 }
 }}}  // namespace rw::audio::core

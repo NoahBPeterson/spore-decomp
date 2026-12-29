@@ -324,57 +324,35 @@ extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 extern u32   gBehaviorId;    // 0x0169ebbc
-// 0x0147b9f0
-struct cPosObject;
-struct cRefObject;
-struct cPosVtbl {
-    char    mSlots00[0x2c];
-    cVec3f* (__fastcall* GetPosition)(void* pSelf, void* pEdx);           // +0x2c
+struct cAimMuzzleOwner {
+    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3(); virtual void slot4();
+    virtual void slot5(); virtual void slot6(); virtual void slot7(); virtual void slot8(); virtual void slot9();
+    virtual void slot10(); virtual void slot11(); virtual void slot12(); virtual void slot13(); virtual void slot14();
+    virtual void slot15(); virtual void slot16(); virtual void slot17(); virtual void slot18(); virtual void slot19();
+    virtual void slot20(); virtual void slot21();
+    virtual const cSPVector3* GetMuzzle(cSPVector3* pOut);                // +0x58
 };
-struct cPosObject { cPosVtbl* mpVtbl; };                                  // +0x00
-struct cRefVtbl {
-    char        mSlots00[0x08];
-    cPosObject* (__fastcall* GetRef)(void* pSelf, void* pEdx);            // +0x08
-};
-struct cRefObject { cRefVtbl* mpVtbl; };                                  // +0x00
-struct cWeaponVtbl {
-    char    mSlots00[0x58];
-    cVec3f* (__fastcall* GetMuzzle)(void* pSelf, void* pEdx, cVec3f* pOut); // +0x58
-};
-struct cWeaponObject { cWeaponVtbl* mpVtbl; };                            // +0x00
+struct cAimWorld;
 struct cTargetVtbl {
     char  mSlots00[0xb8];
-    void* (__fastcall* GetByTag)(void* pSelf, void* pEdx, u32 nTag);      // +0xb8
+    cAimWorld* (__thiscall* GetByTag)(void* pSelf, u32 nTag);             // +0xb8
 };
-struct cCombatantObjVtbl {
-    char         mSlots00[0x54];
-    cRefObject*  (__fastcall* GetRefObject)(void* pSelf, void* pEdx);     // +0x54
-};
-struct cCombatantSub { cCombatantObjVtbl* mpVtbl; };                      // +0x00
-struct cAimSpatialVtbl {
-    char      mSlots00[0x2c];
-    cVec3f*   (__fastcall* GetPosition)(void* pSelf, void* pEdx);         // +0x2c
-    cQuat4f*  (__fastcall* GetOrientation)(void* pSelf, void* pEdx);      // +0x30
-    char      mSlots34[0x3c - 0x34];
-    void      (__fastcall* SetOrientation)(void* pSelf, void* pEdx, cQuat4f* pQ); // +0x3c
-    char      mSlots40[0x5c - 0x40];
-    void      (__fastcall* GetForward)(void* pSelf, void* pEdx, cVec3f* pOut);    // +0x5c
-};
-struct cAimSpatialSub { cAimSpatialVtbl* mpVtbl; };                       // +0x00
 struct cAimWorld {
-    cTargetVtbl*    mpVtbl;          // +0x000
-    char            mData04[0x34 - 0x04];
-    cAimSpatialSub  mSpatial;        // +0x034
-    char            mData38[0x588 - 0x38];
-    cCombatantSub   mCombatant;      // +0x588
-    char            mData58c[0x684 - 0x58c];
-    int             mF684;           // +0x684
-    cWeaponObject*  mpWeapon;        // +0x688
-    char            mData68c[0x6a4 - 0x68c];
-    cRefObject*     mpF6a4;          // +0x6a4
+    cTargetVtbl*      mpVtbl;          // +0x000
+    char              mData04[0x34 - 0x04];
+    void*             mSpatial;        // +0x034 (SP::cSpatialObject)
+    char              mData38[0x588 - 0x38];
+    void*             mCombatant;      // +0x588 (SP::cCombatant)
+    char              mData58c[0x684 - 0x58c];
+    int               mF684;           // +0x684
+    cAimMuzzleOwner*  mpWeapon;        // +0x688
+    char              mData68c[0x6a4 - 0x68c];
+    SP::cCombatant*   mpF6a4;          // +0x6a4
+    SP::cSpatialObject* Spatial() { return (SP::cSpatialObject*)&mSpatial; }
+    SP::cCombatant* Combatant() { return (SP::cCombatant*)&mCombatant; }
 };
 struct cAimUpdateArgs {
-    cVec3f       mPos;        // +0x00 (output)
+    cSPVector3   mPos;        // +0x00 (output)
     char         mData0c[0x10 - 0x0c];
     float        mScale;      // +0x10
     cAimWorld*   mpTarget;    // +0x14
@@ -383,7 +361,7 @@ struct cAimController {
     char   mData00[0x10];
     int    mMode;       // +0x10
     int    mCounter;    // +0x14
-    cVec3f mFacing;     // +0x18
+    cSPVector3 mFacing; // +0x18
     void Update(cAimUpdateArgs* pArgs);   // 0x00bd1cd0
 };
 struct cCitizenData;
@@ -947,153 +925,176 @@ void* cBuildingEntertainment::Delete(u8 flags)
     return this;
 }
 
+extern float const g_13ec4b8;   // 0x013ec4b8  1e-8f
+
+// 0x00449c20: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* pOut, const Vector3* pVector)
+{
+    const float inverse = 1.0f / sqrtf(pVector->x * pVector->x + pVector->y * pVector->y + pVector->z * pVector->z + g_13ec4b8);
+    pOut->x = pVector->x * inverse;
+    pOut->y = pVector->y * inverse;
+    pOut->z = pVector->z * inverse;
+    return pOut;
+}
+
+// 0x00576b00: visible for the same reason (the axis is only read). The copy of the axis stands for the body of
+// 0x00453b20, which reads it too.
+extern "C" cMat33f Matrix33FromAxisAngle(const Vector3& axis, float angle) throw(...);  // 0x00453b20
+extern "C" inline __declspec(noinline) void RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle) throw(...)
+{
+    const cSPVector3 axis(*pAxis);
+    *pOut = Matrix33FromAxisAngle(axis, fAngle);
+}
+
+namespace AimMath {
+// cSPQuaternion with the inline constructors its header only declares
+struct AimOrientation : rw::math::fpu::QuaternionTemplate<float, 0> {
+    AimOrientation() {}
+    AimOrientation(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+
+typedef cSPVector3 (__cdecl* NormalizeFn)(const Vector3* pVector);
+
+__forceinline cSPVector3& AddTo(cSPVector3& a, const cSPVector3& b)
+{
+    a.x += b.x; a.y += b.y; a.z += b.z;
+    return a;
+}
+
+__forceinline cSPVector3& SubtractFrom(cSPVector3& a, const cSPVector3& b)
+{
+    a.x -= b.x; a.y -= b.y; a.z -= b.z;
+    return a;
+}
+
+__forceinline cSPVector3 Plus(const cSPVector3& a, const cSPVector3& b) { return AddTo(cSPVector3(a), b); }
+__forceinline cSPVector3 Minus(const cSPVector3& a, const cSPVector3& b) { return SubtractFrom(cSPVector3(a), b); }
+
+__forceinline cSPVector3 Times(const cSPVector3& a, const float& s)
+{
+    cSPVector3 result(a);
+    result.x *= s; result.y *= s; result.z *= s;
+    return result;
+}
+
+__forceinline cSPVector3 Scaled(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+
+__forceinline float Along(const cSPVector3& axis, const cSPVector3& v)
+{
+    float sum = v.x * axis.x;
+    sum += axis.y * v.y;
+    sum += axis.z * v.z;
+    return sum;
+}
+
+__forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+template <class T> __forceinline const T& Min(const T& a, const T& b) { return a < b ? a : b; }
+template <class T> __forceinline const T& Max(const T& a, const T& b) { return b < a ? a : b; }
+
+__forceinline const float& Clamp(const float& v, const float& lo, const float& hi) { return Max(Min(v, hi), lo); }
+
+__forceinline cSPVector3 Rotated(const cMat33f& m, const cSPVector3& vector)
+{
+    cSPVector3 v(vector);
+    float x = m.m[3] * v.y;
+    x += m.m[6] * v.z;
+    x += m.m[0] * v.x;
+    float y = m.m[4] * v.y;
+    y += m.m[7] * v.z;
+    y += m.m[1] * v.x;
+    float z = m.m[5] * v.y;
+    z += m.m[8] * v.z;
+    v.z = z + m.m[2] * v.x;
+    v.x = x;
+    v.y = y;
+    return v;
+}
+}
+
+// Turns the turret toward its target; without one it now and then looks around on its own.
 // @ 0x00bd1cd0
 void cAimController::Update(cAimUpdateArgs* pArgs)
 {
-    pArgs->mPos.x = gVec3Zero[0];
-    pArgs->mPos.y = gVec3Zero[1];
-    pArgs->mPos.z = gVec3Zero[2];
-
-    cAimWorld* pWorld = pArgs->mpTarget;
-    if (pWorld == 0)
+    using namespace AimMath;
+    pArgs->mPos = *(const cSPVector3*)gVec3Zero;
+    if (pArgs->mpTarget == 0)
+        return;
+    cAimWorld* const pTurret = pArgs->mpTarget->mpVtbl->GetByTag(pArgs->mpTarget, 0x436f315);
+    if (pTurret == 0 || pTurret->mF684 > 0)
+        return;
+    SP::cCombatant* const pCombatant = pTurret->Combatant();
+    if ((char)pCombatant->IsStunned() || pCombatant->GetDamageState() == 2)
         return;
 
-    cAimWorld* pObj = (cAimWorld*)pWorld->mpVtbl->GetByTag(pWorld, 0, 0x436f315u);
-    if (pObj == 0)
-        return;
-    if (pObj->mF684 > 0)
-        return;
-    if (((SP::cCombatant*)&pObj->mCombatant)->IsStunned() != 0)
-        return;
-    if (((SP::cCombatant*)&pObj->mCombatant)->GetDamageState() == 2)
-        return;
+    SP::cSpatialObject* const pSpatial = pTurret->Spatial();
+    const cSPVector3 forward(pSpatial->GetFacing());
+    const cSPVector3 position(pSpatial->GetPosition());
+    SP::cSpatialObject* const pTarget = pCombatant->GetNextTarget() ? pCombatant->GetNextTarget()->AsSpatialObject() : 0;
+    SP::cCombatant* const pSecond = pTurret->mpF6a4;
+    SP::cSpatialObject* const pOther = pSecond ? pSecond->AsSpatialObject() : 0;
+    cSPVector3 heading;
 
-    cVec3f vForward;
-    pObj->mSpatial.mpVtbl->GetForward(&pObj->mSpatial, 0, &vForward);
-    cVec3f vPos = *pObj->mSpatial.mpVtbl->GetPosition(&pObj->mSpatial, 0);
-
-    cPosObject* pTargetPos = 0;
-    cRefObject* pRef = pObj->mCombatant.mpVtbl->GetRefObject(&pObj->mCombatant, 0);
-    if (pRef != 0)
-        pTargetPos = pRef->mpVtbl->GetRef(pRef, 0);
-
-    cPosObject* pOtherPos = 0;
-    if (pObj->mpF6a4 != 0)
-        pOtherPos = pObj->mpF6a4->mpVtbl->GetRef(pObj->mpF6a4, 0);
-
-    if (pTargetPos != 0 || pOtherPos != 0)
-    {
-        cPosObject* pChosen = (pTargetPos != 0) ? pTargetPos : pOtherPos;
-        cVec3f vTarget = *pChosen->mpVtbl->GetPosition(pChosen, 0);
-        cVec3f vDelta;
-        vDelta.x = vTarget.x - vPos.x;
-        vDelta.y = vTarget.y - vPos.y;
-        vDelta.z = vTarget.z - vPos.z;
-        cVec3f* pNorm = SP::normalized_safe(&mFacing, &vDelta);
-        mFacing = *pNorm;
+    if (pTarget) {
+        const cSPVector3 delta(Minus(pTarget->GetPosition(), position));
+        cSPVector3 direction;
+        mFacing = *(const cSPVector3*)SP::normalized_safe(&direction, &delta);
         mMode = 1;
-    }
-    else
-    {
-        float fDot = mFacing.x * vForward.x +
-                     mFacing.y * vForward.y +
-                     mFacing.z * vForward.z;
-        if (mMode == 1 || fDot > 0.96f)
+    } else if (pOther) {
+        const cSPVector3 delta(Minus(pOther->GetPosition(), position));
+        cSPVector3 direction;
+        mFacing = *(const cSPVector3*)SP::normalized_safe(&direction, &delta);
+        mMode = 1;
+    } else if (mMode == 1 || Dot(mFacing, forward) > 0.96f) {
+        ++mCounter;
+        mMode = 0;
+        cSPVector3 up;
+        SP::normalized_safe(&up, &position);
         {
-            ++mCounter;
-            mMode = 0;
-
-            cVec3f vPositionDir;
-            SP::normalized_safe(&vPositionDir, &vPos);
-
-            cVec3f vMuzzleOut;
-            cVec3f* pMuzzle = pObj->mpWeapon->mpVtbl->GetMuzzle(pObj->mpWeapon, 0, &vMuzzleOut);
-            cVec3f vToMuzzle;
-            vToMuzzle.x = vPos.x - pMuzzle->x;
-            vToMuzzle.y = vPos.y - pMuzzle->y;
-            vToMuzzle.z = vPos.z - pMuzzle->z;
-
-            cVec3f vToMuzzleDir;
-            cVec3f* pToMuzzle = SP::normalized_safe(&vToMuzzleDir, &vToMuzzle);
-
-            float fAlong = vPositionDir.x * pToMuzzle->x +
-                           vPositionDir.y * pToMuzzle->y +
-                           vPositionDir.z * pToMuzzle->z;
-            cVec3f vTangent;
-            vTangent.x = pToMuzzle->x - vPositionDir.x * fAlong;
-            vTangent.y = pToMuzzle->y - vPositionDir.y * fAlong;
-            vTangent.z = pToMuzzle->z - vPositionDir.z * fAlong;
-            cVec3f vTangentDir = *SP::normalized_safe(&vTangent, &vTangent);
-
-            float fRoll = 0.0f;
-            if ((mCounter & 1) == 0)
-                fRoll = ((mCounter & 3) == 0) ? gAimTurnStep : -gAimTurnStep;
-
-            cMat33f matRot;
-            RotationMatrix(&matRot, &vPositionDir, fRoll);
-
-            cVec3f vRotated;
-            vRotated.x = matRot.m[3] * vTangentDir.y + matRot.m[6] * vTangentDir.z + matRot.m[0] * vTangentDir.x;
-            vRotated.y = matRot.m[4] * vTangentDir.y + matRot.m[7] * vTangentDir.z + matRot.m[1] * vTangentDir.x;
-            vRotated.z = matRot.m[5] * vTangentDir.y + matRot.m[8] * vTangentDir.z + matRot.m[2] * vTangentDir.x;
-
-            if ((mCounter % 5) == 0)
-            {
-                cVec3f vOffset;
-                if ((mCounter & 1) == 0)
-                {
-                    vOffset.x = vRotated.x - vPositionDir.x * 0.6666667f;
-                    vOffset.y = vRotated.y - vPositionDir.y * 0.6666667f;
-                    vOffset.z = vRotated.z - vPositionDir.z * 0.6666667f;
-                }
-                else
-                {
-                    vOffset.x = vPositionDir.x * 0.6666667f + vRotated.x;
-                    vOffset.y = vPositionDir.y * 0.6666667f + vRotated.y;
-                    vOffset.z = vPositionDir.z * 0.6666667f + vRotated.z;
-                }
-                vRotated = *SP::normalized_safe(&vOffset, &vOffset);
-            }
-
-            mFacing = vRotated;
+            cSPVector3 muzzle;
+            const cSPVector3 toMuzzle(Minus(position, *pTurret->mpWeapon->GetMuzzle(&muzzle)));
+            SP::normalized_safe(&heading, &toMuzzle);
         }
+        {
+            const cSPVector3 tangent(Minus(heading, Scaled(up, Along(up, heading))));
+            heading = ((NormalizeFn)&SP::normalized_safe)(&tangent);
+        }
+        const float roll = mCounter % 2 == 0 ? (mCounter % 4 == 0 ? gAimTurnStep : -gAimTurnStep) : 0.0f;
+        cMat33f rotation;
+        RotationMatrix(&rotation, &up, roll);
+        cSPVector3 facing(Rotated(rotation, heading));
+        if (mCounter % 5 == 0) {
+            if (mCounter % 2 == 0)
+                facing = ((NormalizeFn)&SP::normalized_safe)(&Minus(facing, Times(up, 0.6666667f)));
+            else
+                facing = ((NormalizeFn)&SP::normalized_safe)(&Plus(Times(up, 0.6666667f), facing));
+        }
+        mFacing = facing;
     }
 
+    AimOrientation turned;
+    cSPVector3 up;
+    SP::normalized_safe(&up, &position);
+    AimOrientation facing;
+    QuaternionFromFacingAndUp((cQuat4f*)&facing, &mFacing, &up);
     {
-        cVec3f vUp;
-        SP::normalized_safe(&vUp, &vPos);
-        cQuat4f qFacing;
-        QuaternionFromFacingAndUp(&qFacing, &mFacing, &vUp);
-
-        cQuat4f qOrient = *pObj->mSpatial.mpVtbl->GetOrientation(&pObj->mSpatial, 0);
-
-        float fCos = mFacing.x * qOrient.x +
-                     mFacing.y * qOrient.y +
-                     mFacing.z * qOrient.z;
-        if (fCos > 1.0f)
-            fCos = 1.0f;
-        if (fCos < 0.0f)
-            fCos = 0.0f;
-
-        float fAngle = (float)_CIacos(fCos);
-        if (Fn_0059ab10(fAngle) != 0)
-        {
-            float fT = gAimTurnMax;
+        const AimOrientation orientation(pSpatial->GetOrientation());
+        const cSPVector3& aim = mFacing;
+        const float cosine = Dot(aim, forward);
+        const float angle = acosf(Clamp(cosine, -1.0f, 1.0f));
+        if (Fn_0059ab10(angle)) {
+            float speed = gAimTurnMax;
             if (mMode == 0)
-                fT = gAimTurnStep * 0.666f;
-            if (fAngle <= 0.0f)
-            {
-                fT = 1.0f;
+                speed = gAimTurnStep * 0.666f;
+            float t;
+            if (angle > 0.0f) {
+                const float turn = (speed * pArgs->mScale) / angle;
+                t = Min(turn, 1.0f);
+            } else {
+                t = 1.0f;
             }
-            else
-            {
-                fT = (pArgs->mScale * fT) / fAngle;
-                if (fT >= 1.0f)
-                    fT = 1.0f;
-            }
-            cQuat4f qBlended;
-            SlerpWrap(&qBlended, &qOrient, &qFacing, fT);
-            pObj->mSpatial.mpVtbl->SetOrientation(&pObj->mSpatial, 0, &qBlended);
+            SlerpWrap((cQuat4f*)&turned, (const cQuat4f*)&orientation, (const cQuat4f*)&facing, t);
+            pSpatial->SetOrientation(*(const cSPQuaternion*)&turned);
         }
     }
 }

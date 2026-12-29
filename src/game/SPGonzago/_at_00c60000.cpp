@@ -54,6 +54,8 @@ extern "C" char g_1578618[];
 #include "SP/cSpatialObject.h"
 #include <stdlib.h>
 #include "SP/cHerd.h"
+#include "SP/cEgg.h"
+#include "SP/cNest.h"
 #include "SP/cCityData.h"
 #include "SP/cCivData.h"
 #include <string.h>
@@ -1066,8 +1068,8 @@ struct TargetSub {
     PV2 PV
     virtual void SetOrientation(const Quaternion& q); // +0x3c
     PV4 PV2 PV
-    virtual Vector3* GetDirPoint(Vector3* out, const Vector3* a, const Vector3* b);  // +0x5c
-    virtual const void* GetExtents(void* out);        // +0x60
+    virtual const Vector3* GetDirection(Vector3* out); // +0x5c
+    virtual const Vector3* GetNormal(Vector3* out);   // +0x60
 };
 struct Ctrl {
     uint32_t pad00[0xd];
@@ -1510,7 +1512,6 @@ void* __cdecl FUN_00b81780(void* self, void* out, void* pos, void* , void* ); //
 float __cdecl FUN_00b82970(void* self, void* pos);  // 0x00b82970 cPlanetModel::SnapB
 void* PosseSim_Instance();  // 0x00d539d0 SP::cPosseSimulator::Instance
 int __fastcall GetNumPosseMembers(void* self);               // 0x00d52df0 posse max-eggs
-float __cdecl FUN_007dcb00(float* out, float* a, float* b); // 0x007dcb00 mat3 mul
 typedef float (__cdecl* RotateFloatFn)(void*, void*, void*);
 class cSpaceInventoryItem {  // SPGonzago/SPSpaceInventory.cpp
 public:
@@ -2019,40 +2020,62 @@ int Mission::FUN_00c62710()
     return result;
 }
 
+struct CollectKey_s00c62750 {
+    int mInstance, mType, mGroup;
+    __forceinline bool operator==(const CollectKey_s00c62750& k) const { return mInstance == k.mInstance && mType == k.mType && mGroup == k.mGroup; }
+};
+struct KeyVector_s00c62750 {
+    CollectKey_s00c62750* mpBegin; CollectKey_s00c62750* mpEnd; CollectKey_s00c62750* mpCapacity; int mAllocator[2];
+    __forceinline int size() const { return mpEnd - mpBegin; }
+    __forceinline CollectKey_s00c62750& operator[](int i) { return mpBegin[i]; }
+};
+struct FlagVector_s00c62750 {
+    bool* mpBegin; bool* mpEnd;
+    __forceinline bool& operator[](int i) { return mpBegin[i]; }
+};
+struct KeyMessage_s00c62750 { int mUnknown0, mUnknown4; const CollectKey_s00c62750* mpKey; };
+struct CollectMission_s00c62750 {                     // the mission, from its base at +0
+    char mUnknown0[0x1f0];
+    int mState;                                       // +0x1f0
+};
+struct CollectHandler_s00c62750 {                     // the mission from its message handler base (+0x34) on
+    char mUnknown0[0x1bc];
+    int mState;                                       // mission +0x1f0
+    KeyVector_s00c62750 mKeys;                        // mission +0x1f4
+    FlagVector_s00c62750 mbCollected;                 // mission +0x208
+    __forceinline bool AllCollected() {
+        for (int i = 0, count = mKeys.size(); i < count; ++i)
+            if (!mbCollected[i])
+                return false;
+        return true;
+    }
+};
+
+// Something was collected: ticks it off, and ends the mission once nothing is missing.
 // @ 0x00c62750
 void Mission::FUN_00c62750(int msg, int arg)
 {
-    if (msg == 0x056690bb && *(int*)((char*)this + 0x1bc) == 0) {
-        int* rec = *(int**)(arg + 8);
-        int n = (*(int*)((char*)this + 0x1c4) - *(int*)((char*)this + 0x1c0)) / 12;
-        char found = 0;
-        int i;
-        for (i = 0; i < n; i++) {
-            int* p = (int*)(*(int*)((char*)this + 0x1c0) + i * 12);
-            if (p[0] == rec[0] && p[1] == rec[1] && p[2] == rec[2]) {
-                *(uint8*)(*(int*)((char*)this + 0x1d4) + i) = 1;
-                found = 1;
+    CollectHandler_s00c62750* const handler = (CollectHandler_s00c62750*)this;
+    if (msg == 0x056690bb && handler->mState == 0) {
+        const CollectKey_s00c62750* const key = ((KeyMessage_s00c62750*)arg)->mpKey;
+        bool found = false;
+        for (int i = 0, count = handler->mKeys.size(); i < count; ++i) {
+            if (handler->mKeys[i] == *key) {
+                handler->mbCollected[i] = true;
+                found = true;
             }
         }
         if (found) {
-            Mission* m = (Mission*)((char*)this - 0x34);
-            m->FUN_00c47d80();
-            n = (*(int*)((char*)this + 0x1c4) - *(int*)((char*)this + 0x1c0)) / 12;
-            bool allDone = true;
-            for (i = 0; i < n; i++) {
-                if (*(uint8*)(*(int*)((char*)this + 0x1d4) + i) == 0) {
-                    allDone = false;
-                    break;
+            Mission* const mission = (Mission*)((char*)this - 0x34);
+            mission->FUN_00c47d80();
+            if (handler->AllCollected() && ((CollectMission_s00c62750*)mission)->mState == 0) {
+                VTV(mission, 0x6c);
+                if (((CollectMission_s00c62750*)mission)->mState != 1) {
+                    ((CollectMission_s00c62750*)mission)->mState = 1;
+                    mission->FUN_00c47d80();
                 }
-            }
-            if (allDone && *(int*)((char*)m + 0x1f0) == 0) {
-                VTV(m, 0x6c);
-                if (*(int*)((char*)m + 0x1f0) != 1) {
-                    *(int*)((char*)m + 0x1f0) = 1;
-                    m->FUN_00c47d80();
-                }
-                m->FUN_00c472e0();
-                m->FUN_00c471c0();
+                mission->FUN_00c472e0();
+                mission->FUN_00c471c0();
             }
         }
     }
@@ -2853,7 +2876,7 @@ bool __thiscall A::Contains(int key)
 }
 
 // @ 0x00c64ad0
-void __cdecl FUN_00c64ad0(float* out, float* in)
+float* __cdecl FUN_00c64ad0(float* out, float* in)
 {
   float inv = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2] + in[3] * in[3] + 1e-08f);
   float r[4];
@@ -2865,6 +2888,7 @@ void __cdecl FUN_00c64ad0(float* out, float* in)
   out[1] = r[1];
   out[2] = r[2];
   out[3] = r[3];
+  return out;
 }
 
 // @ 0x00c64b50
@@ -3601,63 +3625,114 @@ void cMorphHandle_s00c6_5940::SetRange(float lo, float hi)
     }
 }
 
+// The orbit ring's drag maths: vectors that go component by component, planes, rays and turns.
+static __forceinline cSPVector3 RingCross(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+static __forceinline cSPVector3 RingScale(const cSPVector3& v, float s) { cSPVector3 r(v); r.x *= s; r.y *= s; r.z *= s; return r; }
+static __forceinline cSPVector3 RingMove(const RwVector3& a, cSPVector3 b) { b.x += a[0]; b.y += a.y; b.z += a.z; return b; }
+static __forceinline cSPVector3 RingSum(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 RingOffset(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float OrbitPlaneDistance(const RwVector3& p, const RwVector3& n) { float d = p.z * n.z; d += p.y * n.y; d += p[0] * n.x; return -d; }
+static __forceinline float RingDistance(const RwVector3& p, const RwVector3& n) { float d = p.y * n.y; d += p[0] * n.x; d += p.z * n.z; return d; }
+static __forceinline cSPVector3 RingUnit(cSPVector3 v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    const float s = 1.0f / sqrtf(square + 1e-8f);
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+struct OrbitPlane {
+    cSPVector3 mNormal;
+    float mDistance;
+    __forceinline OrbitPlane(const RwVector3& normal, const RwVector3& point)
+    {
+        mNormal.x = normal.x;
+        mNormal.y = normal.y;
+        mNormal.z = normal.z;
+        mDistance = OrbitPlaneDistance(point, normal);
+    }
+};
+static __forceinline bool RingHitPlane(const RwVector3& origin, const RwVector3& dir, const OrbitPlane& plane, float& t)
+{
+    const float denom = RingDistance(dir, plane.mNormal);
+    if (denom != 0.0f) {
+        const float along = -((RingDistance(origin, plane.mNormal) + plane.mDistance) / denom);
+        if (along >= 0.0f) {
+            t = along;
+            return true;
+        }
+    }
+    return false;
+}
+static __forceinline Quaternion RingTurn(const RwVector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const float s = sinf(half);
+    return Quaternion(axis.x * s, axis.y * s, axis.z * s, cosf(half));
+}
+static __forceinline Quaternion RingProduct(const Quaternion& a, const Quaternion& b)
+{
+    const cSPVector3& av = *(const cSPVector3*)&a;
+    const cSPVector3& bv = *(const cSPVector3*)&b;
+    const cSPVector3 v = RingSum(RingSum(RingScale(bv, a.w), RingScale(av, b.w)), RingCross(av, bv));
+    return Quaternion(v.x, v.y, v.z, a.w * b.w - (a.x * b.x + a.z * b.z + a.y * b.y));
+}
+static __forceinline Quaternion RingUnitTurn(const Quaternion& q)
+{
+    float square = q.x * q.x;
+    square += q.y * q.y;
+    square += q.z * q.z;
+    square += q.w * q.w;
+    const float s = 1.0f / sqrtf(square + 1e-8f);
+    return Quaternion(q.x * s, q.y * s, q.z * s, q.w * s);
+}
+// A turn that is copied component by component.
+struct RingFrame : Quaternion {
+    RingFrame(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+    RingFrame(const RingFrame& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+// A new frame for the constraint restarts its timer.
+static __forceinline void SetConstraintFrame(Tester_s00c650d0& constraint, RingFrame frame)
+{
+    constraint.mStopwatch.Clear();
+    (Quaternion&)constraint.mRotation = frame;
+    constraint.mHit = false;
+}
+static __forceinline float RingAngle(TargetSub& target, const Vector3& reference, const Vector3& axis)
+{
+    Vector3 direction;
+    return SP::AngleBetweenNormalizedVectors(*(const RwVector3*)target.GetDirection(&direction), *(const RwVector3*)&reference, *(const RwVector3*)&axis);
+}
+
 // @ 0x00c66760
 void Ctrl::FrameUpdate()
 {
     ((Kin*)this)->Fn63cb0();
 
-    Vector3 origin, dir;
-    GetCameraRay(*((void**)((char*)SP::App() + 0)), &origin, &dir);
-
-    // mAxis <- current extents sample; mBase <- previous output orientation.
-    mTarget.GetExtents(&mAxis);
+    cSPVector3 origin, dir;
+    ((const SP::cViewer*)((AppObj_s00c6_7560*)SP::App())->GetViewer())->GetWorldRayFromCursor(&origin, &dir);
+    {
+        Vector3 normal;
+        mAxis = *mTarget.GetNormal(&normal);
+    }
     mBase = mOut;
 
-    const Vector3* pos = mTarget.GetPosition();
-    float axisDotDir = Dot(dir, mAxis);
-    if (axisDotDir == 0.0f)
+    const OrbitPlane plane(*(const RwVector3*)&mAxis, *(const RwVector3*)mTarget.GetPosition());
+    float t;
+    if (!RingHitPlane(origin, dir, plane, t))
         return;
+    const cSPVector3 hit = RingMove(origin, RingScale(dir, t));
+    const cSPVector3 away = RingOffset(hit, *(const RwVector3*)mTarget.GetPosition());
+    mDirRef = (const Vector3&)RingUnit(away);
 
-    float t = -((Dot(origin, mAxis) - Dot(*pos, mAxis)) / axisDotDir);
-    if (!(t >= 0.0f))
-        return;
-
-    const Vector3* pos2 = mTarget.GetPosition();
-    Vector3 hit = origin + dir * t - *pos2;
-    mDirRef = hit * InvSqrtEps(hit.SquaredLength());
-
-    Vector3 surf;
-    BuildSurfaceOrientation_2(&surf, mTarget.GetPosition(), (const Vector3*)&mOut);
-
-    Vector3 about;
-    mTarget.GetDirPoint(&about, &mDirRef, &mAxis);
-
-    float half = ((float (__cdecl*)(const Vector3*))SP::AngleBetweenNormalizedVectors)(&about) * gF_1471064;
-    float sh = (float)sin((double)half);
-    float ch = (float)cos((double)half);
-    Quaternion q(sh * mDirRef.x, sh * mDirRef.y, sh * mDirRef.z, ch);
-
-    Quaternion rot;
-    ((RotateOutFn)mig59acb0::port59aed0::Rotate)(&rot, &q, &mAxis);
-
-    Quaternion R;
-    R.x = (rot.w * mBase.x + rot.x * mBase.w) + (rot.z * mBase.y - rot.y * mBase.z);
-    R.y = (rot.w * mBase.y + rot.y * mBase.w) + (rot.z * mBase.x - rot.x * mBase.z);
-    R.z = (rot.w * mBase.z + rot.z * mBase.w) + (rot.y * mBase.x - rot.x * mBase.y);
-    R.w = rot.w * mBase.w - ((rot.z * mBase.z + rot.y * mBase.y) + rot.x * mBase.x);
-
-    mZeroQuat.x = 0.0f;
-    mZeroQuat.y = 0.0f;
-    mZeroQuat.z = 0.0f;
-    mZeroQuat.w = 0.0f;
-    mb120 = 0;
-
-    float inv = InvSqrtEps(R.x * R.x + R.y * R.y + R.z * R.z + R.w * R.w);
-    mApproach.x = inv * R.x;
-    mApproach.y = inv * R.y;
-    mApproach.z = inv * R.z;
-    mApproach.w = inv * R.w;
-    (void)surf;
+    Quaternion surface;
+    ((PlanetModelObj*)SP::PlanetModel())->BuildSurfaceOrientation_2(&surface, (void*)mTarget.GetPosition(), &mOut);
+    const Quaternion turn = RingTurn(*(const RwVector3*)&mAxis, RingAngle(mTarget, mDirRef, mAxis));
+    const Quaternion turned = RingProduct(turn, surface);
+    SetConstraintFrame((Tester_s00c650d0&)mConstrain, RingUnitTurn(turned));
 }
 
 // Quaternion copied component by component; the published one is copied as a block.
@@ -3731,7 +3806,7 @@ void Ctrl::FlushOrientation()
 void Ctrl::Approach()
 {
     Vector3 extA, extB;
-    mTarget.GetExtents(&extA);
+    mTarget.GetNormal(&extA);
 
     // Radius of the target sphere from the stored output orientation components.
     float radius = mOut.w * mOut.y + mOut.z;
@@ -5074,122 +5149,122 @@ cDroneView_s00c69880* cDroneFactory_s00c69880::Create(void* owner)
 }
 // ---- items of slice s00c69420 (nano drone view factory) end
 
+#define STANDIN_ONLY
+#define STANDIN_PLANET_SNAP
+#include "SPGonzago/StandInCallees.h"
+// Vectors and turns of the nest's egg layout, component by component.
+static __forceinline cSPVector3 SnapToSurface(const cSPVector3& position)
+{
+    cSPVector3 snapped;
+    ((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((Vec3_s00b82470*)&snapped, (const Vec3_s00b82470*)&position, 0);
+    return snapped;
+}
+static __forceinline float LengthXYZ(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void ScaleToUnit(RwVector3& v)
+{
+    const float s = 1.0f / LengthXYZ(v);
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+}
+static __forceinline cSPVector3 UnitCopy(cSPVector3 v)
+{
+    ScaleToUnit(v);
+    return v;
+}
+static __forceinline cSPVector3 RotatedBy(const cSPVector3& v, const void* rotation)
+{
+    cSPVector3 out;
+    return *(const cSPVector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&out, &v, rotation);
+}
+// `v` turned a quarter about the x axis and then about the y axis.
+static __forceinline cSPVector3 TurnedForward(const cSPVector3& v)
+{
+    Quaternion product;
+    cSPVector3 out;
+    const RingQuaternion x(*(const cSPVector3*)gUnitX, gHalfPi);
+    const RingQuaternion y(*(const cSPVector3*)gUnitY, gHalfPi);
+    return *(const cSPVector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&out, &v, FUN_007dcb00(&product, (const Quaternion*)&x, (const Quaternion*)&y));
+}
+// SP::cEgg's header is laid out from the dev build; these are retail's offsets.
+static __forceinline SP::cSpatialObject* EggSpatial(SP::cEgg* egg) { return (SP::cSpatialObject*)((char*)egg + 0x34); }
+static __forceinline int& EggState(SP::cEgg* egg) { return *(int*)((char*)egg + 0x1e8); }
+static __forceinline bool& EggEffectShouldUpdate(SP::cEgg* egg) { return *((bool*)egg + 0x1ec); }
+
 // @ 0x00c6ee40
+// Shows or hides the herd's eggs. The avatar's nest gets one egg for each posse member, in rings of 6, 12, 18.. around
+// the first one, each turned a random way.
 void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
 {
-  char* p = (char*)self;
-  float* bp = pos;
-  if (visible == *(u8*)(p + 0x198)) return;
-  SP::NounManager();
-  *(u8*)(p + 0x198) = visible;
-  *(u8*)(p + 0xfc) = 1;
-  if (*(u8*)(p + 0x84) == 0) {
-    if (visible == 0) { ((SP::cHerd*)p)->SetupEggs(0); return; }
-    ((SP::cHerd*)p)->SetupEggs(1);
-    char* t = *(char**)(p + 0x54);
-    char* n0 = *(char**)(t);
-    *(u32*)(n0 + 0x1e8) = 0;
-    *(u8*)(n0 + 0x1ec) = 1;
-    ((void(__thiscall*)(void*, float*))(*(void***)(n0 + 0x34))[0x38 / 4])(n0 + 0x34, bp);
-    char* dbg = *(char**)(p + 0x160);
-    if (dbg == 0) {
-      float d[3];
-      void* pm = (void*)SP::PlanetModel();
-      FUN_00b7f190(pm, d, bp);
-      ((void(__thiscall*)(void*, float*))(*(void***)(n0 + 0x34))[0x3c / 4])(n0 + 0x34, d);
-      return;
+    SP::cHerd* const herd = (SP::cHerd*)self;
+    if (visible != (u8&)herd->mbEggsInNest) {
+        SP::NounManager();
+        (u8&)herd->mbEggsInNest = visible;
+        herd->mbEggStatusChanged = true;
+        if (herd->mOwnedByAvatar) {
+            if (visible) {
+                const cSPVector3& center = *(const cSPVector3*)pos;
+                const int count = GetNumPosseMembers(PosseSim_Instance()) + 1;
+                herd->SetupEggs(count);
+                const cSPVector3 forward = TurnedForward(center);
+                SP::cPlanetModel* const model = SP::PlanetModel();
+                const cSPQuaternion orientation = model->BuildSurfaceOrientation(center, forward);
+                cSPVector3 side;
+                {
+                    cSPVector3 out;
+                    const cSPVector3* __restrict turned = (const cSPVector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&out, &DAT_01693ea0, &orientation);
+                    CopyVector(side, *turned);
+                }
+                side = UnitCopy(side);
+                const cSPVector3 up = RayScale(center, 1.0f / LengthXYZ(center));
+                int ring = 1;
+                int slot = 0;
+                for (int i = 0; i < count; i++) {
+                    cSPVector3 spot(center);
+                    if (i > 0) {
+                        int inRing = ring * 6;
+                        if (slot >= inRing) {
+                            ring++;
+                            inRing += 6;
+                            slot = 0;
+                        }
+                        const float radius = (float)ring * DAT_01486374;
+                        const float angle = (float)slot * DAT_01693eac / (float)inRing;
+                        const cSPVector3 offset = RotatedBy(side, &RingQuaternion(up, angle));
+                        spot.x += offset.x * radius;
+                        spot.y += offset.y * radius;
+                        spot.z += offset.z * radius;
+                        slot++;
+                    }
+                    SP::cPlanetModel* const planet = SP::PlanetModel();
+                    const cSPVector3 direction = RaySubtract(planet->MakeRandomWorldPosition(spot, 2.0f, 5.0f), spot);
+                    const cSPQuaternion facing = planet->BuildSurfaceOrientation(spot, direction);
+                    SP::cEgg* const egg = herd->mEggs.mpBegin[i].mpObject;
+                    EggState(egg) = 0;
+                    EggEffectShouldUpdate(egg) = true;
+                    const cSPVector3 snapped = SnapToSurface(spot);
+                    EggSpatial(egg)->SetPosition(snapped);
+                    EggSpatial(egg)->SetOrientation(facing);
+                }
+            } else {
+                herd->SetupEggs(0);
+            }
+        } else if (visible) {
+            herd->SetupEggs(1);
+            SP::cEgg* const egg = herd->mEggs.mpBegin[0].mpObject;
+            EggState(egg) = 0;
+            EggEffectShouldUpdate(egg) = true;
+            ((SP::cSpatialObject*)((char*)egg + 0x34))->SetPosition(*(const cSPVector3*)pos);
+            SP::cNest* const nest = herd->mpNest.mpObject;
+            if (nest) {
+                EggSpatial(egg)->SetOrientation(((SP::cSpatialObject*)nest)->GetOrientation());
+            } else {
+                EggSpatial(egg)->SetOrientation(SP::PlanetModel()->BuildSurfaceOrientation(*(const cSPVector3*)pos));
+            }
+        } else {
+            herd->SetupEggs(0);
+        }
     }
-    void* v = ((void*(__thiscall*)(void*))(*(void***)(dbg + 0x34))[0x30 / 4])(dbg + 0x34);
-    ((void(__thiscall*)(void*, void*))(*(void***)(n0 + 0x34))[0x3c / 4])(n0 + 0x34, v);
-    return;
-  }
-  if (visible == 0) { ((SP::cHerd*)p)->SetupEggs(0); return; }
-
-  s32 adv = GetNumPosseMembers(PosseSim_Instance());
-  s32 total = adv + 1;
-  ((SP::cHerd*)p)->SetupEggs((u32)total);
-
-  // Two rotation matrices around the sweep angle, multiplied into bp.
-  float sweep = gHalfPi * 0.5f;
-  float sn = (float)sinf(sweep);
-  float cs = (float)cosf(sweep);
-  float row0a[3] = { sn, sn * gUnitX[1], sn * gUnitX[0] };
-  (void)row0a;
-  float M0[9];
-  M0[0] = cs;
-  M0[1] = sn * gUnitX[0];
-  M0[2] = sn * gUnitX[1];
-  M0[3] = sn * gUnitX[2];
-  M0[4] = 0.0f;
-  (void)cs;
-  float M1[9];
-  float sn2 = (float)sinf(sweep);
-  float cs2 = (float)cosf(sweep);
-  M1[0] = cs2;
-  M1[1] = sn2 * gUnitY[0];
-  M1[2] = sn2 * gUnitY[1];
-  M1[3] = sn2 * gUnitY[2];
-  float tmp[9];
-  FUN_007dcb00(tmp, M0, M1);
-  float p3[3];
-  ((RotateFloatFn)mig59acb0::port59aed0::Rotate)(p3, bp, tmp);
-  float up[3];
-  float pm2 = (void*)SP::PlanetModel() ? 0.0f : 0.0f;
-  (void)pm2;
-  void* pl = (void*)SP::PlanetModel();
-  FUN_00b7f250(pl, up, bp, p3);
-
-  float axis[3];
-  ((RotateFloatFn)mig59acb0::port59aed0::Rotate)(axis, &DAT_01693ea0, up);
-  float inv = 1.0f /
-      (float)sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
-  axis[0] *= inv; axis[1] *= inv; axis[2] *= inv;
-  float invp = 1.0f /
-      (float)sqrtf(bp[0] * bp[0] + bp[1] * bp[1] + bp[2] * bp[2]);
-  float upn[3] = { bp[0] * invp, bp[1] * invp, bp[2] * invp };
-
-  s32 i = 0;
-  s32 ringCount = 1;
-  s32 ringIdx = 0;
-  s32 seg = 6;
-  if (total <= 0) return;
-  do {
-    float base[3] = { bp[0], bp[1], bp[2] };
-    if (i > 0) {
-      s32 act = seg;
-      if (seg <= ringIdx) {
-        ringCount++;
-        act = seg + 6;
-        ringIdx = 0;
-      }
-      float r = (float)ringCount * DAT_01486374;
-      float ang = ((float)ringIdx * DAT_01693eac / (float)act) * g_floatEpsilon;
-      float sa = (float)sinf(ang);
-      float ca = (float)cosf(ang);
-      float upscaled[3] = { upn[0] * sa, upn[1] * sa, upn[2] * sa };
-      (void)ca;
-      float tmpv[3];
-      ((RotateFloatFn)mig59acb0::port59aed0::Rotate)(tmpv, axis, upscaled);
-      base[0] += tmpv[0] * r;
-      base[1] += tmpv[1] * r;
-      base[2] += tmpv[2] * r;
-      ringIdx++;
-      seg = act;
-    }
-    void* pl2 = (void*)SP::PlanetModel();
-    float rnd[3];
-    FUN_00b81780(pl2, rnd, base, (void*)0x40000000, (void*)0x40a00000);
-    float delta[3] = { rnd[0] - base[0], rnd[1] - base[1], rnd[2] - base[2] };
-    float ori[9];
-    FUN_00b7f250(pl2, ori, base, delta);
-    char* noun = *(char**)(*(u32**)(p + 0x54) + i * 4);
-    *(u32*)(noun + 0x1e8) = 0;
-    *(u8*)(noun + 0x1ec) = 1;
-    FUN_00b82970((void*)SP::PlanetModel(), base);
-    ((void(__thiscall*)(void*, float*))(*(void***)(noun + 0x34))[0x38 / 4])(noun + 0x34, base);
-    ((void(__thiscall*)(void*, float*))(*(void***)(noun + 0x34))[0x3c / 4])(noun + 0x34, ori);
-    i++;
-  } while (i < total);
 }
 
 // @ 0x00c6f3d0

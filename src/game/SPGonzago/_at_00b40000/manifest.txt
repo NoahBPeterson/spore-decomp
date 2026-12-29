@@ -110,3 +110,10 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?tick@Sim_s00b4_c270@@QAEXI@Z  00b4c270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4be50@@YAXPAD0M@Z  00b4be50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b493e0@@YAXPAX@Z  00b493e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4e1d0@@YAXPAD0@Z  00b4e1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?GetMessageValue@@YAIPAVcCreatureBase@@PAUcMessageContext@@@Z  00b41ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4da40@ns00b4d220@@YA_NPAUContactSolve_s00b4da40@1@@Z  00b4da40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?SweepShapes@cSlabTester@@QAE_NPAVCollisionShape@@0PBUcSPVector3@@MPAMPAU3@@Z  00b489d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?UpdateInvInertia@cInertiaProxy@@QAEXXZ  00b43290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b40a20@@YAXPAX00M@Z  00b40a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?SweptSphereContact_s00b43d50@@YAXPAUCollider_s00b43d50@@0PAUContactManifold_s00b43d50@@@Z  00b43d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

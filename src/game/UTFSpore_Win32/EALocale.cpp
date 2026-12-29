@@ -8,6 +8,7 @@
 #include "eastl/fixed_string.h"
 #include "EA/Locale/EALocale.h"
 #include <string.h>
+#include <new>
 #include <intrin.h>
 #include <wchar.h>
 #include <stdlib.h>
@@ -54,6 +55,16 @@ struct FixedString16 {
         }
     }
     __forceinline void append(const wchar_t* first, const wchar_t* last) { ((LocBuf*)this)->AppendElement(first, last); }
+    __forceinline void AssignText(const wchar_t* p)
+    {
+        if (mpBegin != p) {
+            clear();
+            const wchar_t* end = p;
+            while (*end)
+                ++end;
+            append(p, p + (end - p));
+        }
+    }
     void Free() {
         wchar_t* p = mpBegin;
         if (((int)((char*)mpCapacity - (char*)p) & ~1) > 2 && p != 0 && p != mpPoolBegin)
@@ -1808,8 +1819,10 @@ struct LocElem_s00880170 {
     wchar_t* last;
 };
 struct LocState_s00880170 : LocStr16_s00880170 {
-    int pad[2];
-    int width;
+    int flags, type;
+    int width, prec;
+    wchar_t* begin;
+    wchar_t* end;
     __forceinline void Init(LocElem_s00880170* e) { ((FormatField*)this)->CopyFrom((FormatField*)e); }
     void __thiscall AssignNum(const wchar_t* s);   // 0x0087dce0
 };
@@ -1821,14 +1834,11 @@ extern "C" bool __cdecl FormatElement_s00880170(LocStr16_s00880170* out, LocScan
                                                 LocElem_s00880170* next)
 {
     LocState_s00880170 st;
-    LocStr16_s00880170 s;
     unsigned flags = e->flags;
-    wchar_t* limit = e->limit;
-    wchar_t* cur = v->cur;
     if (flags & 0x20) {
-        if (cur < limit) {
+        if (v->cur < e->limit) {
             if (!(flags & 0x10))
-                out->AppendElement(cur, limit);
+                out->AppendElement(v->cur, e->limit);
             v->len -= (int)((char*)e->last - (char*)v->cur + 2) >> 1;
             v->cur = (wchar_t*)((char*)e->last + 2);
         }
@@ -1855,23 +1865,14 @@ extern "C" bool __cdecl FormatElement_s00880170(LocStr16_s00880170* out, LocScan
         v->cur = (wchar_t*)((char*)e->last + 2);
         return true;
     }
-    if (cur < limit) {
-        out->AppendElement(cur, limit);
+    if (v->cur < e->limit) {
+        out->AppendElement(v->cur, e->limit);
         v->len -= (int)((char*)e->last - (char*)v->cur + 2) >> 1;
         v->cur = (wchar_t*)((char*)e->last + 2);
     }
     switch (e->type) {
-    case 1:
-        Locale_FormatGrouped((LocBuf*)out, (FormatField*)e, 0);
-        break;
-    case 2: case 3:
-        Locale_FormatGrouped((LocBuf*)out, (FormatField*)e, 1);
-        break;
     case 4: case 5: case 6: case 7: case 0xb:
         FormatNumberField((FixedWString<16>*)out, (NumFmt*)e);
-        break;
-    case 8:
-        Locale_AppendView((LocBuf*)out, (const LocView*)e);
         break;
     case 9: case 10:
         if (e->flags & 0x40)
@@ -1879,14 +1880,17 @@ extern "C" bool __cdecl FormatElement_s00880170(LocStr16_s00880170* out, LocScan
         else
             Locale_AppendView((LocBuf*)out, (const LocView*)e);
         break;
+    case 8:
+        Locale_AppendView((LocBuf*)out, (const LocView*)e);
+        break;
     case 0xc:
-        if (e->f0 != e->f1) {
-            Locale_AppendView((LocBuf*)out, (const LocView*)e);
-        } else {
+        if (e->f0 == e->f1) {
             st.Init(e);
             st.AssignLit(gCountryCurrencySymbol);
             out->AppendElement(st.mpBegin, st.mpEnd);
             st.DeallocateSelf();
+        } else {
+            Locale_AppendView((LocBuf*)out, (const LocView*)e);
         }
         break;
     case 0xd:
@@ -1901,23 +1905,31 @@ extern "C" bool __cdecl FormatElement_s00880170(LocStr16_s00880170* out, LocScan
         out->AppendElement(st.mpBegin, st.mpEnd);
         st.DeallocateSelf();
         break;
+    case 1:
+        Locale_FormatGrouped((LocBuf*)out, (FormatField*)e, 0);
+        break;
+    case 2: case 3:
+        Locale_FormatGrouped((LocBuf*)out, (FormatField*)e, 1);
+        break;
     default: {
         st.Init(e);
         int w = st.width;
-        if (w < 1) w = 5;
-        s.mpBegin = s.mBuf; s.mpEnd = s.mBuf; s.mpCapacity = s.mBuf + 16; s.mpPool = s.mBuf;
-        s.mBuf[0] = 0;
-        s.FillN(w, L'*');
+        if (w <= 0) w = 5;
+        {
+        EA::Locale::LocaleText s;
+        ((LocStr16_s00880170&)s).FillN(w, L'*');
         if (st.mpBegin != st.mpEnd) { *st.mpBegin = 0; st.mpEnd = st.mpBegin; }
         st.AppendElement(s.mpBegin, s.mpEnd);
-        s.Free();
+        }
         out->AppendElement(st.mpBegin, st.mpEnd);
         st.Free();
         break;
     }
     }
-    if (v->cur < e->last) {
-        v->len -= (int)((char*)e->last - (char*)v->cur + 2) >> 1;
+    wchar_t* at = v->cur;
+    wchar_t* last = e->last;
+    if (at < last) {
+        v->len -= (int)((char*)last - (char*)at + 2) >> 1;
         v->cur = (wchar_t*)((char*)e->last + 2);
     }
     return true;
@@ -2044,7 +2056,7 @@ static const wchar_t kDefaultLocaleData_s00880910[] =
     L"Jan.,Feb.,Mar.,Apr.,May,June,July,Aug.,Sept.,Oct.,Nov.,Dec.^0^%f %l^";
 
 // @ 0x00880910
-extern "C" int __cdecl GetLocaleInfoString_s00880910(int type, int index, wchar_t* pResult,
+extern "C" __declspec(noinline) int __cdecl GetLocaleInfoString_s00880910(int type, int index, wchar_t* pResult,
                                                      unsigned resultCapacity,
                                                      const FixedString16& locale)
 {
@@ -2188,415 +2200,186 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl _ltow(long, wchar_t*, int);
 extern const wchar_t gDateFallback_s008813e0[]; // 0x014278e4
 extern "C" uint16_t* UInt64ToStrW(long long v, uint16_t* out, int base) throw(...); // 0x0092d060
 // @ 0x008813e0
-extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wchar_t* out, int cap,
-                                               const wchar_t* str, const wchar_t* fmt)
+namespace EA { namespace Locale {
+// Writes the date with a format string; returns the length, or -1. pFormat comes first: retail passes it in a register.
+static __declspec(noinline) int FormatDate(const wchar_t* pFormat, int day, int month, int year, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    FmtElem_s008813e0 elems[16];
-    int count = 16;
-    wchar_t* pOut = 0;
-    int ret = -1;
-    if (fmt != 0) {
-        if (Locale_ParseFormat((wchar_t*)fmt, (FormatField*)elems, &count, &pOut)) {
-            if (pOut == 0) {
-                EA::Locale::LocaleFormatter_UpdateFormatElements((FormatField*)elems, 16, str);
-                LocScan_s008813e0 scan;
-                scan.cur = fmt;
-                scan.len = WcsLen_s00881220(fmt);
-                wchar_t buf[128];
-                wchar_t num[128];
-                for (int i = 0; i < count; ++i) {
-                    FmtElem_s008813e0* el = &elems[i];
-                    if ((el->flags & 0x20) != 0)
-                        continue;
-                    const wchar_t* src;
-                    switch (el->type) {
-                    case 9:
-                        if ((el->flags & 0x40) != 0) {
-                            _ltow(day, num, 10);
-                            src = num;
-                        } else {
-                            int id = ((el->flags & 4) != 0) ? 11 : 12;
-                            int n = GetLocaleInfoString_s00880910(id, day, buf, 0x80, kSystemLocale);
-                            if (n > 0x80 || n < 0) {
-                                const short* d = (const short*)gDateFallback_s008813e0;
-                                short* o = (short*)buf;
-                                for (;;) { short c = *d++; *o++ = c; if (c == 0) break; }
-                            }
-                            src = buf;
-                        }
-                        break;
-                    case 10:
-                        if ((el->flags & 0x40) != 0) {
-                            _ltow(month, num, 10);
-                            src = num;
-                        } else {
-                            int id = ((el->flags & 4) != 0) ? 13 : 14;
-                            int n = GetLocaleInfoString_s00880910(id, month, buf, 0x80, kSystemLocale);
-                            if (n > 0x80 || n < 0) {
-                                const short* d = (const short*)gDateFallback_s008813e0;
-                                short* o = (short*)buf;
-                                for (;;) { short c = *d++; *o++ = c; if (c == 0) break; }
-                            }
-                            src = buf;
-                        }
-                        break;
-                    case 11:
-                        if ((int)el->width < 1) {
-                            _ltow(year, num, 10);
-                            src = num;
-                        } else {
-                            wchar_t ybuf[32];
-                            UInt64ToStrW((long long)year, (uint16_t*)ybuf, 10);
-                            const wchar_t* e = ybuf;
-                            while (*e) ++e;
-                            unsigned len = (unsigned)(e - ybuf);
-                            if (el->width < len) src = ybuf + (len - el->width);
-                            else src = ybuf;
-                        }
-                        break;
-                    default:
-                        continue;
+    enum { kDay = 9, kMonth = 10, kYear = 11 };
+    enum { kFlagAbbreviated = 4, kFlagHidden = 0x20, kFlagNumeric = 0x40 };
+    enum { kInfoDayAbbrev = 11, kInfoDay = 12, kInfoMonthAbbrev = 13, kInfoMonth = 14 };
+    int length = -1;
+    if (pFormat) {
+        ParsedFormatField fields[16];
+        int count = 16;
+        wchar_t* tail;
+        if (::Locale_ParseFormat((wchar_t*)pFormat, (FormatField*)fields, &count, &tail) && !tail) {
+            LocaleFormatter_UpdateFormatElements((FormatField*)fields, count, pFormatOverride);
+            const unsigned formatLength = wcslen(pFormat);
+            LocScan_s00880170 scan;
+            scan.cur = (wchar_t*)pFormat;
+            scan.len = formatLength;
+            wchar_t name[128];
+            wchar_t number[128];
+            for (int i = 0; i < count; ++i) {
+                ParsedFormatField& field = fields[i];
+                if (field.flags & kFlagHidden)
+                    continue;
+                switch (field.type) {
+                case kDay:
+                    if (field.flags & kFlagNumeric) {
+                        _ltow(day, number, 10);
+                        ((LocBuf&)field.text).Assign(number);
+                    } else {
+                        int n;
+                        if (field.flags & kFlagAbbreviated)
+ n = GetLocaleInfoString_s00880910(kInfoDayAbbrev, day, name, 128, kSystemLocale);
+ else
+ n = GetLocaleInfoString_s00880910(kInfoDay, day, name, 128, kSystemLocale);
+                        if (n > 128 || n < 0)
+                            wcscpy(name, gDateFallback_s008813e0);
+                        ((LocBuf&)field.text).Assign(name);
                     }
-                    ((LocBuf*)&el->s)->Assign(src);
+                    break;
+                case kMonth:
+                    if (field.flags & kFlagNumeric) {
+                        _ltow(month, number, 10);
+                        ((LocBuf&)field.text).Assign(number);
+                    } else {
+                        int n;
+                        if (field.flags & kFlagAbbreviated)
+ n = GetLocaleInfoString_s00880910(kInfoMonthAbbrev, month, name, 128, kSystemLocale);
+ else
+ n = GetLocaleInfoString_s00880910(kInfoMonth, month, name, 128, kSystemLocale);
+                        if (n > 128 || n < 0)
+                            wcscpy(name, gDateFallback_s008813e0);
+                        ((LocBuf&)field.text).Assign(name);
+                    }
+                    break;
+                case kYear:
+                    if ((int)field.width > 0) {
+                        wchar_t digits[32];
+                        UInt64ToStrW(year, (uint16_t*)digits, 10);
+                        const unsigned digitCount = wcslen(digits);
+                        if (digitCount > field.width)
+                            ((LocBuf&)field.text).Assign(digits + (digitCount - field.width));
+                        else
+                            ((LocBuf&)field.text).Assign(digits);
+                    } else {
+                        _ltow(year, number, 10);
+                        ((LocBuf&)field.text).Assign(number);
+                    }
+                    break;
                 }
-                ret = MakeStringFromFormatElements_s008804d0(out, cap, (LocScan_s00880170*)&scan, (LocElem_s00880170*)elems, 16);
             }
+            length = MakeStringFromFormatElements_s008804d0(pBuffer, bufferCapacity, &scan, (LocElem_s00880170*)fields, count);
         }
     }
-    return ret;
+    return length;
 }
+}}  // namespace EA::Locale
 
-extern "C" unsigned char g_01650470[];
-extern "C" unsigned char r8813e0_g_013cc408[];
-extern "C" unsigned char r8813e0_g_014278e4[];
-extern "C" unsigned char r8813e0_g_015490e4[];
-extern "C" int __cdecl FUNr8813e0_0087d6d0(...);
-struct r8813e0_C_0087e080_s00881720 { void FUNr8813e0_0087e080(unsigned int); };
-extern "C" void __cdecl FUNr8813e0_0087f370(...);
-extern "C" int __cdecl FUNr8813e0_008804d0(...);
-extern "C" int __cdecl FUNr8813e0_00880910(...);
-extern "C" void __cdecl FUNr8813e0_0092d060(__int64, unsigned int, unsigned int);
-extern "C" void __cdecl FUNr8813e0_00f47380(...);
-static __declspec(noinline) int FUN_008813e0(int t1004, int a4, int a8, int a12, int a16, int a20, int a24)
-{
-    int t1002;
-    int t1005;
-    int t1006;
-    int t1007;
-    int t1008;
-    int t1010;
-    int t1011;
-    int t1012;
-    int t1013;
-    int t1014;
-    int t1015;
-    int t1016;
-    int t1017;
-    int t1018;
-    int t1019;
-    int t1020;
-    int t1021;
-    int t1022;
-    int t1023;
-    int t1026;
-    int t1027;
-    int t1028;
-    int t1032;
-    int t1036;
-    int v_l1800[2];
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    unsigned char t14;
-    int t1041;
-    int t1042;
-    int t1043;
-    int t1044;
-    int t1045;
-    int t1046;
-    int t1051;
-    int t1054;
-    int t1056;
-    int t1057;
-    int t26;
-    int t27;
-    int t1058;
-    int t28;
-    int t1059;
-    int t1060;
-    int v_l1472[64];
-    int t1064;
-    unsigned char t32;
-    int t1065;
-    int t1069;
-    unsigned char t37;
-    int v_l1728[64];
-    int t39;
-    int t40;
-    int t1071;
-    int t1070;
-    int t1074;
-    int t1075;
-    int t48;
-    int t1076;
-    unsigned char t50;
-    int t1077;
-    int t1078;
-    int t1082;
-    unsigned char t55;
-    int t1083;
-    int t1084;
-    int t57;
-    int t58;
-    int t59;
-    int t1086;
-    int t1085;
-    int t1089;
-    int t1090;
-    int t67;
-    int t1091;
-    int t1092;
-    int t1096;
-    int t1097;
-    int t1098;
-    int t1099;
-    int t1100;
-    int t1103;
-    int t1104;
-    int t1105;
-    int t1106;
-    int t1107;
-    int t1108;
-    int t1115;
-    t1002 = (int)((int)(a8));
-    t1005 = (int)(t1004);
-    {
-        int v_l1216[13];
-        t1006 = (int)((int)(-1));
-        if (t1005 != (int)0) {
-            int v_l0;
-            int v_l1164[291];
-            int v_l1804;
-            int v_l1808;
-            t1007 = (int)((int)&v_l1164[19]);
-            t1008 = (int)(t1006 + (int)5);
-            do {
-                t1010 = (int)(t1007 + (int)(-108));
-                *(int*)((char*)(t1007) - 112) = (int)(t1010);
-                *(int*)((char*)(t1007) - 124) = (int)(t1010);
-                *(int*)((char*)(t1007) - 128) = (int)(t1010);
-                t1011 = (int)(t1007 + (int)(-76));
-                *(int*)((char*)(t1007) - 120) = (int)(t1011);
-                t1012 = (int)((int)0);
-                *(unsigned short*)((char*)(t1010)) = (unsigned short)((unsigned short)(t1012));
-                t1013 = (int)(t1007 + (int)(-32));
-                *(int*)((char*)(t1007) - 36) = (int)(t1013);
-                *(int*)((char*)(t1007) - 48) = (int)(t1013);
-                *(int*)((char*)(t1007) - 52) = (int)(t1013);
-                *(int*)((char*)(t1007) - 44) = (int)(t1007);
-                *(unsigned short*)((char*)(t1013)) = (unsigned short)((unsigned short)(t1012));
-                t1014 = (int)(t1007 + (int)44);
-                *(int*)((char*)(t1007) + 40) = (int)(t1014);
-                t1015 = (int)(t1007 + (int)76);
-                *(int*)((char*)(t1007) + 32) = (int)(t1015);
-                *(int*)((char*)(t1007) + 28) = (int)(t1014);
-                *(int*)((char*)(t1007) + 24) = (int)(t1014);
-                t1016 = (int)((int)0);
-                *(unsigned short*)((char*)(t1014)) = (unsigned short)((unsigned short)(t1016));
-                t1017 = (int)(t1007 + (int)120);
-                *(int*)((char*)(t1007) + 116) = (int)(t1017);
-                t1018 = (int)(t1007 + (int)152);
-                *(int*)((char*)(t1007) + 108) = (int)(t1018);
-                *(int*)((char*)(t1007) + 104) = (int)(t1017);
-                *(int*)((char*)(t1007) + 100) = (int)(t1017);
-                t1019 = (int)((int)0);
-                t1007 = (int)(t1007 + (int)304);
-                t1008 = (int)(t1008 - (int)1);
-                *(unsigned short*)((char*)(t1017)) = (unsigned short)((unsigned short)(t1019));
-            } while (t1008 != (int)0);
-            t1020 = (int)((int)&v_l1808);
-            t1021 = (int)((int)&v_l1804);
-            t1022 = (int)((int)&v_l1216);
-            v_l1804 = (int)((int)16);
-            t1023 = (int)FUNr8813e0_0087d6d0((unsigned int)(t1005), (unsigned int)(t1022), (unsigned int)(t1021), (unsigned int)(t1020));
-            if ((unsigned char)(t1023) != (unsigned char)0) {
-                if (v_l1808 == t1019) {
-                    t1026 = (int)((int)(a24));
-                    t1027 = (int)(v_l1804);
-                    t1028 = (int)((int)&v_l1216);
-                    FUNr8813e0_0087f370((unsigned int)(t1028), (unsigned int)(t1027), (unsigned int)(t1026));
-                    t1032 = (int)(t1005);
-                    t1036 = (int)wcslen((const wchar_t*)(t1032));
-                    (*(int*)&v_l1800[0]) = (int)(t1005);
-                    (*(int*)&v_l1800[1]) = (int)(t1036);
-                    if (t1027 > (int)0) {
-                        v_l1808 = (int)(t1027);
-                        t1037 = (int)((int)(*(int*)r8813e0_g_013cc408));
-                        t1038 = (int)((int)&v_l1164);
-                        do {
-                            t1039 = (int)(*(int*)((char*)(t1038)));
-                            t1040 = (int)(t1038 + (int)(-52));
-                            t14 = (unsigned char)((unsigned char)(t1039) & (unsigned char)32);
-                            if (t14 == (unsigned char)0) {
-                                t1041 = (int)(*(int*)((char*)(t1038) + 4));
-                                t1042 = (int)(t1041 - (int)9);
-                                do {
-                                    int v_l1792[16];
-                                    if (t1042 != (int)0) {
-                                        t1043 = (int)(t1042 - (int)1);
-                                        if (t1043 != (int)0) {
-                                            t1044 = (int)(t1043 - (int)1);
-                                            if (t1044 != (int)0) {
-                                                break;
-                                            }
-                                            t1045 = (int)((int)(a12));
-                                            if ((int)*(int*)((char*)(t1038) + 8) > t1044) {
-                                                t1046 = (int)((int)&v_l1792);
-                                                FUNr8813e0_0092d060((__int64)(t1045), (unsigned int)(t1046), (unsigned int)((int)10));
-                                                t1051 = (int)((int)&v_l1792);
-                                                t1054 = (int)(*(int*)((char*)(t1038) + 8));
-                                                t1056 = (int)wcslen((const wchar_t*)(t1051));
-                                                if ((unsigned int)(t1056) > (unsigned int)(t1054)) {
-                                                    t1057 = (int)(t1056 - t1054);
-                                                    t26 = (int)((int)&v_l1792);
-                                                    t27 = (int)(t1057 << (int)1);
-                                                    t1058 = (int)(t26 + t27);
-                                                    t28 = (int)(t1058);
-                                                } else {
-                                                    t1059 = (int)((int)&v_l1792);
-                                                    t28 = (int)(t1059);
-                                                }
-                                            } else {
-                                                t1060 = (int)((int)&v_l1472);
-                                                ((void (__cdecl*)(int, int, int))(t1037))((int)(t1045), (int)(t1060), (int)((int)10));
-                                                t1064 = (int)((int)&v_l1472);
-                                                t28 = (int)(t1064);
-                                            }
-                                        } else {
-                                            t32 = (unsigned char)((unsigned char)(t1039) & (unsigned char)64);
-                                            if (t32 != (unsigned char)0) {
-                                                t1065 = (int)((int)&v_l1472);
-                                                ((void (__cdecl*)(int, int, int))(t1037))((int)(t1002), (int)(t1065), (int)((int)10));
-                                                t1069 = (int)((int)&v_l1472);
-                                                t28 = (int)(t1069);
-                                            } else {
-                                                t37 = (unsigned char)((unsigned char)(t1039) & (unsigned char)4);
-                                                if (t37 != (unsigned char)0) {
-                                                    t1043 = (int)((int)&v_l1728);
-                                                    t39 = (int)(t1043);
-                                                    t40 = (int)((int)13);
-                                                    t1071 = (int)FUNr8813e0_00880910((unsigned int)(t40), (unsigned int)(t1002), (unsigned int)(t39), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
-                                                } else {
-                                                    t1070 = (int)((int)&v_l1728);
-                                                    t39 = (int)(t1070);
-                                                    t40 = (int)((int)14);
-                                                    t1071 = (int)FUNr8813e0_00880910((unsigned int)(t40), (unsigned int)(t1002), (unsigned int)(t39), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
-                                                }
-                                                if (t1071 > (int)128 || t1071 < (int)0) {
-                                                    t1074 = (int)((int)0);
-                                                    do {
-                                                        t1075 = (int)(*(unsigned short*)((char*)(t1074) + (int)r8813e0_g_014278e4));
-                                                        t48 = (int)((int)&v_l1728);
-                                                        *(unsigned short*)((char*)(t48) + t1074) = (unsigned short)((unsigned short)(t1075));
-                                                        t1074 = (int)(t1074 + (int)2);
-                                                    } while ((unsigned short)(t1075) != (unsigned short)0);
-                                                }
-                                                t1076 = (int)((int)&v_l1728);
-                                                t28 = (int)(t1076);
-                                            }
-                                        }
-                                    } else {
-                                        t50 = (unsigned char)((unsigned char)(t1039) & (unsigned char)64);
-                                        if (t50 != (unsigned char)0) {
-                                            t1077 = (int)((int)(a4));
-                                            t1078 = (int)((int)&v_l1472);
-                                            ((void (__cdecl*)(int, int, int))(t1037))((int)(t1077), (int)(t1078), (int)((int)10));
-                                            t1082 = (int)((int)&v_l1472);
-                                            t28 = (int)(t1082);
-                                        } else {
-                                            t55 = (unsigned char)((unsigned char)(t1039) & (unsigned char)4);
-                                            if (t55 != (unsigned char)0) {
-                                                t1083 = (int)((int)(a4));
-                                                t1084 = (int)((int)&v_l1728);
-                                                t57 = (int)(t1084);
-                                                t58 = (int)(t1083);
-                                                t59 = (int)((int)11);
-                                                t1086 = (int)FUNr8813e0_00880910((unsigned int)(t59), (unsigned int)(t58), (unsigned int)(t57), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
-                                            } else {
-                                                t1084 = (int)((int)(a4));
-                                                t1085 = (int)((int)&v_l1728);
-                                                t57 = (int)(t1085);
-                                                t58 = (int)(t1084);
-                                                t59 = (int)((int)12);
-                                                t1086 = (int)FUNr8813e0_00880910((unsigned int)(t59), (unsigned int)(t58), (unsigned int)(t57), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
-                                            }
-                                            if (t1086 > (int)128 || t1086 < (int)0) {
-                                                t1089 = (int)((int)0);
-                                                do {
-                                                    t1090 = (int)(*(unsigned short*)((char*)(t1089) + (int)r8813e0_g_014278e4));
-                                                    t67 = (int)((int)&v_l1728);
-                                                    *(unsigned short*)((char*)(t67) + t1089) = (unsigned short)((unsigned short)(t1090));
-                                                    t1089 = (int)(t1089 + (int)2);
-                                                } while ((unsigned short)(t1090) != (unsigned short)0);
-                                            }
-                                            t1091 = (int)((int)&v_l1728);
-                                            t28 = (int)(t1091);
-                                        }
-                                    }
-                                    t1092 = (int)(t1040);
-                                    ((r8813e0_C_0087e080_s00881720*)(t1092))->FUNr8813e0_0087e080((unsigned int)(t28));
-                                } while (0);
-                            }
-                            t1038 = (int)(t1038 + (int)76);
-                            v_l1808 = (int)(v_l1808 - (int)1);
-                        } while (v_l1808 != (int)0);
-                        t1027 = (int)(v_l1804);
-                    }
-                    t1096 = (int)((int)(a20));
-                    t1097 = (int)((int)&v_l1216);
-                    t1098 = (int)((int)(a16));
-                    t1099 = (int)((int)&v_l1800);
-                    t1100 = (int)FUNr8813e0_008804d0((unsigned int)(t1098), (unsigned int)(t1096), (unsigned int)(t1099), (unsigned int)(t1097), (unsigned int)(t1027));
-                    t1006 = (int)(t1100);
-                }
-            }
-            t1103 = (int)((int)&v_l0);
-            t1104 = (int)((int)15);
-            do {
-                t1105 = (int)(*(int*)((char*)(t1103) - 76));
-                t1106 = (int)(*(int*)((char*)(t1103) - 68));
-                t1103 = (int)(t1103 - (int)76);
-                t1107 = (int)(t1106 - t1105);
-                t1108 = (int)(t1107 & (int)(-2));
-                if (t1108 > (int)2) {
-                    if (t1105 != (int)0) {
-                        if (t1105 != (int)*(int*)((char*)(t1103) + 16)) {
-                            FUNr8813e0_00f47380((unsigned int)(t1105));
-                        }
-                    }
-                }
-                t1104 = (int)(t1104 - (int)1);
-            } while (t1104 >= (int)0);
-        }
-        t1115 = (int)(t1006);
-        return (int)(t1115);
-    }
-}
 // @ 0x00881720
 extern "C" void __cdecl DateStringWrapper(int day, int month, int year, wchar_t* out, int cap,
                                           const wchar_t* str)
 {
-    int t8 = (int)FUN_008813e0((unsigned int)(((int)((int)(*(int*)g_01650470)))), (unsigned int)day, (unsigned int)month, (unsigned int)year, (unsigned int)out, (unsigned int)cap, (unsigned int)str);
+    EA::Locale::FormatDate(gCountryShortDateFormat.mpBegin, day, month, year, out, cap, str);
 }
 
+// Whether all of the format string parses.
+static __forceinline bool ParseWholeFormat(const wchar_t* format, EA::Locale::ParsedFormatField* fields, int* pCount)
+{
+    wchar_t* tail;
+    return ::Locale_ParseFormat((wchar_t*)format, (FormatField*)fields, pCount, &tail) && !tail;
+}
+
+// Writes a time of day in the country's time format, with the width and flags of the same fields in pFormatOverride.
 // @ 0x00881730
 namespace EA { namespace Locale {
 __declspec(noinline) int SetTimeString(int hour, int minute, int second, wchar_t* pBuffer, int bufferCapacity,
                                        const wchar_t* pFormatOverride)
 {
-    (void)hour; (void)minute; (void)second; (void)pBuffer; (void)bufferCapacity; (void)pFormatOverride;
-    return 0;
+    int result = -1;
+    ParsedFormatField elements[16];
+    int count = 16;
+    const wchar_t* const format = gCountryTimeFormat.mpBegin;
+    if (ParseWholeFormat(format, elements, &count)) {
+        LocaleFormatter_UpdateFormatElements((FormatField*)elements, count, pFormatOverride);
+        LocScan_s008813e0 scan;
+        const unsigned length = wcslen(format);
+        scan.cur = format;
+        scan.len = length;
+
+        int  amPmField = -1;
+        int  minuteField = -1;
+        int  secondField = -1;
+        bool isAM = false;
+        bool isPM = false;
+        if (hour == 24)
+            hour = 0;
+        for (int i = 0; i < count; ++i) {
+            ParsedFormatField& element = elements[i];
+            switch (element.type) {
+            case 5: {
+                wchar_t number[128];
+                _ltow(hour, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                break;
+            }
+            case 4: {
+                if (hour >= 12) {
+                    if (hour > 12)
+                        hour -= 12;
+                    isPM = true;
+                } else {
+                    isAM = true;
+                }
+                wchar_t number[128];
+                _ltow(hour, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                break;
+            }
+            case 6: {
+                wchar_t number[128];
+                _ltow(minute, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                minuteField = i;
+                break;
+            }
+            case 7: {
+                wchar_t number[128];
+                _ltow(second, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                secondField = i;
+                break;
+            }
+            case 8:
+                amPmField = i;
+                break;
+            }
+        }
+
+        // Fields marked with '?' are left out when they are zero, the minutes only together with the seconds.
+        if (minuteField > 0 || secondField > 0) {
+            bool noSeconds;
+            if (secondField < 0 || second < 0 || minute < 0 || (noSeconds = false, second == 0 && (elements[secondField].flags & 0x21))) {
+                noSeconds = true;
+                elements[secondField].flags |= 0x20;
+            }
+            if (minuteField < 0 || minute < 0 || (noSeconds && minute == 0 && (elements[minuteField].flags & 0x21)))
+                elements[minuteField].flags |= 0x20;
+        }
+        if (amPmField > 0) {
+            wchar_t text[32];
+            if (isPM)
+                GetLocaleInfoString_s00880910(0x1d, -1, text, 128, kSystemLocale);
+            else if (isAM)
+                GetLocaleInfoString_s00880910(0x1c, -1, text, 128, kSystemLocale);
+            ((FixedString16&)elements[amPmField].text).AssignText(text);
+        }
+        result = MakeStringFromFormatElements_s008804d0(pBuffer, bufferCapacity, (LocScan_s00880170*)&scan,
+                                                        (LocElem_s00880170*)elements, count);
+    }
+    return result;
 }
 }}  // namespace EA::Locale
 
@@ -2762,15 +2545,6 @@ void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacit
     FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, pFmt);
 }
 
-namespace {
-// Whether all of the format string parses.
-__forceinline bool ParseWholeFormat(const wchar_t* format, EA::Locale::ParsedFormatField* fields, int* pCount)
-{
-    wchar_t* tail;
-    return ::Locale_ParseFormat((wchar_t*)format, (FormatField*)fields, pCount, &tail) && !tail;
-}
-}  // namespace
-
 // @ 0x00881f30
 namespace EA { namespace Locale {
 // Writes a money string from the digits of its whole and fractional parts; returns its length, or -1.
@@ -2895,7 +2669,6 @@ struct LocTraits_s008825f0 {
     unsigned int raw[0xca8 / 4];
     LocTraitsStr_s008825f0 mCountry;  // +0xca8
     LocTraitsStr_s008825f0 mLanguage; // +0xce0
-    unsigned int tail[5];
 };
 extern const char gEmbeddedVersion_s008825f0[];            // 0x01427914
 static inline int CompareW_s008825f0(const unsigned short* a, const unsigned short* b)
@@ -2904,129 +2677,87 @@ static inline int CompareW_s008825f0(const unsigned short* a, const unsigned sho
     return 1;
 }
 
-static __forceinline void ConvertName(FixedString16* out, const unsigned short* s)
-{
-    EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)out, (const wchar_t*)s);
-}
-static __forceinline int SplitFieldT(int index, const unsigned short* s, unsigned short* out, int cap, unsigned short sep)
-{
-    return GetFieldAsString(index, (const wchar_t*)s, (wchar_t*)out, cap, sep);
-}
-static __forceinline unsigned FindLowerT(const unsigned short* name, unsigned short* out, int cap)
-{
-    return Locale_FindLower((const wchar_t*)name, (wchar_t*)out, cap);
-}
-static __forceinline int FindInChtT(const unsigned short* name, unsigned short* out, int cap)
-{
-    return Locale_FindInCht((const wchar_t*)name, (wchar_t*)out, cap);
-}
-
 // @ 0x008825f0
-__declspec(noinline) FixedString16 __cdecl CRTGetLocale_s008825f0()
+// The locale the C library works in, as the names of this module: what was set here before, or what setlocale answers.
+__declspec(noinline) FixedString16* __cdecl CRTGetLocale_s008825f0(FixedString16* pResult)
 {
+    FixedString16 result;
     if (g_crtLocale.mpBegin != g_crtLocale.mpEnd) {
-        FixedString16 conv;
-        EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&conv, g_crtLocale.mpBegin);
-        FixedString16 tmp;
-        tmp.clear();
-        tmp.append(conv.mpBegin, conv.mpEnd);
-        conv.Free();
-        FixedString16 out;
-        out.append(tmp.mpBegin, tmp.mpEnd);
-        tmp.Free();
-        return out;
+        FixedString16 canonical((FixedString16::NoInit()));
+        result.Assign(*(const FixedString16*)EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&canonical, g_crtLocale.mpBegin));
+        canonical.Free();
+        ((FixedWString<16>*)pResult)->InitDst();
+        pResult->append(result.mpBegin, result.mpEnd);
+        result.Free();
+        return pResult;
     }
-    unsigned short bufLang[128], bufCountry[128], bufField[128], bufWord[128];
-    const char* szLocale = setlocale(0, 0);
-    if (szLocale != 0 && *szLocale != 0) {
-        const char* pVers = gEmbeddedVersion_s008825f0;
-        const char* p = szLocale;
-        while (*p == *pVers && *p != 0) { ++p; ++pVers; }
-        bool bVersion = (*p == 0) && (*pVers == 0);
-        if (bVersion) {
+    const char* pLocale = setlocale(1, 0);
+    if (pLocale && *pLocale) {
+        if (strcmp(pLocale, "C") == 0) {
             LocTraits_s008825f0 traits;
             InitLocaleFormatObj((LocaleFormatObj*)&traits);
             EA::Locale::GetLocaleTraits((LocaleFormatObj*)&traits, kSystemLocale);
-            if (traits.mCountry.mpBegin != traits.mCountry.mpEnd &&
-                traits.mLanguage.mpBegin != traits.mLanguage.mpEnd) {
-                FixedString16 out;
-                EA::Locale::MakeLocaleId((Loc<16>*)&out, (Loc<16>*)&traits.mCountry, (Loc<16>*)&traits.mLanguage);
+            if (traits.mLanguage.mpBegin != traits.mLanguage.mpEnd && traits.mCountry.mpBegin != traits.mCountry.mpEnd)
+            {
+                EA::Locale::MakeLocaleId((Loc<16>*)pResult, (Loc<16>*)&traits.mCountry, (Loc<16>*)&traits.mLanguage);
                 ((LocaleData_s0087dd10*)&traits)->Free();
-                return out;
+                ((eastl::fixed_string<wchar_t, 16, 1>*)&result)->~fixed_string();
+                return pResult;
             }
-            FixedString16 out(kSystemLocale);
+            pResult->FixedString16::FixedString16(kSystemLocale);
             ((LocaleData_s0087dd10*)&traits)->Free();
-            return out;
+            ((eastl::fixed_string<wchar_t, 16, 1>*)&result)->~fixed_string();
+            return pResult;
         }
-        int nLang = 0, nCountry = 0;
-        bool bInLang = true;
-        const char* q = szLocale;
-        char c = *q;
-        while (c != '.' && c != 0) {
-            if (c == '_') {
-                bufLang[nLang] = 0;
-                nLang = 0;
-                bInLang = false;
-                ++q;
-                bufCountry[nCountry] = (unsigned short)(char)*q;
-            } else if (bInLang) {
-                bufLang[nLang] = (unsigned short)(char)c;
-            } else {
-                bufCountry[nCountry] = (unsigned short)(char)c;
+
+        wchar_t language[128], country[128], field[128], word[128];
+        int n = 0;
+        bool bLanguage = true;
+        for (; *pLocale != '.' && *pLocale; ++pLocale, ++n) {
+            if (*pLocale == '_') {
+                language[n] = 0;
+                ++pLocale;
+                n = 0;
+                bLanguage = false;
             }
-            c = q[1];
-            ++q;
-            if (bInLang) ++nLang; else ++nCountry;
+            if (bLanguage)
+                language[n] = *pLocale;
+            else
+                country[n] = *pLocale;
         }
-        bufCountry[nCountry] = 0;
-        unsigned int iVar11 = FindLowerT(bufCountry, bufField, 0x80);
-        int iVar7 = FindInChtT(bufLang, bufField, 0x80);
-        for (const unsigned short* const* pp = (const unsigned short* const*)g_localeAliases;
-             iVar11 < 0x80 && iVar7 < 0x80 && *pp != 0; ++pp) {
-            if (SplitFieldT(3, *pp, bufField, 0x80, L'^') <= 0)
-                continue;
-            int n = 0;
-            if (SplitFieldT(0, bufField, bufWord, 0x80, L'^') >= 0x80)
-                continue;
-            bool nextName = false;
-            for (;;) {
-                ++n;
-                if (CompareW_s008825f0(bufWord, bufCountry)) {
-                    if (SplitFieldT(2, *pp, bufField, 0x80, L'^') >= 0x80)
+        country[n] = 0;
+        const int nCountry = Locale_FindLower(country, country, 128);
+        const int nLanguage = Locale_FindInCht(language, language, 128);
+        if (nCountry < 128 && nLanguage < 128) {
+            for (const wchar_t** ppAlias = g_localeAliases; *ppAlias; ++ppAlias) {
+                if (GetFieldAsString(3, *ppAlias, field, 128, L'^') <= 0)
+                    continue;
+                for (int i = 0; GetFieldAsString(i, field, word, 128, L'^') < 128;) {
+                    ++i;
+                    if (wcscmp(word, country) != 0)
+                        continue;
+                    if (GetFieldAsString(2, *ppAlias, field, 128, L'^') >= 128)
                         break;
-                    int m = 0;
-                    if (SplitFieldT(0, bufField, bufWord, 0x80, L'^') >= 0x80)
-                        break;
-                    for (;;) {
-                        if (CompareW_s008825f0(bufWord, bufLang)) {
-                            FixedString16 tok;
-                            tok = *(const FixedString16*)*pp;
-                            FixedString16 out;
-                            EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&out, tok.mpBegin);
-                            tok.Free();
-                            return out;
+                    for (int j = 0; GetFieldAsString(j, field, word, 128, L'^') < 128; ++j) {
+                        if (wcscmp(word, language) == 0) {
+                            FixedString16 canonical((FixedString16::NoInit())), alias((FixedString16::NoInit()));
+                            EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&canonical, (new (&alias) FixedString16(*ppAlias))->mpBegin);
+                            result = canonical;
+                            canonical.Free();
+                            alias.Free();
+                            pResult->FixedString16::FixedString16(result);
+                            result.Free();
+                            return pResult;
                         }
-                        ++m;
-                        if (SplitFieldT(m, bufField, bufWord, 0x80, L'^') >= 0x80) { nextName = true; break; }
-                        ++n;
-                        if (SplitFieldT(n, bufField, bufWord, 0x80, L'^') < 0x80)
-                            continue;
-                        nextName = true;
-                        break;
                     }
                 }
-                if (nextName)
-                    break;
-                if (SplitFieldT(n, bufField, bufWord, 0x80, L'^') >= 0x80)
-                    break;
             }
-            if (nextName)
-                continue;
         }
     }
-    FixedString16 out;
-    out.append(kSystemLocale.mpBegin, kSystemLocale.mpEnd);
-    return out;
+    ((FixedWString<16>*)pResult)->InitDst();
+    pResult->append(kSystemLocale.mpBegin, kSystemLocale.mpEnd);
+    result.Free();
+    return pResult;
 }
 
 // ---- stand-ins for the migrated SetLocale ----
@@ -3109,7 +2840,8 @@ __declspec(noinline) bool __cdecl SetLocale_s00882b30(const FixedString16& local
         wchar_t crtName[64];
         GetFieldAsString(0, alias, crtName, sizeof(crtName), L'^');
         name = crtName;
-        FixedString16 current = CRTGetLocale_s008825f0();
+        FixedString16 current((FixedString16::NoInit()));
+        CRTGetLocale_s008825f0(&current);
         if (current == name && gLocale == name)
             return true;
         if (!EA::Locale::CRTSetLocale((const wchar_t**)&name) && !bForce)

@@ -143,6 +143,48 @@ struct TTHeadTable {
     short unitsPerEmFlag;          // +0x38
 };
 
+struct EBSC;
+struct InputStream;
+struct bigGlyphMetrics {
+    unsigned short height;        // +0x00
+    unsigned short width;         // +0x02
+    short horiBearingX;           // +0x04
+    short horiBearingY;           // +0x06
+    unsigned short horiAdvance;   // +0x08
+    short vertBearingX;           // +0x0a
+    short vertBearingY;           // +0x0c
+    unsigned short vertAdvance;   // +0x0e
+};
+struct SbitGlyphInfo {
+    unsigned int dataOffset;          // +0x00
+    unsigned short glyphIndex;        // +0x04
+    unsigned short ppemX;             // +0x06
+    unsigned short ppemY;             // +0x08
+    unsigned short substitutePpemX;   // +0x0a
+    unsigned short substitutePpemY;   // +0x0c
+    unsigned char substituteBitDepth; // +0x0e
+    unsigned char bitDepth;           // +0x0f
+    unsigned char flags;              // +0x10
+    unsigned char pad11;              // +0x11
+    unsigned short imageFormat;       // +0x12
+    bigGlyphMetrics bigM;             // +0x14
+    int smallMetricsUsed;             // +0x24
+    unsigned int rowBytes;            // +0x28
+    unsigned char* baseAddr;          // +0x2c
+    unsigned int bitmapSize;          // +0x30
+};
+struct blocClass {
+    tsiMemObject* mem;                // +0x00
+    unsigned int startOffset;         // +0x04
+    int fontIsSbitOnly;               // +0x08
+    unsigned int requestedBitDepth;   // +0x0c
+    SbitGlyphInfo gInfo;              // +0x10  the glyph found last
+};
+int FindGlyph_blocClass(blocClass* self, EBSC* ebsc, void* in, unsigned short code, unsigned short ppemX,
+                        unsigned short ppemY, SbitGlyphInfo* gi);                              // 0x008c5320
+void ExtractBitMap(blocClass* font, EBSC* ebsc, SbitGlyphInfo* gi, InputStream* in, int imgOffset,
+                   unsigned char mode, int level, int maxLevel, unsigned int flags);           // 0x008c6990
+
 struct SfntFont {
     int headerWords[8];      // +0x00
     T1Font* t1;              // +0x20
@@ -151,9 +193,9 @@ struct SfntFont {
     void* type42;            // +0x2c
     void* spd;               // +0x30
     void* stroke;            // +0x34
-    void* bloc;              // +0x38
-    void* bdat;              // +0x3c
-    void* hmtx;              // +0x40
+    blocClass* bloc;         // +0x38
+    EBSC* ebsc;              // +0x3c
+    int bdatOffset;          // +0x40
     T2KTTState* tt;          // +0x44
     void* fft1Hint;          // +0x48
     void* maxp;              // +0x4c
@@ -169,6 +211,8 @@ struct SfntFont {
     int scaleCache[7];       // +0xa4
     int xScaleFixed;         // +0xc0
     int yScaleFixed;         // +0xc4
+    int hintFlags[5];        // +0xc8
+    InputStream* in;         // +0xdc
 };
 
 struct GlyphData {
@@ -361,10 +405,6 @@ extern "C" int _setjmp(int* env);                                               
 extern "C" void* GetT1NameProperty(void* t1, void* a, void* b);                                // 0x008b87e0
 extern "C" void* GetT2NameProperty(void* t2, void* a, void* b);                                // 0x008baee0
 extern "C" void* GetPFRNameProperty(void* pfr, void* a, void* b);                              // 0x008b1980
-extern "C" int FUN_008c5320(void* g, unsigned a, unsigned b, unsigned idx, unsigned s28,
-                            unsigned s2c, void* pts);                                          // 0x008c5320
-extern "C" void FUN_008c6990(void* g, unsigned a, void* pts, unsigned b, unsigned c, int d,
-                             int e, unsigned mask, unsigned flags);                            // 0x008c6990
 extern "C" int PFR_GetSbits(char* ctx, int key, unsigned int noLoad, unsigned int flags);   // 0x008b3440
 void FUN_008c39a0(int self, unsigned short mode);                                             // 0x008c39a0
 extern "C" void FUN_008c3580(char* p, unsigned v);                                             // 0x008c3580
@@ -807,7 +847,7 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
             hor.underlineThickness = sfnt->underlinePosition;
             ver.underlinePosition = 0;
             ver.underlineThickness = 0;
-            GetFontWideSbitMetrics(sfnt->bloc, sfnt->bdat, xPixels, yPixels, &hor, &ver);
+            GetFontWideSbitMetrics(sfnt->bloc, sfnt->ebsc, xPixels, yPixels, &hor, &ver);
             t->horizontalFontMetricsAreValid = hor.valid;
             t->verticalFontMetricsAreValid = ver.valid;
         }
@@ -1401,118 +1441,101 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
 }
 
 // @ 0x008c1910
-// `idx` is volatile on purpose: the original receives p in ESI and (idx, a2, flags) on the stack,
-// so cl must not promote idx into a register (see the byte-exact call site in T2K_RenderGlyph).
-extern "C" static int FUN_008c1910(char* p, volatile unsigned idx, char a2, unsigned flags)
+static __declspec(noinline) int FUN_008c1910(T2K* t, unsigned code, unsigned char greyScaleLevel, unsigned flags)
 {
-    int u3c = I32(PTR(p, 0x184), 0x3c);
-    int changed = 0;
-    char* g = PTR(PTR(p, 0x184), 0x38);   // glyph/sub-font scratch object
-    if (I32(p, 0x1c) != 0 && g != 0 && I32(PTR(p, 0x184), 0x40) != 0) {
-        unsigned short s2c = U16(p, 0x12c);
-        unsigned short s28 = U16(p, 0x128);
-        char* pts = g + 0x10;             // per-glyph point/metric record
+    int found = 0;
+    EBSC* ebsc = t->font->ebsc;
+    blocClass* bloc = t->font->bloc;
+    if (t->isIdentity != 0 && bloc != 0 && t->font->bdatOffset != 0) {
+        unsigned short ppemX = (unsigned short)t->xPixelsPerEm;
+        unsigned short ppemY = (unsigned short)t->yPixelsPerEm;
+        SbitGlyphInfo* gi = &bloc->gInfo;
         unsigned short glyph;
-        if ((flags & 8) == 0)
-            glyph = (unsigned short)GetSfntClassGlyphIndex((SfntFont*)PTR(p, 0x184), (int)idx);
+        unsigned char bitDepth;
+        if ((flags & 8) != 0)
+            glyph = (unsigned short)code;
         else
-            glyph = (unsigned short)idx;
-        unsigned char cVar7;
-        if (I32(g, 0xc) != 0)
-            cVar7 = (unsigned char)I32(g, 0xc);
-        else if (a2 != 0)
-            cVar7 = (unsigned char)((I32(p, 0x48) != 0) + 7);
+            glyph = GetSfntClassGlyphIndex(t->font, code);
+        if (bloc->requestedBitDepth != 0)
+            bitDepth = (unsigned char)bloc->requestedBitDepth;
+        else if (greyScaleLevel == 0)
+            bitDepth = 1;
         else
-            cVar7 = 1;
-        if (U16(pts, 4) == glyph && U16(pts, 6) == s28 && U16(pts, 8) == s2c &&
-            U16(pts, 0xa) == s28 && U16(pts, 0xc) == s2c && U8(pts, 0xe) == cVar7 &&
-            I32(pts, 0) != 0) {
-            changed = 1;
+            bitDepth = (unsigned char)((t->lcdMode != 0) + 7);
+        if (gi->glyphIndex == glyph && gi->ppemX == ppemX && gi->ppemY == ppemY && gi->substitutePpemX == ppemX &&
+            gi->substitutePpemY == ppemY && gi->substituteBitDepth == bitDepth && gi->dataOffset != 0) {
+            found = 1;
         } else {
-            FUN_008c5320(g, (unsigned)u3c, U32(PTR(p, 0x184), 0xdc), glyph, s28, s2c, pts);
-            if (U16(pts, 4) == glyph && U16(pts, 6) == s28 && U16(pts, 8) == s2c &&
-                I32(pts, 0) != 0)
-                changed = 1;
+            FindGlyph_blocClass(bloc, ebsc, t->font->in, glyph, ppemX, ppemY, gi);
+            if (gi->glyphIndex == glyph && ppemX == gi->ppemX && ppemY == gi->ppemY && gi->dataOffset != 0)
+                found = 1;
             else
-                changed = 0;
+                found = 0;
         }
-        int bits = I32(g, 0xc);
-        if (bits == 0 || bits == (int)U8(g, 0x1f)) {
-            if (changed != 0) {
-                unsigned char mask;
-                int save = a2;
+        if (bloc->requestedBitDepth != 0 && bloc->requestedBitDepth != gi->bitDepth) {
+            found = 0;
+        } else if (found) {
+            unsigned char mode = greyScaleLevel;
+            unsigned char maxLevel;
+            if (bloc->requestedBitDepth != 0) {
+                mode = 0xff;
+                maxLevel = (unsigned char)((1 << bloc->requestedBitDepth) - 1);
+            } else if (greyScaleLevel == 0) {
+                maxLevel = 1;
+            } else {
+                maxLevel = t->lcdMode != 0 ? 0xff : 0x7e;
+            }
+            unsigned short cmd = (unsigned short)flags;
+            if (cmd & 0x20)
+                maxLevel = 0;
+            ExtractBitMap(bloc, ebsc, gi, t->font->in, t->font->bdatOffset, mode, 0, maxLevel, flags);
+            if (gi->baseAddr != 0) {
+                t->baseAddr = gi->baseAddr;
+                gi->baseAddr = 0;
+                t->ownsBaseAddr = 1;
+            } else {
+                t->ownsBaseAddr = 0;
+            }
+            t->glyphIndex = glyph;
+            t->greyScaleLevel = gi->bitDepth;
+            if ((cmd & 0x20) == 0 && t->ownsBaseAddr != 0 && t->useFilter != 0) {
+                unsigned char* bits = ((FF_GetCacheMemoryPtr)t->filterParam1)((void*)t->filterParam0, gi->bitmapSize);
                 if (bits != 0) {
-                    mask = (unsigned char)((1 << bits) - 1);
-                    save = 0xff;
-                } else if (a2 == 0) {
-                    mask = 1;
-                } else {
-                    mask = (I32(p, 0x48) != 0) ? 0xff : 0x7e;
-                }
-                if ((flags & 0x20) != 0)
-                    mask = 0;
-                FUN_008c6990(g, (unsigned)u3c, pts, U32(PTR(p, 0x184), 0xdc),
-                             U32(PTR(p, 0x184), 0x40), save, 0, mask, flags);
-                if (I32(g, 0x3c) == 0) {
-                    I32(p, 0x30) = 0;
-                } else {
-                    I32(p, 0x118) = I32(g, 0x3c);
-                    I32(g, 0x3c) = 0;
-                    I32(p, 0x30) = 1;
-                }
-                I16(p, 0x108) = (short)glyph;
-                U8(p, 0x124) = U8(g, 0x1f);
-                if ((flags & 0x20) == 0 && I32(p, 0x30) != 0 && I32(p, 0x28) != 0) {
-                    char* q = ((char* (*)(void*, void*))PTR(p, 0x24))((void*)I32(p, 0x20),
-                                                                      (void*)U32(g, 0x40));
-                    if (q != 0) {
-                        unsigned n = U32(g, 0x40);
-                        unsigned k = 0;
-                        if (n != 0) {
-                            do {
-                                q[k] = PTR(p, 0x118)[k];
-                                k++;
-                            } while (k < n);
-                        }
-                        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), PTR(p, 0x118));
-                        PTR(p, 0x118) = q;
-                        I32(p, 0x30) = 0;
-                    }
+                    unsigned int n = gi->bitmapSize;
+                    for (unsigned int i = 0; i < n; i++)
+                        bits[i] = ((unsigned char*)t->baseAddr)[i];
+                    tsi_DeAllocMem(t->mem, t->baseAddr);
+                    t->baseAddr = bits;
+                    t->ownsBaseAddr = 0;
                 }
             }
-        } else {
-            changed = 0;
         }
-        I32(p, 0xd0) = (int)U16(g, 0x2c);
-        I32(p, 0xd4) = 0;
-        I32(p, 0x114) = I32(g, 0x38);
-        I32(g, 0x38) = 0;
-        I32(p, 0x10c) = (int)U16(g, 0x26);
-        I32(p, 0x110) = (int)U16(g, 0x24);
-        I32(p, 0xcc) = 1;
-        I32(p, 0xe4) = (int)I16(g, 0x28) << 6;
-        I32(p, 0xe0) = (int)I16(g, 0x2a) << 6;
-        int hi = (int)(U32(g, 0x2c) << 0x10);
-        I32(p, 0xd0) = hi;
-        I32(p, 0xd8) = hi;
-        I32(p, 0xe8) = 1;
-        I32(p, 0xdc) = 0;
-        I32(p, 0xd4) = 0;
-        I32(p, 0x100) = (int)I16(g, 0x2e) << 6;
-        I32(p, 0xfc) = (int)I16(g, 0x30) << 6;
-        int hi2 = (int)(U32(g, 0x32) << 0x10);
-        I32(p, 0xf0) = hi2;
-        I32(p, 0xf8) = hi2;
-        I32(p, 0xf4) = 0;
-        I32(p, 0xec) = 0;
-        if (I32(g, 0x34) != 0) {
-            if ((U8(g, 0x20) & 1) == 0)
-                I32(p, 0xcc) = 0;
-            if ((U8(g, 0x20) & 2) == 0)
-                I32(p, 0xe8) = 0;
+        t->xAdvanceWidth16Dot16 = gi->bigM.horiAdvance;
+        t->yAdvanceWidth16Dot16 = 0;
+        t->rowBytes = gi->rowBytes;
+        gi->rowBytes = 0;
+        t->width = gi->bigM.width;
+        t->height = gi->bigM.height;
+        t->vert_metricsExtra = 1;
+        t->fLeft26Dot6 = gi->bigM.horiBearingX << 6;
+        t->fTop26Dot6 = gi->bigM.horiBearingY << 6;
+        t->xLinearAdvanceWidth16Dot16 = t->xAdvanceWidth16Dot16 = gi->bigM.horiAdvance << 16;
+        t->yLinearAdvanceWidth16Dot16 = 0;
+        t->yAdvanceWidth16Dot16 = 0;
+        t->fExtra26Dot6 = 1;
+        t->vert_fLeft26Dot6 = gi->bigM.vertBearingX << 6;
+        t->vert_fTop26Dot6 = gi->bigM.vertBearingY << 6;
+        t->vert_yLinearAdvanceWidth16Dot16 = t->vert_yAdvanceWidth16Dot16 = gi->bigM.vertAdvance << 16;
+        t->vert_xLinearAdvanceWidth16Dot16 = 0;
+        t->vert_xAdvanceWidth16Dot16 = 0;
+        if (gi->smallMetricsUsed != 0) {
+            if ((gi->flags & 1) == 0)
+                t->vert_metricsExtra = 0;
+            if ((gi->flags & 2) == 0)
+                t->fExtra26Dot6 = 0;
         }
     }
-    return changed;
+    return found;
 }
 
 // @ 0x008c1c30
@@ -1546,7 +1569,7 @@ extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, un
                 }
             }
             if (I32(p, 0x17c) != 0 && (uVar3 & 2) != 0) {
-                if (FUN_008c1910(p, (unsigned)a2, (char)a5, uVar3) != 0) {
+                if (FUN_008c1910((T2K*)p, a2, (unsigned char)a5, uVar3) != 0) {
                     I32(p, 0x120) = 1;
                     break;
                 }

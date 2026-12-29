@@ -36,3 +36,4 @@
 ../src/game/SPEngine/_at_007e0000.cpp  __unwindfunclet$?RegisterTextEffect@@YAXPAX0@Z$0  01217110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ??0EffectDesc@@QAE@ABU0@@Z  007ed7c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?UpdateFromFrame@VolState@@QAEXHPAUcSPTransform@@@Z  007ef730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007e0000.cpp  ?Update@EffectObject_s007ee060@@QAEXMHH@Z  007ee060  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

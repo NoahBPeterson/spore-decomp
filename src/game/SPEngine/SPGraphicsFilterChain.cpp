@@ -696,7 +696,7 @@ struct cScreenFilter {
     cScreenFilter();            // 0x006f5ed0
     bool AddCameraTexture(unsigned short w, unsigned short h, int* pIndex); // 0x006f6830
     void RemoveCameraTextures();                                            // 0x006f6910
-    void Apply(int a, int b, uint8_t c, void* d);                               // 0x006f5260
+    void Apply(unsigned __int64 source, uint8_t dest, SP::cViewer** viewers);                               // 0x006f5260
     bool Resolve(u64 k);                                                    // 0x006f8260
     void ClearResources();                                                  // 0x006f8190
     bool CreateScreenFilterInternal(FilterDesc* d);                         // 0x006f87f0
@@ -978,11 +978,33 @@ void** FUN_006f4450(void** first, void** last, void** destEnd)
     return destEnd;}
 
 struct HtIter_s006f_7430 { void* node; void** bucket; };
+struct HtNode_s006f_7430 { unsigned short mKey; void* mpValue; HtNode_s006f_7430* mpNext; };
+struct HtFound_s006f_7430 {               // an iterator as the lookup returns it
+    void* node;
+    void** bucket;
+    HtFound_s006f_7430() {}
+    HtFound_s006f_7430(const HtFound_s006f_7430& other) : node(other.node), bucket(other.bucket) {}
+};
 struct KeyHashtable {
     char     pad[4];
     void**   mpBuckets;     // +0x04
     unsigned mBucketCount;  // +0x08
-    HtIter_s006f_7430* find(HtIter_s006f_7430* out, const unsigned& key);   // 0x892970
+    // Defined here, as the hash table's template was: the caller then knows that the key's address goes nowhere.
+    __declspec(noinline) HtFound_s006f_7430 find(const unsigned short& key)  // 0x892970
+    {
+        void** const bucket = mpBuckets + key % mBucketCount;
+        for (HtNode_s006f_7430* node = (HtNode_s006f_7430*)*bucket; node; node = node->mpNext)
+            if (node->mKey == key) {
+                HtFound_s006f_7430 found;
+                found.node = node;
+                found.bucket = bucket;
+                return found;
+            }
+        HtFound_s006f_7430 none;
+        none.bucket = mpBuckets + mBucketCount;
+        none.node = *none.bucket;
+        return none;
+    }
     HtIter_s006f_7430 end() const
     {
         HtIter_s006f_7430 it;
@@ -2082,19 +2104,20 @@ __forceinline bool cScreenFilter::Resolve(u64 k)
 bool cFilterChain2::Resolve(u64 key)
 {
     if (key != (u64)-1) {
-        HtIter_s006f_7430 tmp;
-        const HtIter_s006f_7430 it = *mTable.find(&tmp, (unsigned short)key);
+        const HtIter_s006f_7430 it = (const HtIter_s006f_7430&)mTable.find((unsigned short)key);
         if (it.node == mTable.end().node) {
             ResRef ref;
             if (FUN_006f4500(key, (cImageHost*)&ref)) {
                 mRefs.push_back(ref);
                 *mIndex.FUN_006f6630(key) = mRefs.size() - 1;
-            } else if (FUN_006f44c0(key, (cImageHost*)&ref)) {
+                return true;
+            }
+            if (FUN_006f44c0(key, (cImageHost*)&ref)) {
                 mRefs.push_back(ref);
                 *mIndex.FUN_006f6630(key) = mRefs.size() - 1;
-            } else {
-                return false;
+                return true;
             }
+            return false;
         }
         return true;
     }
@@ -2106,10 +2129,9 @@ void cFilterChain::ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5) 
     for (uint16_t i = 0; i < count; ++i) {
         FilterElem* e = &d->mBegin[i];
         uint8_t dest = e->mDest;
-        int srcLo = (int)e->mSourceLo;
-        int srcHi = (int)e->mSourceHi;
+        const uint64_t source = *(const uint64_t*)&e->mSourceLo;
         if (m134) {
-            mFilters.mpBegin[(int)(int16_t)p5]->Apply(srcLo, srcHi, dest, p4);
+            mFilters.mpBegin[(int)(int16_t)p5]->Apply(source, dest, (SP::cViewer**)p4);
         }
         mViewers[2]->Copy(*(cViewer**)p4, false, false);
         mViewers[2]->SetViewOffset(0.0f, 0.0f);
@@ -2123,26 +2145,26 @@ void cFilterChain::ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5) 
             }
         }
         switch (e->mFlags) {
-        case 0:  Op0(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 1:  Op1(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 2:  Op2(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 3:  Op3(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 4:  Op4(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 5:  Op5(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 6:  Op6(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 7:  Op7(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 8:  OpBig(0x78, 0, srcLo, srcHi, dest, 0, 0, (int)mViewers[2], p5); break;
-        case 9:  OpBig(0x82, 0, srcLo, srcHi, dest, 0, 0, (int)mViewers[2], p5); break;
-        case 10: Op8(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 12: Op12(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 13: Op13(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 14: OpBig(0xd2, 0, srcLo, srcHi, dest, 0, 0, (int)mViewers[2], p5); break;
-        case 15: Op15(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
-        case 16: Op16(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 0:  Op0(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 1:  Op1(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 2:  Op2(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 3:  Op3(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 4:  Op4(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 5:  Op5(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 6:  Op6(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 7:  Op7(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 8:  OpBig(0x78, 0, (int)source, (int)(source >> 32), dest, 0, 0, (int)mViewers[2], p5); break;
+        case 9:  OpBig(0x82, 0, (int)source, (int)(source >> 32), dest, 0, 0, (int)mViewers[2], p5); break;
+        case 10: Op8(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 12: Op12(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 13: Op13(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 14: OpBig(0xd2, 0, (int)source, (int)(source >> 32), dest, 0, 0, (int)mViewers[2], p5); break;
+        case 15: Op15(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
+        case 16: Op16(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5); break;
         case 17: {
             cScreenFilter* f = mFilters.mpBegin[(int)(int16_t)p5];
             if (f->mStrength > 0.0f)
-                Op17(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5);
+                Op17(d, e, (int)source, (int)(source >> 32), dest, (int)mViewers[2], p5);
             break;
         }
         default: break;

@@ -187,32 +187,6 @@ inline int GetStageLevel(int stage)
     return *p;
 }
 
-// @ 0x00e777a0
-void SP_sPoke_Start(cSpawnCell* a1, Cell2* a2, int a3, int a4, int a5)
-{
-    if (a1->mField17f == 1)
-        return;
-    int it[4];
-    FUN_00743b50(it);
-    CellInfo* info = (CellInfo*)FUN_00e4cc40(*(int*)((char*)a2 + 0x108), &a1);
-    int cc = info->mFieldCC;
-    if (cc == 0) {
-        FUN_00e82130(it);
-        return;
-    }
-    int lvl = a1->mField358;
-    if (lvl == -1)
-        lvl = sGetSourceLevel();
-    int att = sCreateLeakAttachment(a2, a4, lvl, cc, -1);
-    if (att != 0) {
-        cSpawnCell* c = (cSpawnCell*)gspCellGame->mCells.Get(a1->mHandle);
-        int r = FUN_00e6d200(c, 0, 0x1c, c->mField1b0);
-        FUN_00e51ee0(0xe, (float)r, *(int*)a1, *(int*)a2, a3, -1, 0, 0, 0, 0, a5, 0, 0, 0, 0, 0);
-        FUN_00e593b0(*(int*)a1, *(int*)a2, a3, a5);
-    }
-    FUN_00e82130(it);
-}
-
 // @ 0x00e778b0
 bool FUN_00e778b0(int* p)
 {

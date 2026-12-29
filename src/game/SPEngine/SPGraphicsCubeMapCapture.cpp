@@ -252,7 +252,7 @@ struct CoeffRef { const void* p; int i; };
 namespace rw { namespace graphics {
 class RasterReceiver {
 public:
-    bool FillSpriteTexture(void* pixels, unsigned int bytes, unsigned char level);   // 0x011f0440
+    int FillSpriteTexture(void* pixels, unsigned int bytes, unsigned char level);   // 0x011f0440
 };
 } }
 struct CubeFace {

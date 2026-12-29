@@ -3,6 +3,7 @@
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SPGonzago/PhantomSyncCallees.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/vector_map_search.h"
@@ -14,7 +15,6 @@ extern bool  g_defaultBool;    // 0x015d9c70
 extern "C" int g_defaultInt;     // 0x015d9c68
 extern float g_defaultFloat;   // 0x015d9c6c
 float kBoxLowerCornerStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
-extern float g_146113c, g_14611c0;   // +-1e20f, read only by the unmatched 0x00b489d0
 extern unsigned int sPhantomKeyGuard, sPhantomKey, sCollisionPhantomKeyGuard, sCollisionPhantomKey;
 extern float gForceScale;
 extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
@@ -91,11 +91,19 @@ struct cSPTransform_s00b4_0a20
 	void BackTransformPoint(Vec3* p) { As<cSPTransform*>(this)->BackTransformPoint(*As<cSPVector3*>(p)); }   // 0x004ff6d0
 	void TransformVector(Vec3* v);           // 0x0049d640
 };
+struct HullPoints                 // the first two words of a vector of corner points
+{
+	Vec3* mpBegin;
+	Vec3* mpEnd;
+	Vec3* begin() { return mpBegin; }
+	Vec3* end() { return mpEnd; }
+	int size() const { return (int)(mpEnd - mpBegin); }
+	Vec3& operator[](int i) { return mpBegin[i]; }
+};
 struct Hull
 {
 	char pad0[0x4c];
-	Vec3* m_begin;   // +0x4c
-	Vec3* m_end;     // +0x50
+	HullPoints m_points;   // +0x4c
 };
 struct GeomData
 {
@@ -123,6 +131,7 @@ struct cSpatialProxy
 	void ApplyLinearImpulse(float* v);                                // 0x00b3dec0
 	Quaternion* GetQuaternion(Quaternion* out);                       // 0x00b3f300
 	Matrix33* GetMatrix(Matrix33* out);                               // 0x00b3f3a0
+	void GetDirectionTo(float* out, int idx, cSpatialProxy* other);   // 0x00b3da90
 	void GetTransform(cSPTransform_s00b3_ef30* out);                  // 0x00b3f6c0
 	void GetBoundingBox(cSPBoundingBox_s00b3_ef30* out);              // 0x00b3f420
 	cSPBoundingBox_s00b3_ef30* GetScaledBoundingBox(cSPBoundingBox_s00b3_ef30* out);   // 0x00b3f730
@@ -130,7 +139,8 @@ struct cSpatialProxy
 class Geom
 {
 public:
-	void GetCenter(Vec3* out);                    // 0x00b3d9c0
+	// noalias: the callee writes only *out. Retail reuses the slot of the second centre for a later local.
+	__declspec(noalias) void GetCenter(Vec3* out);   // 0x00b3d9c0
 	float GetRadius() { return As<SP::cCollidable*>(this)->GetRadius(); }   // 0x00b3d630
 	Hull* GetHull() { return As<Hull*>(As<SP::cCollidable*>(this)->M_d6a0()); }   // 0x00b3d6a0
 	void GetTransform(cSPTransform_s00b4_0a20* out) { As<cSpatialProxy*>(this)->GetTransform(As<cSPTransform_s00b3_ef30*>(out)); }   // 0x00b3f6c0
@@ -304,6 +314,20 @@ public:
 
     void GetWorldPoints(Vector3* a, Vector3* b);
     void ProjectDirection(const Vector3& dir, float* centerDot, float* extent);
+
+    // Number of separating axes this shape adds: one towards the other shape, or the three axes of a box.
+    int GetAxisCount() const
+    {
+        switch (mShapeType) {
+        case 0:
+        case 1:
+            return 1;
+        case 2:
+            return 3;
+        default:
+            return 0;
+        }
+    }
 };
 void __cdecl TriangleNormal(Vector3* out, const Vector3* a, const Vector3* b, Vector3 c); // 0x00b3d8d0
 struct RaycastFanCaster {
@@ -677,7 +701,14 @@ extern "C" float g_167eb90;                 // 0x0167eb90 contact normal.y
 extern "C" float g_167eb94;                 // 0x0167eb94 contact normal.z
 extern "C" rw::math::fpu::Matrix33Template<float, 0> g_167ec08;   // 0x0167ec08 Matrix3 source
 rw::math::fpu::Matrix33Template<float, 0>* InvertScaled(rw::math::fpu::Matrix33Template<float, 0>* out, const float (*in)[3], float* pDet);   // 0x004fc990
-struct RowMat33;
+// A 3x3 matrix whose rows can be indexed.
+struct RowMat33 : public rw::math::fpu::Matrix33Template<float, 0> {
+    typedef rw::math::fpu::Vector3Template<float, 0> Row;
+    RowMat33() {}
+    RowMat33(const RowMat33& other) { xAxis = other.xAxis; yAxis = other.yAxis; zAxis = other.zAxis; }
+    Row&       operator[](int i) { return (&xAxis)[i]; }
+    const Row& operator[](int i) const { return (&xAxis)[i]; }
+};
 RowMat33 ExtractMatrix33(const RowMat33& src, float scale);             // 0x00477820
 extern "C" void  FUN_00b3d9c0(void*, void*);                       // 0x00b3d9c0
 extern "C" void  FUN_00b42370(void*, void*, void*);                // 0x00b42370
@@ -690,8 +721,15 @@ struct Iter { void* node; void* bucket; Iter() {} Iter(void** pBucket) : node(*p
 extern "C" void  FUN_00bbc330(int, int);                           // 0x00bbc330
 extern "C" void  FUN_00b72260(int);                                // 0x00b72260
 typedef unsigned int  u32;
-struct X {
-    void FUN_00b43290();                 // thiscall: compose two bases into this+0xa4 / +0xf8
+// The part of a proxy that holds its inertia tensors (class name inferred, _at_00b30000.cpp reads the same +0xa4 as mInvInertia).
+struct cInertiaProxy : public cSpatialProxy {
+    char     mPad00[0x5c];
+    RowMat33 mLocalInvInertia;           // +0x5c
+    char     mPad80[0xa4 - 0x80];
+    RowMat33 mInvInertia;                // +0xa4
+    char     mPadC8[0xf8 - 0xc8];
+    RowMat33 mRotation;                  // +0xf8
+    void UpdateInvInertia();             // 0x00b43290
 };
 // ---- items of slice s00b43290 end
 
@@ -1164,14 +1202,13 @@ struct cMoverOwner {
     cRecordList   mRecordList;                    // +0x47c
     void Register(cRegistrarObject* pObj);        // 0x00b470b0
 };
-struct cSlabBox {
-    void Compute(float* pDir, float* pLo, float* pHi);   // 0x00b425b0
-};
 struct cSlabTester {
     char mFlag;                                   // +0x00
-    bool Clip(void* pBoxA, void* pBoxB, float* pNormal, float* pV,
-              float fDistance, float* pBest, unsigned char* pMask,
-              float* pMin, float* pMax, float* pNegDir, float* pPosDir);
+    bool Clip(CollisionShape* pBoxA, CollisionShape* pBoxB, const cSPVector3* pNormal, const cSPVector3* pV,
+              float fDistance, cSPVector3* pBest, bool* pMask,
+              float* pMin, float* pMax, cSPVector3* pNegDir, cSPVector3* pPosDir);
+    bool SweepShapes(CollisionShape* pShapeA, CollisionShape* pShapeB, const cSPVector3* pMotion,
+                     float limit, float* pTime, cSPVector3* pNormal);
 };
 // ---- items of slice s00b46660 end
 
@@ -1211,7 +1248,7 @@ struct Obj_s00b4_7600 {
     float F_b3d630() { return ((SP::cCollidable*)this)->GetRadius(); }
     void F_b3f420(cSPBoundingBox* b) { ((cSpatialProxy*)this)->GetBoundingBox((cSPBoundingBox_s00b3_ef30*)b); }
     cSPBoundingBox* F_b3f730(cSPBoundingBox* b) { return (cSPBoundingBox*)((cSpatialProxy*)this)->GetScaledBoundingBox((cSPBoundingBox_s00b3_ef30*)b); }
-    void F_b43290() { ((X*)this)->FUN_00b43290(); }
+    void F_b43290() { ((cInertiaProxy*)this)->UpdateInvInertia(); }
 };
 struct cObj;
 struct Pool_s00b4_7600 {
@@ -1425,11 +1462,6 @@ inline void   vtRelease(cGameObject* p)           { ((cGameVtbl*)vtOf(p))->Relea
 inline cGameObject* vtGetSubTag(cGameObject* p, uint id)
                                                   { return ((cGameVtbl*)vtOf(p))->GetSubTag(p, id); }
 inline uint   vtGetId(cGameObject* p)             { return ((cGameVtbl*)vtOf(p))->GetId(p); }
-struct cSurfaceObj {
-    char  mPad00[0x0c];
-    int   mKind;                                                 // +0x0c
-    Vec3* FUN_00b3da90(Vec3* pOut, int nIndex, cSurfaceObj* pOther);  // 0x00b3da90
-};
 struct HavokSystem { void FUN_00b5a260(void* p2, void* p3); };   // 0x00b5a260
 extern "C" int __fastcall FUN_00b45b50(char* self, int edx_unused, int a4, int a8, int a12);
 struct cIter_s00b4_8110 { void* mpNode; void* mpBucket; uchar mInserted; };
@@ -1457,11 +1489,6 @@ struct cSim_s00b4_8110 {
     __forceinline void  FUN_00b5a260(cGameObject* p2, cGameObject* p3) { ((HavokSystem*)this)->FUN_00b5a260(p2, p3); }   // 0x00b5a260
     void  Fn_00b48770(cGameObject* pObj, bool bFlag);            // 0x00b48770
     void  Fn_00b48920();                                         // 0x00b48920
-    bool  Fn_00b489d0(cSurfaceObj* pA, cSurfaceObj* pB, Vec3* pNormal,
-                      float fLimit, float* pOutT, Vec3* pOutVec); // 0x00b489d0
-    bool  Clip(void* pBoxA, void* pBoxB, Vec3* pNormal, Vec3* pV,
-               float fDistance, Vec3* pBest, uchar* pMask,
-               float* pMin, float* pMax, Vec3* pNegDir, Vec3* pPosDir); // 0x00b47200
 };
 struct cUpdateObj {
     virtual void d00() {} virtual void d01() {} virtual void d02() {} virtual void d03() {}
@@ -1493,19 +1520,6 @@ struct cWorldObj {
 extern cWorldObj* g_167eb70_s00b4_8110;                                     // 0x0167eb70
 extern char  __cdecl FUN_0064f350(void* pNode, uint key, int flag);
 static const int& Min_s00b4_8110(const int& a, const int& b) { return a < b ? a : b; }
-static int SampleCount(int k)
-{
-    int n;
-    if (k < 0)
-        n = 0;
-    else if (k <= 1)
-        n = 1;
-    else if (k == 2)
-        n = 3;
-    else
-        n = 0;
-    return n;
-}
 struct SteerNode {
     int mMode;
     int  mField04;                                               // +0x04
@@ -2190,12 +2204,12 @@ struct RigidBody_s00b4d880 {
 struct Vector3_s00b43d50 { float x, y, z; Vector3_s00b43d50() {} Vector3_s00b43d50(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct BoundingBox_s00b43d50 { Vector3_s00b43d50 lower, upper; BoundingBox_s00b43d50(); }; // 0x00576b40
 struct ContactManifold_s00b43d50 {
-    Vector3_s00b43d50 mPoints[16];   // +0x000
-    Vector3_s00b43d50 mPointsB[16];  // +0x0c0
+    cSPVector3 mPoints[16];   // +0x000
+    cSPVector3 mPointsB[16];  // +0x0c0
     int mCount;                      // +0x180
-    Vector3_s00b43d50 mNormal;       // +0x184
+    cSPVector3 mNormal;       // +0x184
     float mf190;                     // +0x190
-    Vector3_s00b43d50 mPenetration;  // +0x194
+    cSPVector3 mPenetration;  // +0x194
 };
 struct cSPTransform_s00b43d50 {
     unsigned short mFlags;
@@ -2208,7 +2222,14 @@ struct cSPTransform_s00b43d50 {
     void TransformVector(Vector3_s00b43d50* v);                // 0x0049d640
 };
 __forceinline void cSPTransform_s00b4_0a20::TransformVector(Vec3* v) { As<cSPTransform_s00b43d50*>(this)->TransformVector(As<Vector3_s00b43d50*>(v)); }   // 0x0049d640
-struct Polyline_s00b43d50 { unsigned char pad[0x4c]; Vector3_s00b43d50* mpBegin; Vector3_s00b43d50* mpEnd; };
+// The hull's corners: an eastl::vector<cSPVector3> as far as this file reads it.
+struct HullCorners {
+    RwVector3* mpBegin;
+    RwVector3* mpEnd;
+    const RwVector3* begin() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Polyline_s00b43d50 { unsigned char pad[0x4c]; HullCorners mCorners; };
 struct ColliderImpl_s00b43d50 { unsigned char pad[0x71]; unsigned char mbHasHull; };
 struct Collider_s00b43d50 {
     unsigned int pad0;
@@ -2323,7 +2344,7 @@ public:
     void FUN_00b3f940();                              // 0x00b3f940
     void FUN_00b3f300(void* pOut) { As<cSpatialProxy*>(this)->GetQuaternion(As<Quaternion*>(pOut)); }   // 0x00b3f300
     void FUN_00b3f420(void* pOut);                    // 0x00b3f420
-    void FUN_00b43290();                              // 0x00b43290
+    void FUN_00b43290() { ((cInertiaProxy*)this)->UpdateInvInertia(); }   // 0x00b43290
     void Update(float fDelta);                        // 0x00b45ca0
 };
 
@@ -2362,20 +2383,6 @@ struct HkObj_s00b4_e1d0 {
 };
 typedef float* (__thiscall *FnGetVec)(void* self, int a);
 typedef char*  (__thiscall *FnGetByName)(void* self, char* name);
-struct hkBool_s00b4_e1d0 {
-    u8 b;
-    hkBool_s00b4_e1d0();
-    hkBool_s00b4_e1d0(const hkBool_s00b4_e1d0&);
-    hkBool_s00b4_e1d0& operator=(const hkBool_s00b4_e1d0&);
-};
-struct hkMatrix3_s00b4_e1d0 {
-    hkBool_s00b4_e1d0 isApproximatelyEqual(const hkMatrix3_s00b4_e1d0& other, float eps) const;   // 0x010815a0
-};
-struct hkShapePhantom {
-    void setTransform(const void* xf);                // 0x0108db50
-    void setPosition(const float* v, float w);        // 0x0108dbb0
-};
-struct hkTransform_s00b4_e1d0 { float rot[12]; float tr[4]; };   // column-major hkRotation + hkVector4
 struct C101 { void* M_d8c0(); };                                       // 0x00b3d8c0
 struct cCollisionInfo {
     u32   collisionType;      // +0x00
@@ -3063,18 +3070,23 @@ struct Sim_s00b4_c270 {
 };
 // ---- items of slice s00b4c270 end
 
-static __forceinline void Set_00b40a20(Vec3& out, const cSPVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
-static __forceinline cSPVector3 Minus_00b40a20(const Vec3& a, const Vec3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline cSPVector3 Times_00b40a20(const Vec3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
-static __forceinline void Scale_00b40a20(Vec3& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
-static __forceinline int Count_00b40a20(const Hull* h) { return h->m_end - h->m_begin; }
-static __forceinline float LengthSquared_00b40a20(const Vec3& v)
+// Vector helpers of the sphere contact below, as in its matched relative 0x00b3e3e0.
+static __forceinline Vec3 Subtract_00b40a20(const cSPVector3& a, const cSPVector3& b)
 {
-	float s = v.x * v.x;
-	s += v.z * v.z;
-	s += v.y * v.y;
-	return s;
+	Vec3 difference;
+	difference.x = a.x - b.x;
+	difference.y = a.y - b.y;
+	difference.z = a.z - b.z;
+	return difference;
 }
+static __forceinline cSPVector3 ToVector_00b40a20(const Vec3& v) { return cSPVector3(v.x, v.y, v.z); }
+static __forceinline cSPVector3 Difference_00b40a20(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Sum_00b40a20(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Scaled_00b40a20(const cSPVector3& v, const float& scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline float LengthSquared_00b40a20(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline void Scale_00b40a20(cSPVector3& v, float scale) { v.x *= scale; v.y *= scale; v.z *= scale; }
+static __forceinline void Negate_00b40a20(cSPVector3& v, const float& scale) { v.x *= scale; v.y *= scale; v.z *= scale; }
+static __forceinline void Assign_00b40a20(Vec3& to, const cSPVector3& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
 static __forceinline bool HasHull_00b40a20(const Geom* g)
 {
 	switch (g->m_type)
@@ -3086,8 +3098,6 @@ static __forceinline bool HasHull_00b40a20(const Geom* g)
 	}
 	return true;
 }
-static __forceinline void MulAdd_00b40a20(Vec3& o, const Vec3& a, float s, const Vec3& b) { o.x = a.x * s + b.x; o.y = a.y * s + b.y; o.z = a.z * s + b.z; }
-static __forceinline void MulSub_00b40a20(Vec3& o, const Vec3& a, float s, const Vec3& b) { o.x = b.x - a.x * s; o.y = b.y - a.y * s; o.z = b.z - a.z * s; }
 
 // @ 0x00b40a20
 void FUN_00b40a20(void* pa, void* pb, void* pout, float)
@@ -3095,99 +3105,92 @@ void FUN_00b40a20(void* pa, void* pb, void* pout, float)
 	Geom* a = (Geom*)pa;
 	Geom* b = (Geom*)pb;
 	Contact* out = (Contact*)pout;
-	Vec3 ca, cb;
-	a->GetCenter(&ca);
-	b->GetCenter(&cb);
-	const float rA = a->GetRadius();
-	const float rB = b->GetRadius();
-
-	const cSPVector3 between(Minus_00b40a20(cb, ca));
-	Vec3 pt;
-	Set_00b40a20(pt, between);
-	Vec3 d;
-	Set_00b40a20(d, between);
-	const float sum = rA + rB;
-	float distance = LengthSquared_00b40a20(d);   // squared until the root below
-	if (!(sum * sum > distance))
-		return;
-
-	if (HasHull_00b40a20(b))
+	cSPVector3 centerA, centerB;
+	a->GetCenter((Vec3*)&centerA);
+	b->GetCenter((Vec3*)&centerB);
+	const float radiusA = a->GetRadius();
+	const float radiusB = b->GetRadius();
+	const float radii = radiusA + radiusB;
+	cSPVector3 normal = ToVector_00b40a20(Subtract_00b40a20(centerB, centerA));
+	const float distanceSquared = LengthSquared_00b40a20(normal);
+	if (radii * radii > distanceSquared)
 	{
-		Hull* const hull = b->GetHull();
-		if (hull != 0 && (unsigned)(hull->m_end - hull->m_begin) >= 3)
+		if (HasHull_00b40a20(b))
 		{
-			cSPTransform_s00b4_0a20 t;
-			b->GetTransform(&t);
-			t.mScale = 1.0f;
-			t.mModificationCount++;
-			Set_00b40a20(pt, *(const cSPVector3*)&ca);
-			t.BackTransformPoint(&pt);
-			const float height = pt.z;
+			Hull* const hull = b->GetHull();
+			if (hull && (unsigned)hull->m_points.size() >= 3)
 			{
-				BoundingBox box;
-				b->GetBoundingBox(&box);
-				if (height > box.max.z - box.min.z)
-					return;
-			}
-
-			Vec3& prev = cb;   // B's centre is dead on this path (every exit below returns)
-			Set_00b40a20(prev, *(const cSPVector3*)&hull->m_begin[0]);
-			pt.z = 0.0f;
-			const int n = hull->m_end - hull->m_begin;
-			float best = FLT_MAX;
-			int bestIdx = 0;
-			for (int i = 1; i < n; i++)
-			{
-				const Vec3* cur = hull->m_begin + i;
-				const float edgeDist = SegmentDistance_00698b30(&pt, &prev, cur);
-				if (best > edgeDist)
+				// A prism with a polygon as its base: work in its own space, on the plane of the polygon.
+				cSPTransform_s00b4_0a20 transform;
+				b->GetTransform(&transform);
+				transform.mScale = 1.0f;
+				transform.mModificationCount++;
+				Vec3 point;
+				Assign_00b40a20(point, centerA);
+				transform.BackTransformPoint(&point);
+				const float height = point.z;
 				{
-					best = edgeDist;
-					bestIdx = i;
+					BoundingBox box;
+					b->GetBoundingBox(&box);
+					if (height > box.max.z - box.min.z)
+						return;
 				}
-				prev = *cur;
-			}
-			if (bestIdx == 0 || !(rA > best))
+				point.z = 0.0f;
+
+				Vec3 previous;
+				Assign_00b40a20(previous, *(const cSPVector3*)&hull->m_points[0]);
+				const int count = hull->m_points.size();
+				int nearestEdge = 0;
+				float nearest = FLT_MAX;
+				for (int i = 1; i < count; i++)
+				{
+					const Vec3* current = hull->m_points.begin() + i;
+					const float edgeDistance = SegmentDistance_00698b30(&point, &previous, current);
+					if (nearest > edgeDistance)
+					{
+						nearest = edgeDistance;
+						nearestEdge = i;
+					}
+					previous = *current;
+				}
+				if (nearestEdge == 0 || !(radiusA > nearest))
+					return;
+
+				const Vec3* edgeEnd = hull->m_points.begin() + nearestEdge;
+				cSPVector3 closest;
+				ClosestPointOnSegment_00698e00((Vec3*)&closest, &point, edgeEnd - 1, edgeEnd);
+				cSPVector3 direction;
+				{
+					const cSPVector3 toEdge = ToVector_00b40a20(Subtract_00b40a20(closest, *(const cSPVector3*)&point));
+					NormalizedSafe_00449c20((Vec3*)&direction, (const Vec3*)&toEdge);
+				}
+				float depth = radiusA - nearest;
+				if (PointInPolygon_0069a050(hull->m_points.begin(), hull->m_points.size(), &point))
+				{
+					Negate_00b40a20(direction, -1.0f);
+					depth = nearest;
+				}
+				transform.TransformVector((Vec3*)&direction);
+				Assign_00b40a20(out->m_pointA[0], Sum_00b40a20(Scaled_00b40a20(direction, radiusA - depth), centerA));
+				out->m_pointB[0] = out->m_pointA[0];
+				out->m_count = 1;
+				out->m_normal = *(const Vec3*)&direction;
+				Assign_00b40a20(out->m_separation, Scaled_00b40a20(*(const cSPVector3*)&out->m_normal, depth));
+				out->m_zero = 0.0f;
 				return;
-
-			const Vec3* edgeEnd = hull->m_begin + bestIdx;
-			Vec3 closest;
-			ClosestPointOnSegment_00698e00(&closest, &pt, edgeEnd - 1, edgeEnd);
-			{
-				Vec3 diff;
-				Set_00b40a20(diff, Minus_00b40a20(closest, pt));
-				NormalizedSafe_00449c20(&d, &diff);
 			}
-			float pen = rA - best;
-			if (PointInPolygon_0069a050(hull->m_begin, Count_00b40a20(hull), &pt))
-			{
-				Scale_00b40a20(d, -1.0f);
-				pen = best;
-			}
-			t.TransformVector(&d);
-
-			out->m_pointA[0].x = d.x * (rA - pen) + ca.x;
-			out->m_pointA[0].y = d.y * (rA - pen) + ca.y;
-			out->m_pointA[0].z = d.z * (rA - pen) + ca.z;
-			out->m_pointB[0] = out->m_pointA[0];
-			out->m_count = 1;
-			out->m_normal = d;
-			Set_00b40a20(out->m_separation, Times_00b40a20(out->m_normal, pen));
-			out->m_zero = 0.0f;
-			return;
 		}
-	}
 
-	distance = (float)sqrt(distance);
-	const float inv = 1.0f / (distance + 1.5258789e-05f);
-	const float pen = sum - distance;
-	Set_00b40a20(pt, Times_00b40a20(d, inv));
-	MulAdd_00b40a20(out->m_pointA[0], pt, rA - pen, ca);
-	MulSub_00b40a20(out->m_pointB[0], pt, rB - pen, cb);
-	out->m_count = 1;
-	out->m_normal = pt;
-	Set_00b40a20(out->m_separation, Times_00b40a20(out->m_normal, pen));
-	out->m_zero = 0.0f;
+		const float distance = (float)sqrt(distanceSquared);
+		Scale_00b40a20(normal, 1.0f / (distance + 1.5258789e-05f));
+		const float overlap = radii - distance;
+		Assign_00b40a20(out->m_pointA[0], Sum_00b40a20(Scaled_00b40a20(normal, radiusA - overlap), centerA));
+		Assign_00b40a20(out->m_pointB[0], Difference_00b40a20(centerB, Scaled_00b40a20(normal, radiusB - overlap)));
+		out->m_count = 1;
+		out->m_normal = *(const Vec3*)&normal;
+		Assign_00b40a20(out->m_separation, Scaled_00b40a20(*(const cSPVector3*)&out->m_normal, overlap));
+		out->m_zero = 0.0f;
+	}
 }
 
 // @ 0x00b41020
@@ -3395,6 +3398,11 @@ __declspec(noinline) KeyPair* LowerBoundPair(KeyPair* begin, KeyPair* end, const
     return begin;
 }
 
+// A creature's name sits in its second base class: the cast is what keeps retail's pointer to the creature alive.
+struct NamedBody_b41ee0 { char mPad000[0x130]; };
+struct NameHolder_b41ee0 { uint32_t mName; };                     // +0x130
+struct NamedCreature_b41ee0 : NamedBody_b41ee0, NameHolder_b41ee0 {};
+
 // @ 0x00b41ee0
 uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
 {
@@ -3448,7 +3456,7 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
         cCreatureBase* p = (self->GetMessageId() == 0x3a2511e) ? self : 0;
         if (p->mPtr134) {
             pContext = (cMessageContext*)((cPropertyRegistry*)SP::GonzagoPhysics())->GetMessageSource(0x18c88e4);
-            key = HashName(&p->mName130);
+            key = HashName(static_cast<NameHolder_b41ee0*>((NamedCreature_b41ee0*)p));
         } else {
             key = p->GetValue114();
             if (key == 0) {
@@ -3664,61 +3672,53 @@ int CollisionShape_s00b4_2760::GetSupportFeature(const Vector3_s00b4_2760& dir, 
     }
 }
 
-// @ 0x00b43290
-void X::FUN_00b43290()
+// Matrix helpers of 0x00b43290 (inlined there).
+inline void InvertRotation(RowMat33& out, const RowMat33& in)
 {
-    void* self = this;
-    float la8, la4, la0, l9c, l98, l94, l90, l8c, l88;      // basis A (FUN_00b3f3a0)
-    float l80, l7c, l78, l74, l70, l6c, l68, l64, l60, l5c, l58, l54, l50, l4c, l84;
-    float l48, l44, l40, l3c, l38, l34, l30, l2c, l28;
-    float l24[5];
-    float l10, lc, l8, l4;
-    float f1, f2, f3, f8, f9, f10, f11, f12, f13;
+    float determinant;
+    InvertScaled(&out, reinterpret_cast<const float (*)[3]>(&in), &determinant);
+}
+inline RowMat33 Multiply(const RowMat33& a, const RowMat33& b)
+{
+    RowMat33 product;
+    for (int i = 0; i < 3; ++i) {
+        RowMat33::Row& row = product[i];
+        row[0] = a[i][0] * b[0][0] + a[i][1] * b[1][0] + a[i][2] * b[2][0];
+        product[i][1] = a[i][0] * b[0][1] + a[i][1] * b[1][1] + a[i][2] * b[2][1];
+        product[i][2] = a[i][0] * b[0][2] + a[i][1] * b[1][2] + a[i][2] * b[2][2];
+    }
+    return product;
+}
+inline void CopyRow(RowMat33::Row& out, const RowMat33::Row& in)
+{
+    out[0] = in[0];
+    out[1] = in[1];
+    out[2] = in[2];
+}
+inline void CopyRows(RowMat33& out, const RowMat33& in)
+{
+    CopyRow(out[0], in[0]);
+    CopyRow(out[1], in[1]);
+    CopyRow(out[2], in[2]);
+}
 
-    As<cSpatialProxy*>(self)->GetMatrix(As<Matrix33*>(&la8));
-    InvertScaled(As<rw::math::fpu::Matrix33Template<float, 0>*>(&l70), As<const float (*)[3]>(&la8), &l80);
+// @ 0x00b43290
+// Turns the local inverse inertia tensor into world space and scales it by the inverse mass.
+void cInertiaProxy::UpdateInvInertia()
+{
+    cSpatialProxy* const pProxy = this;
+    RowMat33 rotation;
+    pProxy->GetMatrix(reinterpret_cast<Matrix33*>(&rotation));
+    RowMat33 inverse;
+    InvertRotation(inverse, rotation);
 
-    l4c = *(float*)((char*)self + 0x68);
-    f1  = *(float*)((char*)self + 0x5c);
-    l80 = *(float*)((char*)self + 0x74);
-    l7c = *(float*)((char*)self + 0x6c);
-    f9  = (f1 * la8 + l4c * la4) + l80 * la0;
-    f2  = *(float*)((char*)self + 0x78);
-    l84 = *(float*)((char*)self + 0x70);
-    l78 = *(float*)((char*)self + 0x60);
-    f11 = (l78 * la8 + l7c * la4) + f2 * la0;
-    f3  = *(float*)((char*)self + 0x7c);
-    l74 = *(float*)((char*)self + 0x64);
-    f12 = (l74 * la8 + l84 * la4) + f3 * la0;
-    f10 = (f1 * l9c + l4c * l98) + l80 * l94;
-    f13 = (l78 * l9c + l7c * l98) + f2 * l94;
-    l10 = (l74 * l9c + l84 * l98) + f3 * l94;
-    lc  = (f1 * l90 + l4c * l8c) + l80 * l88;
-    l8  = (l78 * l90 + l7c * l8c) + f2 * l88;
-    l4  = (l74 * l90 + l84 * l8c) + f3 * l88;
+    const RowMat33 turned = Multiply(rotation, mLocalInvInertia);
+    const RowMat33 world = Multiply(turned, inverse);
+    mInvInertia = world;
 
-    l48 = (f11 * l64 + f12 * l58) + f9  * l70;
-    l44 = (f9  * l6c + f11 * l60) + f12 * l54;
-    l40 = (f9  * l68 + f11 * l5c) + f12 * l50;
-    l3c = (f13 * l64 + l10 * l58) + f10 * l70;
-    l34 = (f10 * l68 + f13 * l5c) + l10 * l50;
-    l38 = (f10 * l6c + f13 * l60) + l10 * l54;
-    l30 = (l8  * l64 + l4  * l58) + lc  * l70;
-    l2c = (lc  * l6c + l8  * l60) + l4  * l54;
-    l28 = (lc  * l68 + l8  * l5c) + l4  * l50;
-
-    float* dst = (float*)((char*)self + 0xa4);
-    dst[0] = l48; dst[1] = l44; dst[2] = l40; dst[3] = l3c; dst[4] = l38;
-    dst[5] = l34; dst[6] = l30; dst[7] = l2c; dst[8] = l28;
-
-    f8 = As<cSpatialProxy*>(self)->GetInverseMass();
-    const float* src = (const float*)((const void*(__cdecl*)(void*, const void*, float))&ExtractMatrix33)(l24, dst, f8);
-    for (int i = 0; i < 9; ++i)
-        dst[i] = src[i];
-
-    float* q = (float*)((char*)self + 0xf8);
-    q[0] = la8; q[1] = la4; q[2] = la0; q[3] = l9c; q[4] = l98;
-    q[5] = l94; q[6] = l90; q[7] = l8c; q[8] = l88;
+    const float inverseMass = pProxy->GetInverseMass();
+    mInvInertia = ExtractMatrix33(mInvInertia, inverseMass);
+    CopyRows(mRotation, rotation);
 }
 
 // @ 0x00b43710
@@ -3906,144 +3906,161 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
                            !capsule->mFaceFlag || !other->mFaceFlag, As<ContactManifold*>(pContact));
 }
 
+#include "sse_helpers.h"
+namespace swept_contact {
+__declspec(noinline) inline cSPVector3 Normalized_00449c20(const RwVector3& v)
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+__forceinline cSPVector3 Minus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 Plus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline cSPVector3 Times(const RwVector3& a, const float& s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+__forceinline float LengthSquared(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline cSPVector3 UnitVector(const RwVector3& v) { return Times(v, 1.0f / sqrtf(LengthSquared(v) + 1e-8f)); }
+__forceinline void Subtract(RwVector3& a, const RwVector3& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; }
+__forceinline void Scale(RwVector3& a, float s) { a.x *= s; a.y *= s; a.z *= s; }
+__forceinline void Assign(RwVector3& a, const RwVector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+__forceinline const float& Min(const float& a, const float& b) { return b < a ? b : a; }
+}  // namespace swept_contact
+
+// The definition lives with cSPTransform; repeating it here tells the compiler that the vector's address is not kept.
+__declspec(noinline) inline void cSPTransform::TransformVector(cSPVector3& v) const
+{
+    if (mFlags & kHasRotation) {
+        const cSPVector3 r(v);
+        v.x = r.x * mRotation.xAxis.x + r.y * mRotation.yAxis.x + r.z * mRotation.zAxis.x;
+        v.y = r.x * mRotation.xAxis.y + r.y * mRotation.yAxis.y + r.z * mRotation.zAxis.y;
+        v.z = r.x * mRotation.xAxis.z + r.y * mRotation.yAxis.z + r.z * mRotation.zAxis.z;
+    }
+    v.x *= mScale;
+    v.y *= mScale;
+    v.z *= mScale;
+}
+
+// Moving sphere (the segment of `a`) against collider `b`: at most one contact point.
 // @ 0x00b43d50
 void SweptSphereContact_s00b43d50(Collider_s00b43d50* a, Collider_s00b43d50* b, ContactManifold_s00b43d50* out)
 {
-    Vector3_s00b43d50 segA, segB;
-    a->GetSegment(&segA, &segB);
-    float radiusA = a->mRadius * a->mScale;
-    Vector3_s00b43d50 center;
-    b->GetCenter(&center);
-    float sumR = b->GetRadius() + radiusA;
-    float dist = SegmentDistance_00698b30((const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
-    if (!(sumR >= dist))
+    using namespace swept_contact;
+    cSPVector3 start, end;
+    a->GetSegment((Vector3_s00b43d50*)&start, (Vector3_s00b43d50*)&end);
+    const float radius = a->mRadius * a->mScale;
+    cSPVector3 center;
+    b->GetCenter((Vector3_s00b43d50*)&center);
+    const float reach = b->GetRadius() + radius;
+    const float separation = SP::DistanceToLine(center, start, end);
+    if (!(reach >= separation))
         return;
 
-    bool tryHull = true;
-    if (b->mType == 0 || b->mType == 1) {
-        if (!b->mpImpl->mbHasHull)
-            tryHull = false;
+    unsigned char hasHull;
+    switch (b->mType) {
+    case 0: hasHull = b->mpImpl->mbHasHull; break;
+    case 1: hasHull = b->mpImpl->mbHasHull; break;
+    default: hasHull = true; break;
     }
-    if (tryHull) {
+    if (hasHull) {
         Polyline_s00b43d50* hull = b->GetHull();
-        if (hull && (unsigned)(hull->mpEnd - hull->mpBegin) >= 3) {
-            cSPTransform_s00b43d50 xform;
-            b->GetTransform(&xform);
-            xform.mScale = 1.0f;
-            Vector3_s00b43d50 pa = segA;
-            Vector3_s00b43d50 pb = segB;
-            xform.mModificationCount++;
-            xform.BackTransformPoint(&pa);
-            xform.BackTransformPoint(&pb);
-            const float* pz = &pb.z;
-            if (pa.z <= pb.z)
-                pz = &pa.z;
+        if (hull && (unsigned)hull->mCorners.size() >= 3) {
+            // The segment in the hull's space, flattened onto its plane.
+            cSPTransform transform;
+            b->GetTransform((cSPTransform_s00b43d50*)&transform);
+            transform.SetScale(1.0f);
+            cSPVector3 localStart(start);
+            cSPVector3 localEnd(end);
+            transform.BackTransformPoint(localStart);
+            transform.BackTransformPoint(localEnd);
             {
-                float lowBound = *pz - radiusA;
-                if (lowBound < 0.0f) lowBound = 0.0f;   // MaxZero
+                const float height = SseMaxZero(Min(localStart.z, localEnd.z) - radius);
                 BoundingBox_s00b43d50 box;
                 b->AddToBoundingBox(&box);
-                if (lowBound > box.upper.z - box.lower.z)
+                if (height > box.upper.z - box.lower.z)
                     return;
             }
+            localStart.z = 0.0f;
+            localEnd.z = 0.0f;
 
-            pa.z = 0.0f;
-            pb.z = 0.0f;
-            Vector3_s00b43d50 prev = hull->mpBegin[0];
-            int count = hull->mpEnd - hull->mpBegin;
-            int bestIndex = 0;
-            int bestEnd = 0;
-            float bestDist = FLT_MAX;
-            for (int i = 1; i < count; i++) {
-                const Vector3_s00b43d50* cur = &hull->mpBegin[i];
-                float da = SegmentDistance_00698b30((const Vec3*)&pa, (const Vec3*)&prev, (const Vec3*)cur);
-                float db = SegmentDistance_00698b30((const Vec3*)&pb, (const Vec3*)&prev, (const Vec3*)cur);
-                if (bestDist > da) {
-                    bestEnd = 0;
-                    bestDist = da;
-                    bestIndex = i;
-                } else if (db < bestDist) {
-                    bestEnd = 1;
-                    bestDist = db;
-                    bestIndex = i;
+            // The hull edge nearest to either end.
+            cSPVector3 previous(hull->mCorners.mpBegin[0]);
+            int nearest = 0;
+            int nearestEnd = 0;
+            const int count = hull->mCorners.size();
+            float distance = FLT_MAX;
+            for (int i = 1; i < count; ++i) {
+                const RwVector3& corner = hull->mCorners.mpBegin[i];
+                const float startDistance = SP::DistanceToLine(localStart, previous, corner);
+                const float endDistance = SP::DistanceToLine(localEnd, previous, corner);
+                if (startDistance < distance) {
+                    nearestEnd = 0;
+                    distance = startDistance;
+                    nearest = i;
+                } else if (endDistance < distance) {
+                    nearestEnd = 1;
+                    distance = endDistance;
+                    nearest = i;
                 }
-                prev = *cur;
+                (RwVector3&)previous = corner;
             }
-            if (bestIndex == 0)
-                return;
-
-            const Vector3_s00b43d50* seg = &hull->mpBegin[bestIndex];
-            Vector3_s00b43d50 tmp;
-            Vector3_s00b43d50 dir;
-            const Vector3_s00b43d50* ep;
-            if (bestEnd == 0) {
-                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pa, (const Vec3*)(seg-1), (const Vec3*)seg);
-                dir.x = tmp.x - pa.x;
-                dir.y = tmp.y - pa.y;
-                dir.z = tmp.z - pa.z;
-                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
-                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
-                ep = &pa;
-            } else {
-                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pb, (const Vec3*)(seg-1), (const Vec3*)seg);
-                dir.x = tmp.x - pb.x;
-                dir.y = tmp.y - pb.y;
-                dir.z = tmp.z - pb.z;
-                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
-                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
-                ep = &pb;
+            if (nearest != 0) {
+                const RwVector3& edgeEnd = hull->mCorners.mpBegin[nearest];
+                const RwVector3& edgeStart = hull->mCorners.mpBegin[nearest - 1];
+                cSPVector3 direction;
+                float depth;
+                if (nearestEnd == 0) {
+                direction = SP::ClosestPointOnLine(localStart, edgeStart, edgeEnd);
+                Assign(direction, Minus(direction, localStart));
+                direction = Normalized_00449c20(direction);
+                if (SP::PointInPolygon(hull->mCorners.begin(), hull->mCorners.size(), localStart)) {
+                    Scale(direction, -1.0f);
+                    depth = distance;
+                } else {
+                    depth = radius - distance;
+                }
+                } else {
+                direction = SP::ClosestPointOnLine(localEnd, edgeStart, edgeEnd);
+                Assign(direction, Minus(direction, localEnd));
+                direction = Normalized_00449c20(direction);
+                if (SP::PointInPolygon(hull->mCorners.begin(), hull->mCorners.size(), localEnd)) {
+                    Scale(direction, -1.0f);
+                    depth = distance;
+                } else {
+                    depth = radius - distance;
+                }
+                }
+                if (0.0f > depth)
+                    return;
+                transform.TransformVector(direction);
+                const float push = radius - depth;
+                const RwVector3* nearestPoint = &start;
+                if (nearestEnd != 0)
+                    nearestPoint = &end;
+                Assign(out->mPoints[0], Plus(*nearestPoint, Times(direction, push)));
+                out->mPointsB[0] = out->mPoints[0];
+                out->mCount = 1;
+                out->mNormal = direction;
+                Assign(out->mPenetration, Times(out->mNormal, depth));
+                out->mf190 = 0.0f;
             }
-            bool inside = PointInPolygon_0069a050((const Vec3*)hull->mpBegin, (int)(hull->mpEnd - hull->mpBegin), (const Vec3*)ep) != 0;
-            float depth;
-            if (inside) {
-                dir.x = dir.x * -1.0f;
-                dir.y = dir.y * -1.0f;
-                dir.z = dir.z * -1.0f;
-                depth = bestDist;
-            } else {
-                depth = radiusA - bestDist;
-            }
-            if (0.0f > depth)
-                return;
-            xform.TransformVector(&dir);
-            float push = radiusA - depth;
-            const Vector3_s00b43d50* base = bestEnd ? &segB : &segA;
-            out->mPoints[0].x = base->x + dir.x * push;
-            out->mPoints[0].y = base->y + dir.y * push;
-            out->mPoints[0].z = base->z + dir.z * push;
-            out->mPointsB[0] = out->mPoints[0];
-            out->mNormal = dir;
-            out->mCount = 1;
-            out->mPenetration.x = out->mNormal.x * depth;
-            out->mPenetration.y = out->mNormal.y * depth;
-            out->mPenetration.z = out->mNormal.z * depth;
-            out->mf190 = 0.0f;
             return;
         }
     }
 
-    Vector3_s00b43d50 q;
-    ClosestPointOnSegment_00698e00((Vec3*)&q, (const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
-    float vx = center.x - q.x;
-    float vy = center.y - q.y;
-    float vz = center.z - q.z;
-    out->mCount = 1;
-    float inv = (float)(1.0 / sqrt((double)(vx * vx + (vy * vy + vz * vz)) + 1e-8f));
-    float pen = sumR - dist;
-    float t = radiusA - pen;
-    float nx = vx * inv;
-    float ny = vy * inv;
-    float nz = vz * inv;
-    out->mPoints[0].z = nz * t + center.z;
-    out->mPoints[0].x = nx * t + center.x;
-    out->mPoints[0].y = ny * t + center.y;
+    // No hull: treat the collider as a sphere.
+    const cSPVector3 closest = SP::ClosestPointOnLine(center, start, end);
+    cSPVector3 away(center);
+    Subtract(away, closest);
+    const cSPVector3 normal = UnitVector(away);
+    const float depth = reach - separation;
+    const float push = radius - depth;
+    cSPVector3 contact(center);
+    contact.z += normal.z * push;
+    contact.y += normal.y * push;
+    contact.x += normal.x * push;
+    Assign(out->mPoints[0], contact);
     out->mPointsB[0] = out->mPoints[0];
-    out->mNormal.x = nx;
-    out->mNormal.y = ny;
-    out->mNormal.z = nz;
-    out->mPenetration.x = out->mNormal.x * pen;
-    out->mPenetration.y = out->mNormal.y * pen;
-    out->mPenetration.z = out->mNormal.z * pen;
+    out->mCount = 1;
+    out->mNormal = normal;
+    Assign(out->mPenetration, Times(out->mNormal, depth));
     out->mf190 = 0.0f;
 }
 
@@ -4924,14 +4941,14 @@ static inline void Set_00b47200(float* out, const cSPVector3& v) { out[0] = v.x;
 static inline void Swap_00b47200(float& a, float& b) { const float t = a; a = b; b = t; }
 
 // @ 0x00b47200
-bool cSlabTester::Clip(void* pBoxA, void* pBoxB, float* pNormal, float* pV, float fDistance, float* pBest, unsigned char* pMask, float* pMin, float* pMax, float* pNegDir, float* pPosDir)
+bool cSlabTester::Clip(CollisionShape* pBoxA, CollisionShape* pBoxB, const cSPVector3* pNormal, const cSPVector3* pV, float fDistance, cSPVector3* pBest, bool* pMask, float* pMin, float* pMax, cSPVector3* pNegDir, cSPVector3* pPosDir)
 {
-    const cSPVector3& axis = *(const cSPVector3*)pV;
-    const cSPVector3& normal = *(const cSPVector3*)pNormal;
-    cSPVector3& best = *(cSPVector3*)pBest;
+    const cSPVector3& axis = *pV;
+    const cSPVector3& normal = *pNormal;
+    cSPVector3& best = *pBest;
     float c0, e0, c1, e1;
-    ((cSlabBox*)pBoxA)->Compute(pV, &c0, &e0);
-    ((cSlabBox*)pBoxB)->Compute(pV, &c1, &e1);
+    pBoxA->ProjectDirection(*(const Vector3*)pV, &c0, &e0);
+    pBoxB->ProjectDirection(*(const Vector3*)pV, &c1, &e1);
 
     // both distances are needed twice: a and b are scaled below, tNear and tFar are not
     float a = c1 - e1 - e0 - c0;
@@ -4977,13 +4994,13 @@ bool cSlabTester::Clip(void* pBoxA, void* pBoxB, float* pNormal, float* pV, floa
         *pMax = t1;
         cSPVector3 n = axis;
         ScaleBy_00b47200(n, sign);
-        Set_00b47200(pPosDir, n);
+        Set_00b47200(&pPosDir->x, n);
     }
     if (t0 > *pMin || *pMin == -1e20f) {
         *pMin = t0;
         cSPVector3 n = axis;
         ScaleBy_00b47200(n, -sign);
-        Set_00b47200(pNegDir, n);
+        Set_00b47200(&pNegDir->x, n);
     }
     return true;
 }
@@ -5472,92 +5489,87 @@ void cSim_s00b4_8110::Fn_00b48920()
     }
 }
 
-// @ 0x00b489d0
-bool cSim_s00b4_8110::Fn_00b489d0(cSurfaceObj* pA, cSurfaceObj* pB, Vec3* pNormal, float fLimit, float* pOutT, Vec3* pOutVec)
+static inline cSPVector3 CrossProduct_00b489d0(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
 {
-    int  kindA = pA->mKind;
-    int  kindB = pB->mKind;
+    cSPVector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static inline float LengthSquared_00b489d0(const rw::math::fpu::Vector3Template<float, 0>& v) { float d = v.z * v.z; d += v.y * v.y; d += v.x * v.x; return d; }
+typedef cSPVector3 (cSpatialProxy::*DirectionFn_00b489d0)(int index, cSpatialProxy* pOther);   // the vector is returned by value
+#define SHAPE_DIRECTION(shape, index, other) (((cSpatialProxy*)(shape))->*(DirectionFn_00b489d0)&cSpatialProxy::GetDirectionTo)(index, (cSpatialProxy*)(other))
 
-    Vec3 vBest;
-    vBest.x = g_146113c;
-    vBest.y = g_146113c;
-    vBest.z = g_146113c;
-    bool bMask = true;
+// Separating axis test of two shapes that move against each other by *pMotion: the axes of A, those of B, then the
+// cross products of both. Gives the time of the first contact (not after limit) and the axis it happens on.
+// @ 0x00b489d0
+bool cSlabTester::SweepShapes(CollisionShape* pShapeA, CollisionShape* pShapeB, const cSPVector3* pMotion,
+                              float limit, float* pTime, cSPVector3* pNormal)
+{
+    cSPVector3 separation(1e20f, 1e20f, 1e20f);
+    bool overlapping = true;
 
-    int nA1 = SampleCount(kindA);
-    int nB1 = SampleCount(kindB);
-    int nA2 = SampleCount(kindA);
-    int nB2 = SampleCount(kindB);
+    const int axisCountA = pShapeA->GetAxisCount();
+    const int axisCountB = pShapeB->GetAxisCount();
+    const int crossCountA = pShapeA->GetAxisCount();
+    const int crossCountB = pShapeB->GetAxisCount();
 
-    *pOutT = fLimit;
-    float fMin = g_14611c0;
-    float fMax = g_146113c;
-    Vec3  vNeg;
-    vNeg.x = DAT_0167eb8c;
-    vNeg.y = g_167eb90;
-    vNeg.z = g_167eb94;
-    Vec3  vPos;
-    vPos.x = DAT_0167eb8c;
-    vPos.y = g_167eb90;
-    vPos.z = g_167eb94;
-    Vec3  vDir;
-    Vec3  vSampleA;
-    Vec3  vSampleB;
+    float enter = -1e20f;
+    *pTime = limit;
+    float leave = 1e20f;
+    cSPVector3 enterNormal(kZero.x, kZero.y, kZero.z);
+    cSPVector3 leaveNormal(kZero.x, kZero.y, kZero.z);
 
-    for (int i = 0; i < nA1; ++i) {
-        pA->FUN_00b3da90(&vDir, i, pB);
-        if (!Clip(pA, pB, pNormal, &vDir, 1.0f, &vBest, (uchar*)&bMask,
-                  &fMin, &fMax, &vNeg, &vPos))
+    for (int i = 0; i < axisCountA; ++i) {
+        cSPVector3 axis;
+        ((cSpatialProxy*)pShapeA)->GetDirectionTo(&axis.x, i, (cSpatialProxy*)pShapeB);
+        if (!Clip(pShapeA, pShapeB, pMotion, &axis, 1.0f, &separation, &overlapping, &enter, &leave, &enterNormal, &leaveNormal))
             return false;
     }
-
-    for (int i = 0; i < nB1; ++i) {
-        pB->FUN_00b3da90(&vDir, i, pB);
-        if (!Clip(pA, pB, pNormal, &vDir, 1.0f, &vBest, (uchar*)&bMask,
-                  &fMin, &fMax, &vNeg, &vPos))
+    for (int i = 0; i < axisCountB; ++i) {
+        cSPVector3 axis;
+        ((cSpatialProxy*)pShapeB)->GetDirectionTo(&axis.x, i, (cSpatialProxy*)pShapeB);
+        if (!Clip(pShapeA, pShapeB, pMotion, &axis, 1.0f, &separation, &overlapping, &enter, &leave, &enterNormal, &leaveNormal))
             return false;
     }
-
-    for (int i = 0; i < nA2; ++i) {
-        for (int j = 0; j < nB2; ++j) {
-            Vec3* pvA = pB->FUN_00b3da90(&vSampleA, j, pA);
-            Vec3* pvB = pA->FUN_00b3da90(&vSampleB, i, pB);
-            vDir.x = pvA->z * pvB->y - pvA->y * pvB->z;
-            vDir.z = pvB->x * pvA->y - pvA->x * pvB->y;
-            vDir.y = pvA->x * pvB->z - pvB->x * pvA->z;
-            float len2 = vDir.z * vDir.z + vDir.y * vDir.y + vDir.x * vDir.x;
-            if (len2 >= g_1461154) {
-                if (!Clip(pA, pB, pNormal, &vDir, len2, &vBest, (uchar*)&bMask,
-                          &fMin, &fMax, &vNeg, &vPos))
-                    return false;
-            }
+    for (int i = 0; i < crossCountA; ++i) {
+        for (int j = 0; j < crossCountB; ++j) {
+            const cSPVector3 axis = CrossProduct_00b489d0(SHAPE_DIRECTION(pShapeA, i, pShapeB), SHAPE_DIRECTION(pShapeB, j, pShapeA));
+            const float lengthSquared = LengthSquared_00b489d0(axis);
+            if (lengthSquared < 1.52587890625e-05f)
+                continue;
+            if (!Clip(pShapeA, pShapeB, pMotion, &axis, lengthSquared, &separation, &overlapping, &enter, &leave, &enterNormal, &leaveNormal))
+                return false;
         }
     }
 
-    if (fMin > fLimit || fMax < 0.0f)
+    if (enter > limit || leave < 0.0f)
         return false;
 
-    if (mClipFlag) {
-        if (fMin > 0.0f) {
-            *pOutT = fMin;
-            *pOutVec = vNeg;
-        } else {
-            if (!bMask)
+    if (mFlag) {
+        if (enter <= 0.0f) {
+            if (!overlapping)
                 return false;
-            *pOutT = 0.0f;
-            *pOutVec = vBest;
+            *pTime = 0.0f;
+            *pNormal = separation;
+            return true;
         }
-    } else {
-        if (fabsf(fMax) < fabsf(fMin)) {
-            *pOutT = fMax;
-            *pOutVec = vPos;
-        } else {
-            *pOutT = fMin;
-            *pOutVec = vNeg;
-        }
+        *pTime = enter;
+        *pNormal = enterNormal;
+        return true;
     }
+    // the end of the overlap counts when it is nearer than its start
+    if (fabsf(enter) <= fabsf(leave)) {
+        *pTime = enter;
+        *pNormal = enterNormal;
+        return true;
+    }
+    *pTime = leave;
+    *pNormal = leaveNormal;
     return true;
 }
+#undef SHAPE_DIRECTION
 
 // @ 0x00b48e00
 void SteerVec::push_back()
@@ -5965,12 +5977,9 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
                     m = &r;
                 r = *m;
             }
-            float lim = r + 1.52587890625e-05f;
-            if (lim * lim < (pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z ||
-                0.0f < VelDot(self->GetVelocity(), acc, pos))
-                grounded = false;
-            else
-                grounded = true;
+            const float limit = r + 1.52587890625e-05f;
+            const float radiusSquared = (pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z;
+            grounded = limit * limit >= radiusSquared && 0.0f >= VelDot(self->GetVelocity(), acc, pos);
             if (!g_167eb74) {
                 float w = pm->GetWaterHeight();
                 Bounds* b = self->GetBounds();
@@ -6052,16 +6061,19 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
             n.x = ni * n0->x; n.y = ni * n0->y; n.z = ni * n0->z;
             const cSPVector3* q = self->GetPosition();
             float qi = 1.0f / sqrtf(q->z * q->z + q->y * q->y + q->x * q->x);
-            float h = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
+            const float speedReduction = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
                        -n.x * ((qi * q->x) * F)) * dt;
-            float vv = (newVel.z * newVel.z + newVel.y * newVel.y) + newVel.x * newVel.x;
-            if (vv < h * h) {
-                newVel = kZero_s00b4_a720;
+            const float speedSquared = (newVel.z * newVel.z + newVel.y * newVel.y) + newVel.x * newVel.x;
+            if (speedSquared >= speedReduction * speedReduction) {
+                const float invSpeed = 1.0f / sqrtf(speedSquared);
+                const cSPVector3 opposite(-(invSpeed * newVel.x),
+                                          -(newVel.y * invSpeed),
+                                          -(newVel.z * invSpeed));
+                newVel.x = opposite.x * speedReduction + newVel.x;
+                newVel.y = opposite.y * speedReduction + newVel.y;
+                newVel.z = opposite.z * speedReduction + newVel.z;
             } else {
-                float k = 1.0f / sqrtf(vv);
-                newVel.x = -(k * newVel.x) * h + newVel.x;
-                newVel.y = -(newVel.y * k) * h + newVel.y;
-                newVel.z = -(newVel.z * k) * h + newVel.z;
+                newVel = kZero_s00b4_a720;
             }
         } else if (flag && !self->mGrounded) {
             const cSPVector3* p = self->GetPosition();
@@ -6111,7 +6123,7 @@ bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, v
     const cSPVector3& to = *(const cSPVector3*)a4;
     {
         const cSPVector3 delta = Delta(to, from);
-        if (!((cSim_s00b4_8110*)this)->Fn_00b489d0((cSurfaceObj*)a1, (cSurfaceObj*)a2, (Vec3*)&delta, SmallerOf(f5, f6), &contact->m_zero, &contact->m_normal))
+        if (!((cSlabTester*)this)->SweepShapes((CollisionShape*)a1, (CollisionShape*)a2, &delta, SmallerOf(f5, f6), &contact->m_zero, (cSPVector3*)&contact->m_normal))
             return false;
     }
 
@@ -7804,54 +7816,65 @@ namespace ns00b4d220 {
 
 extern "C" float g_167ecf4[];         // 0x0167ecf4
 
-// @ 0x00b4da40
-u32 __cdecl FUN_00b4da40(float* p)
+// Two bodies and the contact between them.  The vectors are Havok's, all four lanes are computed.
+struct ContactSolve_s00b4da40 {
+    hkVector4 mNormal;                     // +0x00
+    float m10[4];
+    hkVector4 mVelocityA, mVelocityB;      // +0x20, +0x30
+    hkVector4 mEndA, mEndB;                // +0x40, +0x50
+    float mMassA, mMassB, mRestitution;    // +0x60, +0x64, +0x68
+    float m6c;
+    float mImpulse;                        // +0x70
+    float m74[3];
+    hkVector4 mImpulseA, mImpulseB;        // +0x80, +0x90
+    float mSpeed;                          // +0xa0
+};
+static __forceinline float Dot3(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float Length3(const hkVector4& v) { return (float)sqrt((double)Dot3(v, v)); }
+static __forceinline float InverseLength3(const hkVector4& v)
 {
-    float d1 = p[0x11] - p[0x15];
-    float d2 = p[0x12] - p[0x16];
-    float d3 = p[0x10] - p[0x14];
-    float d4 = p[0x13] - p[0x17];
+    const float lengthSquared = Dot3(v, v);
+    float inverse = 0.0f;
+    if (lengthSquared != 0.0f)
+        inverse = 1.0f / sqrtf(lengthSquared);
+    return inverse;
+}
+static __forceinline void SetMul4(hkVector4& out, float s, const hkVector4& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    out.w = v.w;
+    out.mul4(s);
+}
+static __forceinline void SetZero4(hkVector4& v) { v.x = v.y = v.z = v.w = 0.0f; }
 
-    float inv = 0.0f;
-    float dot = d1 * d1 + d2 * d2 + d3 * d3;
-    if (dot != 0.0f) inv = 1.0f / (float)sqrtf(dot);
+// @ 0x00b4da40
+bool __cdecl FUN_00b4da40(ContactSolve_s00b4da40* contact)
+{
+    __declspec(align(16)) hkVector4 axis;
+    axis.setSub4(contact->mEndA, contact->mEndB);
+    axis.mul4(InverseLength3(axis));
 
-    float e1 = d1 * inv;
-    float e2 = d2 * inv;
-    float e3 = d3 * inv;
-    float e4 = d4 * inv;
+    __declspec(align(16)) hkVector4 velocity;
+    velocity.setSub4(contact->mVelocityA, contact->mVelocityB);
+    contact->mSpeed = Length3(velocity);
 
-    float a1 = p[8]  - p[0xc];
-    float a2 = p[9]  - p[0xd];
-    float a3 = p[10] - p[0xe];
+    const float inverseA = 1.0f / contact->mMassA;
+    const float inverseB = 1.0f / contact->mMassB;
+    velocity.mul4(-(1.0f + contact->mRestitution));
 
-    p[0x28] = (float)sqrtf(a1 * a1 + a2 * a2 + a3 * a3);
+    __declspec(align(16)) hkVector4 weighted;
+    SetMul4(weighted, inverseA + inverseB, contact->mNormal);
+    contact->mImpulse = Dot3(velocity, axis) / Dot3(weighted, contact->mNormal);
 
-    float k = 1.0f / p[0x18] + 1.0f / p[0x19];
-    float s = -(p[0x1a] + 1.0f);
-    float num = (a3 * s) * e3 + (a2 * s) * e2 + (a1 * s) * e1;
-    float den = (p[2] * (p[2] * k) + p[1] * (p[1] * k)) + p[0] * (p[0] * k);
-    p[0x1c] = num / den;
-
-    float j = p[0x1c] * (1.0f / p[0x18]);
-    p[0x20] = j * e1;
-    p[0x21] = j * e2;
-    p[0x22] = j * e3;
-    p[0x23] = j * e4;
-
-    float j2 = -(p[0x1c] * (1.0f / p[0x19]));
-    p[0x24] = j2 * e1;
-    p[0x25] = j2 * e2;
-    p[0x26] = j2 * e3;
-    p[0x27] = j2 * e4;
-
-    if (p[0x22] * e3 + p[0x21] * e2 + p[0x20] * e1 < 0.0f) {
-        p[0x23] = 0.0f; p[0x22] = 0.0f; p[0x21] = 0.0f; p[0x20] = 0.0f;
-    }
-    if (0.0f < p[0x26] * e3 + p[0x25] * e2 + p[0x24] * e1) {
-        p[0x27] = 0.0f; p[0x26] = 0.0f; p[0x25] = 0.0f; p[0x24] = 0.0f;
-    }
-    return p[0x1c] != 0.0f ? 1u : 0u;
+    SetMul4(contact->mImpulseA, contact->mImpulse * inverseA, axis);
+    SetMul4(contact->mImpulseB, -(contact->mImpulse * inverseB), axis);
+    if (Dot3(contact->mImpulseA, axis) < 0.0f)
+        SetZero4(contact->mImpulseA);
+    if (Dot3(contact->mImpulseB, axis) > 0.0f)
+        SetZero4(contact->mImpulseB);
+    return contact->mImpulse != 0.0f;
 }
 
 struct R_s00b4dd70 {
@@ -8046,52 +8069,73 @@ void __cdecl FUN_00b4e0c0(char* self, char* obj, float* out)
     out[1] = y;
 }
 
-// @ 0x00b4e1d0
-void __cdecl FUN_00b4e1d0(char* a1, char* a2)
-{
-    i32 key;
-    i32* found = ((HkObj_s00b4_e1d0*)a2)->find961(&key, 6);
-    u8 flag = (found[0] != 0);
-
-    float* pp = ((FnGetVec)(*(void**)(*(u32*)a1 + 0x2c)))(a1, 0);
-    float pos[4];
-    pos[0] = pp[0];
-    pos[1] = pp[1];
-    pos[2] = pp[2];
-    pos[3] = 0.0f;
-    FUN_00b4dee0(a1, flag, pos);
-
-    float* q = ((FnGetVec)(*(void**)(*(u32*)a1 + 0x30)))(a1, 0);
-    float x = q[0], y = q[1], z = q[2], w = q[3];
-
-    hkTransform_s00b4_e1d0 xf;
-    xf.rot[0]  = 1.0f - (z * z + y * y) * g_f1470f1c;
-    xf.rot[1]  = (w * z + y * x) * g_f1470f1c;
-    xf.rot[2]  = (z * x - w * y) * g_f1470f1c;
-    xf.rot[3]  = 0.0f;
-    xf.rot[4]  = (y * x - w * z) * g_f1470f1c;
-    xf.rot[5]  = 1.0f - (z * z + x * x) * g_f1470f1c;
-    xf.rot[6]  = (w * x + z * y) * g_f1470f1c;
-    xf.rot[7]  = 0.0f;
-    xf.rot[8]  = (w * y + z * x) * g_f1470f1c;
-    xf.rot[9]  = (z * y - w * x) * g_f1470f1c;
-    xf.rot[10] = 1.0f - (y * y + x * x) * g_f1470f1c;
-    xf.rot[11] = 0.0f;
-    xf.tr[0] = pos[0];
-    xf.tr[1] = pos[1];
-    xf.tr[2] = pos[2];
-    xf.tr[3] = pos[3];
-
-    char* tr = *(char**)(a2 + 0x24);
-    if (((hkMatrix3_s00b4_e1d0*)tr)->isApproximatelyEqual(*(hkMatrix3_s00b4_e1d0*)xf.rot, 0.001f).b == 0) {
-        ((hkShapePhantom*)a2)->setTransform(&xf);
-        return;
+struct SpatialObject_b4e1d0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const float* GetPosition();      // +0x2c
+    virtual const float* GetOrientation();   // +0x30
+};
+// the three columns of the rotation a quaternion (x, y, z, w) stands for
+struct Rotation_b4e1d0 {
+    float m[9];
+    __forceinline explicit Rotation_b4e1d0(const float* pQuaternion)
+    {
+        const float x = pQuaternion[0];
+        const float y = pQuaternion[1];
+        const float z = pQuaternion[2];
+        const float& w = pQuaternion[3];
+        const float xx = x * x;
+        const float yy = y * y;
+        const float zz = z * z;
+        const float xy = y * x;
+        const float xz = z * x;
+        const float yz = z * y;
+        const float wx = w * x;
+        const float wy = w * y;
+        const float wz = w * z;
+        m[0] = 1.0f - (zz + yy) * 2.0f;
+        m[1] = (wz + xy) * 2.0f;
+        m[2] = (xz - wy) * 2.0f;
+        m[3] = (xy - wz) * 2.0f;
+        m[4] = 1.0f - (zz + xx) * 2.0f;
+        m[5] = (wx + yz) * 2.0f;
+        m[6] = (wy + xz) * 2.0f;
+        m[7] = (yz - wx) * 2.0f;
+        m[8] = 1.0f - (yy + xx) * 2.0f;
     }
-    float* cur = (float*)(tr + 0x30);
-    if (fabsf(pos[0] - cur[0]) > 0.001f ||
-        fabsf(pos[1] - cur[1]) > 0.001f ||
-        fabsf(pos[2] - cur[2]) > 0.001f) {
-        ((hkShapePhantom*)a2)->setPosition(pos, 0.0f);
+};
+
+static __forceinline bool HasProperty_b4e1d0(const void* pObject, int nKey)
+{
+    int value[2];   // room for an hkPropertyValue
+    return ((HkObj_s00b4_e1d0*)pObject)->find961(value, nKey)[0] != 0;
+}
+
+// @ 0x00b4e1d0
+// Moves an object's phantom to where the object is, unless it is there already.
+void __cdecl FUN_00b4e1d0(char* pObject, char* pPhantomObject)
+{
+    hkShapePhantom_d0b0* const pPhantom = (hkShapePhantom_d0b0*)pPhantomObject;
+    const bool bOnGround = HasProperty_b4e1d0(pPhantom, 6);
+
+    const float* const pPosition = ((SpatialObject_b4e1d0*)pObject)->GetPosition();
+    hkVector4_d0b0 position(pPosition[0], pPosition[1], pPosition[2]);
+    FUN_00b4dee0(pObject, bOnGround, &position.x);
+
+    const Rotation_b4e1d0 r(((SpatialObject_b4e1d0*)pObject)->GetOrientation());
+    hkInertiaMatrix rotation;
+    rotation.m_col0.set(r.m[0], r.m[1], r.m[2]);
+    rotation.m_col1.set(r.m[3], r.m[4], r.m[5]);
+    rotation.m_col2.set(r.m[6], r.m[7], r.m[8]);
+    if (!pPhantom->getTransform().m_rotation.isApproximatelyEqual(rotation, 0.001f).m_bool) {
+        pPhantom->setTransform(hkTransform_d0b0(rotation, position));
+    } else {
+        const hkVector4_d0b0 current(pPhantom->getTransform().m_translation);
+        hkVector4_d0b0 distance;
+        distance.setSub4(position, current);
+        distance.setAbs4(distance);
+        if (distance.compareGreaterThan4(0.001f) & 0xe)
+            pPhantom->setPosition(position, 0.0f);
     }
 }
 

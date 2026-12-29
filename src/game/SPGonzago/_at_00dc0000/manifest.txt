@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc1190@@YA_NPAXHHHHHHM@Z  00dc1190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc0040@@YAXPAD@Z  00dc0040  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc01c0@@YAXPAD@Z  00dc01c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc13d0@@YA_NPAXHHHHPAMHM@Z  00dc13d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -21,3 +22,4 @@
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc0410@@YA_NPAD@Z  00dc0410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc0550@@YA_NPAD@Z  00dc0550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc0230@@YA_NPAD@Z  00dc0230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc0b00@@YA_NPAXHHIHPAUFollowState@ufo_attack@@HM@Z  00dc0b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

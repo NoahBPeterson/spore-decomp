@@ -210,8 +210,6 @@ struct Sd0 {
   __declspec(noinline) void FUN_005b11e0(Vec3_005b11e0 point, Vec3_005b11e0 normal, bool b);
   __declspec(noinline) void FUN_005b1310(float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9);
   __declspec(noinline) void FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other);
-  __declspec(noinline) void FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other,
-                    float p3, float p4, float p5, float p6, float p7, float p8);
 };
 // ---- items of slice s005b0f80 end
 
@@ -1406,64 +1404,6 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
         i = i + 1;
       } while (i < count);
     }
-  }
-}
-
-// @ 0x005b1870
-void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, float p4, float p5, float p6, float p7, float p8)
-{
-  SPVectorU vec;
-  vec.mb = 0;
-  vec.me = 0;
-  vec.mc = 0;
-  void* cur = SP::EditorUtils::FindRootSpine((SP::cSPEditorModel_s004a_5970*)block->mModel);
-  while (cur != 0) {
-    if (vec.me < vec.mc) {
-      uint32_t* pos = vec.me;
-      vec.me = pos + 1;
-      if (pos != 0)
-        *pos = (uint32_t)cur;
-    } else {
-      ((::SpUIntVector*)&vec)->DoInsertValue(vec.me, (*(unsigned int const*)((const uint32_t*)&cur)));
-    }
-    cur = SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)cur);
-  }
-  int count = (vec.me - vec.mb) >> 2;
-  int i = 0;
-  if (0 < count) {
-    do {
-      cSPEditorBlock* b = (cSPEditorBlock*)vec.mb[i];
-      int cc = (b->mChildEnd - b->mChildBegin) >> 2;
-      int j = 0;
-      if (0 < cc) {
-        do {
-          FUN_005b15e0((cSPEditorBlock*)b->mChildBegin[j], other);
-          j = j + 1;
-        } while (j < cc);
-      }
-      BoundingBoxF bb = ((RetailEditorBlock*)b)->GetBBox(0, false, false);   // 0x0044ae00
-      float rad = SP::EditorUtils::GetSkinRadius((SP::cSPEditorBlock_s004a_5970 *)b);
-      float cx = (bb.mxx + bb.mnx) * 0.5f;
-      float cy = (bb.mxy + bb.mny) * 0.5f;
-      float cz = (bb.mxz + bb.mnz) * 0.5f;
-      FUN_005b1310(cx, cy, cz, rad, cx, cy, g_1477fbc, rad);
-      FUN_005b1310(cx, cy, cz, rad, cx, cy, 0.0f, rad * 0.5f);
-      i = i + 1;
-    } while (i < count);
-  }
-  FUN_005b11e0(Vec3_005b11e0(0.0f, 0.0f, g_1488874),
-                 Vec3_005b11e0(g_15e97f8, g_15e97fc, g_15e9800), false);
-  if (block->mModel != 0) {
-    float f = block->mModel->FUN_004adaa0();
-    FUN_005b11e0(Vec3_005b11e0(0.0f, f * g_14853e0, 0.0f),
-                 Vec3_005b11e0(-g_15e9874, -g_15e9878, -g_15e987c), true);
-    FUN_005b11e0(Vec3_005b11e0(0.0f, f * g_13f6a28, 0.0f),
-                 Vec3_005b11e0(g_15e9874, g_15e9878, g_15e987c), true);
-    FUN_005b11e0(Vec3_005b11e0(p3 + p6 * f * g_14853e0, p4 + p7 * f * g_14853e0, p5 + p8 * f * g_14853e0),
-                 Vec3_005b11e0(-p6, -p7, -p8), true);
-  }
-  if (vec.mb != 0 && ((int*)vec.mb)[-1] != 0) {
-    operator delete[](vec.mb);
   }
 }
 

@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00735a90@s00735350@@YAXPAX@Z  00735a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CompactStream@port_00735960@@YAXABUIntVector@1@PAUStream@1@@Z  00735960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?MoveCopy34@@YAPAUChartRect@UV@@PBU12@0PAU12@@Z  00720dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CopyFace28@@YAPAUcFaceCluster@SP@@PBU12@0PAU12@@Z  00720ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00720f10@@YIXPAUTwoBufs_s720f10@@H@Z  00720f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -129,8 +131,19 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AddTri@MeshAdj@@QAEXHHHPAHPAUPair16@@H@Z  00720290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00732a30@@YAXPBUcMeshData@SP@@PAUcSPBoundingBox@@@Z  00732a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00732cb0@@YAXABUcSPVector3@@00ABUcSPVector2@@11PAU1@@Z  00732cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00733a50@s00733a50@@YAXPAX@Z  00733a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?ScatterGroup@@YAXPAUGroupOuter_s389c0@@H@Z  007389c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?RemoveUnusedEltArrays@@YAXPAUEltMesh@@@Z  007383a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00734d00@@YAXPBUcSPTransform_s00b6_4470@@PAUMeshGroup@@@Z  00734d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00732270@@YAXPAMPAG@Z  00732270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?PartInit@s00737b40@@YAXPAUModelOuter@1@HPAH@Z  00738610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FindConvexHull@SP@@YAXPBUcSPVector2@@HPAV?$vector@UcSPVector2@@Usp_vector_allocator@eastl@@@eastl@@@Z  007247c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00733a50@s00733a50@@YAXPAX@Z  00733a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?RemoveUnusedEltArrays@@YAXPAUEltMesh@@@Z  007383a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FindBestRectAxis@SP@@YAXPBUcSPVector2@@HPAU2@11@Z  00721340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  _FUN_0072fff0  0072fff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?ModelUpdatePass@@YA_NPAEPAUSampledModel_s73a110@@PAUMeshBuffers_s73a110@@@Z  0073a110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?ExportSubMeshRemap@@YAXPAUcMeshData@SP@@@Z  00723d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?FUN_00733a50@s00733a50@@YAXPAX@Z$0  01211360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0Chart68Copy@@QAE@ABU0@@Z  00721d80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?MergeEdgeLists@cMeshClusterer@SP@@QAEXHH@Z  00720f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00735470@@YA_NPAUcSectionMesh_0073a4b0@@_N@Z  00735470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_0072f9b0@@YAXPAURWResource@palette@@PAU?$vector@U?$intrusive_ptr@UMesh@palette@@@palette@@@2@@Z  0072f9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

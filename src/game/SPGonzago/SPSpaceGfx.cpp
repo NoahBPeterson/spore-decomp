@@ -196,32 +196,32 @@ public:
     bool  mbAllianceMapVisible;                        // +0x58
     bool  mbColonyMapIsDirty;                          // +0x59
     uint8_t pad5a[2];                                  // +0x5a
-    void* mpPlanetScreenEffect;                        // +0x5c
-    void* mpLavaPlanetScreenEffect;                    // +0x60
-    void* mpSkyboxEffect;                              // +0x64
-    void* mpSolarScreenEffect;                         // +0x68
-    void* mpSolarClouds;                               // +0x6c
-    void* mpSolarLoopbox;                              // +0x70
-    void* mpSolarBackgroundEffect;                     // +0x74
-    void* mpSolarBackgroundDustEffect;                 // +0x78
-    void* mpPlanetBackgroundEffect;                    // +0x7c
-    void* mpPlanetBackgroundDustEffect;                // +0x80
-    void* mpSolarComets;                               // +0x84
-    void* mpMeaningOfLifeEffect;                       // +0x88
-    void* mpRingEffect;                                // +0x8c
-    void* mpSolarEffectsWorld;                         // +0x90
-    void* mpTrailEffectsWorld;                         // +0x94
-    void* mpPtolemaicEffectsWorld;                     // +0x98
-    void* mpPtolemaicEffectsRenderer;                  // +0x9c
-    void* mpSolarBackgroundEffectsWorld;               // +0xa0
-    void* mpSolarBackgroundRenderer;                   // +0xa4
-    void* mpEffectA8;                                  // +0xa8
+    void* mn5c;                                        // +0x5c
+    void* mpPlanetScreenEffect;                        // +0x60
+    void* mpLavaPlanetScreenEffect;                    // +0x64
+    void* mpEP1LavaPlanetScreenEffect;                 // +0x68
+    void* mpSkyboxEffect;                              // +0x6c
+    void* mpSolarScreenEffect;                         // +0x70
+    void* mpSolarClouds;                               // +0x74
+    void* mpSolarLoopbox;                              // +0x78
+    void* mpSolarBackgroundEffect;                     // +0x7c
+    void* mpSolarBackgroundDustEffect;                 // +0x80
+    void* mpPlanetBackgroundEffect;                    // +0x84
+    void* mpPlanetBackgroundDustEffect;                // +0x88
+    void* mpWormholeEffect;                            // +0x8c
+    void* mpRingEffect;                                // +0x90
+    void* mpSolarEffectsWorld;                         // +0x94
+    void* mpTrailEffectsWorld;                         // +0x98
+    void* mpPtolemaicEffectsWorld;                     // +0x9c
+    void* mpPtolemaicEffectsRenderer;                  // +0xa0
+    void* mpSolarBackgroundEffectsWorld;               // +0xa4
+    void* mpSolarBackgroundRenderer;                   // +0xa8
     void* mpGalaxyEffectsWorld;                        // +0xac
-    void* mpMoneyEffectPlanet;                         // +0xb0
-    void* mpMoneyEffectUFO;                            // +0xb4
-    void* mpEffectB8;                                  // +0xb8
-    void* mpEffectBC;                                  // +0xbc
-    void* mpEffectC0;                                  // +0xc0
+    void* mpRingEffectsWorld;                          // +0xb0
+    void* mpRingEffectsRenderer;                       // +0xb4
+    void* mpMoneyEffect;                               // +0xb8
+    void* mpMoneySource;                               // +0xbc
+    void* mpMoneyTarget;                               // +0xc0
     void* mpEffectC4;                                  // +0xc4
     uint8_t mTimerC8[0x38];                            // +0xc8  SP::cGonzagoTimer
     bool  mb100;                                       // +0x100
@@ -593,21 +593,21 @@ struct RemoveArgs {                             // 0x18-byte argument block of c
 };
 struct IfaceBank {                              // interface bank used by FUN_01034950's subject
     uint8_t  mPad00[0x60];
-    Iface*   mIface60;                          // +0x60
-    Iface*   mIface64;                          // +0x64
-    Iface*   mIface68;                          // +0x68
-    Iface*   mIface6C;                          // +0x6c
-    Iface*   mIface70;                          // +0x70
-    Iface*   mIface74;                          // +0x74
-    Iface*   mIface78;                          // +0x78
-    Iface*   mIface7C;                          // +0x7c
-    Iface*   mIface80;                          // +0x80
-    Iface*   mIface84;                          // +0x84
-    Iface*   mIface88;                          // +0x88
-    Iface*   mIface8C;                          // +0x8c
-    Iface*   mIface90;                          // +0x90
-    Iface*   mIface94;                          // +0x94
-    Iface*   mIface98;                          // +0x98
+    Iface*   mpPlanetScreenEffect;              // +0x60
+    Iface*   mpLavaPlanetScreenEffect;          // +0x64
+    Iface*   mpEP1LavaPlanetScreenEffect;       // +0x68
+    Iface*   mpSkyboxEffect;                    // +0x6c
+    Iface*   mpSolarScreenEffect;               // +0x70
+    Iface*   mpSolarClouds;                     // +0x74
+    Iface*   mpSolarLoopbox;                    // +0x78
+    Iface*   mpSolarBackgroundEffect;           // +0x7c
+    Iface*   mpSolarBackgroundDustEffect;       // +0x80
+    Iface*   mpPlanetBackgroundEffect;          // +0x84
+    Iface*   mpPlanetBackgroundDustEffect;      // +0x88
+    Iface*   mpWormholeEffect;                  // +0x8c
+    Iface*   mpRingEffect;                      // +0x90
+    Iface*   mpSolarEffectsWorld;               // +0x94
+    Iface*   mpTrailEffectsWorld;               // +0x98
     uint8_t  mPad9C[0x110 - 0x9c];
     Vector3     mVec110;                           // +0x110
 };
@@ -624,9 +624,9 @@ struct Behavior {                               // large behaviour/editor subjec
 
     uint32_t mVt4;                              // +0x04
     uint8_t  mPad08[0x60 - 0x08];
-    Iface*   mIface60;                          // +0x60
-    Iface*   mIface64;                          // +0x64
-    Iface*   mIface68;                          // +0x68
+    Iface*   mpPlanetScreenEffect;              // +0x60
+    Iface*   mpLavaPlanetScreenEffect;          // +0x64
+    Iface*   mpEP1LavaPlanetScreenEffect;       // +0x68
     uint8_t  mPad6C[0x74 - 0x6c];
     int32_t  m74;                               // +0x74
     uint8_t  mPad78[0x90 - 0x78];
@@ -753,40 +753,40 @@ public:
   void InitForGame();                     // 0x01035900
 
   char pad0[0x1c];
-  AutoRefCount_s0103_5900<Eff> mGalaxyCrossfadeEffect;     // +0x1c
-  AutoRefCount_s0103_5900<Eff> mGalaxyEffect;              // +0x20
-  AutoRefCount_s0103_5900<Eff> mGalaxyScreenEffect;        // +0x24
-  AutoRefCount_s0103_5900<Eff> mGalaxyAmbienceEffect;      // +0x28
+  AutoRefCount_s0103_5900<Eff> mGalaxyCrossfadeEffect;              // +0x1c
+  AutoRefCount_s0103_5900<Eff> mGalaxyEffect;                       // +0x20
+  AutoRefCount_s0103_5900<Eff> mGalaxyScreenEffect;                 // +0x24
+  AutoRefCount_s0103_5900<Eff> mGalaxyAmbienceEffect;               // +0x28
   AutoRefCount_s0103_5900<Eff> mGalaxyBackgroundGalaxies;  // +0x2c
-  AutoRefCount_s0103_5900<Eff> mTraveLineEffect;           // +0x30
-  AutoRefCount_s0103_5900<Eff> mSporepediaPlotPathEffect;  // +0x34
+  AutoRefCount_s0103_5900<Eff> mTraveLineEffect;                    // +0x30
+  AutoRefCount_s0103_5900<Eff> mSporepediaPlotPathEffect;           // +0x34
   void* mTravelLineStar;                        // +0x38
   char pad3c[0x5c - 0x3c];
-  int mPlanetScreenEffect;                      // +0x5c
-  AutoRefCount_s0103_5900<Eff> mLavaPlanetScreenEffect;    // +0x60
-  AutoRefCount_s0103_5900<Eff> mSkyboxEffect;              // +0x64
-  AutoRefCount_s0103_5900<Eff> mSolarScreenEffect;         // +0x68
-  AutoRefCount_s0103_5900<Eff> mSolarClouds;               // +0x6c
-  AutoRefCount_s0103_5900<Eff> mSolarLoopbox;              // +0x70
-  AutoRefCount_s0103_5900<Eff> mSolarBackgroundEffect;     // +0x74
-  AutoRefCount_s0103_5900<Eff> mSolarBackgroundDustEffect; // +0x78
-  AutoRefCount_s0103_5900<Eff> mPlanetBackgroundEffect;    // +0x7c
-  AutoRefCount_s0103_5900<Eff> mPlanetBackgroundDustEffect;// +0x80
-  AutoRefCount_s0103_5900<Eff> mSolarComets;               // +0x84
-  AutoRefCount_s0103_5900<Eff> mpMeaningOfLifeEffect;      // +0x88
+  int mn5c;                                                         // +0x5c
+  AutoRefCount_s0103_5900<Eff> mPlanetScreenEffect;                 // +0x60
+  AutoRefCount_s0103_5900<Eff> mLavaPlanetScreenEffect;             // +0x64
+  AutoRefCount_s0103_5900<Eff> mEP1LavaPlanetScreenEffect;          // +0x68
+  AutoRefCount_s0103_5900<Eff> mSkyboxEffect;                       // +0x6c
+  AutoRefCount_s0103_5900<Eff> mSolarScreenEffect;                  // +0x70
+  AutoRefCount_s0103_5900<Eff> mSolarClouds;                        // +0x74
+  AutoRefCount_s0103_5900<Eff> mSolarLoopbox;                       // +0x78
+  AutoRefCount_s0103_5900<Eff> mSolarBackgroundEffect;              // +0x7c
+  AutoRefCount_s0103_5900<Eff> mSolarBackgroundDustEffect;          // +0x80
+  AutoRefCount_s0103_5900<Eff> mPlanetBackgroundEffect;             // +0x84
+  AutoRefCount_s0103_5900<Eff> mPlanetBackgroundDustEffect;         // +0x88
   char pad8c[0x94 - 0x8c];
-  AutoRefCount_s0103_5900<World> mTrailEffectsWorld;       // +0x94
-  AutoRefCount_s0103_5900<World> mPtolemaicEffectsWorld;   // +0x98
-  AutoRefCount_s0103_5900<World> mPtolemaicEffectsRenderer;// +0x9c
-  AutoRefCount_s0103_5900<World> mSolarBackgroundEffectsWorld; // +0xa0
-  AutoRefCount_s0103_5900<World> mSolarBackgroundRenderer; // +0xa4
-  AutoRefCount_s0103_5900<World> mGalaxyEffectsWorld;      // +0xa8
-  AutoRefCount_s0103_5900<World> mMoneyEffect;             // +0xac
-  AutoRefCount_s0103_5900<World> mMoneyEffectPlanet;       // +0xb0
-  AutoRefCount_s0103_5900<World> mMoneyEffectUFO;          // +0xb4
+  AutoRefCount_s0103_5900<World> mSolarEffectsWorld;                // +0x94
+  AutoRefCount_s0103_5900<World> mTrailEffectsWorld;                // +0x98
+  AutoRefCount_s0103_5900<World> mPtolemaicEffectsWorld;            // +0x9c
+  AutoRefCount_s0103_5900<World> mPtolemaicEffectsRenderer;         // +0xa0
+  AutoRefCount_s0103_5900<World> mSolarBackgroundEffectsWorld;      // +0xa4
+  AutoRefCount_s0103_5900<World> mSolarBackgroundRenderer;          // +0xa8
+  AutoRefCount_s0103_5900<World> mGalaxyEffectsWorld;               // +0xac
+  AutoRefCount_s0103_5900<World> mRingEffectsWorld;                 // +0xb0
+  AutoRefCount_s0103_5900<World> mRingEffectsRenderer;              // +0xb4
   AutoRefCount_s0103_5900<EA::Swarm::cIVisualEffect> mpMoneyEffect; // +0xb8
-  SP::cSpatialObject* mpMoneySource;            // +0xbc
-  AutoRefCount_s0103_5900<MoneyTarget> mpMoneyTarget; // +0xc0
+  SP::cSpatialObject* mpMoneySource;                                // +0xbc
+  AutoRefCount_s0103_5900<MoneyTarget> mpMoneyTarget;               // +0xc0
   char padc4[0x100 - 0xc4];
   bool mInitedForGame;                          // +0x100
   char pad101[3];
@@ -975,61 +975,61 @@ void Behavior::FUN_01034840()
 void Behavior::FUN_01034950(int mode, int unused)
 {
     IfaceBank* self = (IfaceBank*)this;
-    Iface* iface6C = self->mIface6C;
-    if (iface6C == 0) {
+    Iface* skybox = self->mpSkyboxEffect;
+    if (skybox == 0) {
         return;
     }
     if (mode == 1) {
-        iface6C->pv2(0);
-        self->mIface84->pv2(0);
-        self->mIface88->pv2(0);
-        self->mIface60->pv2(0);
-        self->mIface70->pv3(1);
+        skybox->pv2(0);
+        self->mpPlanetBackgroundEffect->pv2(0);
+        self->mpPlanetBackgroundDustEffect->pv2(0);
+        self->mpPlanetScreenEffect->pv2(0);
+        self->mpSolarScreenEffect->pv3(1);
         ((TObj*)this)->F_01034880();
-        self->mIface74->pv3(1);
-        self->mIface78->pv3(1);
-        self->mIface7C->pv3(1);
-        self->mIface80->pv3(1);
-        self->mIface98->pv3(2);
+        self->mpSolarClouds->pv3(1);
+        self->mpSolarLoopbox->pv3(1);
+        self->mpSolarBackgroundEffect->pv3(1);
+        self->mpSolarBackgroundDustEffect->pv3(1);
+        self->mpTrailEffectsWorld->pv3(2);
         return;
     }
     if (mode == 2) {
-        iface6C->pv2(0);
-        self->mIface60->pv3(1);
-        self->mIface64->pv3(1);
-        Iface* iface68 = self->mIface68;
-        if (iface68 != 0) {
-            iface68->pv3(1);
+        skybox->pv2(0);
+        self->mpPlanetScreenEffect->pv3(1);
+        self->mpLavaPlanetScreenEffect->pv3(1);
+        Iface* ep1Lava = self->mpEP1LavaPlanetScreenEffect;
+        if (ep1Lava != 0) {
+            ep1Lava->pv3(1);
         }
-        self->mIface70->pv2(0);
-        self->mIface74->pv2(0);
-        self->mIface78->pv2(0);
-        self->mIface7C->pv2(0);
-        self->mIface80->pv2(0);
-        self->mIface84->pv3(1);
-        self->mIface88->pv3(1);
-        self->mIface98->pv3(0);
+        self->mpSolarScreenEffect->pv2(0);
+        self->mpSolarClouds->pv2(0);
+        self->mpSolarLoopbox->pv2(0);
+        self->mpSolarBackgroundEffect->pv2(0);
+        self->mpSolarBackgroundDustEffect->pv2(0);
+        self->mpPlanetBackgroundEffect->pv3(1);
+        self->mpPlanetBackgroundDustEffect->pv3(1);
+        self->mpTrailEffectsWorld->pv3(0);
         Vector3 surface;
         surface.x = self->mVec110.x;
         surface.y = self->mVec110.y;
         surface.z = self->mVec110.z;
-        ((Iface44*)self->mIface80)->pv17(5, &surface, 3);
+        ((Iface44*)self->mpSolarBackgroundDustEffect)->pv17(5, &surface, 3);
         return;
     }
     if (mode == 3 || mode == 0) {
-        self->mIface60->pv3(1);
-        self->mIface64->pv3(1);
-        Iface* iface68 = self->mIface68;
-        if (iface68 != 0) {
-            iface68->pv3(1);
+        self->mpPlanetScreenEffect->pv3(1);
+        self->mpLavaPlanetScreenEffect->pv3(1);
+        Iface* ep1Lava = self->mpEP1LavaPlanetScreenEffect;
+        if (ep1Lava != 0) {
+            ep1Lava->pv3(1);
         }
-        self->mIface70->pv3(1);
-        self->mIface78->pv3(1);
-        self->mIface7C->pv3(1);
-        self->mIface80->pv2(0);
-        self->mIface84->pv3(1);
-        self->mIface88->pv3(1);
-        self->mIface98->pv3(2);
+        self->mpSolarScreenEffect->pv3(1);
+        self->mpSolarLoopbox->pv3(1);
+        self->mpSolarBackgroundEffect->pv3(1);
+        self->mpSolarBackgroundDustEffect->pv2(0);
+        self->mpPlanetBackgroundEffect->pv3(1);
+        self->mpPlanetBackgroundDustEffect->pv3(1);
+        self->mpTrailEffectsWorld->pv3(2);
     }
 }
 
@@ -1049,90 +1049,90 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   g_SpaceCullFar = 200000.0f;
   g_SpaceFov = 90.0f;
 
-  mTrailEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c7, 0);
+  mSolarEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c7, 0);
+  mSolarEffectsWorld->SetState(2);
+  mGalaxyEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c9, 0);
+  mGalaxyEffectsWorld->SetState(2);
+  mTrailEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c8, 0);
   mTrailEffectsWorld->SetState(2);
-  mMoneyEffect = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c9, 0);
-  mMoneyEffect->SetState(2);
-  mPtolemaicEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c8, 0);
-  mPtolemaicEffectsWorld->SetState(2);
-  mPtolemaicEffectsRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x26f8fcb, 0);
+  mPtolemaicEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x26f8fcb, 0);
 
-  mSolarBackgroundEffectsWorld = SP::CreateEffectsRenderer();
-  mSolarBackgroundEffectsWorld->SetMode(7);
-  mSolarBackgroundEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
-  mPtolemaicEffectsRenderer->Attach(mSolarBackgroundEffectsWorld);
+  mPtolemaicEffectsRenderer = SP::CreateEffectsRenderer();
+  mPtolemaicEffectsRenderer->SetMode(7);
+  mPtolemaicEffectsRenderer->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
+  mPtolemaicEffectsWorld->Attach(mPtolemaicEffectsRenderer);
   {
-    World* r = mPtolemaicEffectsRenderer;
-    r->Create(0x3ebf4ae, 0, mSolarComets.AsPPTypeParam());
+    World* r = mPtolemaicEffectsWorld;
+    r->Create(0x3ebf4ae, 0, mPlanetBackgroundEffect.AsPPTypeParam());
   }
   {
-    World* r = mPtolemaicEffectsRenderer;
-    r->Create(0x3ebf4b5, 0, mpMeaningOfLifeEffect.AsPPTypeParam());
+    World* r = mPtolemaicEffectsWorld;
+    r->Create(0x3ebf4b5, 0, mPlanetBackgroundDustEffect.AsPPTypeParam());
   }
 
-  mMoneyEffectPlanet = ((EffectsManagerT*)SP::EffectsManager())->Create(0x67247e6, 0);
-  mMoneyEffectPlanet->SetState(2);
-  mMoneyEffectUFO = SP::CreateEffectsRenderer();
-  mMoneyEffectUFO->SetMode(0);
-  mMoneyEffectUFO->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
-  mMoneyEffectPlanet->Attach(mMoneyEffectUFO);
+  mRingEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x67247e6, 0);
+  mRingEffectsWorld->SetState(2);
+  mRingEffectsRenderer = SP::CreateEffectsRenderer();
+  mRingEffectsRenderer->SetMode(0);
+  mRingEffectsRenderer->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
+  mRingEffectsWorld->Attach(mRingEffectsRenderer);
 
-  mSolarBackgroundRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x284e479, 0);
-  mGalaxyEffectsWorld = SP::CreateEffectsRenderer();
-  mGalaxyEffectsWorld->SetMode(4);
-  mGalaxyEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
-  mSolarBackgroundRenderer->Attach(mGalaxyEffectsWorld);
+  mSolarBackgroundEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x284e479, 0);
+  mSolarBackgroundRenderer = SP::CreateEffectsRenderer();
+  mSolarBackgroundRenderer->SetMode(4);
+  mSolarBackgroundRenderer->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
+  mSolarBackgroundEffectsWorld->Attach(mSolarBackgroundRenderer);
   {
-    World* r = mSolarBackgroundRenderer;
-    r->Create(0x3eac08a, 0, mPlanetBackgroundEffect.AsPPTypeParam());
+    World* r = mSolarBackgroundEffectsWorld;
+    r->Create(0x3eac08a, 0, mSolarBackgroundEffect.AsPPTypeParam());
   }
   {
-    World* r = mSolarBackgroundRenderer;
-    r->Create(0x3eaf98c, 0, mPlanetBackgroundDustEffect.AsPPTypeParam());
+    World* r = mSolarBackgroundEffectsWorld;
+    r->Create(0x3eaf98c, 0, mSolarBackgroundDustEffect.AsPPTypeParam());
   }
 
   {
-    World* w = mTrailEffectsWorld;
-    mPlanetScreenEffect = 1;
-    w->Create(0x275fdf3d, 0, mSolarClouds.AsPPTypeParam());
+    World* w = mSolarEffectsWorld;
+    mn5c = 1;
+    w->Create(0x275fdf3d, 0, mSkyboxEffect.AsPPTypeParam());
   }
-  { World* w = mTrailEffectsWorld; w->Create(0x4cab5702, 0, mLavaPlanetScreenEffect.AsPPTypeParam()); }
-  { World* w = mTrailEffectsWorld; w->Create(0x4e7a261f, 0, mSkyboxEffect.AsPPTypeParam()); }
-  { World* w = mTrailEffectsWorld; w->Create(0xc150010a, 0, mSolarScreenEffect.AsPPTypeParam()); }
-  { World* w = mTrailEffectsWorld; w->Create(0xf1f7d4dc, 0, mSolarLoopbox.AsPPTypeParam()); }
-  { World* w = mTrailEffectsWorld; w->Create(0xbf4763d8, 0, mSolarBackgroundEffect.AsPPTypeParam()); }
-  { World* w = mTrailEffectsWorld; w->Create(0xa0c77d6f, 0, mSolarBackgroundDustEffect.AsPPTypeParam()); }
+  { World* w = mSolarEffectsWorld; w->Create(0x4cab5702, 0, mPlanetScreenEffect.AsPPTypeParam()); }  // sg_screen_effect
+  { World* w = mSolarEffectsWorld; w->Create(0x4e7a261f, 0, mLavaPlanetScreenEffect.AsPPTypeParam()); }  // sg_screen_effect_lava
+  { World* w = mSolarEffectsWorld; w->Create(0xc150010a, 0, mEP1LavaPlanetScreenEffect.AsPPTypeParam()); }  // sg_screen_effect_lava_ep1
+  { World* w = mSolarEffectsWorld; w->Create(0xf1f7d4dc, 0, mSolarScreenEffect.AsPPTypeParam()); }  // sg_screen_effect_solar
+  { World* w = mSolarEffectsWorld; w->Create(0xbf4763d8, 0, mSolarClouds.AsPPTypeParam()); }  // sg_solar_system_clouds
+  { World* w = mSolarEffectsWorld; w->Create(0xa0c77d6f, 0, mSolarLoopbox.AsPPTypeParam()); }  // sg_solar_system_loopbox
 
   {
-    World* w = mMoneyEffect;
-    if (w->Create(0x803132fa, 0, mGalaxyCrossfadeEffect.AsPPTypeParam()))
+    World* w = mGalaxyEffectsWorld;
+    if (w->Create(0x803132fa, 0, mGalaxyCrossfadeEffect.AsPPTypeParam()))  // sg_galaxy
       mGalaxyCrossfadeEffect->Play(1);
   }
   {
-    World* w = mMoneyEffect;
+    World* w = mGalaxyEffectsWorld;
     if (w->Create(0x5c830352, 0, mGalaxyEffect.AsPPTypeParam()))
       mGalaxyEffect->Play(1);
   }
   {
-    World* w = mMoneyEffect;
-    if (w->Create(0x61609a45, 0, mGalaxyAmbienceEffect.AsPPTypeParam()))
+    World* w = mGalaxyEffectsWorld;
+    if (w->Create(0x61609a45, 0, mGalaxyAmbienceEffect.AsPPTypeParam()))  // sg_galaxy_ambience
       mGalaxyAmbienceEffect->Play(1);
   }
-  { World* w = mMoneyEffect; w->Create(0xc467b744, 0, mGalaxyBackgroundGalaxies.AsPPTypeParam()); }
-  { World* w = mMoneyEffect; w->Create(0xbbc2a565, 0, mGalaxyScreenEffect.AsPPTypeParam()); }
-  { World* w = mTrailEffectsWorld; w->Create(0x840cea6, 0, mTraveLineEffect.AsPPTypeParam()); }
+  { World* w = mGalaxyEffectsWorld; w->Create(0xc467b744, 0, mGalaxyBackgroundGalaxies.AsPPTypeParam()); }  // sg_galaxy_background_galaxies
+  { World* w = mGalaxyEffectsWorld; w->Create(0xbbc2a565, 0, mGalaxyScreenEffect.AsPPTypeParam()); }  // sg_galaxy_screen
+  { World* w = mSolarEffectsWorld; w->Create(0x840cea6, 0, mTraveLineEffect.AsPPTypeParam()); }  // sg_galaxy_travel_line
   {
-    World* w = mTrailEffectsWorld;
+    World* w = mSolarEffectsWorld;
     mTravelLineStar = 0;
-    w->Create(0x45846142, 0, mSporepediaPlotPathEffect.AsPPTypeParam());
+    w->Create(0x45846142, 0, mSporepediaPlotPathEffect.AsPPTypeParam());  // sg_sporepedia_plot_path
   }
 
-  mMoneyEffect->SetState(2);
+  mGalaxyEffectsWorld->SetState(2);
+  mSolarEffectsWorld->SetState(0);
   mTrailEffectsWorld->SetState(0);
   mPtolemaicEffectsWorld->SetState(0);
-  mPtolemaicEffectsRenderer->SetState(0);
-  mSolarBackgroundRenderer->SetState(0);
-  mMoneyEffectPlanet->SetState(0);
+  mSolarBackgroundEffectsWorld->SetState(0);
+  mRingEffectsWorld->SetState(0);
 
   cSPVector3 zero(0.0f, 0.0f, 0.0f);
   mVecB = zero;
@@ -1227,12 +1227,12 @@ struct RenderMgr_s01035900 {
     uint8_t  pad8c[0x94 - 0x8c];
     GfxObj2_s01035900* mpA94;                                              // +0x94
     GfxObj_s01035900*  mpA98;                                              // +0x98
-    AutoRefCount_s01035900<GfxObj2_s01035900> mpA9c;                        // +0x9c
-    AutoRefCount_s01035900<GfxObj2_s01035900> mpAa0;                        // +0xa0
+    AutoRefCount_s01035900<GfxObj2_s01035900> mpPtolemaicEffectsWorld;                        // +0x9c
+    AutoRefCount_s01035900<GfxObj2_s01035900> mpPtolemaicEffectsRenderer;                        // +0xa0
     GfxObj_s01035900*  mpAa4;                                              // +0xa4
     uint8_t  pada8[0xac - 0xa8];
     GfxObj_s01035900*  mpAac;                                              // +0xac
-    GfxObj_s01035900*  mpAb0;                                              // +0xb0
+    GfxObj_s01035900*  mpRingEffectsWorld;                                              // +0xb0
 };
 extern int   cStar_GetSolarSystem(int star);                                // 0x00c8b770
 extern void  cSolarSystem_ActivateGraphics(int ss, int on);                 // 0x00c86c70
@@ -1540,29 +1540,29 @@ void TObj::F_01034880()
         return;
     }
     if (SP::GetTerraformPlanetType(((::cPlanet_s00c8_30f0*)SP::GetActivePlanet())->GetTemperatureScore()) == 4) {
-        mIface60->pv3(1);
+        mpPlanetScreenEffect->pv3(1);
         if (SP::GetCurrentGameMode() == 0x1654c10) {
-            if (mIface68->pv4()) {
+            if (mpEP1LavaPlanetScreenEffect->pv4()) {
                 return;
             }
-            mIface68->pv2(0);
+            mpEP1LavaPlanetScreenEffect->pv2(0);
             return;
         }
-        if (mIface64->pv4()) {
+        if (mpLavaPlanetScreenEffect->pv4()) {
             return;
         }
-        mIface64->pv2(0);
+        mpLavaPlanetScreenEffect->pv2(0);
         return;
     }
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        mIface68->pv3(1);
+        mpEP1LavaPlanetScreenEffect->pv3(1);
     } else {
-        mIface64->pv3(1);
+        mpLavaPlanetScreenEffect->pv3(1);
     }
-    if (mIface60->pv4()) {
+    if (mpPlanetScreenEffect->pv4()) {
         return;
     }
-    mIface60->pv2(0);
+    mpPlanetScreenEffect->pv2(0);
 }
 
 struct SimPlanet {
@@ -1653,15 +1653,15 @@ void cSPSpaceGfx::FUN_010363a0()
     ((WinMgr_s01035900*)SP::Renderer())->Set(&s_pTreeRoot, 4, 0);
     ((WinMgr_s01035900*)SP::Renderer())->Set(&s_pTreeRoot, 6, 0);
 
+    ((GfxObj_s01035900*)mpSolarEffectsWorld)->Act(0);
     ((GfxObj_s01035900*)mpTrailEffectsWorld)->Act(0);
-    ((GfxObj_s01035900*)mpPtolemaicEffectsWorld)->Act(0);
-    ((GfxObj2_s01035900*)mpPtolemaicEffectsRenderer)->Act(0);
-    ((GfxObj_s01035900*)mpSolarBackgroundRenderer)->Act(0);
-    ((GfxObj_s01035900*)mpMoneyEffectPlanet)->Act(0);
+    ((GfxObj2_s01035900*)mpPtolemaicEffectsWorld)->Act(0);
+    ((GfxObj_s01035900*)mpSolarBackgroundEffectsWorld)->Act(0);
+    ((GfxObj_s01035900*)mpRingEffectsWorld)->Act(0);
 
-    ((RenderMgr_s01035900*)SP::SpaceGfx())->mpAa0->SetPair(&s_pTreeRoot2, ((AppRoot_s01035900 *)SP::App())->GetWorld());
+    ((RenderMgr_s01035900*)SP::SpaceGfx())->mpPtolemaicEffectsRenderer->SetPair(&s_pTreeRoot2, ((AppRoot_s01035900 *)SP::App())->GetWorld());
 
-    ((RenderMgr_s01035900*)SP::SpaceGfx())->mpA9c->Act9(2);
+    ((RenderMgr_s01035900*)SP::SpaceGfx())->mpPtolemaicEffectsWorld->Act9(2);
 
     if (SP::GetCurrentGameMode() == GAME_MODE_TAG)
         return;
@@ -1679,18 +1679,18 @@ void cSPSpaceGfx::FUN_010364b0()
     ((WinMgr_s01035900*)SP::Renderer())->Do(4);
     ((WinMgr_s01035900*)SP::Renderer())->Do(6);
 
+    ((GfxObj_s01035900*)mpSolarEffectsWorld)->Act(2);
     ((GfxObj_s01035900*)mpTrailEffectsWorld)->Act(2);
-    ((GfxObj_s01035900*)mpPtolemaicEffectsWorld)->Act(2);
-    ((GfxObj2_s01035900*)mpPtolemaicEffectsRenderer)->Act(2);
-    ((GfxObj_s01035900*)mpSolarBackgroundRenderer)->Act(2);
+    ((GfxObj2_s01035900*)mpPtolemaicEffectsWorld)->Act(2);
+    ((GfxObj_s01035900*)mpSolarBackgroundEffectsWorld)->Act(2);
     ((GfxObj_s01035900*)mpGalaxyEffectsWorld)->Act(2);
-    ((GfxObj_s01035900*)mpMoneyEffectPlanet)->Act(2);
+    ((GfxObj_s01035900*)mpRingEffectsWorld)->Act(2);
 
-    if (mpSolarEffectsWorld != 0) {
-        ((GfxObj_s01035900*)mpSolarEffectsWorld)->Act(1);
-        SlotObj_s01035900* p = (SlotObj_s01035900*)mpSolarEffectsWorld;
+    if (mpRingEffect != 0) {
+        ((GfxObj_s01035900*)mpRingEffect)->Act(1);
+        SlotObj_s01035900* p = (SlotObj_s01035900*)mpRingEffect;
         if (p != 0) {
-            mpSolarEffectsWorld = 0;
+            mpRingEffect = 0;
             p->Release();
             return;
         }
@@ -1707,16 +1707,16 @@ void cSPSpaceGfx::FUN_01036590(void* arg)
         return;
 
     RenderMgr_s01035900* r = ((RenderMgr_s01035900*)SP::SpaceGfx());
-    GfxObj_s01035900*& target = r->mpAb0;
+    GfxObj_s01035900*& target = r->mpRingEffectsWorld;
     LookupObj_s01035900* obj = (LookupObj_s01035900*)target;
-    SlotObj_s01035900* old = (SlotObj_s01035900*)mpSolarEffectsWorld;
+    SlotObj_s01035900* old = (SlotObj_s01035900*)mpRingEffect;
     if (old != 0) {
-        mpSolarEffectsWorld = 0;
+        mpRingEffect = 0;
         old->Release();
     }
-    if (!obj->Lookup(name, 0, &mpSolarEffectsWorld))
+    if (!obj->Lookup(name, 0, &mpRingEffect))
         return;
-    ((ActiveObj_s01035900*)mpSolarEffectsWorld)->SetActive(0);
+    ((ActiveObj_s01035900*)mpRingEffect)->SetActive(0);
 }
 
 // Reads the float property id into value.  False (value untouched) when it is missing or not a float.
@@ -1780,7 +1780,7 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
         xform.mPosition = *pPos;
         xform.mFlags |= 4;
         xform.mnChangeCount++;
-        ((EA::Swarm::cIVisualEffect_s0103_6830*)mpPlanetBackgroundDustEffect)->SetTransform(xform);
+        ((EA::Swarm::cIVisualEffect_s0103_6830*)mpSolarBackgroundDustEffect)->SetTransform(xform);
     } else {
         ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyEffectsWorld)->Stop(2);
         cIVisualEffectBig* pCrossfade = (cIVisualEffectBig*)mpGalaxyCrossfadeEffect;
@@ -1794,7 +1794,7 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
 // origin) and hands it to the running planet effect.
 void cSPSpaceGfx::UpdateSpaceColor(cSPVector3 position)
 {
-    if (mpPlanetBackgroundDustEffect != 0 || mpMeaningOfLifeEffect != 0) {
+    if (mpSolarBackgroundDustEffect != 0 || mpPlanetBackgroundDustEffect != 0) {
         EA::ResourceMan::Key key(0xafa8deb9, 0x3e421ed, 0);
         EA::AutoRefCount<cSpaceColorMap> map;
         if (((ResourceManager*)SP::ResourceManager())->Find(&key, (void**)map.AsPPTypeParam(), 0, 0, 0, 0)) {
@@ -1814,8 +1814,8 @@ void cSPSpaceGfx::UpdateSpaceColor(cSPVector3 position)
             Vector3& color = mSpaceColor;
             mn128 = 0;
 
-            if (mpMeaningOfLifeEffect != 0 && ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->_v10b())
-                ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->Apply(5, &color, 3);
+            if (mpPlanetBackgroundDustEffect != 0 && ((cIVisualEffectBig*)mpPlanetBackgroundDustEffect)->_v10b())
+                ((cIVisualEffectBig*)mpPlanetBackgroundDustEffect)->Apply(5, &color, 3);
         }
     }
 }
@@ -1877,11 +1877,11 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
         }
         
         if (context == 0)
-            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpPlanetBackgroundEffect; pMini->Switch(0x3eac08d, 0, effect.AsPPTypeParam()); }
+            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpSolarBackgroundEffect; pMini->Switch(0x3eac08d, 0, effect.AsPPTypeParam()); }
         else if (context == 1)
-            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpPlanetBackgroundEffect; pMini->Switch(0x3eac08a, 0, effect.AsPPTypeParam()); }
+            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpSolarBackgroundEffect; pMini->Switch(0x3eac08a, 0, effect.AsPPTypeParam()); }
         else
-            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpPlanetBackgroundEffect; pMini->Switch(0x3eac086, 0, effect.AsPPTypeParam()); }
+            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpSolarBackgroundEffect; pMini->Switch(0x3eac086, 0, effect.AsPPTypeParam()); }
     }
     mpSelectedBuilding = context;
 }
@@ -1889,12 +1889,12 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
 // @ 0x01036d30
 void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
 {
-    cEffectByName* pEffect = (cEffectByName*)mpPlanetBackgroundDustEffect;
+    cEffectByName* pEffect = (cEffectByName*)mpSolarBackgroundDustEffect;
     if (pEffect == 0)
         return;
 
     if (!pEffect->_v10b()) {
-        ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v08start(0);
+        ((cEffectByName*)mpSolarBackgroundDustEffect)->_v08start(0);
         UpdateSpaceColor(position);
     }
 
@@ -1910,7 +1910,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
     xform.mPosition = position;
     xform.mFlags |= 4;
     xform.mnChangeCount++;
-    ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v14SetTransform(&xform);
+    ((cEffectByName*)mpSolarBackgroundDustEffect)->_v14SetTransform(&xform);
 }
 
 // the models a line crosses: eastl::fixed_vector<SP::cMWModel*, 16>
@@ -2004,12 +2004,11 @@ cSPSpaceGfx::~cSPSpaceGfx()
         ((cEffectByName*)mp13c)->_v04release();
     ((TimerOwner*)mTimerC8)->Dtor();
     if (mpEffectC4 != 0) ((cEffectByName*)mpEffectC4)->_v04release();
-    if (mpEffectC0 != 0) ((cEffectByName*)mpEffectC0)->_v04release();
-    if (mpEffectB8 != 0) ((cEffectByName*)mpEffectB8)->_v04release();
-    if (mpMoneyEffectUFO != 0) ((cEffectByName*)mpMoneyEffectUFO)->_v04release();
-    if (mpMoneyEffectPlanet != 0) ((cEffectByName*)mpMoneyEffectPlanet)->_v04release();
+    if (mpMoneyTarget != 0) ((cEffectByName*)mpMoneyTarget)->_v04release();
+    if (mpMoneyEffect != 0) ((cEffectByName*)mpMoneyEffect)->_v04release();
+    if (mpRingEffectsRenderer != 0) ((cEffectByName*)mpRingEffectsRenderer)->_v04release();
+    if (mpRingEffectsWorld != 0) ((cEffectByName*)mpRingEffectsWorld)->_v04release();
     if (mpGalaxyEffectsWorld != 0) ((cEffectByName*)mpGalaxyEffectsWorld)->_v04release();
-    if (mpEffectA8 != 0) ((cEffectByName*)mpEffectA8)->_v04release();
     if (mpSolarBackgroundRenderer != 0) ((cEffectByName*)mpSolarBackgroundRenderer)->_v04release();
     if (mpSolarBackgroundEffectsWorld != 0) ((cEffectByName*)mpSolarBackgroundEffectsWorld)->_v04release();
     if (mpPtolemaicEffectsRenderer != 0) ((cEffectByName*)mpPtolemaicEffectsRenderer)->_v04release();
@@ -2017,8 +2016,7 @@ cSPSpaceGfx::~cSPSpaceGfx()
     if (mpTrailEffectsWorld != 0) ((cEffectByName*)mpTrailEffectsWorld)->_v04release();
     if (mpSolarEffectsWorld != 0) ((cEffectByName*)mpSolarEffectsWorld)->_v04release();
     if (mpRingEffect != 0) ((cEffectByName*)mpRingEffect)->_v04release();
-    if (mpMeaningOfLifeEffect != 0) ((cEffectByName*)mpMeaningOfLifeEffect)->_v04release();
-    if (mpSolarComets != 0) ((cEffectByName*)mpSolarComets)->_v04release();
+    if (mpWormholeEffect != 0) ((cEffectByName*)mpWormholeEffect)->_v04release();
     if (mpPlanetBackgroundDustEffect != 0) ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v04release();
     if (mpPlanetBackgroundEffect != 0) ((cEffectByName*)mpPlanetBackgroundEffect)->_v04release();
     if (mpSolarBackgroundDustEffect != 0) ((cEffectByName*)mpSolarBackgroundDustEffect)->_v04release();
@@ -2027,7 +2025,9 @@ cSPSpaceGfx::~cSPSpaceGfx()
     if (mpSolarClouds != 0) ((cEffectByName*)mpSolarClouds)->_v04release();
     if (mpSolarScreenEffect != 0) ((cEffectByName*)mpSolarScreenEffect)->_v04release();
     if (mpSkyboxEffect != 0) ((cEffectByName*)mpSkyboxEffect)->_v04release();
+    if (mpEP1LavaPlanetScreenEffect != 0) ((cEffectByName*)mpEP1LavaPlanetScreenEffect)->_v04release();
     if (mpLavaPlanetScreenEffect != 0) ((cEffectByName*)mpLavaPlanetScreenEffect)->_v04release();
+    if (mpPlanetScreenEffect != 0) ((cEffectByName*)mpPlanetScreenEffect)->_v04release();
     ColonyMap* pMap = &mColonyModelMap;
     pMap->DoNukeSubtree((RBNode*)pMap->mpRoot);
     if (mpSporepediaPlotPathEffect != 0) ((cEffectByName*)mpSporepediaPlotPathEffect)->_v04release();
@@ -2301,13 +2301,13 @@ void cSPSpaceGfx::ShutdownForGame()
             *(int*)&mp13c = t1004;
             ((il2c_vc0_s010372b0*)t1005)->s1();
         }
-        t1011 = *(int*)&mpSolarClouds;
+        t1011 = *(int*)&mpSkyboxEffect;
         if (t1011 != t1004) {
             ((il2c_vc1_s010372b0*)t1011)->s3(1);
         }
-        t1017 = *(int*)&mpSolarClouds;
+        t1017 = *(int*)&mpSkyboxEffect;
         if (t1017 != t1004) {
-            *(int*)&mpSolarClouds = t1004;
+            *(int*)&mpSkyboxEffect = t1004;
             ((il2c_vc2_s010372b0*)t1017)->s1();
         }
         t1023 = *(int*)&mpGalaxyCrossfadeEffect;
@@ -2337,49 +2337,49 @@ void cSPSpaceGfx::ShutdownForGame()
             *(int*)&mpGalaxyAmbienceEffect = t1004;
             ((il2c_vc8_s010372b0*)t1053)->s1();
         }
-        t1059 = *(int*)&mpPlanetBackgroundEffect;
+        t1059 = *(int*)&mpSolarBackgroundEffect;
         if (t1059 != t1004) {
             ((il2c_vc9_s010372b0*)t1059)->s3(1);
         }
-        t1065 = *(int*)&mpPlanetBackgroundEffect;
+        t1065 = *(int*)&mpSolarBackgroundEffect;
         if (t1065 != t1004) {
-            *(int*)&mpPlanetBackgroundEffect = t1004;
+            *(int*)&mpSolarBackgroundEffect = t1004;
             ((il2c_vc10_s010372b0*)t1065)->s1();
         }
-        t1071 = *(int*)&mpPlanetBackgroundDustEffect;
+        t1071 = *(int*)&mpSolarBackgroundDustEffect;
         if (t1071 != t1004) {
             ((il2c_vc11_s010372b0*)t1071)->s3(1);
         }
-        t1077 = *(int*)&mpPlanetBackgroundDustEffect;
+        t1077 = *(int*)&mpSolarBackgroundDustEffect;
         if (t1077 != t1004) {
-            *(int*)&mpPlanetBackgroundDustEffect = t1004;
+            *(int*)&mpSolarBackgroundDustEffect = t1004;
             ((il2c_vc12_s010372b0*)t1077)->s1();
         }
-        t1083 = *(int*)&mpRingEffect;
+        t1083 = *(int*)&mpWormholeEffect;
         if (t1083 != t1004) {
             ((il2c_vc13_s010372b0*)t1083)->s3(1);
         }
-        t1089 = *(int*)&mpRingEffect;
+        t1089 = *(int*)&mpWormholeEffect;
         if (t1089 != t1004) {
-            *(int*)&mpRingEffect = t1004;
+            *(int*)&mpWormholeEffect = t1004;
             ((il2c_vc14_s010372b0*)t1089)->s1();
         }
-        t1095 = *(int*)&mpSolarComets;
+        t1095 = *(int*)&mpPlanetBackgroundEffect;
         if (t1095 != t1004) {
             ((il2c_vc15_s010372b0*)t1095)->s3(1);
         }
-        t1101 = *(int*)&mpSolarComets;
+        t1101 = *(int*)&mpPlanetBackgroundEffect;
         if (t1101 != t1004) {
-            *(int*)&mpSolarComets = t1004;
+            *(int*)&mpPlanetBackgroundEffect = t1004;
             ((il2c_vc16_s010372b0*)t1101)->s1();
         }
-        t1107 = *(int*)&mpMeaningOfLifeEffect;
+        t1107 = *(int*)&mpPlanetBackgroundDustEffect;
         if (t1107 != t1004) {
             ((il2c_vc17_s010372b0*)t1107)->s3(1);
         }
-        t1113 = *(int*)&mpMeaningOfLifeEffect;
+        t1113 = *(int*)&mpPlanetBackgroundDustEffect;
         if (t1113 != t1004) {
-            *(int*)&mpMeaningOfLifeEffect = t1004;
+            *(int*)&mpPlanetBackgroundDustEffect = t1004;
             ((il2c_vc18_s010372b0*)t1113)->s1();
         }
         t1119 = *(int*)&mpTravelLineEffect;
@@ -2402,11 +2402,11 @@ void cSPSpaceGfx::ShutdownForGame()
             ((il2c_vc22_s010372b0*)t1137)->s1();
         }
         ((il2c_vc23_s010372b0*)(*(int*)&mpGalaxyEffectsWorld))->s3(2);
-        ((il2c_vc24_s010372b0*)(*(int*)&mpPtolemaicEffectsWorld))->s3(2);
-        ((il2c_vc25_s010372b0*)(*(int*)&mpTrailEffectsWorld))->s3(2);
-        ((il2c_vc26_s010372b0*)(*(int*)&mpPtolemaicEffectsRenderer))->s3(2);
-        ((il2c_vc27_s010372b0*)(*(int*)&mpSolarBackgroundRenderer))->s3(2);
-        ((il2c_vc28_s010372b0*)(*(int*)&mpMoneyEffectPlanet))->s3(2);
+        ((il2c_vc24_s010372b0*)(*(int*)&mpTrailEffectsWorld))->s3(2);
+        ((il2c_vc25_s010372b0*)(*(int*)&mpSolarEffectsWorld))->s3(2);
+        ((il2c_vc26_s010372b0*)(*(int*)&mpPtolemaicEffectsWorld))->s3(2);
+        ((il2c_vc27_s010372b0*)(*(int*)&mpSolarBackgroundEffectsWorld))->s3(2);
+        ((il2c_vc28_s010372b0*)(*(int*)&mpRingEffectsWorld))->s3(2);
         ((il2c_vc29_s010372b0*)(int)SP::EffectsManager())->s20((int)g_017f40c9);
         t1188 = *(int*)&mpGalaxyEffectsWorld;
         if (t1188 != t1004) {
@@ -2414,59 +2414,59 @@ void cSPSpaceGfx::ShutdownForGame()
             ((il2c_vc30_s010372b0*)t1188)->s1();
         }
         ((il2c_vc31_s010372b0*)(int)SP::EffectsManager())->s20((int)g_017f40c7);
-        t1203 = *(int*)&mpTrailEffectsWorld;
+        t1203 = *(int*)&mpSolarEffectsWorld;
         if (t1203 != t1004) {
-            *(int*)&mpTrailEffectsWorld = t1004;
+            *(int*)&mpSolarEffectsWorld = t1004;
             ((il2c_vc32_s010372b0*)t1203)->s1();
         }
         ((il2c_vc33_s010372b0*)(int)SP::EffectsManager())->s20((int)g_017f40c8);
-        t1218 = *(int*)&mpPtolemaicEffectsWorld;
+        t1218 = *(int*)&mpTrailEffectsWorld;
         if (t1218 != t1004) {
-            *(int*)&mpPtolemaicEffectsWorld = t1004;
+            *(int*)&mpTrailEffectsWorld = t1004;
             ((il2c_vc34_s010372b0*)t1218)->s1();
         }
         ((il2c_vc35_s010372b0*)(int)SP::EffectsManager())->s20(40865739);
-        t1233 = *(int*)&mpPtolemaicEffectsRenderer;
+        t1233 = *(int*)&mpPtolemaicEffectsWorld;
         if (t1233 != t1004) {
-            *(int*)&mpPtolemaicEffectsRenderer = t1004;
+            *(int*)&mpPtolemaicEffectsWorld = t1004;
             ((il2c_vc36_s010372b0*)t1233)->s1();
         }
         ((il2c_vc37_s010372b0*)(int)SP::EffectsManager())->s20(42263673);
-        t1248 = *(int*)&mpSolarBackgroundRenderer;
+        t1248 = *(int*)&mpSolarBackgroundEffectsWorld;
         if (t1248 != t1004) {
-            *(int*)&mpSolarBackgroundRenderer = t1004;
+            *(int*)&mpSolarBackgroundEffectsWorld = t1004;
             ((il2c_vc38_s010372b0*)t1248)->s1();
         }
         ((il2c_vc39_s010372b0*)(int)SP::EffectsManager())->s20(108152806);
-        t1263 = *(int*)&mpMoneyEffectPlanet;
+        t1263 = *(int*)&mpRingEffectsWorld;
         if (t1263 != t1004) {
-            *(int*)&mpMoneyEffectPlanet = t1004;
+            *(int*)&mpRingEffectsWorld = t1004;
             ((il2c_vc40_s010372b0*)t1263)->s1();
         }
-        t1269 = *(int*)&mpSolarBackgroundEffectsWorld;
+        t1269 = *(int*)&mpPtolemaicEffectsRenderer;
         if (t1269 != t1004) {
             ((il2c_vc41_s010372b0*)t1269)->s31();
-            t1275 = *(int*)&mpSolarBackgroundEffectsWorld;
+            t1275 = *(int*)&mpPtolemaicEffectsRenderer;
             if (t1275 != t1004) {
-                *(int*)&mpSolarBackgroundEffectsWorld = t1004;
+                *(int*)&mpPtolemaicEffectsRenderer = t1004;
                 ((il2c_vc42_s010372b0*)t1275)->s1();
             }
         }
-        t1281 = *(int*)&mpEffectA8;
+        t1281 = *(int*)&mpSolarBackgroundRenderer;
         if (t1281 != t1004) {
             ((il2c_vc43_s010372b0*)t1281)->s31();
-            t1287 = *(int*)&mpEffectA8;
+            t1287 = *(int*)&mpSolarBackgroundRenderer;
             if (t1287 != t1004) {
-                *(int*)&mpEffectA8 = t1004;
+                *(int*)&mpSolarBackgroundRenderer = t1004;
                 ((il2c_vc44_s010372b0*)t1287)->s1();
             }
         }
-        t1293 = *(int*)&mpMoneyEffectUFO;
+        t1293 = *(int*)&mpRingEffectsRenderer;
         if (t1293 != t1004) {
             ((il2c_vc45_s010372b0*)t1293)->s31();
-            t1299 = *(int*)&mpMoneyEffectUFO;
+            t1299 = *(int*)&mpRingEffectsRenderer;
             if (t1299 != t1004) {
-                *(int*)&mpMoneyEffectUFO = t1004;
+                *(int*)&mpRingEffectsRenderer = t1004;
                 ((il2c_vc46_s010372b0*)t1299)->s1();
             }
         }

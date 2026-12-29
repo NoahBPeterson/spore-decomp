@@ -62,3 +62,8 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateRenderSet@cDistributeEffect@Swarm@EA@@QAEXXZ  00a91bc0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?ApplyEffect@cDistributeEffect@Swarm@EA@@UAEXMMPAUcComponentStats@23@@Z  00a934e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?StreamModelParticles@cDistributeEffect@Swarm@EA@@UAEXPAVcIModelParticleRenderer@23@@Z  00a8c0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?Start@cDistributeEffect@Swarm@EA@@QAEXMMPAUcComponentStats@23@@Z  00a91e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?SetFloatParams@cDistributeEffect@Swarm@EA@@UAE_NHPBMH@Z  00a92450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?StreamQuads_V3F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z  00a8a8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?UpdateDecal@cDistributeSimulator@Swarm@EA@@QAEXMMPAUcComponentStats@23@@Z  00a86b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?SimCtor@@YIPAXPAUSim_s00a8_6b30@@@Z  00a874f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

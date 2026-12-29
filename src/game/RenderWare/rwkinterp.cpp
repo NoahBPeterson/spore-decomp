@@ -845,7 +845,7 @@ __forceinline u32 KeyStride(BlendCounts shape)
     u32 align = 4;
     if (shape.m_quats != 0)
         align = 0x10;
-    return (bytes + (align - 1)) & ~(align - 1);
+    return AlignSize(bytes, align);
 }
 
 // 011fe550 -- the resource descriptor of a keyframe block: {size, alignment} pairs.
@@ -853,8 +853,9 @@ __forceinline u32 KeyStride(BlendCounts shape)
 MemoryDescriptor Interpolator_s011fe2c0::GetResourceDescriptor(u32 size, BlendCounts desc, int hasData)
 {
     const u32 align = desc.m_quats != 0 ? 0x10 : 4;
-    const u32 stride = KeyStride(desc) * size;
+    const u32 key = KeyStride(desc);
     u32 extra = 0;
+    const u32 stride = key * size;
     if (hasData != 0)
         extra = size * 4 + 0xc;
     u32 total = extra + size * 8 + 0x38;
@@ -1089,20 +1090,13 @@ int FixupCallback(int arg, Fixup4* rec);
 // ---------------------------------------------------------------------------------------------
 // Animation key-pair track sampler (0x01200010).
 
-// float constants the sampler reads (named by their retail address)
-
-
-extern "C" const float g_1471064;
-
-extern "C" const float g_13eb1bc;
-
-extern "C" const float g_171e318;
+extern "C" float g_171e318;   // 0x0171e318 angle below which slerp becomes a normalised lerp
 
 typedef void (__cdecl *DecodeFn)(float* dst, const void* src);
 
 struct KeyFormat
 {
-	int mode;               // +0x00  0 = raw floats
+	int quantised;          // +0x00  0 = raw vectors
 	int componentStride;    // +0x04  distance between the scalars of one translation key
 	int keyStride;          // +0x08  size of a quantised rotation key
 	int pad0[3];            // +0x0c
@@ -1111,81 +1105,109 @@ struct KeyFormat
 	DecodeFn readQuat;      // +0x20
 };
 
+// A quantised component is stored as (value - bias) / scale.
+struct ComponentRange
+{
+	float bias, scale;
+};
+
 struct TrackInfo
 {
-	int pad0[2];            // +0x00
-	uint32_t flags;         // +0x08  byte 0: rotation, byte 1: translation
-	float biasX, scaleX;    // +0x0c
-	float biasY, scaleY;    // +0x14
-	float biasZ, scaleZ;    // +0x1c
+	int pad0[2];                          // +0x00
+	rw::oldanimation::BlendCounts counts; // +0x08  what a key holds: a rotation, a translation
+	ComponentRange ranges[3];             // +0x0c
 };
 
-union Vec4Access_ts
+// Four floats in one SSE register; a scalar is a register with the same value in every lane.
+struct __declspec(align(16)) Lanes
 {
 	__m128 v;
-	float f[4];
+	Lanes() {}
+	explicit Lanes(const __m128& x) : v(x) {}
 };
+union LaneAccess { __m128 v; float f[4]; };
+template <int Lane>
+static __forceinline float GetLane(const __m128& v) { LaneAccess a; a.v = v; return a.f[Lane]; }
+static __forceinline __m128 Splat(float f) { return _mm_set_ps1(f); }
+template <int Lane>
+static __forceinline __m128 SplatLane(const __m128& v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(Lane, Lane, Lane, Lane)); }
+static __forceinline __m128 Sin4(const __m128& v) { return Splat((float)sin((double)GetLane<0>(v))); }
+static __forceinline __m128 Cos4(const __m128& v) { return Splat((float)cos((double)GetLane<0>(v))); }
+static __forceinline __m128 ACos4(const __m128& v) { return Splat((float)acos((double)GetLane<0>(v))); }
+static __forceinline bool Greater(const __m128& a, const __m128& b) { return GetLane<0>(a) > GetLane<0>(b); }
 
-// first scalar of a vector (cl 13.10 has no _mm_cvtss_f32)
-static __forceinline float Lane0_ts(__m128 v)
+template <int Order>
+static __forceinline Lanes Shuffle(const Lanes& a, const Lanes& b)
 {
-	Vec4Access_ts a;
-	a.v = v;
-	return a.f[0];
+	Lanes result;
+	result.v = _mm_shuffle_ps(a.v, b.v, Order);
+	return result;
+}
+// Each writes one component and keeps the other three.
+static __forceinline void SetX(Lanes& v, const Lanes& x)
+{
+	v = Shuffle<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle<_MM_SHUFFLE(0, 0, 1, 1)>(v, x), v);
+}
+static __forceinline void SetY(Lanes& v, const Lanes& y)
+{
+	v = Shuffle<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle<_MM_SHUFFLE(0, 0, 0, 0)>(v, y), v);
+}
+static __forceinline void SetZ(Lanes& v, const Lanes& z)
+{
+	v = Shuffle<_MM_SHUFFLE(0, 2, 1, 0)>(v, Shuffle<_MM_SHUFFLE(0, 0, 3, 3)>(v, z));
 }
 
-static __forceinline __m128 Splat_ts(float f) { return _mm_set_ps1(f); }
-
-#define SPLAT_ts(v, i) _mm_shuffle_ps((v), (v), (i) * 0x55)
-
-// ((x*x' + y*y') + z*z') + w*w', in every lane
-static __forceinline __m128 Dot4_ts(__m128 a, __m128 b)
+// The same for a vector that is still in memory: it is read once.
+static __forceinline void SetFirstX(Lanes& v, const Lanes& x)
 {
-	__m128 xy = _mm_add_ps(_mm_mul_ps(SPLAT_ts(a, 0), SPLAT_ts(b, 0)), _mm_mul_ps(SPLAT_ts(a, 1), SPLAT_ts(b, 1)));
-	__m128 xyz = _mm_add_ps(xy, _mm_mul_ps(SPLAT_ts(a, 2), SPLAT_ts(b, 2)));
-	return _mm_add_ps(xyz, _mm_mul_ps(SPLAT_ts(a, 3), SPLAT_ts(b, 3)));
+	const __m128 old = v.v;
+	v = Shuffle<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle<_MM_SHUFFLE(0, 0, 1, 1)>(Lanes(old), x), Lanes(old));
 }
 
-// v * rsqrt(|v|^2) with two Newton-Raphson steps
-static __forceinline __m128 Normalize4_ts(__m128 v)
+static __forceinline __m128 Dot4(const __m128& a, const __m128& b)
+{
+	return _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatLane<0>(a), SplatLane<0>(b)), _mm_mul_ps(SplatLane<1>(a), SplatLane<1>(b))),
+	                             _mm_mul_ps(SplatLane<2>(a), SplatLane<2>(b))), _mm_mul_ps(SplatLane<3>(a), SplatLane<3>(b)));
+}
+
+// v / |v|: rsqrt estimate with two Newton-Raphson steps
+static __forceinline __m128 Normalize4(__m128 v)
 {
 	__m128 sq = _mm_mul_ps(v, v);
 	__m128 s = _mm_add_ps(sq, _mm_shuffle_ps(sq, sq, 0x0e));
 	s = _mm_add_ps(s, _mm_shuffle_ps(s, s, 0x01));
 	s = _mm_shuffle_ps(s, s, 0x00);
-	const __m128 one = Splat_ts(kOne);
-	const __m128 half = Splat_ts(g_1471064);
+	const __m128 half = Splat(0.5f);
 	__m128 r = _mm_rsqrt_ps(s);
-	r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-	r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+	r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(Splat(1.0f), _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+	r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(Splat(1.0f), _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
 	return _mm_mul_ps(v, r);
 }
 
-static __forceinline __m128 Slerp_ts(__m128 q0, __m128 q1, __m128 tv)
+// Shortest-path slerp; a normalised lerp when the quaternions are closer than the limit.
+static __forceinline void Slerp4(__m128& result, const __m128& qa, const __m128& q1, const __m128& t)
 {
-	__m128 dot = Dot4_ts(q0, q1);
-	if (g_zero > Lane0_ts(dot))
+	__m128 q0 = qa;
+	__m128 dot = Dot4(q0, q1);
+	if (Greater(Splat(0.0f), dot))
 	{
-		q0 = _mm_mul_ps(q0, Splat_ts(g_13eb1bc));
+		q0 = _mm_mul_ps(q0, Splat(-1.0f));
 		dot = _mm_sub_ps(_mm_setzero_ps(), dot);
 	}
-	const float cosLimit = (float)cos((double)g_171e318);
-	if (Lane0_ts(dot) > cosLimit)
+	if (Greater(dot, Cos4(Splat(g_171e318))))
 	{
 		__m128 d;
-		if (Lane0_ts(Dot4_ts(q0, q1)) > g_zero)
-			d = _mm_mul_ps(_mm_sub_ps(q1, q0), tv);
+		if (Greater(Dot4(q0, q1), Splat(0.0f)))
+			d = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(q1, q0), t), q0);
 		else
-			d = _mm_mul_ps(_mm_add_ps(q1, q0), _mm_sub_ps(_mm_setzero_ps(), tv));
-		return Normalize4_ts(_mm_add_ps(d, q0));
+			d = _mm_add_ps(_mm_mul_ps(_mm_add_ps(q1, q0), _mm_sub_ps(_mm_setzero_ps(), t)), q0);
+		result = Normalize4(d);
+		return;
 	}
-	const float angle = (float)acos((double)Lane0_ts(dot));
-	const __m128 av = Splat_ts(angle);
-	const __m128 w0 = _mm_div_ps(Splat_ts((float)sin((double)Lane0_ts(_mm_mul_ps(_mm_sub_ps(Splat_ts(kOne), tv), av)))),
-	                             Splat_ts((float)sin((double)angle)));
-	const __m128 w1 = _mm_div_ps(Splat_ts((float)sin((double)Lane0_ts(_mm_mul_ps(tv, av)))),
-	                             Splat_ts((float)sin((double)angle)));
-	return _mm_add_ps(_mm_mul_ps(q0, w0), _mm_mul_ps(q1, w1));
+	const __m128 angle = ACos4(dot);
+	const __m128& p0 = _mm_mul_ps(q0, _mm_div_ps(Sin4(_mm_mul_ps(_mm_sub_ps(Splat(1.0f), t), angle)), Sin4(angle)));
+	const __m128& p1 = _mm_mul_ps(q1, _mm_div_ps(Sin4(_mm_mul_ps(t, angle)), Sin4(angle)));
+	result = _mm_add_ps(p0, p1);
 }
 
 // Fixup wrapper destructor: releases the wrapped object through its secondary operator table and
@@ -1230,64 +1252,86 @@ struct WorldCtx
 
 int FixupCallback(int arg, Fixup4* rec);
 
+// A key holds one translation; its scalars are read in a loop over the translations.
+enum { kTranslationsPerKey = 1 };
+
+// Interpolates one bone's rotation and translation between two keys. A quantised key stores packed values.
 // @ 0x01200010
-void SampleTrackKeys(float* out, const char* const* keys, int timeOffset, float t, const KeyFormat* fmt,
+void SampleTrackKeys(Lanes* out, const char* const* keys, int timeOffset, float t, const KeyFormat* format,
                      const TrackInfo* info)
 {
+	const rw::oldanimation::BlendCounts counts = info->counts;
+	const float fraction = (t - *(const float*)(keys[0] + timeOffset)) / (*(const float*)(keys[1] + timeOffset) - *(const float*)(keys[0] + timeOffset));
 	const char* a = keys[0];
 	const char* b = keys[1];
-	const uint32_t flags = info->flags;
-	const float timeA = *(const float*)(a + timeOffset);
-	const float u = (t - timeA) / (*(const float*)(b + timeOffset) - timeA);
-	const __m128 uv = Splat_ts(u);
 
-	if (fmt->mode == 0)
+	if (format->quantised != 0)
 	{
-		if ((uint8_t)flags)
+		if (counts.m_quats != 0)
 		{
-			_mm_store_ps(out, Slerp_ts(_mm_load_ps((const float*)a), _mm_load_ps((const float*)b), uv));
-			a += 16;
-			b += 16;
-			out += 4;
+			__m128 q0, q1;
+			format->readQuat((float*)&q0, a);
+			format->readQuat((float*)&q1, b);
+			__m128 q;
+			Slerp4(q, q0, q1, Splat(fraction));
+			out->v = q;
+			a += format->keyStride;
+			b += format->keyStride;
+			++out;
 		}
-		if ((uint8_t)(flags >> 8))
+		if (counts.m_floats != 0)
 		{
-			const __m128 va = _mm_load_ps((const float*)a);
-			const __m128 vb = _mm_load_ps((const float*)b);
-			_mm_store_ps(out, _mm_add_ps(va, _mm_mul_ps(_mm_sub_ps(vb, va), uv)));
-		}
-		return;
-	}
+			for (int i = 0; i < kTranslationsPerKey; ++i)
+			{
+				Lanes from, to;
+				float value;
+				format->readScalar(&value, a);
+				SetX(from, Lanes(Splat(value)));
+				a += format->componentStride;
+				format->readScalar(&value, a);
+				SetY(from, Lanes(Splat(value)));
+				a += format->componentStride;
+				format->readScalar(&value, a);
+				SetZ(from, Lanes(Splat(value)));
+				a += format->componentStride;
+				format->readScalar(&value, b);
+				SetX(to, Lanes(Splat(value)));
+				b += format->componentStride;
+				format->readScalar(&value, b);
+				SetY(to, Lanes(Splat(value)));
+				b += format->componentStride;
+				format->readScalar(&value, b);
+				SetZ(to, Lanes(Splat(value)));
+				b += format->componentStride;
 
-	if ((uint8_t)flags)
-	{
-		__declspec(align(16)) float q0[4];
-		__declspec(align(16)) float q1[4];
-		fmt->readQuat(q0, a);
-		fmt->readQuat(q1, b);
-		_mm_store_ps(out, Slerp_ts(_mm_load_ps(q0), _mm_load_ps(q1), uv));
-		a += fmt->keyStride;
-		b += fmt->keyStride;
-		out += 4;
+				const __m128 position = _mm_add_ps(from.v, _mm_mul_ps(_mm_sub_ps(to.v, from.v), Splat(fraction)));
+				const ComponentRange* range = info->ranges;
+				SetFirstX(*out, Lanes(Splat(range->scale * GetLane<0>(position) + range->bias)));
+				++range;
+				SetY(*out, Lanes(Splat(range->scale * GetLane<1>(position) + range->bias)));
+				++range;
+				SetZ(*out, Lanes(Splat(range->scale * GetLane<2>(position) + range->bias)));
+				++out;
+			}
+		}
 	}
-	if ((uint8_t)(flags >> 8))
+	else
 	{
-		float v;
-		fmt->readScalar(&v, a);
-		const float ax = v;
-		fmt->readScalar(&v, a + fmt->componentStride);
-		const float ay = v;
-		fmt->readScalar(&v, a + fmt->componentStride + fmt->componentStride);
-		const float az = v;
-		fmt->readScalar(&v, b);
-		const float bx = v;
-		fmt->readScalar(&v, b + fmt->componentStride);
-		const float by = v;
-		fmt->readScalar(&v, b + fmt->componentStride + fmt->componentStride);
-		const float bz = v;
-		out[0] = info->scaleX * (ax + (bx - ax) * u) + info->biasX;
-		out[1] = info->scaleY * (ay + (by - ay) * u) + info->biasY;
-		out[2] = info->scaleZ * (az + (bz - az) * u) + info->biasZ;
+		if (counts.m_quats != 0)
+		{
+			__m128 q;
+			Slerp4(q, ((const Lanes*)a)->v, ((const Lanes*)b)->v, Splat(fraction));
+			out->v = q;
+			a += sizeof(Lanes);
+			b += sizeof(Lanes);
+			++out;
+		}
+		if (counts.m_floats != 0)
+		{
+			const __m128& from = ((const Lanes*)a)->v;
+			const __m128& to = ((const Lanes*)b)->v;
+			out->v = _mm_add_ps(from, _mm_mul_ps(_mm_sub_ps(to, from), Splat(fraction)));
+		}
 	}
 }
 
@@ -1426,7 +1470,7 @@ int InitFixup4(Fixup4* rec, ArenaCtx* ctx)
 
 // Globals this file owns
 int g_regCount = 1;   // 0x015d09e0
-extern "C" const float g_171e318;   // 0x0171e318
+extern "C" float g_171e318;   // 0x0171e318
 
 // Constants of this file, defined after their users: the original loads them from memory
-extern "C" const float g_171e318 = 0.0f;   // 0x0171e318
+extern "C" float g_171e318 = 0.0f;   // 0x0171e318

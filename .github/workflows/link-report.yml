@@ -35,7 +35,15 @@ jobs:
       - name: Wine, the compilers and the open-source library sources
         uses: ./.github/actions/toolchain
       - name: Fetch the history
-        run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
+        # The publish step force-pushes, so a failed download must stop the job: two 503 errors, ignored, wiped the
+        # history twice (2026-12-25 and 26). Only a branch that does not exist (ls-remote's exit 2) starts an empty one.
+        run: |
+          rc=0
+          git ls-remote --exit-code --heads origin link-report > /dev/null || rc=$?
+          if [ "$rc" = 2 ]; then echo "no history yet"; exit 0; fi
+          [ "$rc" = 0 ]
+          git fetch -q --depth 1 origin link-report
+          git show FETCH_HEAD:link_report.json > "$RUNNER_TEMP/link_report.json"
       - name: Compile src/game and count
         run: |
           # the nightly and manual runs also run the linker itself (the real count, and the alias list); a push to main skips it

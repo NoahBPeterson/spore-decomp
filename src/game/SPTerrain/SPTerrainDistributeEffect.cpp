@@ -7,6 +7,7 @@
 #include <intrin.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 #include "cSPTransform.h"
 
 // ---------------------------------------------------------------- external data
@@ -209,7 +210,8 @@ struct cTerrainDistributeInfo_s : IUnknown32_s {   // retail layout
         float mMaxEmitMap;
         float mSpriteScale;
         uint64_t mResourceIDs[5];
-        uint32_t mUnknown38[2];
+        uint32_t mModCount;
+        uint32_t mUnknown3c;
     } mTypeInfo[9];
     unsigned short* mpTypes;         // +0x250
     int mLevelSize;                  // +0x254
@@ -399,7 +401,7 @@ class cDistGrid { public:
         return (cIVisualEffect_s*)world->Make(effectInfo.mEffectIndex, mCollectionIndex, 0);   // 0x00a71410
     }
 
-    cDistGrid* UpdateTypes();
+    void UpdateTypes();
     void UpdateTypesWithDebugValues();
     void ActivateCell(cCell* cell, int level, float minHeight, float maxHeight, int face, unsigned x, unsigned y);
     int UpdateCell(int level, int face, unsigned x, unsigned y);
@@ -570,19 +572,7 @@ __declspec(noinline) bool EffectParamsRetail::IntStore(int index, const int* dat
     return true;
 }
 
-// ================================================================= 0x00f63e10
-// @ 0x00f63e10
-double SP_AngleToCos(float a)
-{
-    float s = (float)sqrt((double)(1.0f - a * a));
-    float abs_a = fabsf(a);
-    double k1 = g_quarterPi;
-    float f = (s - abs_a) / (abs_a + s + 1e-10f);
-    f = (0.9817f - f * f * 0.1963f) * f;
-    if (a >= 0.0f)
-        return k1 + f;
-    return k1 * g_angleThree - f;
-}
+double SP_AngleToCos(float a);   // 0x00f63e10
 
 // ================================================================= 0x00f63eb0
 // @ 0x00f63eb0
@@ -1084,112 +1074,77 @@ void cDistGrid::DeactivateCell(cCell* cell)
     cell->mActiveSlot = (short)-1;
 }
 
-// @ 0x00f65a90
-cDistGrid* cDistGrid::UpdateTypes()
+// Index of a cell inside its level, as SwizzledCell; 0x00f65a90 needs it in three steps.
+static __forceinline int SwizzledCellIndex(uint8_t x, uint8_t y)
 {
-    cTerrainDistributeInfo_s* pInfo = mDistInfo;
-    if (!pInfo)
-        return 0;
-    int n = pInfo->mLevelSize;
-    if (n == 0)
-        return (cDistGrid*)pInfo;
+    int t = g_swizzle[y >> 4] << 1 | g_swizzle[x >> 4];
+    t = t << 7 | g_swizzle[y & 0xf];
+    return t << 1 | g_swizzle[x & 0xf];
+}
 
-    int blocks = (n + ((n >> 31) & 0xf)) >> 4;
-    uint32_t changed = 0;
-    int offset = 0;
-    int k = 0;
-    uint32_t bit = 0;
-    do {
-        int v = *(int*)((char*)mDistInfo + offset + 0x48);
-        if (mTypeMods[k] != v) {
-            mTypeMods[k] = v;
-            changed |= 1u << bit;
+// Copies the type map of the distribute info into the type masks of level 4 (16 x 16 cells a face) and passes them
+// up. A cell that holds a type whose properties changed gets the bit 0x8000.
+// @ 0x00f65a90
+void cDistGrid::UpdateTypes()
+{
+    if (!mDistInfo || !mDistInfo->mLevelSize)
+        return;
+    const int size = mDistInfo->mLevelSize;
+    const int block = size / 16;
+    uint16_t changed = 0;
+    for (int i = 0; i < 9; i++) {
+        if (mTypeMods[i] != mDistInfo->mTypeInfo[i].mModCount) {
+            changed |= 1 << i;
+            mTypeMods[i] = mDistInfo->mTypeInfo[i].mModCount;
         }
-        v = *(int*)((char*)mDistInfo + offset + 0x88);
-        if (mTypeMods[k + 1] != v) {
-            mTypeMods[k + 1] = v;
-            changed |= 1u << (bit + 1);
-        }
-        v = *(int*)((char*)mDistInfo + offset + 0xc8);
-        if (mTypeMods[k + 2] != v) {
-            mTypeMods[k + 2] = v;
-            changed |= 1u << (bit + 2);
-        }
-        offset += 0xc0;
-        bit += 3;
-        k += 3;
-    } while (offset < 0x240);
-
-    if (blocks < 1) {
-        int per = 0x10 / n;
-        int faceOffset = 0;
-        int face = 0;
-        do {
-            cCell* pCells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
-            const uint16_t* pTypes = mDistInfo->mpTypes + faceOffset / 2;
-            int y = 0;
-            do {
-                int x = 0;
-                do {
-                    for (int i = 0; i < per; i++) {
-                        for (int j = 0; j < per; j++) {
-                            uint32_t a = (uint32_t)(uint8_t)(per * x + j);
-                            uint32_t b = (uint32_t)(uint8_t)(per * y + i);
-                            unsigned idx = (((g_swizzle[a >> 4] | (unsigned)g_swizzle[b >> 4] * 2)
-                                             << 7 | g_swizzle[b & 0xf]) * 2 | g_swizzle[a & 0xf]);
-                            cCell* pCell = pCells + idx;
-                            uint16_t v = *pTypes;
-                            pCell->mTypeMask = v;
-                            if ((v & (uint16_t)changed) != 0)
-                                pCell->mTypeMask = v | 0x8000;
+    }
+    if (block > 0) {
+        // One cell covers block x block entries of the map.
+        for (int face = 0; face < 6; face++) {
+            uint16_t* types = mDistInfo->mpTypes + face * size * size;
+            cCell* const cells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    cCell& cell = cells[SwizzledCellIndex(x, y)];
+                    cell.mTypeMask = 0;
+                    uint16_t* const first = types + (y * size + x) * block;
+                    for (int j = 0; j < block; j++) {
+                        uint16_t* const row = first + j * size;
+                        for (int i = 0; i < block; i++) {
+                            cell.mTypeMask |= row[i];
+                            row[i] &= 0x7fff;
                         }
                     }
-                    *(uint16_t*)pTypes &= 0x7fff;
-                    pTypes++;
-                } while (++x < n);
-            } while (++y < n);
-            UpdateTypesUp(3, face, 0, 0, 0x10, 0x10);
-            faceOffset += n * n * 2;
-            face++;
-        } while (face < 6);
+                    if (cell.mTypeMask & changed)
+                        cell.mTypeMask |= 0x8000;
+                }
+            }
+            UpdateTypesUp(3, face, 0, 0, 16, 16);
+        }
     } else {
-        int face = 0;
-        int faceOffset = 0;
-        do {
-            const uint16_t* pFace = mDistInfo->mpTypes + faceOffset / 2;
-            cCell* pCells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
-            int y = 0;
-            do {
-                const uint16_t* pRow = pFace;
-                int x = 0;
-                do {
-                    unsigned idx = (((g_swizzle[x >> 4] | (unsigned)g_swizzle[y >> 4] * 2)
-                                     << 7 | g_swizzle[y & 0xf]) * 2 | g_swizzle[x & 0xf]);
-                    cCell* pCell = pCells + idx;
-                    pCell->mTypeMask = 0;
-                    const uint16_t* p = pRow;
-                    for (int r = 0; r < blocks; r++) {
-                        for (int c = 0; c < blocks; c++) {
-                            pCell->mTypeMask |= p[c];
-                            ((uint16_t*)p)[c] &= 0x7fff;
+        // The map is coarser than the cells: one entry covers scale x scale cells.
+        const int scale = 16 / size;
+        for (int face = 0; face < 6; face++) {
+            uint16_t* types = mDistInfo->mpTypes + face * size * size;
+            cCell* const cells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    uint16_t& type = types[y * size + x];
+                    for (int j = 0; j < scale; j++) {
+                        for (int i = 0; i < scale; i++) {
+                            cCell& cell = cells[SwizzledCellIndex(x * scale + i, y * scale + j)];
+                            cell.mTypeMask = type;
+                            if (cell.mTypeMask & changed)
+                                cell.mTypeMask |= 0x8000;
                         }
-                        p += n;
                     }
-                    if ((pCell->mTypeMask & changed) != 0)
-                        pCell->mTypeMask |= 0x8000;
-                    pRow += blocks;
-                    x++;
-                } while (x < 0x10);
-                pFace += n * blocks;
-                y++;
-            } while (y < 0x10);
-            UpdateTypesUp(3, face, 0, 0, 0x10, 0x10);
-            faceOffset += n * n * 2;
-            face++;
-        } while (face < 6);
+                    type &= 0x7fff;
+                }
+            }
+            UpdateTypesUp(3, face, 0, 0, 16, 16);
+        }
     }
     mTypeMapModCount = mDistInfo->mModCount;
-    return this;
 }
 
 // @ 0x00f65ec0
@@ -1386,77 +1341,71 @@ void cTerrainDistributeEffect::Shutdown()
 }
 
 // ================================================================= 0x00f667e0
+// Vector maths of the grid's update.
+static __forceinline Vector3 Minus(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline double DotD(Vector3 a, const Vector3& b) { return (double)a.x * b.x + (double)a.y * b.y + (double)a.z * b.z; }
+static __forceinline unsigned int SwizzleU(unsigned int x, unsigned int y) { return ((g_swizzle[x >> 4] | (g_swizzle[y >> 4] << 1)) << 7 | g_swizzle[y & 0xf]) << 1 | g_swizzle[x & 0xf]; }
+
 // @ 0x00f667e0
+// Turns a cell and the finer cells below it on or off for the camera's place. Returns how many of them are on.
 int cDistGrid::UpdateCell(int level, int face, unsigned x, unsigned y)
 {
-    cLevelInfo* pLevel = mLevelInfo + level;
-    int index = CellIndex(level, face, (unsigned char)x, (unsigned char)y);
-    cCell* cell = mCellData + index;
-    cTerrainMapSet_s00f66050* mapset = (cTerrainMapSet_s00f66050*)mTerrainMapSet;
-    cHeightCell* range = ((cHeightCell*)mapset->mHeightRanges->mCellData) + index;
+    cLevelInfo* const info = &mLevelInfo[level];
+    const int index = SwizzleU((uint8_t)x, (uint8_t)y) + mFaceSize * face + mLevelOffsets[level];
+    cCell* const cell = &mCellData[index];
+    const cHeightCell& range = ((cHeightCell*)((cTerrainMapSet_s00f66050*)mTerrainMapSet)->mHeightRanges->mCellData)[index];
 
-    bool changed;
-    if (cell->mMinHeight == range->mMinHeight && cell->mMaxHeight == range->mMaxHeight) {
-        changed = false;
-    } else {
-        cell->mMinHeight = range->mMinHeight;
-        changed = true;
-        cell->mMaxHeight = range->mMaxHeight;
+    bool heightsChanged;
+    if (range.mMinHeight == cell->mMinHeight && range.mMaxHeight == cell->mMaxHeight)
+        heightsChanged = false;
+    else {
+        cell->mMinHeight = range.mMinHeight;
+        heightsChanged = true;
+        cell->mMaxHeight = range.mMaxHeight;
     }
 
-    float minHeight = (float)cell->mMinHeight * mHeightRange16 + mHeightBase;
-    float maxHeight = (float)cell->mMaxHeight * mHeightRange16 + mHeightBase;
-    float height = MaxF(mCameraH, minHeight);
-    height = MinF(height, maxHeight);
+    const float minHeight = cell->mMinHeight * mHeightRange16 + mHeightBase;
+    const float maxHeight = cell->mMaxHeight * mHeightRange16 + mHeightBase;
+    const float height = SseClamp(mCameraH, minHeight, maxHeight);
 
-    float dx = mCameraPos.x - cell->mDirection.x * height;
-    float dy = mCameraPos.y - cell->mDirection.y * height;
-    float dz = mCameraPos.z - cell->mDirection.z * height;
-    float distSq = dz * dz + dy * dy + dx * dx;
-    float facingDist = (mCameraH - height) * pLevel->mActiveFacing;
+    const Vector3 toCamera = Minus(mCameraPos, cell->mDirection * height);
+    const float distance2 = toCamera.x * toCamera.x + toCamera.y * toCamera.y + toCamera.z * toCamera.z;
+    const float heightDistance = (mCameraH - height) * info->mActiveFacing;
 
-    float dot = cell->mDirection.z * mCameraDir.z +
-                cell->mDirection.y * mCameraDir.y +
-                cell->mDirection.x * mCameraDir.x;
+    const float cosAngle = Dot(mCameraDir, cell->mDirection);
+    float angle = (float)(SP_AngleToCos(cosAngle) - sqrt(2.0) * (1.0 / (double)(1 << level)) * g_quarterPi);
+    angle = SseMaxZero(angle);
+    const float arc = height * angle;
+    const float childDistance = (float)sqrt((double)(arc * arc + heightDistance * heightDistance));
 
-    double angle = SP_AngleToCos(dot);
-    float cone = (float)(angle - g_two_d * (1.0 / (double)(1 << level)) * g_quarterPi);
-    if (cone < 0.0f)
-        cone = 0.0f;
-    float facing = g_one - dot / (float)(sqrt(distSq) + g_angleEpsilon) * g_one;
+    const double inverse = 1.0 / (sqrt((double)distance2) + g_angleEpsilon);
+    const float facing = g_one - g_one * (float)(DotD(cell->mDirection, toCamera) * inverse);
 
-    bool active;
-    bool slotActive = cell->mActiveSlot >= 0;
-    if (pLevel->mActiveDist * pLevel->mActiveDist < distSq ||
-        pLevel->mChildActiveFacing < facing) {
-        active = false;
-        if (slotActive)
-            DeactivateCell(cell);
-    } else {
-        active = true;
-        if (!slotActive)
-            ActivateCell(cell, level, minHeight, maxHeight, face, x, y);
-        else if (changed)
-            RefreshCell(cell, level, face, x, y, 2);
-    }
+    const bool wasActive = cell->mActiveSlot >= 0;
+    const bool active = info->mActiveDist * info->mActiveDist >= distance2 && info->mChildActiveFacing >= facing;
+    if (active && !wasActive)
+        ActivateCell(cell, level, minHeight, maxHeight, face, x, y);
+    else if (!active && wasActive)
+        DeactivateCell(cell);
+    else if (heightsChanged && wasActive)
+        RefreshCell(cell, level, face, x, y, 2);
 
-    float width = height * cone;
-    float childDist = (float)sqrt(width * width + facingDist * facingDist);
-
-    if (cell->mActiveChildren > 0 ||
-        (pLevel->mChildActiveDist >= childDist && pLevel->mExtra >= facing)) {
-        if (level + 1 < 5) {
-            unsigned x2 = x * 2;
-            unsigned y2 = y * 2;
+    if (cell->mActiveChildren > 0 || (info->mChildActiveDist >= childDistance && info->mExtra >= facing)) {
+        ++level;
+        if (level < 5) {
             cell->mActiveChildren = 0;
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2 + 1);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2 + 1);
+            y *= 2;
+            x *= 2;
+            cell->mActiveChildren += UpdateCell(level, face, x, y);
+            cell->mActiveChildren += UpdateCell(level, face, x + 1, y);
+            cell->mActiveChildren += UpdateCell(level, face, x, y + 1);
+            cell->mActiveChildren += UpdateCell(level, face, x + 1, y + 1);
         }
     }
-    return cell->mActiveChildren + (active ? 1 : 0);
+    return active ? cell->mActiveChildren + 1 : cell->mActiveChildren;
 }
+
 
 // ================================================================= 0x00f66ba0
 inline float Sq(float v) { return v * v; }

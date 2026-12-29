@@ -28,3 +28,5 @@
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?UpdateEffects@cWeatherManager@SP@@QAEXXZ  00fc5f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?Init@cWeatherManager_s00fc5900@@QAE_NPAX@Z  00fc5900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?UpdateStormPhase@cWeatherManager_s00fc6640@@QAEXH@Z  00fc6950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?WriteForcePhysics@@YA_NPAUForceParticle_00fc4eb0@@MPAUForceParticlesDescription_00fc4eb0@@PAUForceParticlesEffect_00fc4eb0@@@Z  00fc4eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?AdvanceWeatherCell_s00fc_4cd0@@YA_NPAUcWeatherCell_s00fc_4cd0@@MIPAUcWeatherSim_s00fc_4cd0@@@Z  00fc5480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

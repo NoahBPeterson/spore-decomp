@@ -244,3 +244,12 @@
 ../src/game/SPGonzago/SPCity.cpp  ?Tick1@cSPPlanetNoun@@QAEXXZ  00be11f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?sub_beb1c0@Sim_s00be_a930@@QAEXHH@Z  00beb1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?EmitBubbles@cCommunity_s00bd_fd30@@QAEXXZ  00bdfd30  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?sub_beabb0@Sim_s00be_a930@@QAEXXZ  00beabb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be5740@cRaidBeh@S00be5740@@QAEXXZ  00be5740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bde4a0@Unit_00bde4a0@@QAEXXZ  00bde4a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?Fn6f90@City@@QAEXXZ  00be6f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be5dd0@cRaidBeh@S00be5740@@QAEXXZ  00be5dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?F_be2440@ns00be2070@@YAXPAUObj1@1@PAUObj2@1@PAUObj3@1@@Z  00be2440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?Activate@cSPPlanetNoun@@QAEXPAV1@H@Z  00be1340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?UpdateRepair@cAgentAction@@QAEXXZ  00be3ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?Initialize@cCity_s00be_7bf0@@QAEXHH_N0@Z  00be7bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

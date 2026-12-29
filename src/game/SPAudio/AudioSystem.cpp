@@ -32,6 +32,7 @@ extern "C" char g_1452970[];
 #include <intrin.h>
 #include "EA/Audio/ISystem.h"
 #include "EA/Stopwatch.h"
+#include "EA/LimitStopwatch.h"
 #include "EA/Audio/System.h"
 #include "EA/Audio/VoiceContainer.h"
 #include <math.h>
@@ -311,18 +312,35 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64*)
 #pragma warning(disable:4035)
 struct HNode28 { u32 key; u32 pad; HNode28* next; };   // next at +8
 struct HNode20 { u32 key; HNode20* next; };            // next at +4
+// The table's fixed pool of bucket arrays: freed blocks from its own range go back on the free list.
+struct BucketPool28 {
+    struct Link { Link* mpNext; };
+    Link* mpHead;
+    u32   pad04;
+    Link* mpPoolBegin;
+    Link* mpPoolEnd;
+    void deallocate(void* p) {
+        if ((Link*)p >= mpPoolBegin && (Link*)p < mpPoolEnd) {
+            ((Link*)p)->mpNext = mpHead;
+            mpHead = (Link*)p;
+        } else {
+            operator delete[](p);
+        }
+    }
+};
 struct HTable28 {
     u32       pad0;
     HNode28** buckets;     // +4
     u32       bucketCount; // +8
     u32       pad0c[4];
-    void*     freeList;    // +0x1c
-    u32       pad20;
-    void*     poolBegin;   // +0x24
-    void*     poolEnd;     // +0x28
+    BucketPool28 pool;     // +0x1c
     u32       pad2c;
     void*     inlineBuckets; // +0x30
     HNode28** AllocBuckets(u32 n);      // 00a221b0
+    void FreeBuckets(HNode28** p, u32 n) {
+        if (n > 1 && (void*)p != inlineBuckets)
+            pool.deallocate(p);
+    }
     __declspec(noinline) void Rehash(u32 n);
 };
 struct HTable20 {
@@ -3345,7 +3363,7 @@ class AudioSystem_s00a2_5c40 {
     uint8_t  pad_355[0x4f];          // 0x355..0x3a4
     XF_s00a2_5c40       mQueue_3a4;             // 0x3a4
     uint8_t  pad_3a5[0x4f];          // 0x3a5..0x3f4
-    uint8_t  mbX_3f4;                // 0x3f4
+    volatile bool mbX_3f4;           // 0x3f4
     volatile bool mbX_3f5;           // 0x3f5
     uint8_t  pad_3f6[0x6];           // 0x3f6..0x3fc
     uint8_t  mbX_3fc;                // 0x3fc
@@ -4086,23 +4104,6 @@ struct Stopwatch_s00a2_90b0 {
     ~Stopwatch_s00a2_90b0() {}
     void Restart();                     // 0x00571e80
 };
-struct WString {
-    wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
-    __forceinline void RangeInit(const wchar_t* first) { ((cWString*)this)->RangeInitialize(first); }
-    ~WString()
-    {
-        if ((((char*)e - (char*)b) & ~1) > 2 && b)
-            operator_delete__(b);
-    }
-};
-struct StrList {
-    const void*    mpBegin;     // +0x00
-    unsigned       mnEnd;       // +0x04
-    unsigned       mnSize;      // +0x08
-    unsigned       mnCap;       // +0x0c
-    unsigned short mFlags;      // +0x10
-    unsigned short mInlineLen;  // +0x12
-};
 struct Str16_s00a2_90b0 { const char* mpStr; int b, c, d; };
 struct Sys_s00a2_90b0 {
 virtual void v000();
@@ -4168,7 +4169,7 @@ virtual void v059();
 virtual void v060();
     virtual unsigned SymbolToId(const char* name);              // +0xf4 (slot 61)
     virtual void v062();
-    virtual void SetProperty(float value, unsigned hash);       // +0xfc (slot 63)
+    virtual void SetProperty(unsigned hash, float value);       // +0xfc (slot 63)
 virtual void v064();
 virtual void v065();
 virtual void v066();
@@ -6137,30 +6138,19 @@ __forceinline void AudioLock::Unlock() { ((s0112be40::System*)this)->Unlock(); }
 // @ 0x00a22220
 void HTable28::Rehash(u32 n)
 {
-    HNode28** nb = AllocBuckets(n);
+    HNode28** const nb = AllocBuckets(n);
     for (u32 i = 0; i < bucketCount; ++i) {
-        HNode28* p = buckets[i];
-        while (p != 0) {
-            u32 h = p->key % n;
+        HNode28* p;
+        while ((p = buckets[i]) != 0) {
+            const u32 h = p->key % n;
             buckets[i] = p->next;
             p->next = nb[h];
             nb[h] = p;
-            p = buckets[i];
         }
     }
-    HNode28** old = buckets;
-    if (bucketCount > 1 && old != (HNode28**)inlineBuckets) {
-        if ((void*)old >= poolBegin && (void*)old < poolEnd) {
-            *(void**)old = freeList;
-            freeList = old;
-            buckets = nb;
-            bucketCount = n;
-            return;
-        }
-        operator delete[](old);
-    }
-    buckets = nb;
+    FreeBuckets(buckets, bucketCount);
     bucketCount = n;
+    buckets = nb;
 }
 
 // @ 0x00a222c0
@@ -7568,46 +7558,91 @@ bool AudioSys::GetFloat(unsigned k1, unsigned k2, float* out)
     return false;
 }
 
+// A primitive as the audio system updates it on the main thread (EA::Audio::IPrimitive without the development build's Name).
+struct ProxyPrimitive_00a25c40 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot02();
+    virtual void* AsInterface(uint iid);
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual uint Id();                          // +0x18
+    virtual float Value();                      // +0x1c
+    virtual bool IsDirty(int channel);          // +0x20
+    virtual void SetDirty(uint tick);           // +0x24
+    virtual void Update(float dt, uint tick);   // +0x28
+};
+// The hash map of the primitives the main thread updates, by id (eastl::fixed_hash_map).
+struct PrimitiveProxyMap_00a25c40 {
+    struct node_type { uint mKey; ProxyPrimitive_00a25c40* mpValue; node_type* mpNext; };
+    struct iterator {
+        node_type*  mpNode;
+        node_type** mpBucket;
+        explicit iterator(node_type** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+        void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    };
+    int         mFunctors;
+    node_type** mpBucketArray;
+    uint        mnBucketCount;
+    __declspec(noinline) iterator begin()   // retail merged it with the same code at 0x00594410
+    {
+        iterator i(mpBucketArray);
+        if (!i.mpNode) i.increment_bucket();
+        return i;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+};
+inline bool IsTimeUp(const EA::LimitStopwatch& timer)
+{
+    __int64 now;
+    QueryPerformanceCounter(&now);
+    return (__int64)(timer.mnEndTime - now) < 0;
+}
+
 // @ 0x00a25c40
 void AudioSystem_s00a2_5c40::Update(float dt)
 {
     if (mQueue_304.FUN_00a0f980() && mbX_3f5) {
-        ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
-        mbX_3f5 = 0;
-        mQueue_304.FUN_00a0fee0(&mQueue_354);
-        ((Mutex_s00a2_5c40*)mMutex)->Unlock();
+        {
+            MutexGuard lock((Mutex_s00a2_4e10*)mMutex, g_lockName);
+            mbX_3f5 = 0;
+            mQueue_304.FUN_00a0fee0(&mQueue_354);
+        }
         mQueue_304.FUN_00a0fdc0();
     }
     if (!mQueue_304.FUN_00a0f980()) {
-        uint limit = *(uint*)&mpX_208;   // stopwatch time limit source
-        (void)limit;
-        // the original builds a scoped EA::LimitStopwatch here; the observable
-        // behaviour is the loop below.
-        uint it = 0;
+        uint count = 0;
+        EA::LimitStopwatch timer(EA::Stopwatch::kUnitsMicroseconds, (uint)mpX_208, true);
         for (;;) {
-            ++it;
-            if ((it & 3) == 0) {
-                // timing poll (no observable result beyond loop control)
-            }
+            ++count;
+            if ((count & 3) == 0 && IsTimeUp(timer)) break;
             if (!mQueue_304.FUN_00a0f9a0()) break;
-            void* vt = mpVtbl;
-            void* arg = (void*)&mRing_1366d4;   // placeholder for the queue token
-            (void)arg;
-            ((void(__thiscall*)(void*, void*))((void**)(*(void**)vt))[0x12c / 4])(this, arg);
+            ((EA::Audio::System*)this)->DoCommandMainThread(*(EA::Audio::Command*)((Q0fd_s0098_92e0*)&mQueue_304)->GetArg());
         }
         if (mQueue_304.FUN_00a0f990() == 0)
             mQueue_304.FUN_00a0fdd0();
     }
     ++mX_15b6b4;
     if (!mQueue_214.FUN_00a0f980() && !mbX_3f4) {
-        uint it[2] = {0, 0};
-        uint key = (uint)(size_t)this;
-        mMap_13f4.find(it, &key);
-        (void)it;
-        ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
+        PrimitiveProxyMap_00a25c40& map = *(PrimitiveProxyMap_00a25c40*)&mMap_13f4;
+        for (PrimitiveProxyMap_00a25c40::iterator it = map.begin(), itEnd = map.end(); it.mpNode != itEnd.mpNode; it.increment()) {
+            ProxyPrimitive_00a25c40* const primitive = it.mpNode->mpValue;
+            primitive->Update(dt, mX_15b6b4);
+            primitive->Id();
+            if (primitive->IsDirty(0)) {
+                primitive->SetDirty(mX_15b6b4);
+                EA::Audio::ISystem* const system = (EA::Audio::ISystem*)this;
+                system->CommandStart(0x3991984);
+                system->CommandAddUint32(0x3475385, primitive->Id());
+                system->CommandAddFloat(0x34753aa, primitive->Value());
+                system->CommandEnd();
+            }
+        }
+        MutexGuard lock((Mutex_s00a2_4e10*)mMutex, g_lockName);
         mbX_3f4 = 1;
         mQueue_264.FUN_00a0fee0(&mQueue_214);
-        ((Mutex_s00a2_5c40*)mMutex)->Unlock();
     }
 }
 
@@ -10135,94 +10170,89 @@ void Sys_s00a2_90b0::SweepLRU()
     }
 }
 
+// ---- types of 0x00a29be0
+struct Name_a29be0 {              // eastl::string16
+    wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
+    typedef void (Name_a29be0::*RangeInitializeFn)(const wchar_t* text);   // cWString::RangeInitialize (0x00579a90) as this caller passes it
+    __forceinline Name_a29be0(const wchar_t* s) { b = 0; e = 0; cap = 0; (this->*reinterpret_cast<RangeInitializeFn>(&cWString::RangeInitialize))(s); }
+    ~Name_a29be0() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator_delete__(b); }
+};
+struct Names_a29be0 {             // a property holding an array of string8 (inline when it has one)
+    const Str16_s00a2_90b0* mpBegin;    // +0x00
+    unsigned       mnEnd;               // +0x04
+    int            mnSize;              // +0x08
+    unsigned       mnCap;               // +0x0c
+    unsigned short mFlags;              // +0x10
+    unsigned short mInlineLen;          // +0x12
+    __forceinline int size() const { return (mFlags & 0x30) ? mnSize : (mInlineLen != 0); }
+    __forceinline const Str16_s00a2_90b0* data() const { return (mFlags & 0x30) ? mpBegin : (mInlineLen != 0 ? (const Str16_s00a2_90b0*)this : 0); }
+};
+struct Entry_a29be0 { unsigned id, b, c; };
+__forceinline IConfig_s00a2_90b0* GetConfiguration(Sys_s00a2_90b0* s) { return (IConfig_s00a2_90b0*)s->mpConfiguration; }
+
 // @ 0x00a29be0
 bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
 {
-    if (key->a != g_keyA || key->b != g_keyB || key->c != g_keyC)
-        return true;
-    IConfig_s00a2_90b0* cfg = (IConfig_s00a2_90b0*)mpConfiguration;
-    if (!cfg)
-        return false;
-
-    cfg->GetBool(0x7188e63e, &mBool3fd);
-    cfg->GetFloat(0xe8bc4932, (float*)&mFloat400);
-    Slot112();
-
-    StrList* strList = 0;
-    if (cfg->GetList1(0x4b2a3424, (void**)&strList) && strList) {
-        unsigned count;
-        const char** base;
-        if (strList->mFlags & 0x30) {
-            count = strList->mnSize;
-            base = (const char**)strList->mpBegin;
-        } else {
-            count = strList->mInlineLen != 0 ? 1 : 0;
-            base = strList->mInlineLen != 0 ? (const char**)strList : 0;
+    if (key->a == g_keyA && key->b == g_keyB && key->c == g_keyC) {
+        if (!mpConfiguration)
+            return false;
+        GetConfiguration(this)->GetBool(0x7188e63e, &mBool3fd);
+        GetConfiguration(this)->GetFloat(0xe8bc4932, &mFloat400);
+        Slot112();
+        Names_a29be0* names;
+        if (GetConfiguration(this)->GetList1(0x4b2a3424, (void**)&names)) {
+            const int count = names->size();
+            const Str16_s00a2_90b0* const text = names->data();
+            for (int i = 0; i < count; ++i) {
+                const char* name = text[i].mpStr;
+                const unsigned id = SymbolToId(name);
+                name = text[i].mpStr;
+                v058(id, name);
+            }
         }
-        for (unsigned i = 0; i < count; ++i) {
-            const char* s = ((Str16_s00a2_90b0*)base)[i].mpStr;
-            v058(SymbolToId(s), s);
+        Entry_a29be0* entries;
+        unsigned entryCount;
+        if (GetConfiguration(this)->GetList2(0x7cb81a35, (void**)&entryCount, (void**)&entries)) {
+            for (unsigned i = 0; i < entryCount; ++i)
+                v072(entries[i].id);
         }
+        const wchar_t* modeName = (const wchar_t*)GetConfiguration(this)->GetString(SymbolToId("dacoutputmode"));
+        if (modeName) {
+            Name_a29be0 mode(modeName);
+            if (FUN_006ab760(&mode, g_wMono))
+                SetProperty(0x435b383, 0.0f);
+            else if (FUN_006ab760(&mode, g_wStereo))
+                SetProperty(0x435b383, 1.0f);
+            else if (FUN_006ab760(&mode, g_wQuad))
+                SetProperty(0x435b383, g_01470f1c);
+            else if (FUN_006ab760(&mode, g_wSurround))
+                SetProperty(0x435b383, g_13eb95c);
+            else
+                SetProperty(0x435b383, 1.0f);
+        }
+        float value;
+        if (GetConfiguration(this)->GetFloat(0x6a371e0, &value))
+            SetProperty(0x6a371e0, value);
+        SetProperty(0x6df5822d, (float)mPerformanceLevel);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolnumstreams"), &mStreamPoolNumStreams);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolbuffersize"), &mStreamPoolBufferSize);
+        GetConfiguration(this)->GetUint32(SymbolToId("streampoolmaxrequests"), &mStreamPoolMaxRequests);
+        GetConfiguration(this)->GetUint32(SymbolToId("RemoveMostFrequentlyUnusedTimeSliceUSec"), (unsigned*)&mTimeSliceUSec);
+        float seconds;
+        if (GetConfiguration(this)->GetFloat(SymbolToId("RemoveIfOlderThanSeconds"), &seconds))
+            mRemoveOlderThanSec = seconds;
+        unsigned cacheMB;
+        if (GetConfiguration(this)->GetUint32(SymbolToId("BinaryResourceCacheSizeMB"), &cacheMB))
+            mCacheSizeLimit = cacheMB << 20;
+        if (mbDisableCache)
+            mCacheSizeLimit = 0;
+        GetConfiguration(this)->GetUint32(0xed9f3a3d, &mU20c);
+        GetConfiguration(this)->GetUint32(0xdcdf5a2d, &mU204);
+        GetConfiguration(this)->GetUint32(0xe25ce39d, &mU208);
     }
-
-    unsigned* list2 = 0;
-    unsigned count2 = 0;
-    if (cfg->GetList2(0x7cb81a35, (void**)&list2, (void**)&count2)) {
-        for (unsigned i = 0; i < count2; ++i)
-            v072(list2[i * 3]);
-    }
-
-    unsigned modeId = SymbolToId("dacoutputmode");
-    void* modeStr = cfg->GetString(modeId);
-    if (modeStr) {
-        WString ws;
-        ws.RangeInit((const wchar_t*)modeStr);
-        float v;
-        if (FUN_006ab760(&ws, g_wMono))
-            v = 0.0f;
-        else if (FUN_006ab760(&ws, g_wStereo))
-            v = 1.0f;
-        else if (FUN_006ab760(&ws, g_wQuad))
-            v = g_01470f1c;
-        else if (FUN_006ab760(&ws, g_wSurround))
-            v = g_13eb95c;
-        else
-            v = 1.0f;
-        SetProperty(v, 0x435b383);
-    }
-
-    float fv;
-    if (cfg->GetFloat(0x6a371e0, (float*)&fv))
-        SetProperty(fv, 0x6a371e0);
-
-    SetProperty((float)mPerformanceLevel, 0x6df5822d);
-
-    unsigned u;
-    u = SymbolToId("streampoolnumstreams");
-    cfg->GetUint32(u, &mStreamPoolNumStreams);
-    u = SymbolToId("streampoolbuffersize");
-    cfg->GetUint32(u, &mStreamPoolBufferSize);
-    u = SymbolToId("streampoolmaxrequests");
-    cfg->GetUint32(u, &mStreamPoolMaxRequests);
-    u = SymbolToId("RemoveMostFrequentlyUnusedTimeSliceUSec");
-    cfg->GetUint32(u, (unsigned*)&mTimeSliceUSec);
-
-    u = SymbolToId("RemoveIfOlderThanSeconds");
-    if (cfg->GetFloat(u, (float*)&fv))
-        mRemoveOlderThanSec = (double)fv;
-
-    u = SymbolToId("BinaryResourceCacheSizeMB");
-    unsigned cacheMB;
-    if (cfg->GetUint32(u, &cacheMB))
-        mCacheSizeLimit = (int)(cacheMB << 20);
-    if (mbDisableCache)
-        mCacheSizeLimit = 0;
-
-    cfg->GetUint32(0xed9f3a3d, &mU20c);
-    cfg->GetUint32(0xdcdf5a2d, &mU204);
-    cfg->GetUint32(0xe25ce39d, &mU208);
     return true;
 }
+
 
 // The submixes of a system, each with the name of the submix it plays into, and a counted reference to one.
 namespace SubmixTree_00a2a020 {
@@ -14769,12 +14799,19 @@ bool cSystem::ShutdownAT()
     HookDC();
     Hook80(1);
 
-    if (mPromptList.mpNext != (ListNode_s00a3_1170*)&mPromptList) {
-        for (mpPromptIter = mPromptList.mpNext; mpPromptIter != (ListNode_s00a3_1170*)&mPromptList; )
-        {
-            ListNode_s00a3_1170* node = mpPromptIter;
-            ((IPrompt*)node->mpData)->Release(kPromptReleaseTime, kPromptReleaseTime);
-            mpPromptIter = node->mpNext;
+    {
+        EaList* plist = &mPromptList;
+        if (plist->mpNext != (ListNode_s00a3_1170*)plist) {
+            _ReadWriteBarrier();
+            for (mpPromptIter = plist->mpNext; mpPromptIter != (ListNode_s00a3_1170*)plist; )
+            {
+                ListNode_s00a3_1170* node = mpPromptIter;
+                ((IPrompt*)node->mpData)->Release(kPromptReleaseTime, kPromptReleaseTime);
+                if (mpPromptIter == node) {
+                    _ReadWriteBarrier();
+                    mpPromptIter = mpPromptIter->mpNext;
+                }
+            }
         }
     }
 
@@ -14797,97 +14834,120 @@ bool cSystem::ShutdownAT()
     }
 
     if (mpRWAC) {
-        unsigned int ctrl = _controlfp(0, 0);
-        bool restore = (ctrl & 0x30000) != 0x10000;
-        if (restore)
-            _controlfp(0x10000, 0x30000);
-        ((System*)mpRWAC)->shutdown();
-        mpRWAC = 0;
-        if (restore)
-            _controlfp(ctrl, 0x30000);
+        struct AutoControlFP {
+            unsigned int mOld;
+            __forceinline AutoControlFP()
+                : mOld(_controlfp(0, 0))
+            {
+                if ((mOld & 0x30000) != 0x10000)
+                    _controlfp(0x10000, 0x30000);
+            }
+            __forceinline ~AutoControlFP()
+            {
+                if ((mOld & 0x30000) != 0x10000)
+                    _controlfp(mOld, 0x30000);
+            }
+        };
+        {
+            AutoControlFP fp;
+            ((System*)mpRWAC)->shutdown();
+            mpRWAC = 0;
+        }
     }
 
     FUN_011e5d30();
 
-    if (mPromptList.mpNext != (ListNode_s00a3_1170*)&mPromptList) {
-        for (mpPromptIter = mPromptList.mpNext; mpPromptIter != (ListNode_s00a3_1170*)&mPromptList; )
-        {
-            ListNode_s00a3_1170* node = mpPromptIter;
-            Hook74(node->mpData);
-            mpPromptIter = node->mpNext;
+    {
+        EaList* plist = &mPromptList;
+        if (plist->mpNext != (ListNode_s00a3_1170*)plist) {
+            _ReadWriteBarrier();
+            for (mpPromptIter = plist->mpNext; mpPromptIter != (ListNode_s00a3_1170*)plist; )
+            {
+                ListNode_s00a3_1170* node = mpPromptIter;
+                Hook74(node->mpData);
+                if (mpPromptIter == node) {
+                    _ReadWriteBarrier();
+                    mpPromptIter = mpPromptIter->mpNext;
+                }
+            }
+            ((PoolList*)plist)->FreeNodes();
+            plist->mpNext = (ListNode_s00a3_1170*)plist;
+            plist->mpPrev = (ListNode_s00a3_1170*)plist;
         }
-        ((PoolList*)&mPromptList)->FreeNodes();
-        mPromptList.mpNext = (ListNode_s00a3_1170*)&mPromptList;
-        mPromptList.mpPrev = (ListNode_s00a3_1170*)&mPromptList;
     }
 
-    mHash404.DoFreeNodes(mHash404.mpBegin, mHash404.mpEnd);
-    mHash404.mCount = 0;
-    mHash13f4.FreeBuckets((void**)mHash13f4.mpBegin, (uint32_t)(intptr_t)mHash13f4.mpEnd);
-    mHash13f4.mCount = 0;
-    mHash23e4.DoFreeNodes(mHash23e4.mpBegin, mHash23e4.mpEnd);
-    mHash23e4.mCount = 0;
-    mHash33d4.DoFreeNodes(mHash33d4.mpBegin, mHash33d4.mpEnd);
-    mHash33d4.mCount = 0;
-    mHash80424.FreeSubNodes((void**)mHash80424.mpBegin, (uint32_t)(intptr_t)mHash80424.mpEnd);
-    mHash80424.mCount = 0;
-    mFdf1189fc.FreeFdfNodes(mFdf1189fc.mpBegin, mFdf1189fc.mpEnd);
-    mFdf1189fc.mCount = 0;
-    mIdTable.FreeFdfNodes(mIdTable.mpBegin, mIdTable.mpEnd);
-    mIdTable.mCount = 0;
+    { EaTable* t = &mHash404; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash13f4; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash23e4; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash33d4; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash80424; t->FreeSubNodes((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mFdf1189fc; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mIdTable; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
     mTree118a5c.Clear();
-    mEmitterMap.FreeNodes(mEmitterMap.mpBegin, mEmitterMap.mpEnd);
-    mEmitterMap.mCount = 0;
-    ((ResTable*)&mRes118b90)->DoFreeNodes((ResNode**)((void**)mRes118b90.mpBegin), (uint32_t)(intptr_t)mRes118b90.mpEnd);
-    mRes118b90.mCount = 0;
-    mHash118bb0.DoFreeNodes(mHash118bb0.mpBegin, mHash118bb0.mpEnd);
-    mHash118bb0.mCount = 0;
+    { EmitterMap* t = &mEmitterMap; t->FreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mRes118b90; ((ResTable*)t)->DoFreeNodes((ResNode**)((void**)t->mpBegin), (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash118bb0; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
 
-    if (mpLogReporterList) {
-        mpLogReporterList->Destroy();
-        operator delete[](mpLogReporterList);
+    {
+        LogReporterList* logList = mpLogReporterList;
+        if (logList) {
+            logList->Destroy();
+            operator delete[](logList);
+        }
+        mpLogReporterList = 0;
     }
-    mpLogReporterList = 0;
-    mReporterVec.erase(mReporterVec.mpBegin, mReporterVec.mpEnd);
+    { EaVec* rvec = &mReporterVec; rvec->erase(rvec->mpBegin, rvec->mpEnd); }
 
-    mHash119bb8.FreeBuckets((void**)mHash119bb8.mpBegin, (uint32_t)(intptr_t)mHash119bb8.mpEnd);
-    mHash119bb8.mCount = 0;
-    mHash11a3d8.DoFreeNodes(mHash11a3d8.mpBegin, mHash11a3d8.mpEnd);
-    mHash11a3d8.mCount = 0;
-    mFloat11b3c8.FreeFloatNodes(mFloat11b3c8.mpBegin, mFloat11b3c8.mpEnd);
-    mFloat11b3c8.mCount = 0;
-    mMisc1277b4.FreeMiscNodes(mMisc1277b4.mpBegin, mMisc1277b4.mpEnd);
-    mMisc1277b4.mCount = 0;
-    mProf128ae0.FreeProfBuckets(mProf128ae0.mpBegin, (uint32_t)(intptr_t)mProf128ae0.mpEnd);
-    mProf128ae0.mCount = 0;
+    { EaTable* t = &mHash119bb8; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash11a3d8; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mFloat11b3c8; t->FreeFloatNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mMisc1277b4; t->FreeMiscNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mProf128ae0; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing12d968.mpBegin = mpProfPool;
     mRing12d968.mpEnd = mpProfPool;
     mRing12d968.mpCapacity = 0;
-    mProf12d974.FreeProfBuckets(mProf12d974.mpBegin, (uint32_t)(intptr_t)mProf12d974.mpEnd);
-    mProf12d974.mCount = 0;
+    { EaTable* t = &mProf12d974; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing1327fc.mpBegin = mIdRing.mpBegin;
     mRing1327fc.mpEnd = mIdRing.mpBegin;
     mRing1327fc.mpCapacity = 0;
-    mProf132808.FreeProfBuckets(mProf132808.mpBegin, (uint32_t)(intptr_t)mProf132808.mpEnd);
-    mProf132808.mCount = 0;
+    { EaTable* t = &mProf132808; t->FreeProfBuckets(t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
     mRing137690.mpBegin = mpProfPool2;
     mRing137690.mpEnd = mpProfPool2;
     mRing137690.mpCapacity = 0;
-    mBits13769c.EraseAll();
+    _ReadWriteBarrier();
+    {
+        uint32_t* first = mBits13769c.mpBegin;
+        uint32_t* last = mBits13769c.mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mBits13769c.mpEnd - (char*)last));
+        mBits13769c.mpEnd -= (last - first);
+    }
 
-    mList157438.Clear();
-    mProf157440.FreeProfBuckets(mProf157440.mpBegin, (uint32_t)(intptr_t)mProf157440.mpEnd);
-    mProf157440.mCount = 0;
+    {
+        EaList* list = &mList157438;
+        ListNode_s00a3_1170* node = list->mpNext;
+        while (node != (ListNode_s00a3_1170*)list) {
+            ListNode_s00a3_1170* next = node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            node = next;
+        }
+        list->mpPrev = (ListNode_s00a3_1170*)list;
+        list->mpNext = (ListNode_s00a3_1170*)list;
+    }
+    { EaTable* t = &mProf157440; t->FreeBuckets((void**)t->mpBegin, (uint32_t)(intptr_t)t->mpEnd); t->mCount = 0; }
 
-    mBits15bb7c.EraseAll();
+    {
+        uint32_t* first = mBits15bb7c.mpBegin;
+        uint32_t* last = mBits15bb7c.mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mBits15bb7c.mpEnd - (char*)last));
+        mBits15bb7c.mpEnd -= (last - first);
+    }
 
-    mFdf118a3c.FreeFdfNodes(mFdf118a3c.mpBegin, mFdf118a3c.mpEnd);
-    mFdf118a3c.mCount = 0;
-    mHash13777c.DoFreeNodes(mHash13777c.mpBegin, mHash13777c.mpEnd);
-    mHash13777c.mCount = 0;
+    { EaTable* t = &mFdf118a3c; t->FreeFdfNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
+    { EaTable* t = &mHash13777c; t->DoFreeNodes(t->mpBegin, t->mpEnd); t->mCount = 0; }
 
     if (mpFactoryB) {
         IFactory* old = mpFactoryB;
@@ -14895,8 +14955,7 @@ bool cSystem::ShutdownAT()
         old->Release();
     }
 
-    mPolyphonyMap.FreeNodes(mPolyphonyMap.mpBucketArray, (void*)(intptr_t)mPolyphonyMap.mnBucketCount);
-    mPolyphonyMap.mnNodeCount = 0;
+    { PolyphonyMap* t = &mPolyphonyMap; t->FreeNodes(t->mpBucketArray, (void*)(intptr_t)t->mnBucketCount); t->mnNodeCount = 0; }
 
     g_tid2 = 0;
     return true;

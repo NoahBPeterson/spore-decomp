@@ -152,6 +152,9 @@ EditorVec3 kSPEditorRightAxis;    // 0x015e9330
 EditorVec3 kSPEditorForwardAxis;  // 0x015e9384
 bool IntersectRayPlane(const EditorVec3* origin, const EditorVec3* direction, const EditorPlane* plane, float* t);  // 0x0044e640
 
+#define EASTL_FILE                                                            \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+
 struct EditorVectorAllocator {
   uint32_t mData[2];
   void deallocate(void* p, uint32_t) {
@@ -161,6 +164,11 @@ struct EditorVectorAllocator {
 };
 
 template <typename T>
+__forceinline T* CopyFloats(const T* first, const T* last, T* dest) {
+  return static_cast<T*>(memcpy(dest, first, (size_t)((uintptr_t)last - (uintptr_t)first))) + (last - first);
+}
+
+template <typename T>
 class EditorVector {
  public:
   T* mpBegin;
@@ -168,6 +176,13 @@ class EditorVector {
   T* mpCapacity;
   EditorVectorAllocator mAllocator;
   EditorVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  __forceinline EditorVector(const EditorVector& x) {
+    const uint32_t n = uint32_t(x.mpEnd - x.mpBegin);
+    mpBegin = n ? static_cast<T*>(operator new(n * sizeof(T), "Editor", 0, 0, EASTL_FILE, 0xd1)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+    mpEnd = CopyFloats(x.mpBegin, x.mpEnd, mpBegin);
+  }
   ~EditorVector() {
     if (mpBegin)
       mAllocator.deallocate(mpBegin, uint32_t(mpCapacity - mpBegin));
@@ -393,7 +408,9 @@ class cISPEditorBadnessCalculator {
  public:
   virtual void AddRef();
   virtual void Release();
-  PV(2) PV(3) PV(4) PV(5)
+  PV(2) PV(3)
+  virtual float CalculateBadness(EditorLimbJoint* joint, cSPVector3 position, cSPVector3 rayStart, cSPVector3 rayDirection);  // +0x10
+  PV(5)
   virtual bool IsEnabled();  // +0x18
 };
 
@@ -454,6 +471,8 @@ struct cSPEditortLimbTry {
   EditorVec3 mLoc;                      // +0x00
   float mBadness;                       // +0x0c
   EditorVector<float> mDebugVals;       // +0x10
+  cSPEditortLimbTry() {}
+  __forceinline cSPEditortLimbTry(const cSPEditortLimbTry& x) : mLoc(static_cast<const Vec3f&>(x.mLoc)), mBadness(x.mBadness), mDebugVals(x.mDebugVals) {}
   cSPEditortLimbTry& operator=(const cSPEditortLimbTry& x);
 };
 
@@ -768,7 +787,6 @@ extern const float g_1485378;   // 0x01485378  0.0f
 extern const float g_14479b0;   // 0x014479b0  1e-6f
 extern const float g_1471064;   // 0x01471064  0.5f
 extern const float g_13ec488;   // 0x013ec488 -0.5f
-extern const float g_1551520;   // 0x01551520  3.0f
 extern "C" const float DAT_013f89bc;   // 0x013f89bc  1e-5f
 extern const float g_15514e4;   // 0x015514e4  1.0f
 extern const float g_1551524;   // 0x01551524  0.1f
@@ -846,8 +864,6 @@ struct Ent
 extern const float g_1447a38;    // 1.6651092f
 static float g_166c7d4 = -13.81551075f;  // exp clamp threshold (0x0166c7d4 = logf(1e-6f))
 extern int         g_15509f0;
-#define EASTL_FILE                                                            \
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define GAIT_NAME "Anim/gait/untagged"
 #define GAIT_ALLOC(n) operator new((n), GAIT_NAME, 0, 0, EASTL_FILE, 0xd1)
 struct SA_s009d_63e0 {
@@ -973,6 +989,10 @@ template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) 
 // ============================================================================
 // Function definitions
 // ============================================================================
+
+__forceinline cSPVector3 ScaleBy(const Vec3f& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+__forceinline cSPVector3 Plus(Vec3f a, Vec3f b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline cSPVector3 Minus(Vec3f a, Vec3f b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 
 // @ 0x005adb00
 namespace SP {
@@ -1270,6 +1290,50 @@ cSPEditortLimbTry& cSPEditortLimbTry::operator=(const cSPEditortLimbTry& x)
   mBadness = x.mBadness;
   *(FloatVec*)&mDebugVals = *(const FloatVec*)&x.mDebugVals;
   return *this;
+}
+
+// @ 0x005aed80
+cSPEditortLimbTry cSPEditorManipulationLimb::PickOptimalPointOnLine(EditorLimbJoint* joint, EditorVec3 lineStart, EditorVec3 lineEnd,
+                                                                    int numTries, cSPEditortLimbTry* tries, cSPEditortLimbTry* worstTry,
+                                                                    int* bestIndex)
+{
+  int best = -1;
+  int worst = -1;
+  if (mBadnessCalculator) {
+    cSPVector3 rayStart, rayDirection;
+    ((EditorApp*)App())->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &rayStart, &rayDirection);
+
+    int start = 0;
+    const float startSide = lineStart.x < 0.0f ? -1.0f : 1.0f;
+    const float endSide = lineEnd.x < 0.0f ? -1.0f : 1.0f;
+    const bool crosses = startSide != endSide ? true : joint->mJointBlock->mFlags.test(15);
+    if (crosses) {
+      // The line crosses the symmetry plane: try the crossing first.
+      const cSPVector3 line = Minus(lineEnd, lineStart);
+      const float length = Sqrt(line.z * line.z + line.y * line.y + line.x * line.x);
+      const cSPVector3 unit = ScaleBy(line, 1.0f / length);
+      const float t = -(lineStart.x / unit.x);
+      tries[0].mLoc = Plus(lineStart, ScaleBy(unit, t));
+      tries[0].mBadness = mBadnessCalculator->CalculateBadness(joint, tries[0].mLoc, rayStart, (const cSPVector3&)unit);
+      best = 0;
+      worst = 0;
+      start = 1;
+    }
+    for (int i = start; i < numTries; ++i) {
+      const float t = float(i - start) / float(numTries - start - 1);
+      cSPEditortLimbTry& current = tries[i];
+      current.mLoc = Plus(lineEnd, ScaleBy(Minus(lineStart, lineEnd), t));
+      const float badness = mBadnessCalculator->CalculateBadness(joint, current.mLoc, rayStart, rayDirection);
+      current.mBadness = badness;
+      if (best == -1 || tries[best].mBadness > badness)
+        best = i;
+      if (worst == -1 || badness > tries[worst].mBadness)
+        worst = i;
+    }
+  }
+  *bestIndex = best;
+  *worstTry = tries[worst];
+  return tries[best];
 }
 }  // namespace SP
 
@@ -2358,7 +2422,7 @@ Vec4f* RetailDynamicsFoot::SampleBlendPos(Vec4f* out, float t)
     return out;
 }
 // @ 0x009ceec0
-Vec4f* RetailDynamicsFoot::SampleBlendRot(Vec4f* out, float t)
+Vec3f* RetailDynamicsFoot::SampleBlendRot(Vec3f* out, float t)
 {
     float a[0x16];
     float b[0x16];
@@ -4580,7 +4644,7 @@ struct R30 {
 struct Obj2;
 struct Bone_s009d_3950 {                                       // the object the record points at (+0x48)
     uint8  _00[0x4c];
-    float  f4c, f50, f54;                           // 0x4c
+    rw::math::fpu::Vector3Template<float, 0> f4c;   // 0x4c
     uint8  _58[0x64 - 0x58];
     float  f64;                                     // 0x64
     uint8  _68[0x80 - 0x68];
@@ -4588,13 +4652,16 @@ struct Bone_s009d_3950 {                                       // the object the
 };
 struct Rec {
     uint8  _00[0x48];
-    void*  p48;                                     // 0x48  -> Bone
+    Bone_s009d_3950* p48;                           // 0x48
     uint8  _4c[0xa4 - 0x4c];
     float  fA4;                                     // 0xa4
-    float  fA8, fAC, fB0, fB4;                      // 0xa8
+    float  fA8[3];                                  // 0xa8
+    float  fB4;                                     // 0xb4
     uint8  _b8[0xd0 - 0xb8];
     float  fD0;                                     // 0xd0
     uint8  _d4[0x104 - 0xd4];
+
+    void   Update(float speed);
 };
 struct GaitState {
     int    state;                                   // 0x00
@@ -4623,11 +4690,17 @@ struct Obj2 {
     uint8  _2d6[0x1684 - 0x2d6];
     int    i1684;                                   // 0x1684
 };
+struct RecVector {
+    Rec*   mpBegin;
+    Rec*   mpEnd;
+
+    uint32 size() const { return mpEnd - mpBegin; }
+    Rec&   operator[](uint32 i) { return mpBegin[i]; }
+};
 struct AnimDyn {
     float  f00, f04, f08;                           // 0x00
     uint8  _0c[0x10 - 0x0c];
-    void*  p10;                                     // 0x10  begin of the 0x104-byte record vector
-    void*  p14;                                     // 0x14  end
+    RecVector mRecords;                             // 0x10
     float  f18, f1c, f20;                           // 0x18  outputs of 0x009d42b0
     uint8  _24[0x4c - 0x24];
     float  f4c, f50, f54;                           // 0x4c
@@ -5029,33 +5102,52 @@ float AnimDyn::FUN_009d3a20(Obj2* p, float a, int x, float b)
     return eastl_max(m, 0.1f);
 }
 
+namespace record_update
+{
+inline float GetX(const cSPVector3& v) { return v.x; }
+inline float GetY(const cSPVector3& v) { return v.y; }
+inline float GetZ(const cSPVector3& v) { return v.z; }
+
+inline cSPVector3 Scaled(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
+inline void SetVector(float* v, float x, float y, float z)
+{
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+}
+} // namespace record_update
+
+// The record's duration for this speed, and the bone's step (f4c, f64) per unit of it.
+inline void Rec::Update(float speed)
+{
+    using namespace record_update;
+
+    fA4 = fD0 * speed;
+    if (fA4 < 0.001f) {
+        SetVector(fA8, 0.0f, 0.0f, 0.0f);
+        fB4 = 0.0f;
+    }
+    else {
+        const float      scale = p48->f80;
+        const float      inverse = 1.0f / fA4;
+        const rw::math::fpu::Vector3Template<float, 0>& offset = p48->f4c;
+        const cSPVector3 rate = Scaled(offset, inverse);
+        const cSPVector3 step(GetX(rate) * scale, GetY(rate) * scale, GetZ(rate) * scale);
+        SetVector(fA8, step.x, step.y, step.z);
+        fB4 = p48->f64 / fA4 * scale;
+    }
+}
+
 // @ 0x009d3b50
 void AnimDyn::FUN_009d3b50(float t)
 {
     f7c = f78;
     f78 = t;
 
-    int    count = (int)((char*)p14 - (char*)p10) / 0x104;
-    Rec*   base  = (Rec*)p10;
-    for (int i = 0; i < count; ++i) {
-        Rec* rec = base + i;
-        float f  = rec->fD0 * f78;
-        rec->fA4 = f;
-        if (f < 0.001f) {
-            rec->fA8 = 0.0f;
-            rec->fAC = 0.0f;
-            rec->fB0 = 0.0f;
-            rec->fB4 = 0.0f;
-        }
-        else {
-            Bone_s009d_3950* b   = (Bone_s009d_3950*)rec->p48;
-            float inv = 1.0f / f;
-            rec->fA8  = (b->f4c * inv) * b->f80;
-            rec->fAC  = (b->f50 * inv) * b->f80;
-            rec->fB0  = (b->f54 * inv) * b->f80;
-            rec->fB4  = (b->f64 / rec->fA4) * b->f80;
-        }
-    }
+    const uint32 count = mRecords.size();
+    for (uint32 i = 0; i < count; ++i)
+        mRecords[i].Update(f78);
 }
 
 // @ 0x009d3f70
@@ -5469,7 +5561,7 @@ void RetailDynamicsFoot::Update(RetailGaitParams* p, int unused, float t)
 
 // @ 0x009d52f0
 void RetailDynamicsFoot::UpdateSpin(RetailGaitParams* p, float step, float blend, float spinRate,
-                                    Vec3f drive)
+                                    Vec3Copy_009cfa90 drive)
 {
     float scale = creature->f1638;
     float spin = (scale * step) * spinRate;
@@ -5581,169 +5673,191 @@ void RetailDynamicsFoot::UpdateSpin(RetailGaitParams* p, float step, float blend
     }
 }
 
+// The walk velocity where the foot stands: the body's own plus what its spin adds.
+struct FootVelocity {
+    float x, y, z, w;
+    FootVelocity(const Vec3Copy_009cfa90& o) : x(o.x), y(o.y), z(o.z) {}
+};
+static __forceinline float SignOrZero(float v) { return kEpsilonSmall > v ? -1.0f : (v > kEpsilonSmall ? 1.0f : 0.0f); }
+static __forceinline Vec3Copy_009cfa90 AxisY(const Vec4f& q)
+{
+    const float x = q.x, y = q.y, w = q.w, z = q.z;
+    return Vec3Copy_009cfa90((y * x - z * w) * 2.0f, 1.0f - (z * z + x * x) * 2.0f, (z * y + w * x) * 2.0f);
+}
+static __forceinline Vec3Copy_009cfa90 Negated(const Vec3Copy_009cfa90& v) { return Vec3Copy_009cfa90(-v.x, -v.y, -v.z); }
+static __forceinline float Dot(const Vec3Copy_009cfa90& a, float z, float y, float x)
+{
+    float dot = a.z * z;
+    dot += a.y * y;
+    dot += a.x * x;
+    return dot;
+}
+static __forceinline void RotateQuatX(Vec4f& q, float angle)
+{
+    const float half = angle * 0.5f;
+    Vec4f by;
+    by.x = sinf(half);
+    by.y = 0.0f;
+    by.z = 0.0f;
+    by.w = cosf(half);
+    Vec4f out;
+    const Vec4f& turned = *(const Vec4f*)FUN_0099c0b0((float*)&out, (const float*)&q, (const float*)&by);
+    q.x = turned.x;
+    q.y = turned.y;
+    q.z = turned.z;
+    q.w = turned.w;
+}
+static __forceinline void RotateQuatY(Vec4f& q, float angle)
+{
+    const float half = angle * 0.5f;
+    Vec4f by;
+    by.x = 0.0f;
+    by.y = sinf(half);
+    by.z = 0.0f;
+    by.w = cosf(half);
+    Vec4f out;
+    const Vec4f& turned = *(const Vec4f*)FUN_0099c0b0((float*)&out, (const float*)&q, (const float*)&by);
+    q.x = turned.x;
+    q.y = turned.y;
+    q.z = turned.z;
+    q.w = turned.w;
+}
+
 // @ 0x009d5600
 void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
 {
-    Vec4f* curOrient = &orient;
-    *curOrient = orient2;
+    Vec4f& curOrient = orient;
+    curOrient.x = orient2.x;
+    curOrient.y = orient2.y;
+    curOrient.z = orient2.z;
+    curOrient.w = orient2.w;
 
-    if (creature->static_data->mDisableFlag != 0)
+    RetailCreatureInstance* owner = creature;
+    if (owner->static_data->mDisableFlag != 0)
         return;
-    RetailBodyStatic* body = creature->bodies[index].static_data;
-    if (body->Caps()->IsInTable(0x74667370, 0))
+    RetailBodyInstance* __restrict body = &owner->bodies[index];
+    if (body->static_data->Caps()->IsInTable(0x74667370, 0))
         return;
 
-    float velZ = creature->f160c;
-    float velX = creature->f1604;
-    float velY = creature->f1608;
-    float angVel = creature->f161c;
+    Vec3f walkVelocity;
+    walkVelocity.x = owner->f1604;
+    walkVelocity.y = owner->f1608;
+    walkVelocity.z = owner->f160c;
+    const float spin = owner->f161c;
+    const float spinX = rest_angle[1] * spin;
+    const float spinY = rest_angle[0] * spin;
+    Vec3f velocity;
+    velocity.x = walkVelocity.x - spinX;
+    velocity.y = spinY + walkVelocity.y;
+    velocity.z = walkVelocity.z;
 
-    float localX = velX - rest_angle[1] * angVel;
-    float localY = rest_angle[0] * angVel + velY;
-    float localZ = velZ;
-
-    float qx = orient2.x, qy = orient2.y, qz = orient2.z, qw = orient2.w;
-    float axisX = (qz * qy + qw * qx) * kTwoFloat;
-    float axisY = DAT_01485720 - (qz * qz + qx * qx) * kTwoFloat;
-    float axisZ = (qy * qx - qz * qw) * kTwoFloat;
-    float dot = (-axisX * localZ + -axisY * localY) + -axisZ * localX;
-
-    if (dot < kZeroFloat)
-        a = DAT_01485720 - a;
-
+    const float dot = Dot(Negated(AxisY(orient2)), velocity.z, velocity.y, velocity.x);
+    const float blend = dot >= 0.0f ? a : 1.0f - a;
     if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
-        Vec4f rotOut;
-        SampleBlendRot(&rotOut, (DAT_01485720 - phase) * kCurveTimeScale * a);
-
-        RotateQuatZ(curOrient, SignThreshold(rest_angle[0]) * localZ + ff0);
-
-        float t;
-        if (kEnableFootRoll != 0) {
-            float den = localY * localY + localX * localX;
-            float f10 = (den <= kEpsilonSmall) ? kZeroFloat : (dot / den) * dot;
-            t = (p->f_dc * rotOut.x) * f10;
-        } else {
-            t = kZeroFloat;
+        float roll, pitch, yaw;
+        {
+            Vec3f rotOut;
+            SampleBlendRot(&rotOut, (1.0f - phase) * kCurveTimeScale * blend);
+            roll = rotOut.x;
+            pitch = rotOut.y;
+            yaw = rotOut.z;
         }
+        RotateQuatZ(&curOrient, SignOrZero(rest_angle[0]) * yaw + ff0);
 
-        Vec4f qb, out, *r;
-        qb.x = sinf(t * kHalfFloat);
-        qb.y = kZeroFloat;
-        qb.z = kZeroFloat;
-        qb.w = cosf(t * kHalfFloat);
-        r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb);
-        curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
-
+        float bend;
+        if (kEnableFootRoll != 0) {
+            const float speedSq = velocity.y * velocity.y + velocity.x * velocity.x;
+            const float along = speedSq > kEpsilonSmall ? (dot / speedSq) * dot : 0.0f;
+            bend = (p->f_dc * roll) * along;
+        } else {
+            bend = 0.0f;
+        }
+        RotateQuatX(curOrient, bend);
         if (kEnableFootRoll != 0)
-            SetBendAngle(p, a, t);
-
-        float s2 = SignThreshold(rest_angle[0]);
-        float ang = (s2 * localY) * kHalfFloat;
-        Vec4f qb2;
-        qb2.x = kZeroFloat;
-        qb2.y = sinf(ang);
-        qb2.z = kZeroFloat;
-        qb2.w = cosf(ang);
-        r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb2);
-        curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
+            SetBendAngle(p, blend, bend);
+        RotateQuatY(curOrient, SignOrZero(rest_angle[0]) * pitch);
         return;
     }
+    RotateQuatZ(&curOrient, ff0);
 
-    RotateQuatZ(curOrient, ff0);
-
-    float t;
+    float bend;
     if (kEnableFootRoll != 0) {
-        float den = localY * localY + localX * localX;
-        float f10 = (den <= kEpsilonSmall) ? kZeroFloat : (dot / den) * dot;
-        t = ((((a - p->f_6c) * (a - DAT_01485720)) * p->f_dc) * p->f_68) * f10 * a;
+        const float speedSq = velocity.y * velocity.y + velocity.x * velocity.x;
+        const float along = speedSq > kEpsilonSmall ? (dot / speedSq) * dot : 0.0f;
+        bend = ((((blend - p->f_6c) * (blend - 1.0f)) * p->f_dc) * p->f_68) * along * blend;
     } else {
-        t = kZeroFloat;
+        bend = 0.0f;
     }
 
-    float qx1 = curOrient->x, qy1 = curOrient->y, qz1 = curOrient->z, qw1 = curOrient->w;
-    float sn = sinf(t * kHalfFloat);
-    float cs = cosf(t * kHalfFloat);
-    Vec4f qb;
-    qb.x = sn; qb.y = kZeroFloat; qb.z = kZeroFloat; qb.w = cs;
-    float w = qw1, x = qx1, y = qy1, z = qz1;
-    curOrient->x = ((x * cs + w * sn) - z * 0.0f) + y * 0.0f;
-    curOrient->y = ((y * cs + w * 0.0f) - x * sn) + z * 0.0f;
-    curOrient->z = ((z * cs + w * 0.0f) + x * 0.0f) - y * sn;
-    curOrient->w = ((w * cs - x * 0.0f) - y * 0.0f) - z * sn;
-
+    const float half = bend * 0.5f;
+    Vec4f by;
+    by.x = sinf(half);
+    by.y = 0.0f;
+    by.z = 0.0f;
+    by.w = cosf(half);
+    Vec4f out;
+    out.x = curOrient.x * by.w + curOrient.w * by.x - curOrient.z * by.y + curOrient.y * by.z;
+    out.y = curOrient.y * by.w + curOrient.z * by.x + curOrient.w * by.y - curOrient.x * by.z;
+    out.z = curOrient.z * by.w - curOrient.y * by.x + curOrient.x * by.y + curOrient.w * by.z;
+    out.w = curOrient.w * by.w - curOrient.x * by.x - curOrient.y * by.y - curOrient.z * by.z;
+    curOrient.x = out.x;
+    curOrient.y = out.y;
+    curOrient.z = out.z;
+    curOrient.w = out.w;
     if (kEnableFootRoll != 0)
-        SetBendAngle(p, a, t);
+        SetBendAngle(p, blend, bend);
 }
 
 // @ 0x009d5b50
 void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
 {
-    Vec4f* curOrient = &orient;
-    *curOrient = orient2;
+    Vec4f& curOrient = orient;
+    curOrient.x = orient2.x;
+    curOrient.y = orient2.y;
+    curOrient.z = orient2.z;
+    curOrient.w = orient2.w;
 
     if (creature->static_data->mDisableFlag != 0)
         return;
-    RetailBodyStatic* body = creature->bodies[index].static_data;
-    if (body->Caps()->IsInTable(0x74667370, 0))
+    RetailBodyInstance* __restrict body = &creature->bodies[index];
+    if (body->static_data->Caps()->IsInTable(0x74667370, 0))
         return;
 
-    if (gEnableCurveGait == 0 || curve_64 == 0 || curve_68 == 0) {
-        RotateQuatZ(curOrient, ff0);
+    if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
+        const ExtentSrc* walk = creature->WalkExtent();
+        const FootVelocity walkVelocity((const Vec3Copy_009cfa90&)walk->f4c);
+        const float spin = walk->f64;
+        const float spinX = rest_angle[1] * spin;
+        const float spinY = rest_angle[0] * spin;
+        const Vec3Copy_009cfa90 velocity(walkVelocity.x - spinX, spinY + walkVelocity.y, walkVelocity.z);
+
+        const float dot = Dot(Negated(AxisY(orient2)), velocity.z, velocity.y, velocity.x);
+        const float blend = dot >= 0.0f ? a : 1.0f - a;
+        float roll, pitch, yaw;
+        {
+            Vec3f rotOut;
+            SampleBlendRot(&rotOut, (1.0f - (1.0f - blend) * phase) * kCurveTimeScale);
+            roll = rotOut.x;
+            pitch = rotOut.y;
+            yaw = rotOut.z;
+        }
+        RotateQuatZ(&curOrient, SignOrZero(rest_angle[0]) * yaw + ff0);
+
+        float bend;
+        if (kEnableFootRoll != 0) {
+            const float speedSq = velocity.y * velocity.y + velocity.x * velocity.x;
+            const float along = speedSq > kEpsilonSmall ? (dot / speedSq) * dot : 0.0f;
+            bend = (p->f_dc * roll) * along;
+        } else {
+            bend = 0.0f;
+        }
+        RotateQuatX(curOrient, bend);
+        if (kEnableFootRoll != 0)
+            SetBendAngle(p, blend, bend);
+        RotateQuatY(curOrient, SignOrZero(rest_angle[0]) * pitch);
         return;
     }
-
-    float velZ = creature->f160c;
-    float velX = creature->f1604;
-    float velY = creature->f1608;
-    float angVel = creature->f161c;
-
-    float localX = velX - rest_angle[1] * angVel;
-    float localY = rest_angle[0] * angVel + velY;
-    float localZ = velZ;
-
-    float qx = orient2.x, qy = orient2.y, qz = orient2.z, qw = orient2.w;
-    float axisX = (qz * qy + qw * qx) * kTwoFloat;
-    float axisY = DAT_01485720 - (qz * qz + qx * qx) * kTwoFloat;
-    float axisZ = (qy * qx - qz * qw) * kTwoFloat;
-    float dot = (-axisX * localZ + -axisY * localY) + -axisZ * localX;
-
-    float a2 = a;
-    if (dot < kZeroFloat)
-        a2 = DAT_01485720 - a;
-
-    Vec4f rotOut;
-    SampleBlendRot(&rotOut, (DAT_01485720 - (DAT_01485720 - a2) * phase) * kCurveTimeScale);
-
-    RotateQuatZ(curOrient, SignThreshold(rest_angle[0]) * localZ + ff0);
-
-    float t;
-    if (kEnableFootRoll != 0) {
-        float den = localY * localY + localX * localX;
-        float f10 = (den <= kEpsilonSmall) ? kZeroFloat : (dot / den) * dot;
-        t = (p->f_dc * rotOut.x) * f10;
-    } else {
-        t = kZeroFloat;
-    }
-
-    Vec4f qb, out, *r;
-    qb.x = sinf(t * kHalfFloat);
-    qb.y = kZeroFloat;
-    qb.z = kZeroFloat;
-    qb.w = cosf(t * kHalfFloat);
-    r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb);
-    curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
-
-    if (kEnableFootRoll != 0)
-        SetBendAngle(p, a2, t);
-
-    float ang = (SignThreshold(rest_angle[0]) * localY) * kHalfFloat;
-    Vec4f qb2;
-    qb2.x = kZeroFloat;
-    qb2.y = sinf(ang);
-    qb2.z = kZeroFloat;
-    qb2.w = cosf(ang);
-    r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb2);
-    curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
+    RotateQuatZ(&curOrient, ff0);
 }
 
 template <typename Size>
@@ -5873,83 +5987,101 @@ inline void Copy_s009d5f10(rw::math::fpu::Vector3Template<float, 0>& to, const r
     to.z = from.z;
 }
 
-// @ 0x009d5f10
+static float kLongestStep = 3.0f;   // 0x01551520  in gait phases
+
+template <class T> static __forceinline const T& Larger(const T& a, const T& b) { return a > b ? a : b; }
+static __forceinline float Smaller(float a, float b) { return a > b ? b : a; }
+static __forceinline float ClampUnit(float v)
+{
+    const float low = v > 0.0f ? v : 0.0f;
+    return low > 1.0f ? 1.0f : low;
+}
+static __forceinline void SetVector(float* out, const nSPCreatureAnim::Vec3Copy_009cfa90& v)
+{
+    out[0] = v.x;
+    out[1] = v.y;
+    out[2] = v.z;
+}
+
+// @ 0x009d5f10  moves the foot through the phases the gait group advanced by, one stance or swing part at a time.
 void __thiscall Ent::Fn5f10(Ent* p, float q3, nSPCreatureAnim::Vec3Copy_009cfa90 velocity)
 {
-    if (!(0.0f < p->fa4)) return;
+    if (p->fa4 <= 0.0f)
+        return;
 
     float ph = p->f9c;
-    float step0 = p->fac;
-    float fVar1 = p->fb0;
     float left = p->fa0;
 
-    fd0 = f78 * (p->fa8 * g_13ec488);
-    fd8 = f78 * (fVar1 * g_13ec488);
-    fd4 = f78 * (step0 * g_13ec488);
-    fe8 = (p->fb4 * f78) * g_13ec488;
+    const float half = -0.5f;
+    const nSPCreatureAnim::Vec3Copy_009cfa90 travel(p->fa8 * half, p->fac * half, p->fb0 * half);
+    SetVector(&fd0, nSPCreatureAnim::Vec3Copy_009cfa90(f78 * travel.x, f78 * travel.y, f78 * travel.z));
+    fe8 = p->fb4 * f78 * half;
     o5d = 0;
 
-    if (left > g_1551520) left = fmodf(left, g_1551520);
+    if (left > kLongestStep)
+        left = fmodf(left, kLongestStep);
 
-    while (left > g_1485378)
-    {
-        float v1 = (f6c + ph) - (float)floor((double)(f6c + ph));
-        float lo = f100;
-        float hi = f104;
-        u8 fl = (v1 < lo || hi <= v1);
-        o5c = fl;
+    while (left > 0.0f) {
+        float phase = f6c + ph;
+        phase -= floorf(phase);
 
-        float w;
-        if (v1 < lo) w = (DAT_01485720 - hi) + v1;
+        const float lo = f100;
+        const bool before = lo > phase;
+        const float hi = f104;
+        const bool after = phase >= hi;
+        const int onGround = (before || after) ? 1 : 0;
+        const u8 stance = (u8)onGround;
+        o5c = stance;
+
+        float done;
+        if (before)
+            done = (1.0f - hi) + phase;
+        else if (after)
+            done = phase - hi;
         else
-        {
-            float t = lo;
-            if (hi <= v1) t = hi;
-            w = v1 - t;
-        }
+            done = phase - lo;
 
         float span;
-        if (fl != 0) span = (DAT_01485720 - hi) + lo;
-        else span = hi - lo;
-        w = span - w;
-
-        float step = (left <= w) ? left : w;
-        step = step + DAT_013f89bc;
-        float frac = step / p->fa4;
-        float scl = (g_14479b0 <= frac) ? frac : g_1485378;
-
-        float ph2 = (f6c + ph) + step;
-        float v2 = ph2 - (float)floor((double)ph2);
-        f98 = v2;
-
-        if (fl == 0)
-        {
-            float r = (ph2 - lo) / span;
-            if (r > g_1485378) { if (r > DAT_01485720) r = DAT_01485720; }
-            else r = g_1485378;
-            Fn49b0(p, scl, r);
-            ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateSwingOrient((nSPCreatureAnim::RetailGaitParams*)p, r);
-        }
+        if (stance)
+            span = (1.0f - hi) + lo;
         else
-        {
-            float t = (v2 <= hi) ? (DAT_01485720 - hi) + v2 : v2 - hi;
-            float r = t / span;
-            float r2 = g_1485378;
-            if (r > g_1485378) { r2 = r; if (r > DAT_01485720) r2 = DAT_01485720; }
-            rw::math::fpu::Vector3Template<float, 0> drive = {velocity.x, velocity.y, velocity.z};
-            ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateSpin((nSPCreatureAnim::RetailGaitParams*)p, scl, r2, q3, drive);
-            ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateStanceOrient((nSPCreatureAnim::RetailGaitParams*)p, r2);
+            span = hi - lo;
+
+        const float remain = span - done;
+        const float step = Smaller(left, remain) + DAT_013f89bc;
+        const float scl = Larger(g_14479b0, step / p->fa4);
+
+        const float end = phase + step;
+        const float wrapped = end - floorf(end);
+        f98 = wrapped;
+
+        nSPCreatureAnim::RetailDynamicsFoot* const foot = (nSPCreatureAnim::RetailDynamicsFoot*)this;
+        nSPCreatureAnim::RetailGaitParams* const params = (nSPCreatureAnim::RetailGaitParams*)p;
+        if (stance) {
+            float gone;
+            if (wrapped > hi)
+                gone = wrapped - hi;
+            else
+                gone = (1.0f - hi) + wrapped;
+            const float r = ClampUnit(gone / span);
+            foot->UpdateSpin(params, scl, r, q3, velocity);
+            foot->UpdateStanceOrient(params, r);
+        } else {
+            const float r = ClampUnit((end - lo) / span);
+            Fn49b0(p, scl, r);
+            foot->UpdateSwingOrient(params, r);
         }
 
-        if (left > step || w <= step)
-        {
-            if (o5c == 0) ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateOrbit((nSPCreatureAnim::RetailGaitParams*)p);
-            else ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateFootOffset((nSPCreatureAnim::RetailGaitParams*)p);
+        if (left > step || step >= remain) {
+            if (o5c)
+                foot->UpdateFootOffset(params);
+            else
+                foot->UpdateOrbit(params);
             o5d = 1;
         }
 
-        ph = step + ph;
-        left = left - step;
+        left -= step;
+        ph += step;
     }
 }
 

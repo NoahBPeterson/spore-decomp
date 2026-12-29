@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-011013f0  66  other: (2026-12-27) only the float to int helper is missing. Retail has `fld; fistp dword`, a 32-bit x87 round to nearest that match/include/sse_helpers.h does not have (only the 64-bit X87RoundToInt64, used here). With a 32-bit helper this same body builds the exact bytes (checked in a scratch copy); it needs a maintainer to add the helper. The same one is needed by 01101e90, 01101c00 and 010c90a0. flags: /vc71 /O2 /MD /Gy /TP

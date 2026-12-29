@@ -2279,25 +2279,18 @@ struct cGameInfo {
 };
 struct cTerrainSphere {
     uint8_t pad000[0x68c];
-    uint32_t mu68c;             // +0x68c
-    uint32_t mu690;             // +0x690
-    uint32_t mu694;             // +0x694
+    ResourceKey mKey68c;        // +0x68c
     uint8_t pad698[0xa64];
     uint32_t mu10fc;            // +0x10fc
     uint32_t mu1100;            // +0x1100
     uint32_t mu1104;            // +0x1104
     uint32_t mu1108;            // +0x1108
     uint8_t pad110c[0x44];
-    uint32_t mu1150;            // +0x1150
-    uint32_t mu1154;            // +0x1154
-    uint32_t mu1158;            // +0x1158
-    uint32_t mu115c;            // +0x115c
-    uint32_t mu1160;            // +0x1160
-    uint32_t mu1164;            // +0x1164
-    uint32_t mu1168;            // +0x1168
-    uint32_t mu116c;            // +0x116c
-    uint32_t mu1170;            // +0x1170
+    ResourceKey mKey1150;       // +0x1150
+    ResourceKey mKey115c;       // +0x115c
+    ResourceKey mKey1168;       // +0x1168
     uint32_t mu1174;            // +0x1174
+    void SetKey1150(const ResourceKey& key) { mKey1150 = key; }
 };
 struct cGalaxyGameEntryUIStateMachine {
     uint8_t pad00[8];
@@ -2836,12 +2829,6 @@ struct MenuTextKey {
     uint32_t mTable;
     uint32_t mKey;
     uint32_t mPage;
-};
-struct MenuTextIds {
-    uint32_t mId0;
-    uint32_t mId1;
-    uint32_t mId2;
-    uint32_t mId3;
 };
 struct cNotifyAttackListenerBase {
     void* mpVTable;                      // +0x00
@@ -10952,144 +10939,104 @@ void SG::FUN_00de1a90(int nArg)
     }
 }
 
-// @ 0x00de1ae0
-bool SG::FUN_00de1ae0(int param_2, void* param_3)
-{
-    int self = (int)this;
-    int* pPrefs;
-    int* pWindow;
-    unsigned uResult;
-    unsigned char abPrefValue[3];
-    int nStopArg0;
-    int nStopArg1;
-    int nStopArg2;
-    unsigned long long vSeenFlagA;
-    unsigned long long vSeenFlagB;
-    int nBrowserKind;
-    int pBrowserOwner;
-    int* pBrowserCaller;
-    int pPanelIDs;
-    int p = 0;
+// The bool a preference is set to, as the property list takes it.
+struct FlagVariant : Variant { FlagVariant(const bool& b) : Variant(b) {} };
+static __forceinline void SetFlagProperty(IPrefs* prefs, uint32_t id, const FlagVariant& value) { prefs->SetProperty(id, value); }
 
-    if (((int*)param_3)[2] != 0x287259f6) return false;
-    p = ((int(__thiscall*)(void*))((void**)(*(int**)*(int**)param_3))[0x1c / 4])(
-        *(void**)param_3);
-    pPrefs = ((int*)gpAppPreferences);
-    nStopArg0 = 0;
-    nStopArg1 = 0;
-    nStopArg2 = 0;
-    do {
-        if (p < 0x62afb0e) {
-            if (p != 0x62afb0d) {
-                if (p < 0x4656453) {
-                    if (p != 0x4656452) {
-                        switch (p) {
-                            case 0x4096dd0:
-                            case 0x4096dd3:
-                            case 0x4096dd7:
-                            case 0x4096dda:
-                                break;
-                            default:
-                                return false;
-                        }
-                    }
-                } else if (p < 0x6285661) {
-                    if (p < 0x628565e) {
-                        if (p < 0x625cd50) return false;
-                        if (0x625cd54 < p) {
-                            if (p == 0x6260bc8) {
-                                ((SG*)self)->FUN_00de1a90((int)&nStopArg0);
-                                *(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x108) = 3;
-                                *(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x10c) = 3;
-                                return false;
-                            }
-                            return false;
-                        }
-                    }
-                } else {
-                    if (p < 0x629c446) return false;
-                    if (0x629c448 < p) return false;
-                }
-            }
-        } else {
-            if (0x7a7ec60 < p) {
-                if (p < 0x7a7f79a) {
-                    if (p == 0x7a7f799) {
-                        ShowPublish(0);
-                        FUN_00644b10();
-                        pPanelIDs = (int)kGUI_PanelIDs_s00de_1710;
-                        nBrowserKind = 0x7edf94a2;
-                        *(int*)(self + 0x38) = 0x7a7f799;
-                    } else {
-                        if (p != 0x7a7f798) return false;
-                        ShowPublish(0);
-                        FUN_00644b10();
-                        pPanelIDs = (int)kGUI_PanelIDs_s00de_1710;
-                        nBrowserKind = 0x8f6443b2;
-                        *(int*)(self + 0x38) = 0x7a7f798;
-                    }
-                    pBrowserCaller = (int*)0x00ad0e52;
-                    pBrowserOwner = self;
-                    SP_cSPUIAssetBrowser_AdvancedLaunch(&nBrowserKind);
-                    uResult = (unsigned)FUN_00644b60();
-                    return (uResult & 0xffffff00) != 0;
-                }
-                if (p < 0x1628565e || 0x16285660 < p) return false;
-                break;
-            }
-            if (p == 0x7a7ec60) {
-                abPrefValue[0] = 0;
-                FUN_00407190(((int*)gpAppPreferences), 0x80d8470, abPrefValue);
-                if (abPrefValue[0] == 0) {
-                    pWindow = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))
-                                 ->FindWindowByID(0x809b111);
-                    if (pWindow != 0) {
-                        ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x7c / 4])(
-                            pWindow, 1, 0);
-                    }
-                    abPrefValue[2] = 1;
-                    FUN_005dd750(abPrefValue + 2);
-                    ((void(__thiscall*)(void*, int, unsigned long long*))(
-                        (void**)(*(int**)pPrefs))[0x14 / 4])(pPrefs, 0x80d8470, &vSeenFlagA);
-                    if (((unsigned char)vSeenFlagA & 4) != 0) {
-                        EA_Variant_Destruct(&vSeenFlagA, 0);
-                    }
-                    void* pSaveArea = SP_GetSaveArea(0x11ac192);
-                    SP_SaveResource(pPrefs, pSaveArea, 0);
-                }
-                p = 0x7a7ec60;
-            } else {
-                if (p < 0x6526b7e) {
-                    if (p != 0x6526b7d && p != 0x62afb1c && p != 0x62afb2b) {
-                        return false;
-                    }
-                    break;
-                }
-                if (p != 0x7291fb7) return false;
-                abPrefValue[0] = 0;
-                FUN_00407190(((int*)gpAppPreferences), 0x80d8460, abPrefValue);
-                if (abPrefValue[0] == 0) {
-                    pWindow = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))
-                                 ->FindWindowByID(0x7a7ee50);
-                    if (pWindow != 0) {
-                        ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x7c / 4])(
-                            pWindow, 1, 0);
-                    }
-                    abPrefValue[1] = 1;
-                    FUN_005dd750(abPrefValue + 1);
-                    ((void(__thiscall*)(void*, int, unsigned long long*))(
-                        (void**)(*(int**)pPrefs))[0x14 / 4])(pPrefs, 0x80d8460, &vSeenFlagB);
-                    if (((unsigned char)vSeenFlagB & 4) != 0) {
-                        EA_Variant_Destruct(&vSeenFlagB, 0);
-                    }
-                    void* pSaveArea = SP_GetSaveArea(0x11ac192);
-                    SP_SaveResource(pPrefs, pSaveArea, 0);
-                }
-                p = 0x7291fb7;
-            }
+// @ 0x00de1ae0
+bool SG::FUN_00de1ae0(int, void* event)
+{
+    GalaxyEvent* const e = (GalaxyEvent*)event;
+    if (e->type == 0x287259f6) {
+        uint32_t id = e->source->GetEventId();
+        Zero3 key;
+        switch (id) {
+        case 0x7a7f799: {
+            ((cGalaxyGameEntryImpl*)kGUI_PanelIDs)->ShowPublish(0);
+            PanelReq req;
+            req.Ctor();
+            req.m38 = (uint32_t)kGUI_PanelIDs;
+            req.m00 = 0x7edf94a2;
+            req.m04 = (uint32_t)this;
+            req.m30 = (uint32_t)&LAB_00ad0e52;
+            ((cGalaxyGameEntryImpl*)this)->m38 = 0x7a7f799;
+            LaunchPanel(&req);
+            req.Dtor();
+            return false;
         }
-    } while (0);
-    ((cGalaxyGameEntryImpl*)self)->FUN_00de0ae0(p);
+        case 0x7a7f798: {
+            ((cGalaxyGameEntryImpl*)kGUI_PanelIDs)->ShowPublish(0);
+            PanelReq req;
+            req.Ctor();
+            req.m38 = (uint32_t)kGUI_PanelIDs;
+            req.m00 = 0x8f6443b2;
+            req.m04 = (uint32_t)this;
+            req.m30 = (uint32_t)&LAB_00ad0e52;
+            ((cGalaxyGameEntryImpl*)this)->m38 = 0x7a7f798;
+            LaunchPanel(&req);
+            req.Dtor();
+            return false;
+        }
+        case 0x7291fb7: {
+            IPrefs* prefs = (IPrefs*)gpAppPreferences;
+            bool isSet = false;
+            GetBoolProperty(prefs, 0x80d8460, &isSet);
+            if (!isSet) {
+                IWindow_s00df_3be0* w = (IWindow_s00df_3be0*)((GlobalUI*)g_pPanelIDs->mpGlobalUI)->FindWindowByID((void*)0x7a7ee50);
+                if (w)
+                    w->SetFlag(1, false);
+                SetFlagProperty(prefs, 0x80d8460, true);
+                SP_SaveResource(prefs, (uint32_t)SP_GetSaveArea(0x11ac192), 0);
+            }
+            ((cGalaxyGameEntryImpl*)this)->FUN_00de0ae0(0x7291fb7);
+            break;
+        }
+        case 0x7a7ec60: {
+            IPrefs* prefs = (IPrefs*)gpAppPreferences;
+            bool isSet = false;
+            GetBoolProperty(prefs, 0x80d8470, &isSet);
+            if (!isSet) {
+                IWindow_s00df_3be0* w = (IWindow_s00df_3be0*)((GlobalUI*)g_pPanelIDs->mpGlobalUI)->FindWindowByID((void*)0x809b111);
+                if (w)
+                    w->SetFlag(1, false);
+                SetFlagProperty(prefs, 0x80d8470, true);
+                SP_SaveResource(prefs, (uint32_t)SP_GetSaveArea(0x11ac192), 0);
+            }
+            ((cGalaxyGameEntryImpl*)this)->FUN_00de0ae0(0x7a7ec60);
+            break;
+        }
+        case 0x6260bc8:
+            FUN_00de1a90((int)&key);
+            ((cGalaxyGameEntryImpl_s00de_9a00*)kGUI_PanelIDs)->mn108 = 3;
+            ((cGalaxyGameEntryImpl_s00de_9a00*)kGUI_PanelIDs)->mn10c = 3;
+            return false;
+        case 0x4096dd0:
+        case 0x4096dd3:
+        case 0x4096dd7:
+        case 0x4096dda:
+        case 0x4656452:
+        case 0x625cd50:
+        case 0x625cd51:
+        case 0x625cd52:
+        case 0x625cd53:
+        case 0x625cd54:
+        case 0x628565e:
+        case 0x628565f:
+        case 0x6285660:
+        case 0x629c446:
+        case 0x629c447:
+        case 0x629c448:
+        case 0x62afb0d:
+        case 0x62afb1c:
+        case 0x62afb2b:
+        case 0x6526b7d:
+        case 0x1628565e:
+        case 0x1628565f:
+        case 0x16285660:
+            ((cGalaxyGameEntryImpl*)this)->FUN_00de0ae0(id);
+            break;
+        }
+    }
     return false;
 }
 
@@ -13221,21 +13168,30 @@ int ReadIntPropertyPair(uint32 a1, uint32 a2)
 // @ 0x00de4f50
 extern "C" void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask) throw(...)
 {
-    tSimVec v = { 0, 0, 0 };
+    struct tSimVecFull {
+        tSimElem* begin;
+        tSimElem* end;
+        tSimElem* cap;
+        uint32_t mAllocator[2];
+        tSimVecFull() : begin(0), end(0), cap(0) {}
+    };
+    tSimVecFull v;
     pObj->Init(&v, 0, 0);
     for (uint32_t i = 0; i < (uint32_t)(v.end - v.begin); i++)
         pObj->Add(v.begin[i].m0, v.begin[i].m4, 0);
     pObj->Query(&v, 0x887c91bb);
-    for (uint32_t i = 0; i < (uint32_t)(v.end - v.begin); i++) {
+    uint32_t nCount = (uint32_t)(v.end - v.begin);
+    for (uint32_t i = 0; i < nCount; i++) {
         tSimElem* pElem = &v.begin[i];
-        uint32_t nHi = pElem->m4;
-        uint32_t nKey = pElem->m0;
+        const uint64_t& pair = *(uint64_t*)pElem;
+        uint32_t nKey = (uint32_t)pair;
+        uint32_t nHi = (uint32_t)(pair >> 32);
         uint32_t nRes = ReadIntPropertyPair(nKey, nHi);
         if ((nMask & nRes) != 0)
             pObj->Insert(pElem->m0, pElem->m4);
     }
     pObj->Clear();
-    if (v.begin != 0 && ((tSimBuffer*)v.begin - 1)->mnRefs != 0)
+    if (v.begin != 0 && ((int*)v.begin)[-1] != 0)
         operator delete[](v.begin);
 }
 
@@ -15297,128 +15253,102 @@ void cGalaxyGameEntryUIStateMachine::SpawnBehaviorMessage(cGameInfo* gameInfo)
     msg->Release();
 }
 
+// A counted interface pointer whose address is taken for an output parameter.
+struct StartGameRef {
+    IRefObj* mp;
+    StartGameRef() : mp(0) {}
+    StartGameRef(IRefObj* p) : mp(p) { if (mp) mp->vf0(); }
+    ~StartGameRef() { if (mp) mp->Release(); }
+    IRefObj** operator&() { if (mp) { IRefObj* const p = mp; mp = 0; p->Release(); } return &mp; }
+};
+struct cThumbnail { unsigned char get(); };                      // 0x00550970
+struct StartGameList { StartGameList* mpNext; bool empty() const { return mpNext == this; } };
+
+struct StartGameApp {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual bool IsPlayable();                                   // +0x50
+};
+
+cSPColorRGB AdjustColor(cSPColorRGB color, float minSaturation, float minLightness);  // 0x00b6e4b0
+
 // @ 0x00deb930
 void cGalaxyGameEntryUIStateMachine::StartGame()
 {
-    cGameInfo* gi = mpGameInfo;
-
     ((SP::cGameNounManager*)NounManager())->FUN_00b20fb0();
-    cTerrainSphere* sphere = ((cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere());
+    cTerrainSphere* const sphere = (cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere();
     gpGGE->mb1f0 = false;
 
-    ResourceKey query = gi->mKey4C;
+    ResourceKey query = mpGameInfo->mKey4C;
     query.mnTypeID = 0x30bdee3;
-
-    IRefObj* pResource = 0;
-    cResourceManager* pManager = (cResourceManager*)SP::ResourceManager();
-    if (pResource) {
-        pResource = 0;
-        pResource->Release();
-    }
-
-    if (pManager->GetResource(&query, &pResource, 0, 0, 0, 0)) {
-        IRefObj* pPart = 0;
-        if (pResource)
-            pPart = pResource->vf3(0x30bdee3);
-        if (pPart)
-            pPart->vf0();
-        bool bOK = FUN_00550970(pPart) != 0;
-        if (pPart)
-            pPart->Release();
-        if (bOK) {
-            switch (gi->mA4) {
-            case 5:
-                sphere->mu1108 = FUN_00556140(&gi->mKey4C, 0xbeb528cb);
-            case 4:
-                sphere->mu1104 = FUN_00556140(&gi->mKey4C, 0xf71fa311);
-            case 2:
-                sphere->mu1100 = FUN_00556140(&gi->mKey4C, 0xad56080c);
-            case 1:
-                sphere->mu10fc = FUN_00556140(&gi->mKey4C, 0xa426730b);
+    StartGameRef resource;
+    if (((cResourceManager*)SP::ResourceManager())->GetResource(&query, &resource, 0, 0, 0, 0)) {
+        unsigned char valid;
+        {
+            StartGameRef part(resource.mp ? resource.mp->vf3(0x30bdee3) : 0);
+            valid = ((cThumbnail*)part.mp)->get();
+        }
+        if (valid) {
+            switch (mpGameInfo->mA4) {
+            case 5: sphere->mu1108 = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xbeb528cb);
+            case 4: sphere->mu1104 = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xf71fa311);
+            case 2: sphere->mu1100 = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xad56080c);
+            case 1: sphere->mu10fc = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xa426730b);
             }
         }
     }
 
-    if (gi->mA4 == 5 && IsWorldLayoutFlagSet_s00de_b840(2)) {
-        ((AssetBrowserObj*)SP::AssetBrowser())->CloneModelAsset(gi->mKey4C, &gi->mKey58, 0x4178b8e8, true);
-        void* pOut = 0;
-        FUN_005bf3a0(&gi->mKey58, &kAssetKey, &pOut, 0);
-        f_00eebf90((int)pOut, (int)&gi->mName);
-        MessageServer_s00de_b840()->Send(0x73e46f6, &gi->mKey58, 0);
-        if (pOut)
-            ((IRefObj*)pOut)->Release();
+    if (mpGameInfo->mA4 == 5 && IsWorldLayoutFlagSet_s00de_b840(2)) {
+        ((bool (__thiscall*)(void*, ResourceKey, ResourceKey*, uint32_t, bool))&::CloneModelAsset)(SP::AssetBrowser(), mpGameInfo->mKey4C, &mpGameInfo->mKey58, 0x4178b8e8, true);
+        StartGameRef list;
+        FUN_005bf3a0(&mpGameInfo->mKey58, &kAssetKey, (void**)&list, 0);
+        f_00eebf90((int)list.mp, (int)&mpGameInfo->mName);
+        MessageServer_s00de_b840()->Send(0x73e46f6, &mpGameInfo->mKey58, 0);
     }
 
-    if (gi->mA8 == 0) {
-        sphere->mu68c = gi->mKey4C.mnInstanceID;
-        sphere->mu690 = gi->mKey4C.mnTypeID;
-        sphere->mu694 = gi->mKey4C.mnGroupID;
-    } else if (gi->mKey4C.mnTypeID == 0x3d97a8e4) {
-        FUN_00e83910(&gi->mKey4C, 0, 0, 0);
-    } else {
-        SetupTerrainFromGame(gi);
-    }
+    if (mpGameInfo->mA8 == 0)
+        sphere->mKey68c = mpGameInfo->mKey4C;
+    else if (mpGameInfo->mKey4C.mnTypeID == 0x3d97a8e4)
+        FUN_00e83910(&mpGameInfo->mKey4C, 0, 0, 0);
+    else
+        SetupTerrainFromGame(mpGameInfo);
 
-    gi->mpAvatar = ((cAvatarProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
-    if (((cAppSystem*)SP::AppSystem())->IsFeatureEnabled()) {
-        if (gi->GetStarRecord()->mbAC)
-            gi->GetStarRecord()->Measure(1);
-    }
+    mpGameInfo->mpAvatar = (cAvatarProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+    if (((StartGameApp*)SP::AppSystem())->IsPlayable() && ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->mbAC)
+        ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->Measure(1);
 
-    cTerrainSphere* sphere2 = ((cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere());
-    sphere2->mu1150 = gi->mKey70.mnInstanceID;
-    sphere2->mu1154 = gi->mKey70.mnTypeID;
-    sphere2->mu1158 = gi->mKey70.mnGroupID;
+    ((cTerrainSphere*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->SetKey1150(mpGameInfo->mKey70);
+    ((::MC_s00bb_9b90*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->f_00bb9b90(*(const V3_*)&mpGameInfo->mKey4C);
 
-    ((::MC_s00bb_9b90*)gi->GetStarRecord())->f_00bb9b90((*(V3_ const*)(&gi->mKey4C)));
-
-    uint32_t* pDest = 0;
-    if (gi->mA4 == 5) {
-        pDest = &sphere->mu1168;
-    } else if (gi->mA4 == 4) {
-        cAvatarProfile* pAvatar = gi->mpAvatar;
-        Vector3 v;
-        v.x = pAvatar->mf4ec;
-        v.y = pAvatar->mf4f0;
-        v.z = pAvatar->mf4f4;
-        cSPColorRGB out;
-        SetBaseColor(*AdjustColor(&out, v.x, v.y, v.z, 0.5f, 0.5f));
-
+    if (mpGameInfo->mA4 == 5) {
+        sphere->mKey1168 = mpGameInfo->mKey64;
+    } else if (mpGameInfo->mA4 == 4) {
+        const cSPColorRGB color = *(const cSPColorRGB*)&mpGameInfo->mpAvatar->mf4ec;
+        SetBaseColor(AdjustColor(color, 0.5f, 0.5f));
         FUN_00b6f180();
-        sphere->mu1174 = gi->m90;
-        pDest = &sphere->mu115c;
+        sphere->mu1174 = mpGameInfo->m90;
+        sphere->mKey115c = mpGameInfo->mKey64;
     }
-    if (pDest) {
-        pDest[0] = gi->mKey64.mnInstanceID;
-        pDest[1] = gi->mKey64.mnTypeID;
-        pDest[2] = gi->mKey64.mnGroupID;
-    }
+    SpawnBehaviorMessage(mpGameInfo);
 
-    SpawnBehaviorMessage(gi);
-
-    if (gi->mA4 == 0 && (gpTestSystem == 0 || *(void**)((char*)gpTestSystem + 0x70) == (char*)gpTestSystem + 0x70)) {
+    if (mpGameInfo->mA4 == 0 && (!gpTestSystem || ((StartGameList*)((char*)gpTestSystem + 0x70))->empty())) {
         ((cTriggerMgr*)GetTriggerMgr())->ClearTimers();
-        ((cGameMode*)::SP::GamePersistenceManager())->AddStar(gi);
-        if (gi->GetStarRecord()->mbAC) {
-            cStarName* pName = gi->GetStarRecord()->GetName(0);
-            Vector3 pos = *((Vector3*)((cModelObj_s00b8_d8e0*)pName)->GetPos());
-            pName->mName = gi->mPath;
-            ((cPlanetModel*)GetPlanetModel())->SetPosition(&pos, 0, 1);
+        ((cGameMode*)::SP::GamePersistenceManager())->AddStar(mpGameInfo);
+        if (((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->mbAC) {
+            cStarName* const planet = ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->GetName(0);
+            Vector3 position = *(Vector3*)((cModelObj_s00b8_d8e0*)planet)->GetPos();
+            planet->mName = mpGameInfo->mPath;
+            ((cPlanetModel_s00b8_d190*)GetPlanetModel())->FUN_00b8d8a0((unsigned int)&position, false, 1);
             ((cSystemX*)GetSystemX())->PostMessage(0x7b023a50);
             ((cTriggerMgr*)GetTriggerMgr())->PostTrigger("GGE2CLG", 1, 0, 0, 0, 0);
         }
-    } else {
-        if (gi->GetStarRecord()->mbAC) {
-            cStarName* pName = gi->GetStarRecord()->GetName(0);
-            pName->mName = gi->mPath;
-            ((cGameMode*)::SP::GamePersistenceManager())->PopState(gi);
-        }
+    } else if (((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->mbAC) {
+        ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->GetName(0)->mName = mpGameInfo->mPath;
+        ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
     }
-
-    gpGGE->mp198->SetFlag(0);
+    ((void (__thiscall*)(void*))::CamCtl_PresetReset)(gpGGE->mp198);
     mpGameInfo = 0;
-    if (pResource)
-        pResource->Release();
 }
 
 // @ 0x00debe30
@@ -16263,152 +16193,138 @@ void cGalaxyGameEntryUIStateMachine_s00de_d5a0::ShowPlanetModel()
 }
 
 // @ 0x00ded920
+// The mouse enters (nMode 0) or leaves (nMode 1) a button of the menu. Entering shows the button's page in place of the
+// general description and sets its text, which differs for a button that is switched off; leaving hides the page again.
 void cGalaxyGameEntryUIStateMachine_s00de_d5a0::PickStarForEditorToGameFlow(uint32_t nID, int32_t nMode)
 {
     if (!mpEditorFlow)
         return;
 
-    MenuTextIds ids = { 0, 0, 0, 0x2b7a0311 };
-    bool bWorldFlag = IsWorldLayoutFlagSet(2);
-
-    if (!bWorldFlag || nMode != 0) {
-        if (nMode != 1)
-            return;
-
-        uint32_t nWindowId = 0;
-        if (nID < 0x54045cf) {
-            switch (nID) {
-            case 0x53f06e1: nWindowId = 0x5b218d0; break;
-            case 0x53f06ee: nWindowId = 0x5b218c8; break;
-            case 0x53f06f5: nWindowId = 0x5adf8e1; break;
-            case 0x53f06fc: nWindowId = 0x5adf8e0; break;
-            case 0x53f0707: nWindowId = 0x5b218d8; break;
-            default: break;
+    // Four variables, not one struct, and in this order: that decides the stack layout.
+    uint32_t nDisabledKey = 0;
+    uint32_t nKey = 0;
+    uint32_t nLabel = 0;
+    uint32_t nSource = nID;
+    uint32_t nDisabledTable = 0x2b7a0311;
+    uint32_t nPage = 0;
+    if (IsWorldLayoutFlagSet(2) && nMode == 0) {
+        switch (nID) {
+        case 0x53f06e1:
+            nSource = 0x53f06e1;
+            nPage = 0x5b218d0;
+            nDisabledKey = 0x5b08708;
+            nKey = 0x5b08708;
+            nLabel = 0x668e2b7;
+            break;
+        case 0x53f06ee:
+            nPage = 0x5b218c8;
+            nDisabledKey = 0x5b08709;
+            nKey = 0x65f8fbc;
+            nLabel = 0x668e2b8;
+            break;
+        case 0x53f06f5:
+            nPage = 0x5adf8e1;
+            nDisabledKey = 0x5b08710;
+            nKey = 0x65f8fc5;
+            nLabel = 0x668e2b9;
+            break;
+        case 0x53f06fc:
+            nPage = 0x5adf8e0;
+            nDisabledKey = 0x5b08711;
+            nKey = 0x65f8fd0;
+            nLabel = 0x668e2ba;
+            break;
+        case 0x53f0707:
+            nPage = 0x5b218d8;
+            if (IsWorldLayoutFlagSet(2)) {
+                nKey = 0x65f8fdb;
+                nDisabledKey = 0x7a7b627;
+                nDisabledTable = 0x3dade1bb;
+            } else {
+                nKey = 0x65f8fdb;
+                nDisabledKey = 0x5b08712;
             }
-        } else if (nID > 0x54045cf) {
-            switch (nID) {
-            case 0x54045e4: nWindowId = 0x5b69a70; break;
-            case 0x5404618: nWindowId = 0x5b69a72; break;
-            default: break;
-            }
+            nLabel = 0x668e2bb;
+            break;
+        case 0x54045ce:
+            if (mpEditorFlow->mpField4C)
+                mLayout.FindWindowByID(0x5b69a71, true)->SetFlag(1, true);
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
+        case 0x54045e3:
+            if (mpEditorFlow->mpField64)
+                mLayout.FindWindowByID(0x5b69a70, true)->SetFlag(1, true);
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
+        case 0x5404617:
+            if (mpEditorFlow->mpField70)
+                mLayout.FindWindowByID(0x5b69a72, true)->SetFlag(1, true);
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
+        case 0x5951103:
+            if (mFlowState == 0xb)
+                KillSetiEffects((u32)0x5e8e9d0a, (u32)GetRecorderState());
+            break;
+        case 0x6775e1f:
+        case 0x6775e20:
+        case 0x6775e21:
+        case 0x6775e22:
+        case 0x6775e23:
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
         }
 
-        if (nWindowId != 0) {
-            EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(nWindowId, true);
-            if (pPage)
-                pPage->SetFlag(1, false);
-        }
         EA::UTFWin::IWindow* pDescription = mLayout.FindWindowByID(0x5b82168, true);
-        if (pDescription)
-            pDescription->SetFlag(1, true);
-        return;
-    }
+        if (nPage != 0) {
+            cAudioSystemAT* const pAudio = GetSystemAT();
+            KillSetiEffects((u32)0xd607a5a7, (u32)(pAudio ? pAudio->GetHandle() : 0));
+            if (pDescription)
+                pDescription->SetFlag(1, false);
 
-    uint32_t nSelectedWindow = 0;
-
-    if (nID < 0x54045cf) {
-        if (nID != 0x54045ce) {
-            switch (nID) {
-            case 0x53f06e1:
-                nSelectedWindow = 0x5b218d0;
-                ids.mId0 = 0x5b08708;
-                ids.mId1 = 0x5b08708;
-                ids.mId2 = 0x668e2b7;
-                break;
-            case 0x53f06ee:
-                nSelectedWindow = 0x5b218c8;
-                ids.mId0 = 0x5b08709;
-                ids.mId1 = 0x65f8fbc;
-                ids.mId2 = 0x668e2b8;
-                break;
-            case 0x53f06f5:
-                nSelectedWindow = 0x5adf8e1;
-                ids.mId0 = 0x5b08710;
-                ids.mId1 = 0x65f8fc5;
-                ids.mId2 = 0x668e2b9;
-                break;
-            case 0x53f06fc:
-                nSelectedWindow = 0x5adf8e0;
-                ids.mId0 = 0x5b08711;
-                ids.mId1 = 0x65f8fd0;
-                ids.mId2 = 0x668e2ba;
-                break;
-            case 0x53f0707:
-                nSelectedWindow = 0x5b218d8;
-                ids.mId1 = 0x65f8fdb;
-                if (IsWorldLayoutFlagSet(2)) {
-                    ids.mId0 = 0x7a7b627;
-                    ids.mId3 = 0x3dade1bb;
+            bool bDisabled = false;   // the name is a guess: bit 1 of the button's flags
+            {
+                EA::UTFWin::IWindow* const pSource = mLayout.FindWindowByID(nSource, true);
+                if (pSource)
+                    bDisabled = (pSource->GetFlags() >> 1) & 1;
+            }
+            {
+                EA::UTFWin::IWindow* const pPage = mLayout.FindWindowByID(nPage, true);
+                if (pPage)
+                    pPage->SetFlag(1, true);
+            }
+            EA::UTFWin::IWindow* const pLabel = mLayout.FindWindowByID(nLabel, true);
+            if (pLabel) {
+                if (bDisabled) {
+                    SP::cString text(nDisabledTable, nDisabledKey, 0);
+                    pLabel->SetText(text.c_str());
                 } else {
-                    ids.mId0 = 0x5b08712;
+                    SP::cString text(0x2b7a0311, nKey, 0);
+                    pLabel->SetText(text.c_str());
                 }
-                ids.mId2 = 0x668e2bb;
-                break;
-            default:
-                break;
             }
         } else {
-            if (mpEditorFlow->mpField4C) {
-                EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(0x5b69a71, true);
-                if (pPage)
-                    pPage->SetFlag(1, true);
-            }
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
+            if (pDescription)
+                pDescription->SetFlag(1, true);
         }
-    } else if (nID > 0x5951103) {
-        if (nID >= 0x6775e1f && nID <= 0x6775e23)
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
-    } else if (nID != 0x5951103) {
-        if (nID == 0x54045e3) {
-            if (mpEditorFlow->mpField64) {
-                EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(0x5b69a70, true);
-                if (pPage)
-                    pPage->SetFlag(1, true);
-            }
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
-        } else if (nID == 0x5404617) {
-            if (mpEditorFlow->mpField70) {
-                EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(0x5b69a72, true);
-                if (pPage)
-                    pPage->SetFlag(1, true);
-            }
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
+    } else if (nMode == 1) {
+        uint32_t nShown = 0;
+        switch (nID) {
+        case 0x53f06e1: nShown = 0x5b218d0; break;
+        case 0x53f06ee: nShown = 0x5b218c8; break;
+        case 0x53f06f5: nShown = 0x5adf8e1; break;
+        case 0x53f06fc: nShown = 0x5adf8e0; break;
+        case 0x53f0707: nShown = 0x5b218d8; break;
+        case 0x54045cf: mLayout.FindWindowByID(0x5b69a71, true)->SetFlag(1, false); break;
+        case 0x54045e4: mLayout.FindWindowByID(0x5b69a70, true)->SetFlag(1, false); break;
+        case 0x5404618: mLayout.FindWindowByID(0x5b69a72, true)->SetFlag(1, false); break;
         }
-    } else if (mFlowState == 0xb) {
-        KillSetiEffects(0xd607a5a7, GetRecorderState());
-    }
-
-    EA::UTFWin::IWindow* pDescription = mLayout.FindWindowByID(0x5b82168, true);
-    if (nSelectedWindow == 0) {
-        if (pDescription)
-            pDescription->SetFlag(1, true);
-        return;
-    }
-
-    cAudioSystemAT* pAudio = GetSystemAT();
-    uint32_t nAudioState = 0;
-    if (pAudio)
-        nAudioState = pAudio->GetHandle();
-    KillSetiEffects(0xd607a5a7, nAudioState);
-    if (pDescription)
-        pDescription->SetFlag(1, false);
-
-    bool bToggled = false;
-    EA::UTFWin::IWindow* pSource = mLayout.FindWindowByID(nID, true);
-    if (pSource)
-        bToggled = (pSource->GetFlags() >> 1) & 1;
-
-    EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(nSelectedWindow, true);
-    if (pPage)
-        pPage->SetFlag(1, true);
-
-    EA::UTFWin::IWindow* pText = mLayout.FindWindowByID(ids.mId1, true);
-    if (pText) {
-        uint32_t nTable = bToggled ? ids.mId3 : 0x2b7a0311;
-        uint32_t nKey = bToggled ? ids.mId0 : ids.mId2;
-        cString_s00df_00b0 text(nTable, nKey, 0);
-        pText->SetText(text.c_str());
-        text.~cString_s00df_00b0();
+        if (nShown != 0) {
+            if (mLayout.FindWindowByID(nShown, true))
+                mLayout.FindWindowByID(nShown, true)->SetFlag(1, false);
+            EA::UTFWin::IWindow* const pDescription = mLayout.FindWindowByID(0x5b82168, true);
+            if (pDescription)
+                pDescription->SetFlag(1, true);
+        }
     }
 }
 

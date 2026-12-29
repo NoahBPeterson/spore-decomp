@@ -2982,26 +2982,33 @@ void BoneMatrix3(unsigned reg, unsigned p2, int isVS) {
     }
 }
 
+template <class T> inline const T& Min_ConstG(const T& a, const T& b) { return (b < a) ? b : a; }
+
 // @ 0x00778ab0  upload skinning-bone matrix rows as vertex/pixel shader constants
 struct ConstG { int n; float* p; };
 ConstG* g_shConstG;  // 0x016f6da8
 
-void SkinBones(unsigned startReg, int count, int isVS) {
-    float buf[64] = {0};
-    ConstG* g = g_shConstG;
+void SkinBones(unsigned startReg, unsigned count, int isVS) {
+    const ConstG* g = g_shConstG;
+    float buf[16][4];
+    memset(buf, 0, sizeof(buf));
     int n = g->n;
-    float* src = g->p;
-    while (count != 0) {
-        int chunk = count < 0x11 ? count : 0x10;
-        int copyN = n < chunk ? n : chunk;
-        for (int i = 0; i < copyN; ++i)
-            buf[i] = src[i];
-        for (int i = copyN; i < chunk; ++i)
-            buf[i] = 0.0f;
+    const float* src = g->p;
+    while (count > 0) {
+        const int chunk = Min_ConstG((int)count, 16);
+        if (chunk > n) {
+            for (int i = 0; i < n; ++i)
+                buf[i][0] = src[i];
+            for (int j = n; j < chunk; ++j)
+                buf[j][0] = 0.0f;
+        } else {
+            for (int i = 0; i < chunk; ++i)
+                buf[i][0] = src[i];
+        }
         if (isVS)
-            SETVS(g_d3dDevice, startReg, buf, chunk);
+            SETVS(g_d3dDevice, startReg, (const float*)buf, chunk);
         else
-            SETPS(g_d3dDevice, startReg, buf, chunk);
+            SETPS(g_d3dDevice, startReg, (const float*)buf, chunk);
         startReg += chunk;
         count -= chunk;
         n -= chunk;
@@ -4168,71 +4175,61 @@ void __cdecl FUN_0077e320(unsigned start, int count, int bVertex)
     }
 }
 
+extern "C" cSPVector3 g_1632bfc;      // 0x01632bfc, the zero vector
+extern "C" rw::math::fpu::Matrix33Template<float, 0> g_1632d7c; // 0x01632d7c, the identity matrix
+extern "C" void RemoveNormalizationConstants(int order, float* v) throw(...);   // 0x00783830
+extern "C" void ApplyNormalizationConstants(int order, float* v) throw(...);    // 0x00783590
+extern "C" void FUN_00795eb0() throw(...);                                      // 0x00795eb0, jumps to RotateSH
+typedef void (__cdecl* RotateSHFn)(const rw::math::fpu::Matrix33Template<float, 0>& orientation, int order, const float* in, float* out);
+struct Matrix44Rows;
+struct Basis3 { void SetFromMatrix(const Matrix44Rows& source); };   // 0x006b92d0
+// The members of cSPTransform, with the constructor inlined.
+struct ShaderTransform_0077e4a0 {
+    unsigned short mFlags;              // +0x00
+    unsigned short mModificationCount;  // +0x02
+    cSPVector3 mTranslation;            // +0x04
+    float mScale;                       // +0x10
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;// +0x14
+    ShaderTransform_0077e4a0() : mFlags(0), mModificationCount(0), mTranslation(g_1632bfc), mScale(1.0f) { mRotation.Assign(g_1632d7c); }
+    void SetFromMatrix(const Mat4& matrix) { ((Basis3*)this)->SetFromMatrix((const Matrix44Rows&)matrix); }
+    void SetScale(float scale) { mScale = scale; mModificationCount++; }
+};
+struct ShCoeff_0077e4a0 {
+    __m128 mValue;
+    ShCoeff_0077e4a0() {}
+    ShCoeff_0077e4a0(__m128 v) : mValue(v) {}
+    ShCoeff_0077e4a0& operator*=(float s) { mValue = _mm_mul_ps(_mm_set1_ps(s), mValue); return *this; }
+};
 // @ 0x0077e4a0  (560 bytes) set up the normalization shader constants and apply them.
-int g_matrixType;  // 0x016f8b50
-extern unsigned  g_shaderState_cn;    // 0x016f6e0c
-
-extern "C" void* FUN_00778060_cn(void* out, void* src, int type);       // 0x00778060
-extern "C" void __fastcall FUN_0041cb40_cn(void* self, int, const void* src);  // 0x0041cb40
-extern "C" void __fastcall FUN_006b92d0_cn(void* self, int, const void* src);  // 0x006b92d0
-extern "C" void  RemoveNormConsts_cn(int n, void* p);                   // 0x00783830
-extern "C" void  thunk_7864c0_cn(void* a, int b, void* c, void* d);     // 0x00795eb0
-extern "C" void  ApplyNormConsts_cn(int n, void* p);                    // 0x00783590
-
-struct Matrix44Affine_cn { float m[16]; };
-struct Matrix33_cn { char m[0x34]; };
-
-static Matrix44Affine_cn& g_normalizationMat  = *(Matrix44Affine_cn*)0x01632c90;
-static Matrix33_cn&       g_normalizationMat33 = *(Matrix33_cn*)0x01632c90;
-static Matrix44Affine_cn& g_normalizationRows = *(Matrix44Affine_cn*)0x01633b90;
-
 void Normalization(unsigned reg, unsigned p2, int isVS) {
-  unsigned state = g_shaderState_cn;
-  if (state == 0 || *(unsigned char*)(state + 1) < 4)
+  ConstBlock_s0077_e320* const block = (ConstBlock_s0077_e320*)g_179560;
+  if (block == 0 || block->mCount < 4)
     return;
 
-  g_normalizationMat = *(Matrix44Affine_cn*)rw::graphics::ActiveState::m_transform;
-  Matrix33_cn scratch;
-  Matrix44Affine_cn* inv =
-      (Matrix44Affine_cn*)FUN_00778060_cn(&scratch, &g_normalizationMat, g_matrixType);
-  g_normalizationMat = *inv;
+  Mat4& inverse = (Mat4&)g_invScratch;
+  inverse = *(const Mat4*)rw::graphics::ActiveState::m_transform;
+  Mat4 scratch;
+  inverse = *(const Mat4*)FUN_00778060(&scratch.r[0].m128_f32[0], g_invScratch, g_transformType);
+  g_inverseTransform = g_invScratch;
 
-  float n0 = *(float*)0x01632bfc;
-  float n1 = *(float*)0x01632c00;
-  float n2 = *(float*)0x01632c04;
-  g_inverseTransform = (const float*)&g_normalizationMat33;
+  ShaderTransform_0077e4a0 transform;
+  transform.SetFromMatrix(inverse);
+  transform.SetScale(1.0f);
 
-  struct { short a, b; float x, y, z, w; } rows;
-  rows.x = n0; rows.y = n1; rows.z = n2;
-  rows.a = 0; rows.b = 0;
-  rows.w = 1.0f;
+  static ShCoeff_0077e4a0 sCoeffs[4];
+  Inline40_77e2c0 coeffs((char*)block->mData, (char*)(block->mData + 16));
+  RemoveNormalizationConstants(2, (float*)coeffs.begin);
+  ((RotateSHFn)FUN_00795eb0)(transform.mRotation, 2, (const float*)coeffs.begin, (float*)sCoeffs);
+  ApplyNormalizationConstants(2, (float*)sCoeffs);
+  const float band1Scale = 0.666666687f;
+  sCoeffs[1] *= band1Scale;
+  sCoeffs[2] *= band1Scale;
+  sCoeffs[3] *= band1Scale;
 
-  Matrix33_cn assigned;
-  FUN_0041cb40_cn(&assigned, 0, (void*)0x01632d7c);
-  FUN_006b92d0_cn(&rows, 0, &g_normalizationMat33);
-  ++rows.b;
-  rows.w = 1.0f;
-
-  Inline40_77e2c0 vec((char*)(state + 0x30), (char*)(state + 0x70));
-
-  RemoveNormConsts_cn(2, vec.begin);
-  Matrix33_cn basis;
-  thunk_7864c0_cn(&basis, 2, vec.begin, (void*)0x01633b80);
-  ApplyNormConsts_cn(2, (void*)0x01633b80);
-
-  const float s = *(float*)0x0140e87c;
-  for (int i = 0; i < 12; ++i)
-    g_normalizationRows.m[i] *= s;
-
-  void* dev = g_d3dDevice;
-  void** vt = *(void***)dev;
-  if (isVS != 0)
-    ((void(__thiscall*)(void*, unsigned))vt[0x178 / 4])(dev, reg);
+  if (isVS)
+    SETVS(g_d3dDevice, reg, (const float*)sCoeffs, 4);
   else
-    ((void(__thiscall*)(void*, unsigned, void*, int))vt[0x1b4 / 4])(dev, reg, (void*)0x01633b80, 4);
-
-  if (vec.begin != 0 && vec.begin != vec.inlineCap)
-    operator_delete__(vec.begin);
+    SETPS(g_d3dDevice, reg, (const float*)sCoeffs, 4);
 }
 
 // @ 0x0077e6d0  registers the whole rw shader-constant table: SetShaderDef(id, a, b, c, setter),

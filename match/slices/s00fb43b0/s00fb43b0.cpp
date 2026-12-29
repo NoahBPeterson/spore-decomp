@@ -30,7 +30,7 @@ struct SphereB {
 };
 
 struct Sphere {
-    virtual void v0();
+    virtual void corner();
     virtual void v1();
     virtual void v2();
     virtual SphereInfo* Info();                  // +0x0c
@@ -73,10 +73,39 @@ struct Quad {
     int mMapStride;                              // +0x178
 
     void RebuildIndices();
+    // Marks one vertex in the two bit layers of mMap.
+    __forceinline void MarkVertex(int column, int row, int above, int below)
+    {
+        const int word = mMapStride * row + column / 32;
+        const int half = mMapSize / 2 + word;
+        const int bit = column % 32;
+        mMap[word] |= above << bit;
+        mMap[half] |= below << bit;
+    }
+    __forceinline int VertexCode(int column, int row) const
+    {
+        const int word = mMapStride * row + column / 32;
+        const int half = mMapSize / 2 + word;
+        const int bit = column % 32;
+        return ((mMap[word] >> bit) & 1) + ((mMap[half] >> bit) & 1) * 2;
+    }
+    __forceinline int VertexCode(uint32_t column, int row) const
+    {
+        const int word = mMapStride * row + column / 32;
+        const int half = mMapSize / 2 + word;
+        const int bit = column % 32;
+        return ((mMap[word] >> bit) & 1) + ((mMap[half] >> bit) & 1) * 2;
+    }
     void FUN_00faf070(int col, int row, int n8);                 // 0x00faf070
     bool RebuildDecalIndices(Decal* d);                          // 0x00fb3f10
 };
 
+static __forceinline float SourceMaximum(SphereB* source)
+{
+    float range[2];
+    return source->Get(range)[1];
+}
+// @ 0x00fb43b0
 void Quad::RebuildIndices()
 {
     if (mSkip) {
@@ -91,8 +120,7 @@ void Quad::RebuildIndices()
     TerrainMap* map = info->map;
     float h = src->Height();
     float mid = h * 2.0f - 1.0f;
-    float tmp[2];
-    float w = src->Get(tmp)[1] * 2.0f;
+    float w = SourceMaximum(src) * 2.0f;
     if (mMap) Memset32(mMap, 0, mMapSize);
     float step = mSize / (float)mChunkRes;
     float lo = (mid - w) - kBias;
@@ -103,26 +131,13 @@ void Quad::RebuildIndices()
             q.x = (float)j * step + mOffsetX;
             q.y = (float)i * step + mOffsetY;
             q.face = mFace;
-            float v = map->GetFloat(&q);
-            uint32_t above = lo <= v;
-            uint32_t below = v <= hi;
-            int a = j / 32;
-            int r = j % 32;
-            int p0 = mMapStride * i + a;
-            mMap[p0] |= above << r;
-            mMap[mMapSize / 2 + p0] |= below << r;
-            int p1 = mMapStride * (i + 1) + a;
-            mMap[p1] |= above << r;
-            mMap[mMapSize / 2 + p1] |= below << r;
-            int j1 = j + 1;
-            int a1 = j1 / 32;
-            int r1 = j1 % 32;
-            int p2 = mMapStride * i + a1;
-            mMap[p2] |= above << r1;
-            mMap[mMapSize / 2 + p2] |= below << r1;
-            int p3 = mMapStride * (i + 1) + a1;
-            mMap[p3] |= above << r1;
-            mMap[mMapSize / 2 + p3] |= below << r1;
+            const float v = map->GetFloat(&q);
+            bool above = lo <= v;
+            bool below = hi >= v;
+            MarkVertex(j, i, above, below);
+            MarkVertex(j, i + 1, above, below);
+            MarkVertex(j + 1, i, above, below);
+            MarkVertex(j + 1, i + 1, above, below);
         }
     }
     if (mQuadMask != 0) {
@@ -136,68 +151,39 @@ void Quad::RebuildIndices()
             }
         }
     }
-    int n = mChunkRes + 2;
-    int cnt1 = 0, cnt2 = 0, cntNz = 0;
+    const int n = mChunkRes + 2;
+    int cnt1 = 0, cnt2 = 0, cntAny = 0;
     for (int r = 0; r < n; r++) {
-        int s1a = 0, s1b = 0, s2a = 0, s2b = 0, nza = 0, nzb = 0;
-        int c = 0;
-        if (1 < n) {
-            do {
-                int a = (c / 32) + mMapStride * r;
-                int sh = c % 32;
-                uint32_t code = ((mMap[a] >> sh) & 1) + (((mMap[mMapSize / 2 + a] >> sh) & 1) * 2);
-                s1a += code & 1;
-                s2a += code & 2;
-                nza += code != 0;
-                int c1 = c + 1;
-                int a1 = (c1 / 32) + mMapStride * r;
-                int sh1 = c1 % 32;
-                uint32_t code1 = ((mMap[a1] >> sh1) & 1) + (((mMap[mMapSize / 2 + a1] >> sh1) & 1) * 2);
-                s1b += code1 & 1;
-                s2b += code1 & 2;
-                nzb += code1 != 0;
-                c += 2;
-            } while (c < mChunkRes + 1);
-        }
-        if (c < n) {
-            int a = (c / 32) + mMapStride * r;
-            int sh = c % 32;
-            uint32_t code = ((mMap[a] >> sh) & 1) + (((mMap[mMapSize / 2 + a] >> sh) & 1) * 2);
+        for (int c = 0; c < n; c++) {
+            const int code = VertexCode(c, r);
             cnt1 += code & 1;
             cnt2 += code & 2;
-            cntNz += code != 0;
+            cntAny += code != 0;
         }
-        cntNz += nza + nzb;
-        cnt2 += s2a + s2b;
-        cnt1 += s1b + s1a;
     }
-    mNumAbove = cntNz * 6;
+    mNumAbove = cntAny * 6;
     mNumTotal = cnt1 * 6;
     mNumBelow = cnt2 * 3;
-    short* tbl[4];
-    tbl[0] = 0;
-    tbl[1] = buf;
-    tbl[2] = buf + cnt1 * 6;
-    tbl[3] = buf + (cntNz * 6 - cnt2 * 3);
-    int base = 0;
+    short* tbl[4] = { 0, buf, buf + mNumTotal, buf + (mNumAbove - mNumBelow) };
     for (int r = 0; r < n; r++) {
+        const int base = r * (n + 1);
         for (uint32_t c = 0; (int)c < n; c++) {
-            int a = r * mMapStride + (c >> 5);
-            uint32_t sh = c & 0x1f;
-            short* p = tbl[((mMap[a] >> sh) & 1) + (((mMap[mMapSize / 2 + a] >> sh) & 1) * 2)];
-            if (p) {
-                tbl[((mMap[a] >> sh) & 1) + (((mMap[mMapSize / 2 + a] >> sh) & 1) * 2)] = p + 6;
-                short v = (short)(base + c);
-                p[0] = v + 1;
-                p[1] = (short)n + 2 + v;
-                short t = (short)n + 1 + v;
-                p[2] = t;
-                p[3] = t;
-                p[4] = v;
-                p[5] = v + 1;
+            const int code = VertexCode(c, r);
+            if (tbl[code]) {
+                short* p = tbl[code];
+                tbl[code] += 6;
+                const unsigned short corner = base + c;
+                const unsigned short right = corner + 1;
+                const unsigned short lower = corner + (n + 1);
+                const unsigned short lowerRight = corner + (n + 1) + 1;
+                *p++ = right;
+                *p++ = lowerRight;
+                *p++ = lower;
+                *p++ = lower;
+                *p++ = corner;
+                *p++ = right;
             }
         }
-        base += mChunkRes + 3;
     }
     mIB->buf->Unlock(&lock);
     int nd = (int)(mDecalsEnd - mDecalsBegin);

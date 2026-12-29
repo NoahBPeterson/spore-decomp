@@ -140,7 +140,11 @@ extern "C" void __cdecl SWARM_TerrainDistributeAddCommands() throw(...);        
 void __cdecl SWARM_TerrainDistributeCreate();     // 0x00f65320
 void __cdecl FUN_00f63d50();                      // 0x00f63d50
 extern "C" void __cdecl FUN_00f63170() throw(...);                      // 0x00f63170
-extern "C" void __cdecl FUN_00fc4eb0();                      // 0x00fc4eb0
+struct ForceParticle_00fc4eb0;
+struct ForceParticlesDescription_00fc4eb0;
+struct ForceParticlesEffect_00fc4eb0;
+bool __cdecl WriteForcePhysics(ForceParticle_00fc4eb0* particle, float dt, ForceParticlesDescription_00fc4eb0* description,
+                               ForceParticlesEffect_00fc4eb0* effect);   // 0x00fc4eb0
 
 int g_TerrainBrushField18_00fc19a0 = 2;        // 0x015b0994
 int g_TerrainBrushField1c_00fc19a0 = 2;        // 0x015b0998
@@ -194,7 +198,7 @@ bool __stdcall FUN_00fc19a0(int unused)
     FUN_00f61a70();
     FUN_00f52b70(3, "coriolis");
     SetCloudGlobal(3, (int)(void*)AdvanceWeatherCell_s00fc_4cd0);
-    FUN_00aa7fa0(6, (void*)FUN_00fc4eb0);
+    FUN_00aa7fa0(6, (void*)WriteForcePhysics);
     return true;
 }
 

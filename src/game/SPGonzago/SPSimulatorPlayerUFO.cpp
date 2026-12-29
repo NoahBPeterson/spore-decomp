@@ -2757,72 +2757,78 @@ void SP::cSPSimulatorPlayerUFO_s00ff_e130::FUN_00ffe3d0(f32 value, bool flag)
     }
 }
 
-// @ 0x00ffe570
-__declspec(noinline) void SP::cSPSimulatorPlayerUFO_s00ff_e130::SetPlanetDestinationFromOffset( f32 xOffset, f32 yOffset, bool a, bool b, bool c, bool useOrientation, bool e)
+// ---- helpers of cSPSimulatorPlayerUFO::SetPlanetDestinationFromOffset
+struct cSolarCameraView {           // interface 0x303154cd of the current mode
+    uint8_t mPad00[0x94];           // +0x00
+    cSPVector3 mDirection;          // +0x94 from the planet to the camera target
+};
+static __forceinline float PlanetOffsetLength(const cSPVector3& v)
 {
-    void* app = SP::App();
-    void* mode = ((void*(__thiscall*)(void*))VT(app)[0x50 / 4])(app);
-    void* world = ((void*(__thiscall*)(void*))VT(mode)[0x38 / 4])(mode);
-    if (!world)
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline const cSPVector3& DirectionTo(cSPVector3& out, const cSPVector3& v)
+{
+    const float scale = 1.0f / PlanetOffsetLength(v);
+    CopyComponents(out, cSPVector3(v.x * scale, v.y * scale, v.z * scale));
+    return out;
+}
+static __forceinline cSPVector3 AxisDirection(cSPVector3 v)
+{
+    cSPVector3 axis = v;
+    const float scale = 1.0f / PlanetOffsetLength(axis);
+    axis.x *= scale;
+    axis.y *= scale;
+    axis.z *= scale;
+    return axis;
+}
+// The rotation by an angle about a unit axis.
+static __forceinline tUFOQuaternion TurnAround(const cSPVector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const float s = sinf(half);
+    const cSPVector3 imaginary(axis.x * s, axis.y * s, axis.z * s);
+    return tUFOQuaternion(imaginary.x, imaginary.y, imaginary.z, cosf(half));
+}
+
+// @ 0x00ffe570
+void SP::cSPSimulatorPlayerUFO_s00ff_e130::SetPlanetDestinationFromOffset( f32 xOffset, f32 yOffset, bool a, bool b, bool c, bool useOrientation, bool e)
+{
+    IUFOViewModes* const modes = CurrentViewModes();
+    if (!modes)
+        return;
+    const cSolarCameraView* const camera = (const cSolarCameraView*)modes->AsInterface(0x303154cd);
+    if (!camera)
         return;
 
-    void* obj = ((void*(__thiscall*)(void*, u32))VT(world)[0xc / 4])(
-        world, 0x303154cd);
-    if (!obj)
-        return;
-
-    cSPGameDataUFO_s00ff_e130* data = (cSPGameDataUFO_s00ff_e130*)obj;
-    Vector3 dir;
-
-    if (useOrientation) {
-        cSpatialObject_s00ff_e130* spatial = &this->mpPlayerUFO->mSpatial;
-        FUN_0059aed0_s00ff_e130(&dir, &g15b626c, spatial->GetOrientation());
-    } else {
-        f32 inv = 1.0f / sqrtf(data->mDirection.x * data->mDirection.x +
-                              data->mDirection.y * data->mDirection.y +
-                              data->mDirection.z * data->mDirection.z);
-        dir.x = data->mDirection.x * inv;
-        dir.y = data->mDirection.y * inv;
-        dir.z = data->mDirection.z * inv;
+    cSPVector3 up;
+    {
+        cSPVector3 turned;
+        const cSPVector3* from;
+        if (useOrientation)
+            from = &RotatedBy(turned, *(const cSPVector3*)&g15b626c, *(const tUFOQuaternion*)&((SP::cSPGameDataUFO*)mpPlayerUFO)->GetOrientation());
+        else
+            from = &DirectionTo(turned, camera->mDirection);
+        CopyComponents(up, *from);
     }
 
-    Vector3 base = dir;
-    cSmoothCameraController* camera = GetUFOKinestheticsTuning();
-    f32 angle = camera->CurrentDistance() * g14950d4;
+    const float angle = GetUFOKinestheticsTuning()->CurrentDistance() * g14950d4;
+    const cSPVector3* __restrict const position = (const cSPVector3*)&mpPlayerUFO->mSavedPos;
 
-    cSPGameDataUFO_s00ff_e130* ufo = this->mpPlayerUFO;
-    Vector3 axis;
-    axis.x = ufo->mSavedPos.y * dir.z - ufo->mSavedPos.z * dir.y;
-    axis.y = ufo->mSavedPos.z * dir.x - ufo->mSavedPos.x * dir.z;
-    axis.z = ufo->mSavedPos.x * dir.y - ufo->mSavedPos.y * dir.x;
+    // Turn the ship's place about the axis across the view, then about the view's own up.
+    const cSPVector3 across = CrossOf(up, *position);
+    tUFOQuaternion turn = TurnAround(AxisDirection(across), angle * yOffset);
+    cSPVector3 destination;
+    {
+        cSPVector3 turned;
+        CopyComponents(destination, RotatedBy(turned, *position, turn));
+    }
+    turn = TurnAround(up, angle * xOffset);
+    {
+        cSPVector3 turned;
+        CopyComponents(destination, RotatedBy(turned, destination, turn));
+    }
 
-    f32 invAxis = 1.0f / sqrtf(axis.x * axis.x + axis.y * axis.y +
-                               axis.z * axis.z);
-    f32 half1 = angle * yOffset * 0.5f;
-    f32 sin1 = sinf(half1);
-    f32 cos1 = cosf(half1);
-    Quaternion q1;
-    q1.x = axis.x * invAxis * sin1;
-    q1.y = axis.y * invAxis * sin1;
-    q1.z = axis.z * invAxis * sin1;
-    q1.w = cos1;
-
-    Vector3 rotated;
-    FUN_0059aed0_s00ff_e130(&rotated, &ufo->mSavedPos, &q1);
-
-    f32 half2 = angle * xOffset * 0.5f;
-    f32 sin2 = sinf(half2);
-    f32 cos2 = cosf(half2);
-    Quaternion q2;
-    q2.x = base.x * sin2;
-    q2.y = base.y * sin2;
-    q2.z = base.z * sin2;
-    q2.w = cos2;
-
-    Vector3 dest;
-    FUN_0059aed0_s00ff_e130(&dest, &rotated, &q2);
-
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->SetPlanetDestination(&dest.x, a, b, c, e);
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->SetPlanetDestination(&destination.x, a, b, c, e);
     ((cSPSimPlanetHighLOD*)this)->FUN_00ffc030();
 }
 

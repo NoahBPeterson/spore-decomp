@@ -215,7 +215,7 @@ struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dyn
     void   CopyFrom(const RetailDynamicsFoot* src);                 // 0x009ce790
     rw::math::fpu::Vector4Template<float, 0>* SampleBlendPos(rw::math::fpu::Vector4Template<float, 0>* out, float t);                     // 0x009cede0
     rw::math::fpu::Vector3Template<float, 0>* SampleBlendPos(rw::math::fpu::Vector3Template<float, 0>* out, float t);                     // 0x009cede0
-    rw::math::fpu::Vector4Template<float, 0>* SampleBlendRot(rw::math::fpu::Vector4Template<float, 0>* out, float t);                     // 0x009ceec0
+    rw::math::fpu::Vector3Template<float, 0>* SampleBlendRot(rw::math::fpu::Vector3Template<float, 0>* out, float t);                     // 0x009ceec0
     void   SetBendAngle(RetailGaitParams* p, float a, float b);     // 0x009cf080
     void   AdvancePhase(float dt);                                  // 0x009cf240
     void   UpdateStance();                                          // 0x009cf3c0
@@ -228,7 +228,7 @@ struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dyn
     void   UpdateOrbit(RetailGaitParams* p);                        // 0x009d46d0
     void   Update(RetailGaitParams* p, int unused, float t);        // 0x009d49b0
     void   UpdateSpin(RetailGaitParams* p, float step, float blend, float spinRate,
-                      rw::math::fpu::Vector3Template<float, 0> drive);    // 0x009d52f0
+                      Vec3Copy_009cfa90 drive);                // 0x009d52f0
     void   UpdateSwingOrient(RetailGaitParams* p, float a);         // 0x009d5600
     void   UpdateStanceOrient(RetailGaitParams* p, float a);        // 0x009d5b50
 };

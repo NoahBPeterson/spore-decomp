@@ -584,9 +584,7 @@ static __forceinline void setCross_s0111(hkVector4_s00b6_5b10& o, const hkVector
     o(0) = a(1) * b(2) - a(2) * b(1); o(1) = a(2) * b(0) - a(0) * b(2);
     o(2) = a(0) * b(1) - a(1) * b(0); o(3) = 0.0f;
 }
-extern float __cdecl hkGsk_calcSeparatingVelocity(const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal,
-                                                  const hkVector4_s00b6_5b10& position, const hkMotionState* motionA,
-                                                  const hkMotionState* motionB, hkTime toi);
+static __declspec(noinline) hkReal hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, hkTime toi, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position);
 #define HK_TIMER_BEGIN_LIST(name, sub) do { \
     void* end_ = TlsGetValue(g_hkMonitorStreamEndTls); \
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_) { \
@@ -1772,33 +1770,64 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
     return result;
 }
 
-// @ 0x011120a0
-static hkReal __forceinline GskContactOffset(const hkGskSolveBody* pBody, hkReal t, const hkBytes48& point, const hkReal* pBasis, const hkBytes48& axis)
+#include "hkVector4.h"
+// Vector operations of the separating velocity, with components read by value.
+static __forceinline float at_s011120a0(const hkVector4& v, int i) { return (&v.x)[i]; }
+static __forceinline float dot3_s011120a0(const hkVector4& a, const hkVector4& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+static __forceinline void setNeg4_s011120a0(hkVector4& r, const hkVector4& a) { r.x = -a.x; r.y = -a.y; r.z = -a.z; r.w = -a.w; }
+static __forceinline void setSub4_s011120a0(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; }
+static __forceinline void setCross_s011120a0(hkVector4& r, const hkVector4& a, const hkVector4& b)
 {
-    hkReal s = (t - pBody->m_start) * pBody->m_invRange;
-    hkReal inv = HK_REAL_ONE - s;
+    const float nx = at_s011120a0(a, 1) * at_s011120a0(b, 2) - at_s011120a0(a, 2) * at_s011120a0(b, 1);
+    const float ny = at_s011120a0(a, 2) * at_s011120a0(b, 0) - at_s011120a0(a, 0) * at_s011120a0(b, 2);
+    const float nz = at_s011120a0(a, 0) * at_s011120a0(b, 1) - at_s011120a0(a, 1) * at_s011120a0(b, 0);
+    r.x = nx; r.y = ny; r.z = nz; r.w = 0.0f;
+}
 
-    hkBytes48 centre;
-    centre.x = inv * pBody->m_p0[0] + s * pBody->m_p1[0];
-    centre.y = inv * pBody->m_p0[1] + s * pBody->m_p1[1];
-    centre.z = inv * pBody->m_p0[2] + s * pBody->m_p1[2];
-
-    hkBytes48 d;
-    d.x = point.x - centre.x;
-    d.y = point.y - centre.y;
-    d.z = point.z - centre.z;
-
-    hkBytes48 cross;
-    cross.x = d.y * pBasis[2] - d.z * pBasis[1];
-    cross.y = d.z * pBasis[0] - d.x * pBasis[2];
-    cross.z = d.x * pBasis[1] - d.y * pBasis[0];
-
-    hkReal v = cross.x * axis.x + cross.y * axis.y + cross.z * axis.z;
-    if (!(v < HK_REAL_ZERO))
-        v *= gGskPositiveScale;
+// @ 0x011120a0
+static __declspec(noinline) hkReal hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, hkTime toi, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position)
+{
+    __declspec(align(16)) hkVector4 neg;
+    setNeg4_s011120a0(neg, (const hkVector4&)linearTimInfo);
+    hkReal velocity = dot3_s011120a0(neg, (const hkVector4&)normal);
+    {
+        __declspec(align(16)) hkVector4 centre;
+        {
+        const hkReal t = (toi - motionA->m_sweptTransform.m_centerOfMass0.w) * motionA->m_sweptTransform.m_centerOfMass1.w;
+        const hkReal s = 1.0f - t;
+        centre.x = s * motionA->m_sweptTransform.m_centerOfMass0.x + t * motionA->m_sweptTransform.m_centerOfMass1.x;
+        centre.y = s * motionA->m_sweptTransform.m_centerOfMass0.y + t * motionA->m_sweptTransform.m_centerOfMass1.y;
+        centre.z = s * motionA->m_sweptTransform.m_centerOfMass0.z + t * motionA->m_sweptTransform.m_centerOfMass1.z;
+        }
+        __declspec(align(16)) hkVector4 arm;
+        setSub4_s011120a0(arm, (const hkVector4&)position, centre);
+        __declspec(align(16)) hkVector4 v;
+        setCross_s011120a0(v, (const hkVector4&)deltaAngles[0], arm);
+        hkReal projected = dot3_s0111((const hkVector4_s00b6_5b10&)v, normal);
+        if (projected <= 0.0f)
+            projected *= 1.2f;
+        else
+            projected *= 1.0f / 1.2f;
+        velocity += projected;
+    }
+    __declspec(align(16)) hkVector4 centre;
+    {
+        const hkReal t = (toi - motionB->m_sweptTransform.m_centerOfMass0.w) * motionB->m_sweptTransform.m_centerOfMass1.w;
+        const hkReal s = 1.0f - t;
+        centre.x = t * motionB->m_sweptTransform.m_centerOfMass1.x;
+        centre.x += s * motionB->m_sweptTransform.m_centerOfMass0.x;
+        centre.y = s * motionB->m_sweptTransform.m_centerOfMass0.y + t * motionB->m_sweptTransform.m_centerOfMass1.y;
+        centre.z = s * motionB->m_sweptTransform.m_centerOfMass0.z + t * motionB->m_sweptTransform.m_centerOfMass1.z;
+    }
+    __declspec(align(16)) hkVector4 arm;
+    setSub4_s011120a0(arm, (const hkVector4&)position, centre);
+    __declspec(align(16)) hkVector4 v;
+    setCross_s011120a0(v, (const hkVector4&)deltaAngles[1], arm);
+    const hkReal projected = dot3_s011120a0(v, (const hkVector4&)normal);
+    if (projected >= 0.0f)
+        return velocity - projected * 1.2f;
     else
-        v *= gGskNegativeScale;
-    return v;
+        return velocity - projected * (1.0f / 1.2f);
 }
 
 // Vector helpers of the vertex collider, written the way the compiler needs them: .x reads for the copies and
@@ -2002,6 +2031,13 @@ extern "C" void __cdecl hk4dGskCollidePointsWithPlane(const hk4dGskVertexCollide
         tPrev = t;
         t = tNext;
     }
+}
+
+// The separating velocity at the time of impact; bodies that part are reported as standing still.
+static __forceinline hkReal hkGsk_calcToiVelocity(const hkMotionState* motionA, const hkMotionState* motionB, hkTime toi, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10* deltaAngles, const hkContactPoint_s0111_2950& contact)
+{
+    const hkReal velocity = hkGsk_calcSeparatingVelocity(motionA, motionB, toi, linearTimInfo, deltaAngles, contact.m_separatingNormal, contact.m_position);
+    return 0.0f < velocity ? 0.0f : velocity;
 }
 
 // @ 0x01112950
@@ -2376,10 +2412,7 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
                     projVel = slope;
                 else
                 {
-                    projVel = hkGsk_calcSeparatingVelocity(vin.m_deltaAngle, cp.m_separatingNormal, cp.m_position,
-                                                           mA, mB, toi);
-                    if (0.0f < projVel)
-                        projVel = 0.0f;
+                    projVel = hkGsk_calcToiVelocity(mA, mB, toi, input.m_linearTimInfo, vin.m_deltaAngle, cp);
                 }
             }
             const hkReal sepVel = projVel * si.m_invDeltaTime;
@@ -3238,6 +3271,13 @@ void recentreVertices(hkArrayVector4* verts, hkVector4_s0111_5400* extents, hkVe
     }
 }
 
+static __forceinline void setCols_s0111(hkMatrix3_s0111_5400& m, const hkVector4_s0111_5400& a, const hkVector4_s0111_5400& b, const hkVector4_s0111_5400& c)
+{
+    set4_s0111(m.m_row[0], a.x, b.x, c.x, 0.0f);
+    set4_s0111(m.m_row[1], a.y, b.y, c.y, 0.0f);
+    set4_s0111(m.m_row[2], a.z, b.z, c.z, 0.0f);
+}
+
 // @ 0x01116050
 void hkGeomConvexHullBuilder::convertFromUnitCube(hkArrayVector4& verts, hkVector4_s0111_5400& scale, hkVector4_s0111_5400& translation)
 {
@@ -3246,8 +3286,9 @@ void hkGeomConvexHullBuilder::convertFromUnitCube(hkArrayVector4& verts, hkVecto
 
     for (int i = 0; i < verts.m_size; ++i)
     {
+        const hkVector4_s0111_5400& zero = (const hkVector4_s0111_5400&)g_vecZero;
         __declspec(align(16)) hkMatrix3_s0111_5400 m;
-        setCols_s0111(m, &verts.m_data[i].x, g_vecZero, g_vecZero);
+        setCols_s0111(m, verts.m_data[i], zero, zero);
         m.mul(scaleM);
         set4_s0111(verts.m_data[i], m.m_row[0].x, m.m_row[1].x, m.m_row[2].x, 0.0f);
         add4_s0111(verts.m_data[i], translation);
@@ -5461,7 +5502,7 @@ class hkBool_s0111_bc80
 {
 public:
 	hkBool_s0111_bc80() {}
-	hkBool_s0111_bc80(bool b) : m_bool(b ? 1 : 0) {}
+	hkBool_s0111_bc80(bool b) { m_bool = b; }
 	operator bool() const { return m_bool != 0; }
 	char m_bool;
 };
@@ -5517,7 +5558,7 @@ public:
 	const hkVector4_s0111_bc80* m_vertices;
 	hkInplaceArray_s0111_bc80<hkGeomEdge_s0111_bc80, 128> m_edges;
 	hkGeomHull_s0111_bc80() : m_vertices(0) {}
-	void initializeWithVertex(uint16_t v);
+	void initializeWithVertex(int v);
 	void initializeWithLine(int a, int b);
 	void initializeWithTriangle(int a, int b, int c);
 };
@@ -5550,8 +5591,8 @@ __forceinline void removeCollinearVertices(hkArray_s0111_bc80<hkVector4_s0111_bc
 __forceinline void weldXsortedVertices(float tolerance, hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts, int& outCount);
 __forceinline void markRedundantVertices(hkGeomHull_s0111_bc80& hull, int first, int last,
 	const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkBool_s0111_bc80& changed);
-extern void FUN_0111bc80_bc80(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkArray_s0111_bc80<hkVector4_s0111_bc80>* verts,
-	int first, int last, hkGeomHull_s0111_bc80& hull);
+void hkGeomConvexHullBuilder_buildHullRecursive(const hkGeomConvexHullTolerances_s0111_bc80& tolerances,
+	hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts, int first, int last, hkGeomHull_s0111_bc80& hull);
 __forceinline int mergeHulls(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkGeomHull_s0111_bc80& a, hkGeomHull_s0111_bc80& b, hkGeomHull_s0111_bc80& out);
 extern hkBool_s0111_bc80 FUN_011228f0_bc80(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, const hkVector4_s0111_bc80* vertices,
 	int numVertices, hkGeomHull_s0111_bc80& hull, hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts);
@@ -5572,7 +5613,7 @@ public:
 };
 
 // @ 0x0111c6e0
-void hkGeomHull_s0111_bc80::initializeWithVertex(uint16_t v)
+__declspec(noinline) void hkGeomHull_s0111_bc80::initializeWithVertex(int v)
 {
 	m_edges.m_size = 0;
 	hkGeomEdge_s0111_bc80 e;
@@ -5626,7 +5667,7 @@ void hkGeomConvexHullBuilder_s0111_bc80::buildConvexHull(const hkGeomConvexHullT
 			for (int i = 0; i < outVertices.m_size; ++i)
 				outVertices.m_data[i].w = 0.0f;
 			hull.m_edges.m_size = 0;
-			FUN_0111bc80_bc80(tolerances, &outVertices, 0, outVertices.m_size - 1, hull);
+			hkGeomConvexHullBuilder_buildHullRecursive(tolerances, outVertices, 0, outVertices.m_size - 1, hull);
 			removeUnusedVertices(hull, outVertices);
 			removeFlaggedVertices(outVertices);
 			markRedundantVertices(hull, 0, outVertices.m_size - 1, tolerances, changed);
@@ -5637,90 +5678,135 @@ void hkGeomConvexHullBuilder_s0111_bc80::buildConvexHull(const hkGeomConvexHullT
 		convertFromUnitCube(outVertices, scale, center);
 }
 
-// @ 0x0111bc80
-void FUN_0111bc80_bc80(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkArray_s0111_bc80<hkVector4_s0111_bc80>* verts,
-	int first, int last, hkGeomHull_s0111_bc80& hull)
+// The arrays behind a hull that is only needed while the convex hull is built. Its constructor is the same code
+// as that of the MOPP code assembler's array holder.
+struct MoppInplaceEntry { int m_w[2]; };
+template <class T> class hkArray_s0111_c7f0
 {
-	int count = 0;
-	const int end = last + 1;
-	int i = first;
-	if (end - first > 3)
+public:
+	enum { CAPACITY_MASK = 0x3FFFFFFF, DONT_DEALLOCATE_FLAG = (int)0x80000000 };
+	T* m_data; int m_size; int m_capacityAndFlags;
+	hkArray_s0111_c7f0(T* buffer, int size, int capacity)
+		: m_data(buffer), m_size(size), m_capacityAndFlags(capacity | DONT_DEALLOCATE_FLAG) {}
+	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
+	void reserve(int n)
 	{
-		for (; i + 4 <= end; i += 4)
+		if (getCapacity() < n)
 		{
-			count += (verts->m_data[i].w == 0.0f);
-			count += (verts->m_data[i + 1].w == 0.0f);
-			count += (verts->m_data[i + 2].w == 0.0f);
-			count += (verts->m_data[i + 3].w == 0.0f);
+			int cap2 = 2 * getCapacity();
+			int newSize = (n < cap2) ? cap2 : n;
+			hkArrayUtil_s0107::_reserveExactly(this, newSize, (int)sizeof(T));
 		}
 	}
-	for (; i < end; ++i)
-		count += (verts->m_data[i].w == 0.0f);
-
-	if (count < 4)
+	void setSize(int n) { reserve(n); m_size = n; }
+};
+template <class T, unsigned N> class hkInplaceArray_s0111_c7f0 : public hkArray_s0111_c7f0<T>
+{
+public:
+	hkInplaceArray_s0111_c7f0() : hkArray_s0111_c7f0<T>(m_storage, 0, N) {}
+	T m_storage[N];
+};
+struct MoppInplaceArrayHolder
+{
+	int m_unk0;
+	hkInplaceArray_s0111_c7f0<MoppInplaceEntry, 128> m_array;
+	__declspec(noinline) MoppInplaceArrayHolder();   // 0x0111cc90
+};
+class hkGeomHullStorage_s0111_bc80 : public MoppInplaceArrayHolder
+{
+public:
+	__forceinline ~hkGeomHullStorage_s0111_bc80()
 	{
-		hull.m_vertices = verts->m_data;
-		hkInplaceArray_s0111_bc80<int, 3> zeroVertices;
-		for (int j = first; j < end; ++j)
-			if (verts->m_data[j].w == 0.0f)
-				zeroVertices.pushBack(j);
-		if (count != 0)
+		if ((m_array.m_capacityAndFlags & hkArray_s0111_bc80<hkGeomEdge_s0111_bc80>::DONT_DEALLOCATE_FLAG) == 0)
+			hkThreadMemory_s0111_bc80::getInstance().deallocateChunk(m_array.m_data,
+				m_array.getCapacity() * (int)sizeof(hkGeomEdge_s0111_bc80), HK_MEMORY_CLASS_ARRAY_bc80);
+	}
+	__forceinline hkGeomHull_s0111_bc80& hull() { return *(hkGeomHull_s0111_bc80*)this; }
+};
+
+// @ 0x0111bc80
+// Builds the hull of the vertices first..last that are still in use (w == 0): up to three directly, more by
+// building the hulls of both halves and merging them.
+void hkGeomConvexHullBuilder_buildHullRecursive(const hkGeomConvexHullTolerances_s0111_bc80& tolerances,
+	hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts, int first, int last, hkGeomHull_s0111_bc80& hull)
+{
+	int numUsed = 0;
+	for (int i = first; i < last + 1; ++i)
+		numUsed += (verts[i].w == 0.0f);
+
+	if (numUsed > 3)
+	{
+		const int mid = (first + last) / 2;
+		hkGeomHullStorage_s0111_bc80 storage1;
+		hkGeomHull_s0111_bc80& hull1 = storage1.hull();
+		hull1.m_vertices = verts.m_data;
+		hkGeomHullStorage_s0111_bc80 storage2;
+		hkGeomHull_s0111_bc80& hull2 = storage2.hull();
+		hull2.m_vertices = verts.m_data;
+
+		hkBool_s0111_bc80 changed = true;
+		do
 		{
-			if (count == 1)
-				hull.initializeWithVertex((uint16_t)zeroVertices[0]);
-			else if (count == 2)
-				hull.initializeWithLine(zeroVertices[0], zeroVertices[1]);
-			else
-				hull.initializeWithTriangle(zeroVertices[0], zeroVertices[1], zeroVertices[2]);
+			while (changed)
+			{
+				hull1.m_edges.clear();
+				hkGeomConvexHullBuilder_buildHullRecursive(tolerances, verts, first, mid, hull1);
+				markRedundantVertices(hull1, first, mid, tolerances, changed);
+			}
+			changed = true;
+			while (changed)
+			{
+				hull2.m_edges.clear();
+				hkGeomConvexHullBuilder_buildHullRecursive(tolerances, verts, mid + 1, last, hull2);
+				markRedundantVertices(hull2, mid + 1, last, tolerances, changed);
+			}
+			hkBool_s0111_bc80 changed1 = true;
+			markRedundantVertices(hull1, first, last, tolerances, changed1);
+			hkBool_s0111_bc80 changed2 = true;
+			markRedundantVertices(hull2, first, last, tolerances, changed2);
+			changed = changed1 || changed2;
+		} while (changed);
+
+		if (hull1.m_edges.getSize() == 0)
+		{
+			for (int i = 0; i < hull2.m_edges.getSize(); ++i)
+				hull.m_edges.pushBack(hull2.m_edges[i]);
 		}
-		return;
-	}
-
-	const int mid = (first + last) / 2;
-	hkGeomHull_s0111_bc80 hull1;
-	hull1.m_vertices = verts->m_data;
-	hkGeomHull_s0111_bc80 hull2;
-	hull2.m_vertices = verts->m_data;
-
-	hkBool_s0111_bc80 flag(1);
-	do
-	{
-		do
+		else if (hull2.m_edges.getSize() == 0)
 		{
-			hull1.m_edges.m_size = 0;
-			FUN_0111bc80_bc80(tolerances, verts, first, mid, hull1);
-			markRedundantVertices(hull1, first, mid, tolerances, flag);
-		} while (flag.m_bool != 0);
-		flag.m_bool = 1;
-		do
+			for (int i = 0; i < hull1.m_edges.getSize(); ++i)
+				hull.m_edges.pushBack(hull1.m_edges[i]);
+		}
+		else
 		{
-			hull2.m_edges.m_size = 0;
-			FUN_0111bc80_bc80(tolerances, verts, mid + 1, last, hull2);
-			markRedundantVertices(hull2, mid + 1, last, tolerances, flag);
-		} while (flag.m_bool != 0);
-		hkBool_s0111_bc80 f1(1);
-		hkBool_s0111_bc80 f2(1);
-		markRedundantVertices(hull1, first, last, tolerances, f1);
-		markRedundantVertices(hull2, first, last, tolerances, f2);
-		flag.m_bool = (f1.m_bool == 0 && f2.m_bool == 0) ? 0 : 1;
-	} while (flag.m_bool != 0);
-
-	if (hull1.m_edges.m_size == 0)
-	{
-		for (int j = 0; j < hull2.m_edges.m_size; ++j)
-			hull.m_edges.pushBack(hull2.m_edges[j]);
-	}
-	else if (hull2.m_edges.m_size == 0)
-	{
-		for (int j = 0; j < hull1.m_edges.m_size; ++j)
-			hull.m_edges.pushBack(hull1.m_edges[j]);
+			mergeHulls(tolerances, hull1, hull2, hull);
+		}
+		if (hull.m_edges.getSize() == 0)
+			(hkArray_s0111_9e00<hkGeomEdge_s0111_9e00>&)hull.m_edges = (hkArray_s0111_9e00<hkGeomEdge_s0111_9e00>&)hull1.m_edges;
 	}
 	else
 	{
-		mergeHulls(tolerances, hull1, hull2, hull);
+		hull.m_vertices = verts.m_data;
+		hkInplaceArray_s0111_bc80<int, 3> used;
+		for (int i = first; i < last + 1; ++i)
+			if (verts[i].w == 0.0f)
+				used.pushBack(i);
+
+		switch (numUsed)
+		{
+		case 0:
+			break;
+		case 1:
+			hull.initializeWithVertex(used[0]);
+			break;
+		case 2:
+			hull.initializeWithLine(used[0], used[1]);
+			break;
+		default:
+			hull.initializeWithTriangle(used[0], used[1], used[2]);
+			break;
+		}
 	}
-	if (hull.m_edges.m_size == 0)
-		hull1.m_edges = hull.m_edges;
 }
 
 // @ 0x0111c2e0
@@ -5798,80 +5884,6 @@ void hkGeomConvexHullBuilder_s0111_bc80::createConvexHull(const hkVector4_s0111_
 // ---- items of slice s0111bc80 end
 
 // ---- items of slice s0111c7f0 begin
-typedef double hkX87Real;
-static inline hkGeomEdge_s0111_bc80 makeEdge(int vertex, int twin, int next)
-{
-	hkGeomEdge_s0111_bc80 e;
-	e.m_vertex = (uint16_t)vertex;
-	e.m_twin = (uint16_t)twin;
-	e.m_next = (uint16_t)next;
-	return e;
-}
-
-// @ 0x0111c7f0
-void hkGeomHull_s0111_bc80::initializeWithTriangle(int a, int b, int c)
-{
-	m_edges.m_size = 0;
-	const hkVector4_s0111_bc80* vertices = m_vertices;
-	const hkVector4_s0111_bc80& pa = vertices[a];
-	const hkVector4_s0111_bc80& pb = vertices[b];
-	const hkVector4_s0111_bc80& pc = vertices[c];
-	hkX87Real bax = (hkX87Real)pb.x - pa.x;
-	float bay = pb.y - pa.y;
-	hkX87Real baz = (hkX87Real)pb.z - pa.z;
-	hkX87Real baw = (hkX87Real)pb.w - pa.w;
-	float l10 = (float)(((baw * baw + bax * bax) + (hkX87Real)bay * bay) + baz * baz);
-	float cbx = pc.x - pb.x;
-	float cby = pc.y - pb.y;
-	float cbz = pc.z - pb.z;
-	hkX87Real cbw = (hkX87Real)pc.w - pb.w;
-	float cbx2 = cbx * cbx;
-	float cby2 = cby * cby;
-	float cbz2 = cbz * cbz;
-	float l18 = (float)(((cbw * cbw + cbx2) + cby2) + cbz2);
-	float acx = pa.x - pc.x;
-	float acy = pa.y - pc.y;
-	float acz = pa.z - pc.z;
-	float acw = pa.w - pc.w;
-	float l20 = (float)((((hkX87Real)acw * acw + (hkX87Real)acz * acz) + (hkX87Real)acy * acy) + (hkX87Real)acx * acx);
-	hkX87Real len2a = (bax * bax + (hkX87Real)bay * bay) + baz * baz;
-	hkX87Real inva = (len2a == 0.0) ? 0.0 : 1.0 / sqrt(len2a);
-	float ux = (float)(bax * inva);
-	float uy = (float)((hkX87Real)bay * inva);
-	float uz = (float)(baz * inva);
-	hkX87Real len2c = ((hkX87Real)cbx2 + cby2) + cbz2;
-	hkX87Real invc = (len2c == 0.0) ? 0.0 : 1.0 / sqrt(len2c);
-	hkX87Real vx = (cbx * invc) - ux;
-	float vy0 = (float)((hkX87Real)cby * invc);
-	float vz0 = (float)((hkX87Real)cbz * invc);
-	hkX87Real vy = (hkX87Real)vy0 - uy;
-	hkX87Real vz = (hkX87Real)vz0 - uz;
-	hkX87Real vlen2 = (vz * vz + vy * vy) + vx * vx;
-	if (!(vlen2 < 9.99999997e-07f))
-	{
-		hkGeomEdge_s0111_bc80 e0 = makeEdge(a, 1, 2);
-		hkGeomEdge_s0111_bc80 e1 = makeEdge(b, 0, 5);
-		hkGeomEdge_s0111_bc80 e2 = makeEdge(b, 3, 4);
-		hkGeomEdge_s0111_bc80 e3 = makeEdge(c, 2, 1);
-		hkGeomEdge_s0111_bc80 e4 = makeEdge(c, 5, 0);
-		hkGeomEdge_s0111_bc80 e5 = makeEdge(a, 4, 3);
-		m_edges.pushBack(e0);
-		m_edges.pushBack(e1);
-		m_edges.pushBack(e2);
-		m_edges.pushBack(e3);
-		m_edges.pushBack(e4);
-		m_edges.pushBack(e5);
-	}
-	else
-	{
-		float m = (l18 > l20) ? l18 : l20;
-		if (m < l10) m = l10;
-		if (l10 == m) { initializeWithLine(a, b); return; }
-		if (l18 == m) { initializeWithLine(b, c); return; }
-		if (l20 == m) { initializeWithLine(c, a); return; }
-	}
-}
-
 // ---- hkDefaultToiResourceMgr ------------------------------------------------
 struct hkToiEvent;
 struct hkToiResources
@@ -5970,38 +5982,6 @@ template <class T> static inline T& at_s0111_c7f0(void* base, size_t off) { retu
 template <class T> static inline const T& at_s0111_c7f0(const void* base, size_t off) { return *(const T*)((const char*)base + off); }
 
 // @ 0x0111cc90
-struct MoppInplaceEntry { int m_w[2]; };
-template <class T> class hkArray_s0111_c7f0
-{
-public:
-	enum { CAPACITY_MASK = 0x3FFFFFFF, DONT_DEALLOCATE_FLAG = (int)0x80000000 };
-	T* m_data; int m_size; int m_capacityAndFlags;
-	hkArray_s0111_c7f0(T* buffer, int size, int capacity)
-		: m_data(buffer), m_size(size), m_capacityAndFlags(capacity | DONT_DEALLOCATE_FLAG) {}
-	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
-	void reserve(int n)
-	{
-		if (getCapacity() < n)
-		{
-			int cap2 = 2 * getCapacity();
-			int newSize = (n < cap2) ? cap2 : n;
-			hkArrayUtil_s0107::_reserveExactly(this, newSize, (int)sizeof(T));
-		}
-	}
-	void setSize(int n) { reserve(n); m_size = n; }
-};
-template <class T, unsigned N> class hkInplaceArray_s0111_c7f0 : public hkArray_s0111_c7f0<T>
-{
-public:
-	hkInplaceArray_s0111_c7f0() : hkArray_s0111_c7f0<T>(m_storage, 0, N) {}
-	T m_storage[N];
-};
-struct MoppInplaceArrayHolder
-{
-	int m_unk0;
-	hkInplaceArray_s0111_c7f0<MoppInplaceEntry, 128> m_array;
-	MoppInplaceArrayHolder();
-};
 MoppInplaceArrayHolder::MoppInplaceArrayHolder()
 	: m_unk0(0)
 {
@@ -6621,6 +6601,14 @@ static __forceinline void addMul4_s0111(hkVector4_s00b6_5b10& o, float s, const 
     o.x += x; o.y += y; o.z += z; o.w += w;
 }
 
+static __forceinline int floorToInt_s0111(double v) { return hkMath::hkFloatToInt(hkMath::hkFloor((float)v)); }
+static __forceinline int toGrid_s0111(double plane, const float& origin, const float& scale)
+{
+    const float start = origin;
+    const float factor = scale;
+    return floorToInt_s0111((plane - start) * factor);
+}
+
 // @ 0x0111db80
 void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int* outLo)
 {
@@ -6644,8 +6632,8 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
     double planeMax = node->planeMax;
     if (numAxes == 1)
     {
-        int low = hkMath::hkFloatToInt(hkMath::hkFloor((float)((planeMin - this->origin[axis]) * this->sat)));
-        int high = hkMath::hkFloatToInt(hkMath::hkFloor((float)((planeMax - this->origin[axis]) * this->sat)));
+        int low = toGrid_s0111(planeMin, this->origin[axis], this->sat);
+        int high = toGrid_s0111(planeMax, this->origin[axis], this->sat);
         low = (low - build->cellBase[axis]) >> build->cellShift;
         high = ((high - build->cellBase[axis]) >> build->cellShift) + 1;
         low = clampByte_s0111(low);
@@ -6660,10 +6648,15 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
     double offset;
     {
         hkVector4_s00b6_5b10 base;
-        set4_s0111(base, (float)build->cellBase[0], (float)build->cellBase[1], (float)build->cellBase[2]);
+        base.x = (float)build->cellBase[0];
+        base(1) = (float)build->cellBase[1];
+        base(2) = (float)build->cellBase[2];
         hkVector4_s00b6_5b10 corner = *(const hkVector4_s00b6_5b10*)this->origin;
-        addMul4_s0111(corner, 1.0f / this->sat, base);
-        offset = corner.x * normal[0] + corner.y * normal[1] + corner.z * normal[2];
+        const float cellSize = 1.0f / this->sat;
+        corner.x += cellSize * base.x;
+        corner.y += cellSize * base.y;
+        corner.z += cellSize * base.z;
+        offset = corner.x * normal[0] + (corner.y * normal[1] + corner.z * normal[2]);
     }
     const double cellScale = 1.0 / (1 << build->cellShift);
     planeMin = (planeMin - offset) * this->sat * cellScale;

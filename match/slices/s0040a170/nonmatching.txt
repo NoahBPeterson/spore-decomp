@@ -1,1 +1,0 @@
-0040a170  953  EditorList::ApplyEntry; /Od inlined smart-ptr/EASTL map code not reproduced (ours 572B vs 1041B orig); difftest WEAK 73% (fixed: container/find_if/record helpers take this in ECX and pop their stack args (__fastcall + EDX filler), slots is at +0xc8 (pad after vptr is 0xc4), and both message sends write their result into the record's ref fields)

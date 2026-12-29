@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
 00778060  -  Matrix4 invert: complete scalar port of the copy/affine/general branches; original is a 2413-byte SSE cofactor inverse that cannot be reproduced with ordinary C++ statements
-00778ab0  -  skinning-bone shader-constant upload complete; original fld/fstp grouped copy and chunking not reproduced

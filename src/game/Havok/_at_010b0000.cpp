@@ -181,27 +181,6 @@ struct hkPoweredChainCacheHeader {
     // element data follows at +0x18
 };
 extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition_s010b_17a0(int numConstraints, const void* linJacs, void* motorInfos, const void* accumulatorOffsets, const void* angJacs, void* matrices, const void* cfm, const void* accumulatorsBase, int stride);  // 0x010b0b50
-struct hkJacobianStream {
-    int m_field0;    // +0x00
-    int m_dataM;     // +0x04
-    int m_dataA;     // +0x08
-    int m_dataB;     // +0x0c
-    int m_field10;   // +0x10
-    int m_field14;   // +0x14
-    // the compressed element stream begins at +0x18
-};
-static __forceinline float jacLinearRow(const float* A, const float* B, const float* M)
-{
-    return (((A[6] - B[6]) * M[2] + (B[10] * M[10] + A[10] * M[6])) +
-            ((A[4] - B[4]) * M[0] + (B[8] * M[8] + A[8] * M[4]))) +
-           ((A[5] - B[5]) * M[1] + (B[9] * M[9] + A[9] * M[5]));
-}
-static __forceinline float jacLinearRow2(const float* A, const float* B, const float* M)
-{
-    return (((A[6] - B[6]) * M[0xe] + (B[10] * M[0x16] + A[10] * M[0x12])) +
-            ((A[5] - B[5]) * M[0xd] + (B[9] * M[0x15] + A[9] * M[0x11]))) +
-           ((A[4] - B[4]) * M[0xc] + (B[8] * M[0x14] + A[8] * M[0x10]));
-}
 // ---- items of slice s010b17a0 end
 
 // ---- items of slice s010b2890 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -821,144 +800,47 @@ extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition( int numC
 }
 
 // @ 0x010b1bf0
-extern "C" void hkPoweredChainBuildJacobian(const hkPoweredChainBuildJacobianSpec* spec, int* out)
+extern "C" void hkPoweredChainBuildJacobian(const hkPoweredChainBuildJacobianSpec* spec, const void* in, int* out)
 {
+    const char* src2 = (const char*)spec->m_motorInfos;
     int numConstraints = spec->m_numConstraints;
+    float f08 = spec->m_field08;
+    float f04 = spec->m_field04;
+    int c = numConstraints + 1;
     hkPoweredChainCacheHeader* hdr = (hkPoweredChainCacheHeader*)out[1];
     hkUint32* src1 = spec->m_elementSource;
     hkUint32* dst;
 
-    hdr->m_f10 = spec->m_field04;
     hdr->m_field04 = spec->m_field2c;
-    hdr->m_f14 = spec->m_field08;
-    hdr->m_sizeAndType = ((hkUint32)(numConstraints * 0x13 + 6 + (numConstraints + 1)) << 0x12) | 0xc19;
+    hdr->m_f10 = f04;
+    hdr->m_f14 = f08;
+    hdr->m_sizeAndType = ((hkUint32)(numConstraints * 0x13 + c + 6) << 0x12) | 0xc19;
     hdr->m_numConstraints = numConstraints;
 
     dst = (hkUint32*)(hdr + 1);
-    int c = numConstraints + 1;
-    if (c > 0) {
-        do { *dst++ = *src1++; } while (--c != 0);
+    for (int i = 0; i < c; i++) {
+        *dst++ = *src1++;
     }
 
-    char* dst2 = (char*)hdr + 0x1c + numConstraints * 4;
-    const char* src2 = (const char*)spec->m_motorInfos;
-    int n = numConstraints;
-    if (n > 0) {
-        do {
-            *(hkPoweredChainMotorInfo_s010b_17a0*)dst2 = *(const hkPoweredChainMotorInfo_s010b_17a0*)src2;
-            dst2 += 0x4c;
-            src2 += 0x4c;
-        } while (--n != 0);
+    char* dst2 = (char*)hdr + 0x1c + hdr->m_numConstraints * 4;
+    for (int i = 0; i < numConstraints; i++) {
+        *(hkPoweredChainMotorInfo_s010b_17a0*)dst2 = *(const hkPoweredChainMotorInfo_s010b_17a0*)src2;
+        dst2 += 0x4c;
+        src2 += 0x4c;
     }
 
     hdr->m_field0c = spec->m_field28;
     hdr->m_field04 = spec->m_field2c;
+    int stride = numConstraints * 0x3c0;
     hkPoweredChain_BuildConstraintMatrixAndLuDecomposition_s010b_17a0(
-        numConstraints, &spec->m_field0c, spec->m_motorInfos, spec->m_accumulatorBase,
-        spec->m_accumulatorBase + numConstraints * 0x90, (char*)hdr + 0x18, spec->m_cfm,
-        (const void*)out[0], numConstraints * 0x3c0);
+        spec->m_numConstraints, &spec->m_field0c, spec->m_motorInfos, spec->m_accumulatorBase,
+        spec->m_accumulatorBase + hdr->m_numConstraints * 0x90, (char*)hdr + 0x18, spec->m_cfm,
+        (const void*)out[0], stride);
 
-    out[0] = out[0] + numConstraints * 0x400 + 0x20;
+    int rows = numConstraints * 0x20;
+    int size = stride + rows;
+    out[0] = out[0] + size + rows + 0x20;
     out[1] = out[1] + *(hkUint16*)((char*)hdr + 2);
-}
-
-// @ 0x010b1d70
-extern "C" int hkPoweredChain_JacobiBuild(int dummy, const hkJacobianStream* jac, int offsetA, int offsetM, int limit, float* out)
-{
-    const float* A = (const float*)(jac->m_dataA + offsetA);
-    const float* B = (const float*)(jac->m_dataB + offsetA);
-    const char* M = (const char*)(jac->m_dataM + offsetM);
-    const char* pos = (const char*)jac + 0x18;
-    int dc = 0;
-    int d8 = 1;
-    int d4 = 2;
-
-    for (;;) {
-        int type;
-        while ((type = *(const signed char*)pos) > 0x14)
-            pos++;
-
-        switch (type) {
-        case 0:
-        case 1:
-        case 9:
-        case 10:
-            return dc;
-        case 2:
-            break;
-        case 3:
-        case 19:
-        case 20:
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        case 4: {
-            if (d8 > limit)
-                return dc;
-            dc++; d4++; d8++;
-            float v = jacLinearRow(A, B, (const float*)M);
-            if (0.0f < v) v = 0.0f;
-            *out = v;
-            out++;
-            M += 0x30;
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        }
-        case 5: {
-            if (d4 > limit)
-                return dc;
-            dc += 2; d4 += 2; d8 += 2;
-            float v0 = jacLinearRow(A, B, (const float*)M);
-            if (0.0f < v0) v0 = 0.0f;
-            *out = v0;
-            float v1 = jacLinearRow2(A, B, (const float*)M);
-            if (0.0f < v1) v1 = 0.0f;
-            out[1] = v1;
-            out += 2;
-            M += 0x60;
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        }
-        case 6:
-        case 11:
-        case 12:
-            do {
-                pos += *(const hkUint16*)(pos + 2);
-                M += 0x20;
-            } while (*(const signed char*)pos == type);
-            break;
-        case 7:
-        case 8:
-        case 13:
-            do {
-                pos += *(const hkUint16*)(pos + 2);
-                M += 0x30;
-            } while (*(const signed char*)pos == type);
-            break;
-        case 14:
-            pos += *(const hkUint16*)(pos + 2);
-            M += 0x20;
-            break;
-        case 15:
-        case 16: {
-            if (d8 > limit)
-                return dc;
-            dc++; d4++; d8++;
-            *out = jacLinearRow(A, B, (const float*)M);
-            out++;
-            M += 0x30;
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        }
-        case 17:
-            pos += *(const hkUint16*)(pos + 2);
-            M += 0x20;
-            break;
-        case 18:
-            pos += *(const hkUint16*)(pos + 2);
-            M += 0x10;
-            break;
-        }
-    }
 }
 
 // @ 0x010b2890
@@ -2574,86 +2456,6 @@ struct hkSimpleConstraintInfo_s010bee60
 	hkMatrix3_s010bee60 m_mCinv;                      // +0x140
 };
 typedef char hkSimpleConstraintInfo_layout_check[(offsetof(hkSimpleConstraintInfo_s010bee60, m_mCinv) == 0x140) ? 1 : -1];
-
-// Constraint working block (the object param_2 the Collide/applyImpulse pair share):
-//   +0x00..+0x08  unused (the +0x0c field is cleared)
-//   +0x10         the normal velocity D squared / restitution term
-//   +0x14         the bounce factor (BIAS)
-//   +0x18         the contact-separation distance
-//   +0x1c         the accumulated normal impulse
-//   +0x20         the friction factor
-//   +0x1c/+0x0c   cleared on exit
-struct hkSimpleConstraintWork_s010bee60
-{
-	hkReal m_unk00[4];      // +0x00
-	hkReal m_d;             // +0x10
-	hkReal m_bias;          // +0x14
-	hkReal m_separation;    // +0x18
-	hkReal m_impulse;       // +0x1c
-	hkReal m_friction;      // +0x20
-};
-
-// 0x010bf620 hkSimpleConstraintUtil_applyImpulse (defined in _at_010b0000_vc71.cpp)
-void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw, const float* impulseRaw, float* velocityA, float* velocityB);
-// 0x010bf800 hkSimpleConstraintUtil_getPointVelocity (defined in _at_010b0000_vc71.cpp)
-void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4* velocityA,
-                                             const hkVector4* velocityB, hkVector4& out);
-
-// @ 0x010bf980
-float hkSimpleConstraintUtil_Collide(const float* m,
-                                     hkSimpleConstraintWork_s010bee60& work,
-                                     float* sa,
-                                     float* sb)
-{
-	__declspec(align(16)) hkVector4_s010bee60 rel4;
-	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4*)sa, (const hkVector4*)sb, *(hkVector4*)&rel4.x);
-	float* rel = &rel4.x;
-
-	if (rel[0] > work.m_separation)
-	{
-		rel[0] = work.m_separation;
-		if (!(work.m_separation < work.m_impulse))
-			return 0.0f;
-	}
-
-	rel[1] = -rel[1];
-	rel[2] = -rel[2];
-	rel[0] = (work.m_bias + 1.0f) * -rel[0] + work.m_impulse;
-	// m_mCinv (0x140..0x168) applied to rel
-	float t0 = rel[2] * m[0x160 / 4] + rel[1] * m[0x150 / 4] + rel[0] * m[0x140 / 4];
-	float t1 = rel[2] * m[0x164 / 4] + rel[1] * m[0x154 / 4] + rel[0] * m[0x144 / 4];
-	float t2 = rel[2] * m[0x168 / 4] + rel[1] * m[0x158 / 4] + rel[0] * m[0x148 / 4];
-
-	if ((work.m_d * work.m_d) * (t0 * t0) < t2 * t2 + t1 * t1)
-	{
-		float a1 = t2 < 0.0f ? -t2 : t2;    // fabs(t2)
-		float a4 = t1 < 0.0f ? -t1 : t1;    // fabs(t1)
-		float fv5 = rel[0] * m[0x11c / 4];
-		rel[0] = rel[0] - fv5 * m[0x110 / 4];
-		rel[1] = rel[1] - fv5 * m[0x114 / 4];
-		float f2 = rel[2] - fv5 * m[0x118 / 4];
-		float f3 = f2 * m[0x134 / 4];
-		float l1c = (rel[1] * m[0x124 / 4] - f3) * m[0x12c / 4];
-		float l18 = (f2 * m[0x138 / 4] - f3) * m[0x12c / 4];
-		float v2 = l1c * l1c + l18 * l18;
-		float v3 = fv5 * work.m_d;
-		v3 = v3 * v3;
-		if (v3 < v2)
-		{
-			v2 = (float)sqrt((double)(v3 / v2));
-			l1c = v2 * l1c;
-			l18 = v2 * l18;
-		}
-		float f2b = ((rel[0] - l1c * m[0x120 / 4]) - l18 * m[0x130 / 4]) * m[0x11c / 4];
-		if (f2b < 0.0f)
-			f2b = 0.0f;
-		t0 = (a4 + a1) * work.m_friction + (f2b + fv5);
-	}
-
-	float outv[4];
-	outv[0] = t0; outv[1] = t1; outv[2] = t2; outv[3] = 0.0f;
-	hkSimpleConstraintUtil_applyImpulse(m, outv, sa, sb);	return outv[0];
-}
 
 // Globals this file owns
 hkUint8 g_hkSolverKeycodeChecked;   // 0x016e5180

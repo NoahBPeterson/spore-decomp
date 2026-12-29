@@ -1811,26 +1811,103 @@ static __forceinline CopyT_s00f585b0 SampleColor(const Vec3* const& begin, const
     return CopyT_s00f585b0(begin[index]);
 }
 
-// @ 0x00f58ed0
-void __cdecl FUN_00f58ed0(void* st, float* unused, Vec3* pt, Vec3* mul)
+// Helpers of the warp by a box: small steps that each work on whole vectors.
+static __forceinline float FloorOf(const float& x) { float y = x; return (float)SseFloorToInt(y); }
+static __forceinline void AddTo(Vec3& a, const Vec3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline void MulBy(Vec3& a, const Vec3& b) { const VecT_s00f585b0 r(a.x * b.x, a.y * b.y, a.z * b.z); a = r; }
+static __forceinline Vec3 MinusLocal(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline Vec3 MinusCopy(const Vec3& a, CopyT_s00f585b0 b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline Vec3 DivideBySize(const Vec3& a, const Vec3& lo, const Vec3& hi)
 {
-    const cSwarmWarpState_s00f585b0* state = (const cSwarmWarpState_s00f585b0*)st;
-    const cSwarmCurves_s00f585b0* curves = (const cSwarmCurves_s00f585b0*)unused;
+    Vec3 r = a;
+    r.x /= hi.x - lo.x;
+    r.y /= hi.y - lo.y;
+    r.z /= hi.z - lo.z;
+    return r;
+}
+static __forceinline VecT_s00f585b0 Minus(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline VecT_s00f585b0 Plus(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline VecT_s00f585b0 Times(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x * b.x, a.y * b.y, a.z * b.z); }
+static __forceinline VecT_s00f585b0 Scaled(const Vec3& a, float b) { return VecT_s00f585b0(a.x * b, a.y * b, a.z * b); }
+static __forceinline float FractionOf(float x) { return x - FloorOf(x); }
+static __forceinline Vec3 MinusEach(const Vec3& a, float s) { Vec3 r; r.x = a.x - s; r.y = a.y - s; r.z = a.z - s; return r; }
+static __forceinline float DotOf(const Vec3& a, const Vec3& b) { float r = a.z * b.z; r += a.y * b.y; r += a.x * b.x; return r; }
+struct CurveTime { float v; CurveTime(float a) { v = a; } };
+template <class T> struct CurveView {
+    const T* mBegin; const T* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+    const T& operator[](int i) const { return mBegin[i]; }
+};
+struct CurvesView { char mPad000[0x180]; CurveView<Vec3> mColor; char mPad188[0x194 - 0x188]; CurveView<float> mSize; };
+static __forceinline CopyT_s00f585b0 SampleAt(const CurveView<Vec3>& curve, CurveTime t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return CopyT_s00f585b0(curve.mBegin[0]);
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return CopyT_s00f585b0(Plus(curve[index], Scaled(Minus(curve[index + 1], curve[index]), fraction)));
+    return CopyT_s00f585b0(curve[index]);
+}
+static __forceinline float SampleAt(const CurveView<float>& curve, CurveTime t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return (curve.mBegin[index + 1] - curve.mBegin[index]) * fraction + curve.mBegin[index];
+    return curve.mBegin[index];
+}
 
-    Vec3 v = Div(Sub(Sub(*pt, state->mOrigin), state->mBoxMin), Sub(state->mBoxMax, state->mBoxMin));
-    v.x -= (float)SseFloorToInt(v.x);
-    v.y -= (float)SseFloorToInt(v.y);
-    v.z -= (float)SseFloorToInt(v.z);
+// Wraps a particle into its box around the origin, then fades its colour and alpha by where it lies along the axis.
+// @ 0x00f58ed0
+void __cdecl FUN_00f58ed0(void* warpState, float* curveData, Vec3* pt, Vec3* color, float* alpha)
+{
+    const cSwarmWarpState_s00f585b0* state = (const cSwarmWarpState_s00f585b0*)warpState;
+    const CurvesView* curves = (const CurvesView*)curveData;
 
-    const float u = (((v.z - 0.5f) * state->mAxis.z + (v.y - 0.5f) * state->mAxis.y) + (v.x - 0.5f) * state->mAxis.x) + 0.5f;
+    const CopyT_s00f585b0 at(*pt);
+    const Vec3 w = MinusLocal(at, state->mOrigin);
+    Vec3 v;
+    const float lx = state->mBoxMin.x;
+    v.x = w.x - lx;
+    const float ly = state->mBoxMin.y;
+    v.y = w.y - ly;
+    const float lz = state->mBoxMin.z;
+    v.z = w.z - lz;
+    {
+        Vec3 r = v;
+        r.x /= state->mBoxMax.x - lx;
+        r.y /= state->mBoxMax.y - ly;
+        r.z /= state->mBoxMax.z - lz;
+        v = r;
+    }
+    v.x = FractionOf(v.x);
+    v.y = FractionOf(v.y);
+    v.z = FractionOf(v.z);
+
+    const float u = DotOf(MinusEach(v, 0.5f), state->mAxis) + 0.5f;
     const float t = SseSaturate(u, 1.0f);
 
-    if (curves->mColorBegin != curves->mColorEnd)
-        *mul = Mul(*mul, SampleColor(curves->mColorBegin, curves->mColorEnd, t));
-    if (curves->mSizeBegin != curves->mSizeEnd)
-        mul->x = SampleCurve(curves->mSizeBegin, curves->mSizeEnd, t) * mul->x;
+    if (!curves->mColor.empty())
+        MulBy(*color, SampleAt(curves->mColor, t));
+    if (!curves->mSize.empty())
+        *alpha = SampleAt(curves->mSize, t) * *alpha;
 
-    *pt = Add(Add(state->mBoxMin, Mul(Sub(state->mBoxMax, state->mBoxMin), v)), state->mOrigin);
+    {
+        CopyT_s00f585b0 lo(state->mBoxMin);
+        const Vec3 way = Times(Minus(state->mBoxMax, lo), v);
+        AddTo(lo, way);
+        v = lo;
+    }
+    AddTo(v, state->mOrigin);
+    *pt = v;
 }
 
 } // namespace s00f585b0
@@ -2315,106 +2392,107 @@ extern "C" void BuildDrawParams(int param_1, EffectObject_s00f5a200* p, DrawPara
 
 // @ 0x00f5a200
 extern "C" void BuildDrawParams(int param_1, EffectObject_s00f5a200* p, DrawParams_s00f5a200* out) {
-    char* c = (char*)p;
-    float* o = (float*)out;
+    struct V3 {
+        float x, y, z;
+        V3() {}
+        V3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+        __forceinline V3 operator+(const V3& r) const { return V3(r.x + x, r.y + y, r.z + z); }
+        __forceinline V3 operator*(float s) const { return V3(s * x, s * y, s * z); }
+        __forceinline V3 operator/(float s) const {
+            float inv = 1.0f / s;
+            return V3(inv * x, y * inv, z * inv);
+        }
+        __forceinline V3 CrossLoop(const V3& r) const {
+            const float* a = &x; const float* b = &r.x; V3 o; float* c = &o.x;
+            for (int i = 0; i < 3; ++i) { int j = (i + 1) % 3; int k = (i + 2) % 3; c[i] = a[j] * b[k] - a[k] * b[j]; }
+            return o;
+        }
+        __forceinline V3 Cross(const V3& r) const {
+            return V3(y * r.z - z * r.y, z * r.x - x * r.z, x * r.y - y * r.x);
+        }
+        __forceinline float Length() const { float c = z, b = y, a = x; return (float)sqrt((double)(a * a + b * b + c * c)); }
+        __forceinline void NormalizeWithBias(float bias) {
+            float len = Length();
+            float inv = 1.0f / (len + bias);
+            float* p = &x;
+            for (int i = 0; i < 3; ++i) p[i] = p[i] * inv;
+        }
+    };
+
+    const V3& gA = *(const V3*)&g_a0;
+    const V3& gB = *(const V3*)&g_ac;
+    const V3& gC = *(const V3*)&g_b8;
 
     switch (p->mode) {
     case 1:
     case 5: {
-        float c[3];
-        c[0] = (p->x1 + p->x0) * 0.5f;
-        c[1] = (p->y1 + p->y0) * 0.5f;
-        c[2] = (p->z1 + p->z0) * 0.5f;
-        if (p->mode == 1) {
-            ((VecXform*)((char*)param_1 + 0xd0))->Apply(c);
-            ((VecXform*)((char*)param_1 + 0x108))->Apply(c);
+        V3 cr;
+        {
+            V3 mid = (*(V3*)&p->x0 + *(V3*)&p->x1) * 0.5f;
+            if (p->mode == 1) {
+                ((VecXform*)((char*)param_1 + 0xd0))->Apply(&mid.x);
+                ((VecXform*)((char*)param_1 + 0x108))->Apply(&mid.x);
+            }
+            cr = mid.Cross(gA);
         }
-        float d = c[1] * g_a8 - c[2] * g_a4;
-        float e = c[2] * g_a0 - c[0] * g_a8;
-        float f = c[0] * g_a4 - c[1] * g_a0;
-        float len = (float)sqrt((double)(f * f + e * e + d * d));
-        if (len <= 0.0001f) {
-            out->v0 = g_ac; out->v1 = g_b0; out->v2 = g_b4;
-            out->v3 = g_b8; out->v4 = g_bc;
-            len = g_c0;
+        float len = cr.Length();
+        if (len > 0.0001f) {
+            *(V3*)&out->v0 = cr / len;
+            *(V3*)&out->v3 = gA.CrossLoop(*(V3*)&out->v0);
         } else {
-            float inv = 1.0f / len;
-            float nx = inv * d;
-            float ny = e * inv;
-            o[0] = nx;
-            float nz = f * inv;
-            o[1] = ny;
-            o[2] = nz;
-            float bx = o[2] * g_a4 - o[1] * g_a8;
-            float by = o[0] * g_a8 - o[2] * g_a0;
-            float bz = o[1] * g_a0 - o[0] * g_a4;
-            o[3] = bx;
-            o[4] = by;
-            len = bz;
+            *(V3*)&out->v0 = gB;
+            *(V3*)&out->v3 = gC;
         }
-        o[5] = len;
         if (p->mode == 5) {
-            ((VecXform*)((char*)param_1 + 0xd0))->Apply(o);
-            ((VecXform*)((char*)param_1 + 0xd0))->Apply(o + 3);
-            ((VecXform*)((char*)param_1 + 0x108))->Apply(o);
-            ((VecXform*)((char*)param_1 + 0x108))->Apply(o + 3);
+            ((VecXform*)((char*)param_1 + 0xd0))->Apply(&out->v0);
+            ((VecXform*)((char*)param_1 + 0xd0))->Apply(&out->v3);
+            ((VecXform*)((char*)param_1 + 0x108))->Apply(&out->v0);
+            ((VecXform*)((char*)param_1 + 0x108))->Apply(&out->v3);
         }
         break;
     }
     case 6: {
-        float* b = o + 3;
-        b[0] = g_a0; b[1] = g_a4; b[2] = g_a8;
-        ((VecXform*)((char*)param_1 + 0xd0))->Apply(b);
-        ((VecXform*)((char*)param_1 + 0x108))->Apply(b);
-        float* pa = *(float**)((char*)param_1 + 0x34);
-        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
-        float fy = o[1], fx = o[0];
-        o[0] = o[5] * fy - o[4] * o[2];
-        o[1] = b[0] * o[2] - o[5] * fx;
-        o[2] = o[4] * fx - b[0] * fy;
-        float inv = 1.0f / ((float)sqrt((double)(o[0] * o[0] + o[1] * o[1] + o[2] * o[2])) + 0.1f);
-        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        *(V3*)&out->v3 = gA;
+        ((VecXform*)((char*)param_1 + 0xd0))->Apply(&out->v3);
+        ((VecXform*)((char*)param_1 + 0x108))->Apply(&out->v3);
+        V3& d0 = *(V3*)&out->v0;
+        d0 = *(V3*)(*(char**)((char*)param_1 + 0x34) + 0x68);
+        d0 = d0.Cross(*(V3*)&out->v3);
+        d0.NormalizeWithBias(0.1f);
         break;
     }
     case 7: {
-        float* pd = *(float**)((char*)param_1 + 0x34);
-        o[3] = pd[0xf4 / 4]; o[4] = pd[0xf8 / 4]; o[5] = pd[0xfc / 4];
-        float* pa = *(float**)((char*)param_1 + 0x34);
-        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
-        float fy = o[1], fx = o[0];
-        o[0] = o[5] * fy - o[4] * o[2];
-        o[1] = o[3] * o[2] - o[5] * fx;
-        o[2] = o[4] * fx - o[3] * fy;
-        float inv = 1.0f / ((float)sqrt((double)(o[0] * o[0] + o[1] * o[1] + o[2] * o[2])) + 0.1f);
-        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        V3& d3 = *(V3*)&out->v3; d3 = *(V3*)(*(char**)((char*)param_1 + 0x34) + 0xf4);
+        V3& d0 = *(V3*)&out->v0;
+        d0 = *(V3*)(*(char**)((char*)param_1 + 0x34) + 0x68);
+        d0 = d0.Cross(*(V3*)&out->v3);
+        d0.NormalizeWithBias(0.1f);
         break;
     }
     default: {
-        float* pf = *(float**)((char*)param_1 + 0x34);
-        o[0] = pf[0x5c / 4]; o[1] = pf[0x60 / 4]; o[2] = pf[100 / 4];
-        pf = *(float**)((char*)param_1 + 0x34);
-        o[3] = pf[0x74 / 4]; o[4] = pf[0x78 / 4]; o[5] = pf[0x7c / 4];
+        *(V3*)&out->v0 = *(V3*)(*(char**)((char*)param_1 + 0x34) + 0x5c);
+        *(V3*)&out->v3 = *(V3*)(*(char**)((char*)param_1 + 0x34) + 0x74);
         break;
     }
     }
 
-    if (c[0x178] != 0 || c[0x17a] != 0) {
-        o[6] = (float)(uint8_t)c[0x179] * 0.003921569f;
-        o[7] = (float)(uint8_t)c[0x178] * 0.0627451f;
-        o[8] = (float)(uint8_t)c[0x17b] * 0.003921569f;
-        o[9] = (float)(uint8_t)c[0x17a] * 0.0627451f;
-        ((uint8_t*)o)[0x40] = (uint8_t)c[0x17c];
+    char* raw = (char*)p;
+    if (((uint8_t)raw[0x178] | (uint8_t)raw[0x17a]) != 0) {
+        out->colorR = (float)(uint8_t)raw[0x179] * 0.003921569f;
+        out->colorG = (float)(uint8_t)raw[0x178] * 0.0627451f;
+        out->colorB = (float)(uint8_t)raw[0x17b] * 0.003921569f;
+        out->colorA = (float)(uint8_t)raw[0x17a] * 0.0627451f;
+        out->alpha40 = (uint8_t)raw[0x17c];
     }
 
-    uint8_t flag = ((uint8_t)c[0x12a] < 2 && (uint8_t)c[0x12b] < 2) ? 0 : 1;
-    ((uint8_t*)o)[0x28] = flag;
-    o[0x0b] = 1.0f / (float)(uint8_t)c[0x12a];
-    o[0x0c] = 1.0f / (float)(uint8_t)c[0x12b];
-    out->wMinus1 = (int)(uint8_t)c[0x12a] - 1;
-    out->hMinus1 = (int)(uint8_t)c[0x12b] - 1;
+    out->flag28 = ((uint8_t)raw[0x12a] > 1 || (uint8_t)raw[0x12b] > 1) ? 1 : 0;
+    out->invW = 1.0f / (float)(uint8_t)raw[0x12a];
+    out->invH = 1.0f / (float)(uint8_t)raw[0x12b];
+    out->wMinus1 = (int)(uint8_t)raw[0x12a] - 1;
+    out->hMinus1 = (int)(uint8_t)raw[0x12b] - 1;
     out->log2W = 0;
 
-    uint32_t n = (uint8_t)c[0x12a];
+    int n = (uint8_t)raw[0x12a];
     if (n > 1) {
         int log2 = 0;
         do {

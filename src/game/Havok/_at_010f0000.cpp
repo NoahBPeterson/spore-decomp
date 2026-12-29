@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "hkThreadMemory.h"
+#include "hkFpuVector4.h"
 extern "C" unsigned __int64 __rdtsc();
 #pragma intrinsic(__rdtsc)
 
@@ -320,12 +321,10 @@ struct ContinuousSim {
     void collideIsland(SimIsland* island, ProcessCollisionInput* input);
     void processAgentCollide(AgentEntry* agent, ProcessCollisionInput* input, AgentOutput* output);
     void* scalarDelete(unsigned int flags);
-    void* FUN_010f19b0(int owner);   // 0x010f19b0 (hkContinuousSimulation ctor)
     __forceinline void addToiEvent(AgentOutput* output, AgentEntry* agent)   // 0x010f0b00
     { ((hkContinuousSimulation*)this)->addToiEvent((hkProcessCollisionInput*)output, (hkAgentNnEntry*)agent); }
     void destroy();             // 0x010f1a10
     void f0bb0(int a, int b);   // 0x010f0bb0
-    ContinuousSim* init(int owner);   // 0x010f19b0 (constructor)
 };
 template <typename T> struct hkArray
 {
@@ -2113,22 +2112,45 @@ void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList*
     }
 }
 
-// @ 0x010f19b0
-ContinuousSim* ContinuousSim::init(int owner)
+// hkSimulation and the counted object below it, as the constructor of hkContinuousSimulation fills them
+class hkSimulation_s010f_19b0
 {
-    mField06 = 1;
-    mField0c = 1;
-    mVtable = g_ContinuousSimVtable;
-    mArrayData = 0;
-    mField1c = 0;
-    mCapacityAndFlags = 0x80000000;
-    mField14 = 0;
-    mOwner = owner;
-    void* alloc = ((hkMemoryAllocator_s010f_19b0*)hkMemory::s_instance)->allocateChunk(0xc, 0x12);
-    *(unsigned short*)((char*)alloc + 4) = 0xc;
-    mResourceMgr = new (alloc) hkDefaultToiResourceMgr();
-    mField28 = 0;
-    return this;
+public:
+    __forceinline hkSimulation_s010f_19b0() : m_referenceCount(1), m_synchronizeFrameAndPhysicsTime(true) {}
+    virtual ~hkSimulation_s010f_19b0();
+    uint16_t m_memSizeAndFlags;                            // +0x04
+    uint16_t m_referenceCount;                             // +0x06
+    void* m_world;                                         // +0x08
+    hkBool_s010f_d4c0 m_synchronizeFrameAndPhysicsTime;    // +0x0c
+};
+struct hkArray_s010f_19b0
+{
+    __forceinline hkArray_s010f_19b0() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
+    void* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+};
+class hkContinuousSimulation_s010f_19b0 : public hkSimulation_s010f_19b0
+{
+public:
+    hkContinuousSimulation_s010f_19b0(int owner);   // 0x010f19b0
+    virtual ~hkContinuousSimulation_s010f_19b0();
+    int m_owner;                                  // +0x10
+    int m_field14;                                // +0x14
+    hkArray_s010f_19b0 m_entities;                // +0x18
+    hkDefaultToiResourceMgr* m_toiResourceMgr;    // +0x24
+    int m_field28;                                // +0x28
+};
+
+// @ 0x010f19b0
+hkContinuousSimulation_s010f_19b0::hkContinuousSimulation_s010f_19b0(int owner)
+{
+    m_field14 = 0;
+    m_owner = owner;
+    void* mgr = ((hkMemoryAllocator_s010f_19b0*)hkMemory::s_instance)->allocateChunk(0xc, 0x12);
+    ((hkSimulation_s010f_19b0*)mgr)->m_memSizeAndFlags = 0xc;
+    m_toiResourceMgr = new (mgr) hkDefaultToiResourceMgr();
+    m_field28 = 0;
 }
 
 // @ 0x010f1a10
@@ -7288,17 +7310,11 @@ void hk3AxisSweep::queryBatchAabbSub(hkUint32* batchBits, hkArray<hkBroadPhaseHa
 } // namespace mig_s010f94c0
 // ---- items of slice s010f94c0 end
 
-// ---- items of slice s010f9f30 begin (migrated; local stand-ins renamed with _s010f9f30) ----
+// ---- items of slice s010f9f30 begin (the other functions of the slice are in hk3AxisSweep.cpp) ----
 namespace mig_s010f9f30 {
 
-extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
-extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
-
-typedef uint32_t hkUint32;
-typedef uint16_t hkUint16;
-typedef hkUint16 BpInt;
-
-
+class hkBroadPhase;
+struct hkVector4_s010f9f30;
 class hkMemory
 {
 public:
@@ -7310,559 +7326,13 @@ public:
 };
 static __forceinline hkMemory* hkMemoryInstance() { return (hkMemory*)::hkMemory::s_instance; }   // 0x016e4178
 
-struct hkMonitorCommand { const char* m_command; hkUint32 m_time0; hkUint32 m_pad; };
-struct hkMonitorListCommand { const char* m_command; hkUint32 m_time0; hkUint32 m_pad; const char* m_firstTimer; };
-
-typedef unsigned int (__cdecl* ReadTicksLow)(void);
-static __forceinline void hkTimerBeginList(const char* name, const char* first)
-{
-	void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-	if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
-	{
-		hkMonitorListCommand* c = (hkMonitorListCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-		c->m_command = name;
-		c->m_firstTimer = first;
-		volatile hkUint32 t = ((ReadTicksLow)__rdtsc)();
-		c->m_time0 = t;
-		TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
-	}
-}
-static __forceinline void hkTimerSplitList(const char* name)
-{
-	void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-	if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
-	{
-		hkMonitorCommand* c = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-		c->m_command = name;
-		volatile hkUint32 t = ((ReadTicksLow)__rdtsc)();
-		c->m_time0 = t;
-		TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
-	}
-}
-
-enum { HK_MEMORY_CLASS_ARRAY = 0x14 };
-class hkThreadMemory_s010f9f30
-{
-public:
-	virtual void tm0();
-	virtual void tm1();
-	virtual void tm2();
-	virtual void* onStackOverflow(int nbytes);   // 3 (+0xc)
-	virtual void onStackUnderflow(void* p);      // 4 (+0x10)
-
-	__forceinline void deallocateChunk(void* p, int nbytes, int cl) { ((::hkThreadMemory*)this)->deallocateChunk(p, nbytes, cl); }   // 0x0107db10
-
-	static __forceinline hkThreadMemory_s010f9f30& getInstance() { return *(hkThreadMemory_s010f9f30*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
-
-	__forceinline void* allocateStack(int nbytes)
-	{
-		int size = (nbytes + 0x10) & ~0xf;
-		char* current = m_stackCurrent;
-		char* next = current + size;
-		if (next <= m_stackEnd)
-		{
-			m_stackCurrent = next;
-			return current;
-		}
-		return onStackOverflow(size);
-	}
-	__forceinline void deallocateStack(void* p)
-	{
-		m_stackCurrent = (char*)p;
-		if ((char*)p == m_stackBase)
-			onStackUnderflow(p);
-	}
-
-	hkUint32 m_pad04[7];
-	char* m_stackCurrent;   // +0x20
-	char* m_stackPrev;      // +0x24
-	char* m_stackBase;      // +0x28
-	char* m_stackEnd;       // +0x2c
-};
-
-template <typename T>
-class hkArray
-{ public:
-	enum { CAPACITY_MASK = 0x3fffffff };
-	T* m_data;
-	int m_size;
-	int m_capacityAndFlags;
-
-	hkArray() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
-	hkArray(T* buffer, int size, int capacity) : m_data(buffer), m_size(size), m_capacityAndFlags(capacity | (int)0x80000000) {}
-	__forceinline ~hkArray()
-	{
-		if ((m_capacityAndFlags & (int)0x80000000) == 0)
-			hkThreadMemory_s010f9f30::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
-	}
-	int getSize() const { return m_size; }
-	T* begin() { return m_data; }
-	const T* begin() const { return m_data; }
-	T& operator[](int i) { return m_data[i]; }
-	const T& operator[](int i) const { return m_data[i]; }
-	__forceinline void pushBackUnchecked(const T& t) { m_data[m_size] = t; m_size++; }
-};
-
-template <typename T>
-struct hkLocalArray : hkArray<T>
-{
-	__forceinline explicit hkLocalArray(int n)
-	{
-		this->m_data = (T*)hkThreadMemory_s010f9f30::getInstance().allocateStack(n * (int)sizeof(T));
-		this->m_capacityAndFlags = n | (int)0x80000000;
-		m_localMemory = this->m_data;
-	}
-	__forceinline ~hkLocalArray() { hkThreadMemory_s010f9f30::getInstance().deallocateStack(m_localMemory); }
-	T* m_localMemory;
-};
-
-template <typename T>
-struct hkLocalBuffer
-{
-	__forceinline explicit hkLocalBuffer(int n) { m_p = (T*)hkThreadMemory_s010f9f30::getInstance().allocateStack(n * (int)sizeof(T)); }
-	__forceinline ~hkLocalBuffer() { hkThreadMemory_s010f9f30::getInstance().deallocateStack(m_p); }
-	T* begin() { return m_p; }
-	T& operator[](int i) { return m_p[i]; }
-	T* m_p;
-};
-
-typedef float hkReal;
-__declspec(align(16)) struct hkVector4_s010f9f30
-{
-	hkReal x, y, z, w;
-	__forceinline void setAdd4(const hkVector4_s010f9f30& a, const hkVector4_s010f9f30& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
-	__forceinline void mul4(const hkVector4_s010f9f30& a) { x *= a.x; y *= a.y; z *= a.z; w *= a.w; }
-	__forceinline void setMin4(const hkVector4_s010f9f30& a, const hkVector4_s010f9f30& b)
-	{
-		x = (a.x < b.x) ? a.x : b.x;
-		y = (a.y < b.y) ? a.y : b.y;
-		z = (a.z < b.z) ? a.z : b.z;
-		w = (a.w < b.w) ? a.w : b.w;
-	}
-	__forceinline void setMax4(const hkVector4_s010f9f30& a, const hkVector4_s010f9f30& b)
-	{
-		x = (a.x > b.x) ? a.x : b.x;
-		y = (a.y > b.y) ? a.y : b.y;
-		z = (a.z > b.z) ? a.z : b.z;
-		w = (a.w > b.w) ? a.w : b.w;
-	}
-	__forceinline void copy4(const hkVector4_s010f9f30& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
-	__forceinline void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
-};
-class hkAabb_s010f9f30
-{
-public:
-	hkVector4_s010f9f30 m_min;
-	hkVector4_s010f9f30 m_max;
-};
-
-extern const hkVector4_s010f9f30 hk3AxisSweep_maxIntValue;   // 0x015ba360
-
-union hkVectorIntUnion4
-{
-	hkVector4_s010f9f30 v;
-	hkUint32 i[4];
-};
-static __forceinline void hkConvertToUint16(hkVector4_s010f9f30& v, hkUint16* out)
-{
-	v.x += 65536.0f;
-	v.y += 65536.0f;
-	v.z += 65536.0f;
-	v.w += 65536.0f;
-	hkVectorIntUnion4 u;
-	u.v = v;
-	out[0] = hkUint16(u.i[0] >> 7);
-	out[1] = hkUint16(u.i[1] >> 7);
-	out[2] = hkUint16(u.i[2] >> 7);
-	out[3] = hkUint16(u.i[3] >> 7);
-}
-
-namespace hkAlgorithm
-{
-	template <typename T> struct less
-	{
-		bool operator()(const T& a, const T& b) const { return a < b; }
-	};
-}
-
-class hkBroadPhaseHandle_s010f9f30
-{
-public:
-	hkUint32 m_id;                // +0
-};
-class hkReferencedObject_s010f9f30
-{
-public:
-	virtual void v00();           // root virtual (the reference count is not used by this slice)
-	hkUint16 m_memSizeAndFlags;   // +4
-	hkUint16 m_referenceCount;    // +6
-};
-class hkBroadPhase : public hkReferencedObject_s010f9f30
-{
-public:
-	virtual ~hkBroadPhase() {}    // inline: only stores the hkBroadPhase vptr
-	hkUint32 m_type;              // +8 (padding up to the aligned members at +0x10)
-};
-class hk3AxisSweep : public hkBroadPhase
-{
-public:
-	struct hkBpEndPoint
-	{
-		BpInt m_value;       // +0 (bit 0 set = max endpoint)
-		BpInt m_nodeIndex;   // +2
-		int isMaxPoint() const { return m_value & 1; }
-		bool operator<(const hkBpEndPoint& o) const { return m_value < o.m_value; }
-	};
-	struct hkBpMarker;
-	struct hkBpNode
-	{
-		BpInt min_y;                       // +0
-		BpInt min_z;                       // +2
-		BpInt max_y;                       // +4
-		BpInt max_z;                       // +6
-		BpInt min_x;                       // +8
-		BpInt max_x;                       // +a
-		hkBroadPhaseHandle_s010f9f30* m_handle;      // +c (bit 0 set = marker)
-
-		__forceinline int isMarker() const { return int(*(const hkUint32*)&m_handle) & 1; }
-		__forceinline hkBpMarker& getMarker(hkBpMarker* markers) const { return *(hkBpMarker*)((char*)markers + ((hkUint32)m_handle & ~1u)); }
-		__forceinline hkUint32 yzDisjoint(const hkBpNode& other) const
-		{
-			hkUint32 maxA = *(const hkUint32*)&max_y;
-			hkUint32 minB = *(const hkUint32*)&other.min_y;
-			hkUint32 maxB = *(const hkUint32*)&other.max_y;
-			hkUint32 minA = *(const hkUint32*)&min_y;
-			return ((maxB - minA) | (maxA - minB)) & 0x80008000;
-		}
-	};
-	struct hkBpMarker
-	{
-		BpInt m_nodeIndex;                         // +0
-		BpInt m_value;                             // +2
-		hkArray<BpInt> m_overlappingObjects;       // +4
-	};
-	struct hkBpAxis
-	{
-		hkArray<hkBpEndPoint> m_endPoints;
-		hkBpEndPoint* find(hkBpEndPoint* start, hkBpEndPoint* end, BpInt value);   // 0x010f4e10
-	};
-
-	virtual void calcAabbCache(const hkAabb_s010f9f30& aabb, char* aabbCacheOut);
-
-	hk3AxisSweep(const hkVector4_s010f9f30& offsetLow, const hkVector4_s010f9f30& offsetHigh, int numMarkers);   // 0x010f94c0
-	virtual ~hk3AxisSweep();
-	virtual void defragment();
-
-	struct hkBpAabb
-	{
-		hkUint32 m_min[4];
-		hkUint32 m_max[4];
-	};
-	__forceinline void convertAabb(const hkAabb_s010f9f30& aabb, hkBpAabb& aabbOut) const;   // to the integer space of the end points
-	__forceinline void _querySingleAabb(const hkAabb_s010f9f30& aabb, hkArray<const hkBpNode*>& nodesOut);
-
-	hkVector4_s010f9f30 m_offsetLow;              // +0x10
-	hkVector4_s010f9f30 m_offsetHigh;             // +0x20
-	hkVector4_s010f9f30 m_scale;                  // +0x30
-	hkArray<hkBpNode> m_nodes;          // +0x40
-	hkBpAxis m_axis[3];                 // +0x4c
-	int m_numMarkers;                   // +0x70
-	int m_ld2NumMarkers;                // +0x74
-	hkBpMarker* m_markers;              // +0x78
-	hkReal m_intToFloatFloorCorrection; // +0x7c
-};
-typedef char hk3AxisSweep_layout_check[(offsetof(hk3AxisSweep, m_nodes) == 0x40 && offsetof(hk3AxisSweep, m_markers) == 0x78
-                                        && offsetof(hk3AxisSweep, m_intToFloatFloorCorrection) == 0x7c) ? 1 : -1];
-
-hkBroadPhase* hk3AxisSweep16CreateBroadPhase(const hkVector4_s010f9f30& offsetLow, const hkVector4_s010f9f30& offsetHigh, int numMarkers);   // 0x010faca0
-
-void quickSortRecursiveEndPoints(hk3AxisSweep::hkBpEndPoint* pArr, int d, int h,
-                                 hkAlgorithm::less<hk3AxisSweep::hkBpEndPoint> cmpLess);   // 0x010f5480
-namespace hkAlgorithm
-{
-	__forceinline void quickSort(hk3AxisSweep::hkBpEndPoint* pArr, int numElem, less<hk3AxisSweep::hkBpEndPoint> cmpLess)
-	{
-		if (numElem > 1)
-			quickSortRecursiveEndPoints(pArr, 0, numElem - 1, cmpLess);
-	}
-}
-
-static __forceinline void hkToggleBit(hkUint32* bitField, int index)
-{
-	const int word = index >> 5;
-	const hkUint32 bit = 1 << (index & 0x1f);
-	bitField[word] ^= bit;
-}
-static __forceinline void hkClearBit(hkUint32* bitField, int index)
-{
-	const int word = index >> 5;
-	const hkUint32 bit = 1 << (index & 0x1f);
-	bitField[word] &= ~bit;
-}
-__forceinline void hk3AxisSweep::convertAabb(const hkAabb_s010f9f30& aabb, hkBpAabb& aabbOut) const
-{
-	hkUint16 minI[8];
-	{
-		hkVector4_s010f9f30 zero;
-		zero.setZero4();
-		hkVector4_s010f9f30 mi;
-		mi.setAdd4(aabb.m_min, m_offsetLow);
-		mi.mul4(m_scale);
-		mi.setMin4(mi, hk3AxisSweep_maxIntValue);
-		mi.setMax4(mi, zero);
-		hkConvertToUint16(mi, minI);
-	}
-	hkUint16 maxI[8];
-	{
-		hkVector4_s010f9f30 zero;
-		zero.setZero4();
-		hkVector4_s010f9f30 ma;
-		ma.setAdd4(aabb.m_max, m_offsetHigh);
-		ma.mul4(m_scale);
-		ma.setMin4(ma, hk3AxisSweep_maxIntValue);
-		ma.setMax4(ma, zero);
-		hkConvertToUint16(ma, maxI);
-	}
-	aabbOut.m_min[0] = minI[0] & 0xfffe;
-	aabbOut.m_min[1] = minI[1] & 0xfffe;
-	aabbOut.m_min[2] = minI[2] & 0xfffe;
-	aabbOut.m_max[0] = maxI[0] | 1;
-	aabbOut.m_max[1] = maxI[1] | 1;
-	aabbOut.m_max[2] = maxI[2] | 1;
-}
-
-__forceinline void hk3AxisSweep::_querySingleAabb(const hkAabb_s010f9f30& aabb, hkArray<const hkBpNode*>& nodesOut)
-{
-	hkTimerBeginList("LtquerySingleAabb", "marker");
-
-	int numNodes = m_nodes.getSize();
-	hkLocalBuffer<hkUint32> bitFieldBuffer((numNodes >> 5) + 8);
-	hkUint32* bitField = bitFieldBuffer.begin();
-	{
-		hkVector4_s010f9f30 zero;
-		zero.setZero4();
-		hkVector4_s010f9f30* quad = (hkVector4_s010f9f30*)bitField;
-		for (int i = numNodes >> 7; i >= 0; i--)
-		{
-			hkVector4_s010f9f30& q = *quad;
-			quad++;
-			q.copy4(zero);
-		}
-	}
-
-	hkBpAabb box;
-	convertAabb(aabb, box);
-
-	// x axis: toggle a bit for every node whose interval starts before box.m_min[0] (markers give a head start)
-	{
-		const hkBpEndPoint* ep = &m_axis[0].m_endPoints[1];
-		if (m_numMarkers)
-		{
-			int markerIndex = int(box.m_min[0]) >> (16 - m_ld2NumMarkers);
-			if (markerIndex > 0)
-			{
-				const hkBpMarker& marker = m_markers[markerIndex - 1];
-				hkToggleBit(bitField, marker.m_nodeIndex);
-				const BpInt* o = marker.m_overlappingObjects.begin();
-				for (int i = marker.m_overlappingObjects.getSize() - 1; i >= 0; i--)
-				{
-					hkToggleBit(bitField, *o);
-					o++;
-				}
-				const hkBpNode& markerNode = m_nodes[marker.m_nodeIndex];
-				ep = &m_axis[0].m_endPoints[markerNode.min_x + 1];
-				const hkBpEndPoint* end = &m_axis[0].m_endPoints[markerNode.max_x];
-				for (; ep < end; ep++)
-				{
-					if (!ep->isMaxPoint())
-						hkClearBit(bitField, ep->m_nodeIndex);
-				}
-				ep = &m_axis[0].m_endPoints[markerNode.min_x + 1];
-			}
-		}
-		while (ep->m_value < box.m_min[0])
-		{
-			hkToggleBit(bitField, ep->m_nodeIndex);
-			ep++;
-		}
-		while (ep->m_value < box.m_max[0])
-		{
-			if (!(ep->m_value & 1))
-				hkToggleBit(bitField, ep->m_nodeIndex);
-			ep++;
-		}
-	}
-
-	hkTimerSplitList("Styz-Axis");
-
-	// y/z axes: endpoint index range of the query aabb
-	hkBpNode refNode;
-	{
-		hkBpAxis& axis = m_axis[1];
-		hkBpEndPoint* begin = axis.m_endPoints.begin();
-		hkBpEndPoint* end = begin + axis.m_endPoints.getSize() - 2;
-		refNode.min_y = BpInt(axis.find(begin + 1, end, BpInt(box.m_min[1])) - begin);
-		refNode.max_y = BpInt(axis.find(begin + 1, end, BpInt(box.m_max[1])) - 1 - begin);
-	}
-	{
-		hkBpAxis& axis = m_axis[2];
-		hkBpEndPoint* begin = axis.m_endPoints.begin();
-		hkBpEndPoint* end = begin + axis.m_endPoints.getSize() - 2;
-		refNode.min_z = BpInt(axis.find(begin + 1, end, BpInt(box.m_min[2])) - begin);
-		refNode.max_z = BpInt(axis.find(begin + 1, end, BpInt(box.m_max[2])) - 1 - begin);
-	}
-
-	hkTimerSplitList("StScanBitfield");
-
-	{
-		const hkUint32* p = bitField;
-		const hkBpNode* nodes = m_nodes.begin();
-		const hkUint32* bitEnd = bitField + (m_nodes.getSize() >> 5) + 1;
-		for (; p < bitEnd; nodes += 32, p++)
-		{
-			const hkBpNode* n = nodes;
-			for (hkUint32 bits = *p; bits; bits >>= 4, n += 4)
-			{
-				if (!(bits & 0xf))
-					continue;
-				if ((bits & 1) && !refNode.yzDisjoint(n[0]) && !n[0].isMarker())
-					nodesOut.pushBackUnchecked(&n[0]);
-				if ((bits & 2) && !refNode.yzDisjoint(n[1]) && !n[1].isMarker())
-					nodesOut.pushBackUnchecked(&n[1]);
-				if ((bits & 4) && !refNode.yzDisjoint(n[2]) && !n[2].isMarker())
-					nodesOut.pushBackUnchecked(&n[2]);
-				if ((bits & 8) && !refNode.yzDisjoint(n[3]) && !n[3].isMarker())
-					nodesOut.pushBackUnchecked(&n[3]);
-			}
-		}
-	}
-}
-
-// @ 0x010f9f30
-void hk3AxisSweep::calcAabbCache(const hkAabb_s010f9f30& aabb, char* aabbCacheOut)
-{
-	hkLocalArray<const hkBpNode*> overlaps(m_nodes.getSize());
-	_querySingleAabb(aabb, overlaps);
-	hkTimerSplitList(hkTimerEndTag);
-
-	// the cache: three endpoint arrays, then their storage (2 endpoints per node + 2 sentinels each)
-	hkArray<hkBpEndPoint>* lists = (hkArray<hkBpEndPoint>*)aabbCacheOut;
-	const int numOverlaps = overlaps.getSize();
-	{
-		hkBpEndPoint* storage = (hkBpEndPoint*)(aabbCacheOut + 3 * sizeof(hkArray<hkBpEndPoint>));
-		const int capacity = 2 * numOverlaps + 2;
-		new (&lists[0]) hkArray<hkBpEndPoint>(storage, 0, capacity);
-		new (&lists[1]) hkArray<hkBpEndPoint>(storage + capacity, 0, capacity);
-		new (&lists[2]) hkArray<hkBpEndPoint>(storage + 2 * capacity, 0, capacity);
-	}
-	hkBpEndPoint ep;
-	ep.m_value = 0;
-	ep.m_nodeIndex = 0;
-	lists[0].pushBackUnchecked(ep);
-	lists[1].pushBackUnchecked(ep);
-	lists[2].pushBackUnchecked(ep);
-	const hkBpAxis& axisX = m_axis[0];
-	const hkBpAxis& axisY = m_axis[1];
-	const hkBpAxis& axisZ = m_axis[2];
-	const hkBpNode** it = overlaps.begin();
-	for (int i = numOverlaps - 1; i >= 0; i--)
-	{
-		lists[0].pushBackUnchecked(axisX.m_endPoints[(*it)->min_x]);
-		lists[0].pushBackUnchecked(axisX.m_endPoints[(*it)->max_x]);
-		lists[1].pushBackUnchecked(axisY.m_endPoints[(*it)->min_y]);
-		lists[1].pushBackUnchecked(axisY.m_endPoints[(*it)->max_y]);
-		lists[2].pushBackUnchecked(axisZ.m_endPoints[(*it)->min_z]);
-		lists[2].pushBackUnchecked(axisZ.m_endPoints[(*it)->max_z]);
-		it++;
-	}
-	for (int a = 0; a < 3; a++)
-		hkAlgorithm::quickSort(&lists[a][1], lists[a].getSize() - 1, hkAlgorithm::less<hkBpEndPoint>());
-	ep.m_value = 0xfffc;
-	ep.m_nodeIndex = 0;
-	lists[0].pushBackUnchecked(ep);
-	lists[1].pushBackUnchecked(ep);
-	lists[2].pushBackUnchecked(ep);
-}
-
-// @ 0x010faa10
-void hk3AxisSweep::defragment()
-{
-	int numNodes = m_nodes.getSize();
-	hkLocalBuffer<hkBpNode> newNodes(numNodes);
-	hkLocalBuffer<hkBpEndPoint> endPoints(numNodes);
-	hkLocalBuffer<int> remap(numNodes);
-
-	// copy the nodes and sort them by their min_x endpoint value
-	for (int i = 0; i < m_nodes.getSize(); i++)
-	{
-		newNodes[i] = m_nodes[i];
-		endPoints[i].m_value = m_axis[0].m_endPoints[m_nodes[i].min_x].m_value;
-		endPoints[i].m_nodeIndex = (BpInt)i;
-	}
-
-	hkAlgorithm::quickSort(&endPoints[1], numNodes - 1, hkAlgorithm::less<hkBpEndPoint>());
-
-	// move the nodes into their sorted order, remembering the old index of every new one
-	for (int i = 0; i < m_nodes.getSize(); i++)
-	{
-		remap[endPoints[i].m_nodeIndex] = i;
-		m_nodes[i] = newNodes[endPoints[i].m_nodeIndex];
-	}
-
-	// update the handles (a tagged handle points into the marker array, one that is not tagged is a plain id)
-	for (int i = 1; i < m_nodes.getSize(); i++)
-	{
-		hkBpNode& node = m_nodes[i];
-		if (!node.isMarker())
-		{
-			m_nodes[i].m_handle->m_id = i;
-		}
-		else
-		{
-			node.getMarker(m_markers).m_nodeIndex = (BpInt)i;
-		}
-	}
-
-	// remap the node indices kept in the marker overlap lists
-	for (int m = 0; m < m_numMarkers; m++)
-	{
-		hkBpMarker& marker = m_markers[m];
-		for (int i = marker.m_overlappingObjects.getSize() - 1; i >= 0; i--)
-			marker.m_overlappingObjects[i] = (BpInt)remap[marker.m_overlappingObjects[i]];
-	}
-
-	// and the node indices stored in the per-axis endpoint arrays
-	for (int a = 0; a < 3; a++)
-	{
-		hkBpAxis& axis = m_axis[a];
-		hkBpEndPoint* ep = axis.m_endPoints.begin();
-		for (int i = 0; i < axis.m_endPoints.getSize(); i++)
-			ep[i].m_nodeIndex = (BpInt)remap[ep[i].m_nodeIndex];
-	}
-}
-
 // @ 0x010faca0
 hkBroadPhase* hk3AxisSweep16CreateBroadPhase(const hkVector4_s010f9f30& offsetLow, const hkVector4_s010f9f30& offsetHigh, int numMarkers)
 {
+	typedef ::mig_s010f94c0::hk3AxisSweep hk3AxisSweep;
 	hk3AxisSweep* sweep = (hk3AxisSweep*)hkMemoryInstance()->allocate(sizeof(hk3AxisSweep), 0x1e);
-	sweep->m_memSizeAndFlags = (hkUint16)sizeof(hk3AxisSweep);
-	return (hk3AxisSweep*)new (sweep) ::mig_s010f94c0::hk3AxisSweep(*(const ::mig_s010f94c0::hkVector4_s010f94c0*)&offsetLow, *(const ::mig_s010f94c0::hkVector4_s010f94c0*)&offsetHigh, numMarkers);
-}
-
-// @ 0x010facd0
-hk3AxisSweep::~hk3AxisSweep()
-{
-	// the markers are placement constructed in the block, so their overlap arrays go first
-	for (int i = 0; i < m_numMarkers; i++)
-	{
-		hkArray<BpInt>& overlapping = m_markers[i].m_overlappingObjects;
-		if ((overlapping.m_capacityAndFlags & 0x80000000) == 0)
-			hkThreadMemory_s010f9f30::getInstance().deallocateChunk(overlapping.m_data,
-				(overlapping.m_capacityAndFlags & hkArray<BpInt>::CAPACITY_MASK) * (int)sizeof(BpInt),
-				HK_MEMORY_CLASS_ARRAY);
-	}
-	hkMemoryInstance()->deallocate(m_markers);
-	// m_axis[2..0].m_endPoints and m_nodes are destroyed implicitly after the body
+	sweep->m_memSizeAndFlags = (uint16_t)sizeof(hk3AxisSweep);
+	return (hkBroadPhase*)new (sweep) hk3AxisSweep(*(const ::mig_s010f94c0::hkVector4_s010f94c0*)&offsetLow, *(const ::mig_s010f94c0::hkVector4_s010f94c0*)&offsetHigh, numMarkers);
 }
 
 } // namespace mig_s010f9f30
@@ -8495,7 +7965,13 @@ public:
 	{ ((::hkArray_s010f_add0< ::hkClass*>*)this)->insertAt(index, *(const ::hkArray_s010f_add0< ::hkClass*>*)&other); }
 };
 
-class __declspec(align(16)) hkVector4_s010fbd10 { public: float x, y, z, w; };
+class __declspec(align(16)) hkVector4_s010fbd10
+{
+public:
+	float x, y, z, w;
+	float& operator()(int i) { return (&x)[i]; }
+	const float& operator()(int i) const { return (&x)[i]; }
+};
 
 class __declspec(align(16)) hkTransform_s010fbd10
 {
@@ -8522,7 +7998,7 @@ public:
 };
 namespace hkSweptTransformUtil
 {
-	__forceinline void lerp2(const hkSweptTransform& st, float t, hkTransform_s010fbd10& out) { ::hkSweptTransformUtil::lerp2((const ::hkSweptTransform&)st, t, (::hkTransform_s01209f50&)out); }   // 0x01209C50
+	__forceinline void lerp2(const hkSweptTransform& st, const float& t, hkTransform_s010fbd10& out) { ::hkSweptTransformUtil::lerp2((const ::hkSweptTransform&)st, t, (::hkTransform_s01209f50&)out); }   // 0x01209C50
 }
 
 class hkCollidable_s010fbd10;
@@ -8543,6 +8019,7 @@ public:
 	hkUint32 m_shapeKey;          // +0x04
 	const void* m_motion;            // +0x08
 	const hkCdBody_s010fbd10* m_parent;            // +0x0c
+	__forceinline void setShape(const void* shape, hkUint32 key) { m_shape = shape; m_shapeKey = key; }
 };
 typedef hkCdBody_s010fbd10 hkCdBody;
 class hkCollidable_s010fbd10 : public hkCdBody_s010fbd10
@@ -8615,7 +8092,7 @@ struct hkProcessCollisionInput_s010fbd10
 	hkCollisionQualityInfo* m_collisionQualityInfo;     // +0x28
 };
 typedef hkProcessCollisionInput_s010fbd10 hkProcessCollisionInput;
-struct hkAgent3ProcessInput
+struct hkAgent3Input_s010fbd10
 {
 	const hkCdBody* m_bodyA;          // +0x00
 	const hkCdBody* m_bodyB;          // +0x04
@@ -8623,11 +8100,16 @@ struct hkAgent3ProcessInput
 	void* m_contactMgr;     // +0x0c
 	hkTransform_s010fbd10 m_aTb;            // +0x10
 };
+struct hkAgent3ProcessInput : public hkAgent3Input_s010fbd10
+{
+	float m_distAtT1;                         // +0x50
+	hkVector4_s010fbd10 m_linearTimInfo;      // +0x60
+};
 
-typedef void (__cdecl* CreateAgentFn)(hkAgent3ProcessInput* in, hkAgentNnEntry* entry, void* agentData);
+typedef void (__cdecl* CreateAgentFn)(hkAgent3Input_s010fbd10* in, hkAgentNnEntry* entry, void* agentData);
 typedef void (__cdecl* DestroyAgentFn)(hkAgentNnEntry* entry, void* agentData, void* contactMgr);
 typedef void (__cdecl* Func08Fn)(hkAgentNnEntry* entry, void* agentData, hkContactMgr* mgr);
-typedef void (__cdecl* SepNormalFn)(const hkAgent3ProcessInput* in, void* agentData, hkVector4_s010fbd10* out);
+typedef void (__cdecl* SepNormalFn)(const hkAgent3Input_s010fbd10* in, void* agentData, hkVector4_s010fbd10* out);
 typedef void (__cdecl* ProcessFn)(const hkAgent3ProcessInput* in, hkAgentNnEntry* entry, void* agentData,
                                   hkVector4_s010fbd10* sepNormal, hkProcessCollisionOutput* out);
 
@@ -8649,25 +8131,52 @@ public:
 };
 typedef hkCollisionDispatcher_s010fbd10 hkCollisionDispatcher;
 
-static __forceinline void calcTimInfo(const hkMotionState* ma, const hkMotionState* mb, const hkStepInfo_s010fbd10& step,
+static __forceinline void hkSetSub4(hkVector4_s010fbd10& r, const hkVector4_s010fbd10& a, const hkVector4_s010fbd10& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; }
+static __forceinline void hkSetMul4(hkVector4_s010fbd10& r, float s, const hkVector4_s010fbd10& a) { r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; }
+static __forceinline void hkAddMul4(hkVector4_s010fbd10& r, float s, const hkVector4_s010fbd10& a) { r.x = r.x + s * a.x; r.y = r.y + s * a.y; r.z = r.z + s * a.z; r.w = r.w + s * a.w; }
+static __forceinline float hkDot4xyz1(const hkVector4_s010fbd10& a, const hkVector4_s010fbd10& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w; }
+
+// How far the two bodies approach each other in the step: the linear part in xyz, the angular part in w.
+static __forceinline void calcTimInfo(const hkMotionState& motionA, const hkMotionState& motionB, const hkStepInfo_s010fbd10& step,
                                       hkVector4_s010fbd10& out)
 {
+	const hkSweptTransform& a = motionA.m_sweptTransform;
+	const hkSweptTransform& b = motionB.m_sweptTransform;
 	const float dt = step.m_deltaTime;
-	hkVector4_s010fbd10 dA, dB;
-	dA.x = ma->m_sweptTransform.m_centerOfMass0.x - ma->m_sweptTransform.m_centerOfMass1.x;
-	dA.y = ma->m_sweptTransform.m_centerOfMass0.y - ma->m_sweptTransform.m_centerOfMass1.y;
-	dA.z = ma->m_sweptTransform.m_centerOfMass0.z - ma->m_sweptTransform.m_centerOfMass1.z;
-	dA.w = ma->m_sweptTransform.m_centerOfMass0.w - ma->m_sweptTransform.m_centerOfMass1.w;
-	dB.x = mb->m_sweptTransform.m_centerOfMass1.x - mb->m_sweptTransform.m_centerOfMass0.x;
-	dB.y = mb->m_sweptTransform.m_centerOfMass1.y - mb->m_sweptTransform.m_centerOfMass0.y;
-	dB.z = mb->m_sweptTransform.m_centerOfMass1.z - mb->m_sweptTransform.m_centerOfMass0.z;
-	dB.w = mb->m_sweptTransform.m_centerOfMass1.w - mb->m_sweptTransform.m_centerOfMass0.w;
-	const float fA = dt * ma->m_sweptTransform.m_centerOfMass1.w;
-	const float fB = dt * mb->m_sweptTransform.m_centerOfMass1.w;
-	out.x = dB.x * fB + dA.x * fA;
-	out.y = dB.y * fB + dA.y * fA;
-	out.z = dB.z * fB + dA.z * fA;
-	out.w = (mb->m_objectRadius * mb->m_deltaAngle.w) * fB + (ma->m_objectRadius * ma->m_deltaAngle.w) * fA;
+	hkVector4_s010fbd10 moveA;
+	hkSetSub4(moveA, a.m_centerOfMass0, a.m_centerOfMass1);
+	hkVector4_s010fbd10 moveB;
+	hkSetSub4(moveB, b.m_centerOfMass1, b.m_centerOfMass0);
+	const float partA = dt * a.m_centerOfMass1.w;
+	const float partB = dt * b.m_centerOfMass1.w;
+	hkSetMul4(out, partA, moveA);
+	hkAddMul4(out, partB, moveB);
+	out.w = motionB.m_objectRadius * motionB.m_deltaAngle.w * partB + motionA.m_objectRadius * motionA.m_deltaAngle.w * partA;
+}
+
+// The same for an agent that keeps a separating normal. The differences are written out here: that decides in
+// which order the compiler multiplies them.
+static __forceinline void calcTimInfoForSeparatingNormal(const hkMotionState& motionA, const hkMotionState& motionB,
+                                                         const hkStepInfo_s010fbd10& step, hkVector4_s010fbd10& out)
+{
+	const hkSweptTransform& a = motionA.m_sweptTransform;
+	const hkSweptTransform& b = motionB.m_sweptTransform;
+	const float dt = step.m_deltaTime;
+	hkVector4_s010fbd10 moveA;
+	moveA.x = a.m_centerOfMass0.x - a.m_centerOfMass1.x;
+	moveA.y = a.m_centerOfMass0.y - a.m_centerOfMass1.y;
+	moveA.z = a.m_centerOfMass0.z - a.m_centerOfMass1.z;
+	moveA(3) = a.m_centerOfMass0(3) - a.m_centerOfMass1(3);
+	hkVector4_s010fbd10 moveB;
+	moveB(0) = b.m_centerOfMass1(0) - b.m_centerOfMass0(0);
+	moveB(1) = b.m_centerOfMass1(1) - b.m_centerOfMass0(1);
+	moveB(2) = b.m_centerOfMass1(2) - b.m_centerOfMass0(2);
+	moveB(3) = b.m_centerOfMass1(3) - b.m_centerOfMass0(3);
+	const float partA = dt * a.m_centerOfMass1.w;
+	const float partB = dt * b.m_centerOfMass1.w;
+	hkSetMul4(out, partA, moveA);
+	hkAddMul4(out, partB, moveB);
+	out.w = motionB.m_objectRadius * motionB.m_deltaAngle.w * partB + motionA.m_objectRadius * motionA.m_deltaAngle.w * partA;
 }
 
 // @ 0x010fbd10
@@ -8742,7 +8251,7 @@ extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, 
 	pa->m_other = collB;
 	pb->m_other = collA;
 
-	hkAgent3ProcessInput in;
+	hkAgent3Input_s010fbd10 in;
 	in.m_contactMgr = entry->m_contactMgr;
 	in.m_input = input;
 	in.m_bodyA = collA;
@@ -8856,115 +8365,96 @@ extern "C" void _hkAgentNnMachine_AppendTrack(hkAgentNnTrack* dst, hkAgentNnTrac
 extern "C" void hkAgentNnMachine_processAgent(hkAgentNnEntry* entry, hkProcessCollisionInput* input,
                                                hkProcessCollisionOutput* output)
 {
-	hkCollisionDispatcher* dispatcher = input->m_dispatcher;
-	hkAgent3ProcessInput in;
-	float distAtT1;
-	hkVector4_s010fbd10 linearTimInfo;
-
-	if (entry->m_streamCommand == 2)
+	switch (entry->m_streamCommand)
 	{
-		hkCollidable_s010fbd10* a = entry->m_collidable[0];
-		hkCollidable_s010fbd10* b = entry->m_collidable[1];
-		const hkMotionState* ma = (const hkMotionState*)a->m_motion;
-		const hkMotionState* mb = (const hkMotionState*)b->m_motion;
-		in.m_bodyA = a;
-		in.m_bodyB = b;
-		in.m_input = input;
+	case 2:   // agent without a separating normal
+	{
+		hkAgent3ProcessInput in;
+		in.m_bodyA = entry->m_collidable[0];
+		in.m_bodyB = entry->m_collidable[1];
 		in.m_contactMgr = entry->m_contactMgr;
-		calcTimInfo(ma, mb, input->m_stepInfo, linearTimInfo);
-		in.m_aTb.setMulInverseMul(ma->m_transform, mb->m_transform);
-		dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, (char*)entry + 0x20, 0, output);
-		return;
+		in.m_input = input;
+		const hkMotionState& motionA = *(const hkMotionState*)in.m_bodyA->m_motion;
+		const hkMotionState& motionB = *(const hkMotionState*)in.m_bodyB->m_motion;
+		calcTimInfo(motionA, motionB, in.m_input->m_stepInfo, in.m_linearTimInfo);
+		in.m_aTb.setMulInverseMul(motionA.m_transform, motionB.m_transform);
+		input->m_dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, (char*)entry + 0x20, 0, output);
+		break;
 	}
-
-	if (entry->m_streamCommand == 6)
+	case 4:   // agent with a separating normal, which may show that the bodies stay apart
 	{
-		entry->m_agent->processCollision(entry->m_collidable[0], entry->m_collidable[1], input, output);
-		return;
-	}
+		hkAgent3ProcessInput in;
+		const hkMotionState& motionA = *(const hkMotionState*)entry->m_collidable[0]->m_motion;
+		const hkMotionState& motionB = *(const hkMotionState*)entry->m_collidable[1]->m_motion;
+		in.m_bodyA = entry->m_collidable[0];
+		in.m_bodyB = entry->m_collidable[1];
+		in.m_contactMgr = entry->m_contactMgr;
+		in.m_input = input;
+		calcTimInfoForSeparatingNormal(motionA, motionB, in.m_input->m_stepInfo, in.m_linearTimInfo);
+		void* agentData = (char*)entry + 0x30;
 
-	if (entry->m_streamCommand != 4)
-		return;
-
-	hkCollidable_s010fbd10* a = entry->m_collidable[0];
-	hkCollidable_s010fbd10* b = entry->m_collidable[1];
-	const hkMotionState* ma = (const hkMotionState*)a->m_motion;
-	const hkMotionState* mb = (const hkMotionState*)b->m_motion;
-	in.m_bodyA = a;
-	in.m_bodyB = b;
-	in.m_input = input;
-	in.m_contactMgr = entry->m_contactMgr;
-	calcTimInfo(ma, mb, input->m_stepInfo, linearTimInfo);
-
-	float dist = 0.0f;
-	bool invalidatedNormal = false;
-	if (entry->m_sepNormalTime != input->m_stepInfo.m_startTime)
-	{
-		if (!input->m_collisionQualityInfo->m_useContinuousPhysics)
+		bool useNormal = true;
+		float distance;
+		if (entry->m_sepNormalTime != input->m_stepInfo.m_startTime)
+		{
+			if (!input->m_collisionQualityInfo->m_useContinuousPhysics)
+			{
+				entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
+				hkVector4_s010fbd10& normal = entry->m_sepNormal;
+				normal.x = normal.y = normal.z = normal.w = 0.0f;
+				normal(3) = -HK_REAL_MAX;
+				distance = -HK_REAL_MAX;
+				useNormal = false;
+			}
+			else
+			{
+				::hkTimerCommand("TtrecalcT0");
+				{
+					struct
+					{
+						hkAgent3Input_s010fbd10 m_input;
+						hkCdBody m_bodyA, m_bodyB;
+						hkTransform_s010fbd10 m_transformA, m_transformB;
+					} atT0;
+					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyA->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformA);
+					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyB->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformB);
+					atT0.m_input.m_bodyA = &atT0.m_bodyA;
+					atT0.m_input.m_bodyB = &atT0.m_bodyB;
+					atT0.m_input.m_contactMgr = in.m_contactMgr;
+					atT0.m_input.m_input = in.m_input;
+					atT0.m_bodyA.setShape(in.m_bodyA->m_shape, in.m_bodyA->m_shapeKey);
+					atT0.m_bodyB.setShape(in.m_bodyB->m_shape, in.m_bodyB->m_shapeKey);
+					atT0.m_bodyB.m_parent = in.m_bodyB;
+					atT0.m_bodyA.m_parent = in.m_bodyA;
+					atT0.m_bodyA.m_motion = &atT0.m_transformA;
+					atT0.m_bodyB.m_motion = &atT0.m_transformB;
+					atT0.m_input.m_aTb.setMulInverseMul(atT0.m_transformA, atT0.m_transformB);
+					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormal(&atT0.m_input, agentData, &entry->m_sepNormal);
+				}
+				::hkTimerCommand(hkMonitorTimerEndTag);
+			}
+		}
+		if (useNormal)
 		{
 			entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
-			((hkUint32*)&entry->m_sepNormal)[0] = 0;
-			((hkUint32*)&entry->m_sepNormal)[1] = 0;
-			((hkUint32*)&entry->m_sepNormal)[2] = 0;
-			((hkUint32*)&entry->m_sepNormal)[3] = 0xff7fffee;
-			dist = -HK_REAL_MAX;
-			invalidatedNormal = true;
-		}
-		else
-		{
+			distance = entry->m_sepNormal.w - hkDot4xyz1(in.m_linearTimInfo, entry->m_sepNormal);
+			if (distance >= input->m_tolerance)
 			{
-				void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
-				if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_)
-				{
-					hkUint32* c_ = (hkUint32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-					c_[0] = (hkUint32)(const char*)"TtrecalcT0"; c_[1] = (hkUint32)__rdtsc();
-					TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3);
-				}
-			}
-			hkTransform_s010fbd10 xformA, xformB;
-			hkSweptTransformUtil::lerp2(ma->m_sweptTransform, input->m_stepInfo.m_startTime, xformA);
-			hkSweptTransformUtil::lerp2(mb->m_sweptTransform, input->m_stepInfo.m_startTime, xformB);
-			hkCdBody cdA, cdB;
-			cdA.m_shape = a->m_shape; cdA.m_shapeKey = a->m_shapeKey; cdA.m_motion = &xformA; cdA.m_parent = a;
-			cdB.m_shape = b->m_shape; cdB.m_shapeKey = b->m_shapeKey; cdB.m_motion = &xformB; cdB.m_parent = b;
-			hkAgent3ProcessInput in2;
-			in2.m_bodyA = &cdA;
-			in2.m_bodyB = &cdB;
-			in2.m_input = input;
-			in2.m_contactMgr = entry->m_contactMgr;
-			in2.m_aTb.setMulInverseMul(xformA, xformB);
-			dispatcher->m_agent3Func[entry->m_agentType].m_sepNormal(&in2, (char*)entry + 0x30, &entry->m_sepNormal);
-			{
-				void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
-				if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_)
-				{
-					hkUint32* c_ = (hkUint32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-					c_[0] = (hkUint32)hkMonitorTimerEndTag; c_[1] = (hkUint32)__rdtsc();
-					TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3);
-				}
+				entry->m_sepNormal(3) = distance;
+				if (entry->m_numContactPoints)
+					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_func08(entry, agentData, entry->m_contactMgr);
+				return;
 			}
 		}
+		in.m_distAtT1 = distance;
+		in.m_aTb.setMulInverseMul(motionA.m_transform, motionB.m_transform);
+		input->m_dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, agentData, &entry->m_sepNormal, output);
+		break;
 	}
-
-	if (!invalidatedNormal)
-	{
-		entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
-		dist = entry->m_sepNormal.w
-		       - (((linearTimInfo.z * entry->m_sepNormal.z + linearTimInfo.y * entry->m_sepNormal.y)
-		           + linearTimInfo.x * entry->m_sepNormal.x) + linearTimInfo.w);
-		if (input->m_tolerance <= dist)
-		{
-			entry->m_sepNormal.w = dist;
-			if (entry->m_numContactPoints)
-				dispatcher->m_agent3Func[entry->m_agentType].m_func08(entry, (char*)entry + 0x30, entry->m_contactMgr);
-			return;
-		}
+	case 6:   // agent of the older kind
+		entry->m_agent->processCollision(entry->m_collidable[0], entry->m_collidable[1], input, output);
+		break;
 	}
-
-	distAtT1 = dist;
-	in.m_aTb.setMulInverseMul(ma->m_transform, mb->m_transform);
-	dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, (char*)entry + 0x30,
-	                                                         &entry->m_sepNormal, output);
 }
 
 } // namespace mig_s010fbd10
@@ -9447,7 +8937,9 @@ void hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly(const hkAgentNnTrack& t
 }
 
 // hkCapsuleTriangleAgent3 entry points from the 0x010fc700 slice (kept here beside the statistics)
-} class hkVector4;
+} struct hkContactPointF;
+void hkCollideCapsuleUtilManifoldCapsVsTriangle(const float* cap, float capRadius, const float* tri, float triRadius, const float* sc, float extraRadius, int singleCheck, hkContactPointF* out);   // 0x01107270, Havok/_at_01100000.cpp
+class hkVector4;
 struct hkCollideTriangleUtil_s0110_5630
 {
 	struct PointTriangleDistanceCache { unsigned int m_data[6]; };
@@ -9457,14 +8949,14 @@ namespace mig_s010fc700 { typedef ::hkCollideTriangleUtil_s0110_5630::PointTrian
 struct hkCapsuleShapeData
 {
 	char      m_pad00[0xc];      // +0x00
-	hkUint32  m_shapeKey;        // +0x0c
+	float     m_radius;          // +0x0c
 	hkVector4 m_endA;            // +0x10
 	hkVector4 m_endB;            // +0x20
 };
 struct hkTriangleShapeData
 {
 	char      m_pad00[0xc];      // +0x00
-	hkUint32  m_shapeKey;        // +0x0c
+	float     m_radius;          // +0x0c
 	hkVector4 m_vertex0;         // +0x10
 	hkVector4 m_vertex1;         // +0x20
 	hkVector4 m_vertex2;         // +0x30
@@ -9550,47 +9042,66 @@ extern "C" void* __cdecl hkCapsuleTriangleAgent3_cleanup(hkAgentEntry* entry, hk
 	return pointIds + 0x10;
 }
 
-void __cdecl hkCollideCapsuleUtilManifoldCapsVsTriangle(
-    const hkVector4* capsulePoints, hkUint32 capsuleShapeKey,
-    const hkVector4* trianglePoints, hkUint32 triangleShapeKey,
-    const PointTriangleDistanceCache& cache, float maxDistance, int flags,
-    hkVector4* manifold);                                                       // 0x01107270
-
-static __forceinline hkVector4 transformPoint(const hkTransform& t, const hkVector4& p)
+// The FPU form of hkVector4Util::transformPoints: the matrix is copied to the stack first, then each point goes through
+// three floats, with the rows of the matrix read by index.
+static __forceinline float transformRow(const hkVector4* m, int row, float vx, float vy, float vz)
 {
-	hkVector4 out;
-	out.x = (t.col0[0] * p.x + (t.col1[0] * p.y + t.col2[0] * p.z)) + t.trans[0];
-	out.y = (t.col0[1] * p.x + (t.col1[1] * p.y + t.col2[1] * p.z)) + t.trans[1];
-	out.z = (t.col0[2] * p.x + (t.col1[2] * p.y + t.col2[2] * p.z)) + t.trans[2];
-	out.w = 0.0f;
-	return out;
+	return (&m[0].x)[row] * vx + (&m[1].x)[row] * vy + (&m[2].x)[row] * vz + (&m[3].x)[row];
+}
+static __forceinline void transformPoints(const hkTransform& t, const hkVector4* in, int num, hkVector4* out)
+{
+	hkVector4 m[4];
+	hkFpu::copy4(m[0], *(const hkVector4*)t.col0);
+	hkFpu::copy4(m[1], *(const hkVector4*)t.col1);
+	hkFpu::copy4(m[2], *(const hkVector4*)t.col2);
+	hkFpu::copy4(m[3], *(const hkVector4*)t.trans);
+	for (int i = 0; i < num; i++)
+	{
+		hkVector4& o = out[i];
+		const float vx = in[i].x, vy = in[i].y, vz = in[i].z;
+		o.x = transformRow(m, 0, vx, vy, vz);
+		o.y = transformRow(m, 1, vx, vy, vz);
+		o.z = transformRow(m, 2, vx, vy, vz);
+		o.w = 0.0f;
+	}
+}
+static __forceinline void capsuleTriangleManifold(const hkVector4* capsule, const float& capsuleRadius, const hkVector4* triangle, const float& triangleRadius,
+                                                  const PointTriangleDistanceCache& cache, float tolerance, ::hkContactPoint_s010f_3460* points)
+{
+	::hkCollideCapsuleUtilManifoldCapsVsTriangle(&capsule->x, capsuleRadius, &triangle->x, triangleRadius,
+	                                             (const float*)&cache, tolerance, 0, (hkContactPointF*)points);
 }
 
-// @ 0x010fd0f0
+// @ 0x010fd0f0 ?sepNormal@hkCapsuleTriangleAgent3_s010fc700@mig_s010fc700@@SAXABUhkAgent3Input@2@PAXAAVhkVector4_s010fc700@2@@Z
 void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentData, hkVector4& normal)
 {
 	const hkCapsuleShapeData* capsule = (const hkCapsuleShapeData*)input.m_pairA->m_shape;
-	const hkTransform& capTransform = *input.m_pairA->m_transform;
 	const hkTriangleShapeData* triangle = (const hkTriangleShapeData*)input.m_pairB->m_shape;
-	const hkTransform& triTransform = *input.m_pairB->m_transform;
 
 	hkVector4 capsulePoints[2];
+	transformPoints(*input.m_pairA->m_transform, &capsule->m_endA, 2, capsulePoints);
 	hkVector4 trianglePoints[3];
-	capsulePoints[0] = transformPoint(capTransform, capsule->m_endA);
-	capsulePoints[1] = transformPoint(capTransform, capsule->m_endB);
-	trianglePoints[0] = transformPoint(triTransform, triangle->m_vertex0);
-	trianglePoints[1] = transformPoint(triTransform, triangle->m_vertex1);
-	trianglePoints[2] = transformPoint(triTransform, triangle->m_vertex2);
+	transformPoints(*input.m_pairB->m_transform, &triangle->m_vertex0, 3, trianglePoints);
 
-	hkVector4 manifold[2];
-	hkCollideCapsuleUtilManifoldCapsVsTriangle(capsulePoints, capsule->m_shapeKey,
-	                                           trianglePoints, triangle->m_shapeKey,
-	                                           *(const PointTriangleDistanceCache*)((char*)agentData + 8),
-	                                           HK_REAL_MAX, 0, manifold);
-	if (manifold[0].w < manifold[1].w)
-		normal = manifold[0];
+	// the capsule's two ends and the closest point; the distance is in the normal's w
+	::hkContactPoint_s010f_3460 points[3];
+	capsuleTriangleManifold(capsulePoints, capsule->m_radius, trianglePoints, triangle->m_radius,
+	                        *(const PointTriangleDistanceCache*)((char*)agentData + 8), HK_REAL_MAX, points);
+
+	if (points[0].m_separatingNormal.w < points[1].m_separatingNormal.w)
+	{
+		normal.x = points[0].m_separatingNormal.x;
+		normal.y = points[0].m_separatingNormal.y;
+		normal.z = points[0].m_separatingNormal.z;
+		normal.w = points[0].m_separatingNormal.w;
+	}
 	else
-		normal = manifold[1];
+	{
+		normal.x = points[1].m_separatingNormal.x;
+		normal.y = points[1].m_separatingNormal.y;
+		normal.z = points[1].m_separatingNormal.z;
+		normal.w = points[1].m_separatingNormal.w;
+	}
 }
 
 } // namespace mig_s010fc700

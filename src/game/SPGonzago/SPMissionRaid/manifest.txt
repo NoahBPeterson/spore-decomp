@@ -33,3 +33,5 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?GetTravelProgress@cRaidEvent@@QAEMXZ  00c5b860  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?HandleMessage_020@RaidHandler@SP@@QAE_NIPAX@Z  00c5e020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?Update@cRaidEvent@@QAEHH@Z  00c5e260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5d640@SP@@YAXPAXPAURecVec@1@PAH22@Z  00c5d640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?DoBuildingDamage@SP@@YAXPAUcForceList@1@PAUcBattle@1@HPAH2HPAM3PA_NI@Z  00c5c860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

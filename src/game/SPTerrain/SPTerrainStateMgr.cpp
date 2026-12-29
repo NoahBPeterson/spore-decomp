@@ -152,6 +152,7 @@ __forceinline void RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2)
     FUN_0067ff30(rgb.x, rgb.y, rgb.z, p0, p1, p2);
 }
 void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
+int FUN_0067fe30(float* out, float h, float s, float l);  // SPEngine/_at_00670000.cpp
 
 struct IRefObject_00fbc130 {
     virtual void v00();
@@ -196,9 +197,21 @@ struct IApp_00fbc770 {
 namespace SP {
 __forceinline IApp_00fbc770* App_00fbc770() { return (IApp_00fbc770*)App(); }  // 0x0067dd10
 }
-extern int gLightCountA_00fbc770;                       // 0x015b15c8
-extern float gLightBlend_00fbc770;                      // 0x015b15c4
-extern int gLightCountB_00fbc770;                       // 0x015b15cc
+static float gLightBlend = 0.4f;                        // 0x015b15c4
+static int gLightCountA = 3;                            // 0x015b15c8
+static int gLightCountB = 3;                            // 0x015b15cc
+
+// One light color. Fade takes the brightness by reference and reaches the alpha through a reference, as retail's code needs.
+struct LightColor_00fbc290 : public Vec4 {
+    __forceinline float& Alpha() { return w; }
+    __forceinline void Fade(const float& light)
+    {
+        x *= light;
+        y *= light;
+        z *= light;
+        Alpha() *= light;
+    }
+};
 
 struct cTerrainStateMgr_00fbc130 {
     void* mpTerrainSphere;                              // +0x000
@@ -235,8 +248,8 @@ struct cTerrainStateMgr_00fbc130 {
     char pad334[0x348 - 0x334];
     void* m348;                                         // +0x348
     char pad34c[0x3cc - 0x34c];
-    float mLightColor[3][4];                            // +0x3cc
-    float mLightScale[3][4];                            // +0x3fc
+    Vec4 mLightColor[3];                                // +0x3cc
+    Vec4 mLightScale[3];                                // +0x3fc
     char pad42c[0x4f8 - 0x42c];
     float m4f8;                                         // +0x4f8
     char pad4fc[0x5fc - 0x4fc];
@@ -245,7 +258,7 @@ struct cTerrainStateMgr_00fbc130 {
     float m620;                                         // +0x620
 
     void UpdateFromDefinition(SP::cPropertyList* def);  // 0x00fbc130
-    void ComputeLightColors(float* out, bool flag);     // 0x00fbc290
+    void ComputeLightColors(LightColor_00fbc290* colors, bool flag);  // 0x00fbc290
     void UpdateLightColors(float t, bool flag);         // 0x00fbc770
     void SetTemperature(float temp);                    // 0x00fbcc20
     void DestroySubObjects();                           // 0x00fbcd80
@@ -353,6 +366,8 @@ struct cTerrainMapSet_s00fbf570 {
     float mWaterHeight;                                              // +0x3c
     float mWaterDelta;                                               // +0x40
     float mBeachHeight;                                              // +0x44
+    float GetWaterLevel() const { return (mWaterDelta + mWaterHeight) * mMaxHeight; }
+    float GetBeachLevel() const { return (mBeachHeight + mWaterHeight) * mMaxHeight; }
     void SetTime(float t);                                           // 0x00f924f0
 };
 struct cImage32_s00fbf570 {
@@ -364,19 +379,54 @@ struct cImage32_s00fbf570 {
 struct cCamera_s00fbf570 { uint32_t pad00[12]; Vec3 mPosition; };    // +0x30
 struct cCurve_s00fbf570 { uint32_t data[5]; };
 double EvalCurve_s00fbf570(void* curve, float t);                     // 0x00fb9870
-__forceinline float EvalCurve_s00fbf570(const cCurve_s00fbf570* curve, float t)
-{
-    return (float)EvalCurve_s00fbf570((void*)curve, t);
-}
-void FUN_00fb9950(float* out, int* curve, float t);
-__forceinline Vec3 EvalColorCurve_s00fbf570(const cCurve_s00fbf570* curve, float t)  // 0x00fb9950
-{
-    Vec3 color;
-    FUN_00fb9950(&color.x, (int*)curve, t);
-    return color;
-}
+// A (low, high) pair, what the light and sky curves hold per key.
+struct cLightRange_s00fbf570 { float mLow, mHigh; cLightRange_s00fbf570() {} };
+__declspec(noalias) void FUN_00fb9950(float* out, int* curve, float t);
 extern "C" long double TerraScatter(void* scatter) throw(...);        // 0x00fc2ab0
 __forceinline float GetAltitude_s00fbf570(const Vec3* p) { return (float)TerraScatter((void*)p); }
+__forceinline float LengthSquared_s00fbf570(const Vec3& v)
+{
+    float lengthSquared = v.x * v.x;
+    lengthSquared += v.z * v.z;
+    lengthSquared += v.y * v.y;
+    return lengthSquared;
+}
+// Built at run time (retail guards the static with a flag), although the constructor leaves it unset.
+struct cSunConstant_s00fbf570 : Vec4 { cSunConstant_s00fbf570() {} };
+// The two unit vectors of the sun test; the 1e-8 keeps a zero vector finite.
+__forceinline Vec3 SunDirection_s00fbf570(const Vec3& v)
+{
+    const float z = v.z, y = v.y, x = v.x;
+    float lengthSquared = x * x;
+    lengthSquared += y * y;
+    lengthSquared += z * z;
+    const float scale = 1.0f / sqrtf(lengthSquared + 1e-8f);
+    Vec3 unit;
+    unit.x = scale * x;
+    unit.y = scale * y;
+    unit.z = scale * z;
+    return unit;
+}
+__forceinline Vec3 CameraDirection_s00fbf570(const Vec3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    float lengthSquared = x * x;
+    lengthSquared += z * z;
+    lengthSquared += y * y;
+    const float scale = 1.0f / sqrtf(lengthSquared + 1e-8f);
+    Vec3 unit;
+    unit.x = scale * x;
+    unit.y = scale * y;
+    unit.z = scale * z;
+    return unit;
+}
+__forceinline float Dot_s00fbf570(const Vec3& a, const Vec3& b)
+{
+    float dot = a.x * b.x;
+    dot += a.z * b.z;
+    dot += a.y * b.y;
+    return dot;
+}
 struct cTerrainEditor_s00fbf570 { bool IsActive(); };                 // 0x00f678a0
 namespace SP {
 __forceinline cTerrainEditor_s00fbf570* TerrainEditor_s00fbf570()      // 0x00f48a70
@@ -426,7 +476,7 @@ struct cLightingParams_s00fbf570 {
     uint32_t pad84[4];
     float mExposure;          // +0x94
 };
-struct cLightBuffer_s00fbf570 { uint32_t data[17]; };
+struct cLightBuffer_s00fbf570 { Vec4 mLights[3]; };
 struct ILightingManager_s00fbf570 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -440,7 +490,41 @@ __forceinline ILightingManager_s00fbf570* LightingManager_s00fbf570()      // 0x
     return (ILightingManager_s00fbf570*)LightingManager();
 }
 }
-struct cLightColor_s00fbf570 { float mAlpha; float mScaleA; float mScaleB; float pad; };
+struct cLightColor_s00fbf570 {
+    float mAlpha, mScaleA, mScaleB, pad;
+    float GetIntensity() const { return mScaleB * mScaleA; }
+};
+// The sky tint and the fog levels, both written through a reference (they alias the members read beside them).
+struct cSkyTint_s00fbf570 {
+    float r, g, b, a;
+    void SetBGRA8(const unsigned char* pixel)
+    {
+        b = pixel[0] * (1.0f / 255.0f);
+        g = pixel[1] * (1.0f / 255.0f);
+        r = pixel[2] * (1.0f / 255.0f);
+        a = pixel[3] * (1.0f / 255.0f);
+    }
+};
+struct cFogLevels_s00fbf570 { float m00, m04, mBeachLevel, mWaterLevel; };
+// The atmosphere shader constants, +0x45c..+0x4f7 of the manager.
+struct cAtmosphereConstants_s00fbf570 {
+    Vec3 mCameraPos;          // +0x00
+    float mCameraPosW;        // +0x0c
+    Vec3 mSunDir;             // +0x10
+    float mSunDirW;           // +0x1c
+    Matrix4 mSunMatrix;       // +0x20
+    float mRadius;            // +0x60
+    float mMaxHeight;         // +0x64
+    float mHeight;            // +0x68
+    float mFade;              // +0x6c
+    float mCameraDistance;    // +0x70
+    float mCameraAltitude;    // +0x74
+    float m78, m7c;           // +0x78
+    float m80, m84, m88, m8c; // +0x80
+    float mShadowIntensity;   // +0x90
+    float mExposure;          // +0x94
+    float mSunIntensity;      // +0x98
+};
 struct cTerrainStateMgr_s00fbf570 {
     uint32_t pad000;
     cTerrainMapSet_s00fbf570* mpMapSet;     // +0x004
@@ -495,25 +579,11 @@ struct cTerrainStateMgr_s00fbf570 {
     Vec4 mOut3bc;                           // +0x3bc
     Vec4 mLightColor[3];                    // +0x3cc
     cLightColor_s00fbf570 mLightScale[3];   // +0x3fc
-    float mSky[4];                          // +0x42c (b, g, r, a)
-    float m43c, m440, m444, m448, m44c;     // +0x43c
+    cSkyTint_s00fbf570 mSky;                // +0x42c
+    cFogLevels_s00fbf570 mFogLevels;        // +0x43c
+    float m44c;                             // +0x44c
     uint32_t pad450[3];
-    Vec3 mCameraPos;                        // +0x45c
-    float mCameraPosW;                      // +0x468
-    Vec3 mOutSunDir;                        // +0x46c
-    float mOutSunDirW;                      // +0x478
-    Matrix4 mOutSunMatrix;                  // +0x47c
-    float mRadius;                          // +0x4bc
-    float mMaxHeight;                       // +0x4c0
-    float mAtmosphereHeight;                // +0x4c4
-    float mAtmosphereFade;                  // +0x4c8
-    float mCameraDistance;                  // +0x4cc
-    float mCameraAltitude;                  // +0x4d0
-    float m4d4, m4d8;                       // +0x4d4
-    float m4dc, m4e0, m4e4, m4e8;           // +0x4dc
-    float mShadowIntensity;                 // +0x4ec
-    float mExposureOut;                     // +0x4f0
-    float mSunIntensity;                    // +0x4f4
+    cAtmosphereConstants_s00fbf570 mAtmosphere;  // +0x45c
     uint32_t pad4f8;
     float mLatitudeOut;                     // +0x4fc
     float mTimeOfDayInv;                    // +0x500
@@ -544,19 +614,24 @@ struct cTerrainStateMgr_s00fbf570 {
     __forceinline void UpdateWater();                                // 0x00fbdc60
     __forceinline void BuildSunLights(cLightBuffer_s00fbf570* out, int flags)  // 0x00fbc290
     {
-        ((cTerrainStateMgr_00fbc130*)this)->ComputeLightColors((float*)out, flags != 0);
+        ((cTerrainStateMgr_00fbc130*)this)->ComputeLightColors((LightColor_00fbc290*)out, flags != 0);
     }
 
     __forceinline void SetLight(int i)
     {
-        float s = mLightScale[i].mScaleB * mLightScale[i].mScaleA;
-        mLight[i].x = s * mLightColor[i].x;
-        mLight[i].y = mLightColor[i].y * s;
-        mLight[i].z = mLightColor[i].z * s;
-        mLight[i].w = mLightColor[i].w * s;
-        mLight[i].w = mLightScale[i].mAlpha;
+        float* const light = &mLight[i].x;
+        const float s = mLightScale[i].GetIntensity();
+        const Vec4& color = mLightColor[i];
+        const Vec4Init scaled(color.x * s, color.y * s, color.z * s, color.w * s);
+        light[0] = scaled.x;
+        light[1] = scaled.y;
+        light[2] = scaled.z;
+        light[3] = scaled.w;
+        Vec4& out = mLight[i];
+        out.w = mLightScale[i].mAlpha;
     }
 
+    __forceinline void UpdateSunIntensity(float altitude, int lightArg, const Vec3& cameraPos);
     void Update(cCamera_s00fbf570* camera, int unused, int lightArg); // 0x00fbf570
 };
 
@@ -1318,7 +1393,7 @@ struct cPlanetLike {
     float ComputeAmbient();                                 // 0x00fb88d0
     __declspec(noinline) Vec3* SampleTerrainRampColor(Vec3* out, float phase);   // 0x00fb8dd0
     void BlendPhaseColorRow50c(float* out);                 // 0x00fb9ad0
-    float* ComputeSunLight(float* out, float altitude, int a);  // 0x00fb9610
+    __declspec(noalias) float* ComputeSunLight(float* out, float altitude, int a);  // 0x00fb9610
     double GetSunAngleFactor(float altitude);                   // 0x00fb9740
     __declspec(noinline) void BlendPhaseColorRow54c(Vec4* out);                  // 0x00fb9ca0
     void LookupAnimTintColor(int flag);                     // 0x00fb9500
@@ -1815,165 +1890,150 @@ void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
         m080 = key2.mInstance;
 }
 
+typedef void (__cdecl* RGBToHSLFn_00fbc290)(s00fb84e0::ColorRGB color, float* h, float* s, float* l);   // 0x0067ff30
+namespace s00fb84e0 {
+__forceinline ColorRGB operator-(const ColorRGB& a, const ColorRGB& b) { return ColorRGB(a.r - b.r, a.g - b.g, a.b - b.b); }
+__forceinline ColorRGB operator+(const ColorRGB& a, const ColorRGB& b) { return ColorRGB(a.r + b.r, a.g + b.g, a.b + b.b); }
+__forceinline ColorRGB operator*(const ColorRGB& a, float s) { return ColorRGB(a.r * s, a.g * s, a.b * s); }
+}
+static __forceinline float Lerp_00fbc290(float from, float to, float t) { return (to - from) * t + from; }
+
 // @ 0x00fbc290
-void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
+void cTerrainStateMgr_00fbc130::ComputeLightColors(LightColor_00fbc290* colors, bool flag)
 {
-    float v = (float)((double)(gLightCountA_00fbc770 - 1) * (double)gLightBlend_00fbc770);
-    int blend = (int)v;
-    float frac = v - (float)(unsigned)blend;
-    CloudImage_00fbc130* img = mpImageMain;
+    const float v = (float)((double)(gLightCountA - 1) * (double)gLightBlend);
+    const int blend = SseTruncToInt(v);
+    const float frac = (v - (float)(unsigned)blend);  // the parentheses matter for the operand order further down
+    CloudImage_00fbc130* const img = mpImageMain;
+    const unsigned w = img->mnWidth;
+    const unsigned lines = img->mnHeight;
+    const int row = SseFloorToInt((1.0f - gLightBlend) * (float)(lines - 1));
+    const int col = SseFloorToInt((float)(w - 1) * m030);
 
-    int w = img->mnWidth;
-    int h1 = img->mnHeight - 1;
-    float fh1 = (float)h1;
-    if (h1 < 0)
-        fh1 = fh1 + 4294967296.0f;
-    float invA = 1.0f - gLightBlend_00fbc770;
-    int col = SseFloorToInt(invA * fh1);
-
-    int w1 = w - 1;
-    float fw1 = (float)w1;
-    if (w1 < 0)
-        fw1 = fw1 + 4294967296.0f;
-    int row = SseFloorToInt(fw1 * m030);
-
-    bool fromImage = false;
-    if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
-            uint8_t* data = img->mpData + (col * w + row) * 4;
-            out[2] = (float)data[0] * 0.003921569f;
-            out[1] = (float)data[1] * 0.003921569f;
-            out[0] = (float)data[2] * 0.003921569f;
-            fromImage = true;
-        }
-    }
-    if (!fromImage) {
-        float R = m28c;
-        float G = m290;
-        float B = m294;
+    if (!m264 && (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag)) {
+        const uint8_t* const pixel = img->mpData + (row * w + col) * 4;
+        colors[0].z = (float)pixel[0] * 0.003921569f;
+        colors[0].y = (float)pixel[1] * 0.003921569f;
+        colors[0].x = (float)pixel[2] * 0.003921569f;
+    } else {
+        s00fb84e0::ColorRGB color;
+        color.r = m28c;
+        color.g = m290;
+        color.b = m294;
+        const float t = 1.0f - gLightBlend;
         float h, s, l;
-        RGBToHSL_00fbc770(Vec3Init(R, G, B), &h, &s, &l);
-        Vec3 rgb;
-        HSLToRGB_00fbc770(Vec3Init(h, s * 0.5f, l), &rgb);
-        out[0] = (rgb.x - R) * invA + R;
-        out[1] = (rgb.y - G) * invA + G;
-        out[2] = (rgb.z - B) * invA + B;
+        reinterpret_cast<RGBToHSLFn_00fbc290>(&FUN_0067ff30)(color, &h, &s, &l);
+        s00fb84e0::ColorRGB pale;
+        FUN_0067fe30(&pale.r, h, s * 0.5f, l);
+        const s00fb84e0::ColorRGB mixed = (pale - color) * t + color;
+        colors[0].x = mixed.r;
+        colors[0].y = mixed.g;
+        colors[0].z = mixed.b;
     }
-    out[3] = 1.0f;
+    colors[0].w = 1.0f;
 
-    uint8_t* dataA = mpImageA->mpData;
-    int idx = (col * w + row) * 4;
-    out[6] = (float)dataA[idx + 0] * 0.003921569f;
-    out[5] = (float)dataA[idx + 1] * 0.003921569f;
-    out[4] = (float)dataA[idx + 2] * 0.003921569f;
-    out[7] = 1.0f;
+    const int offset = (row * w + col) * 4;
+    const uint8_t* const pixelA = mpImageA->mpData + offset;
+    colors[1].z = (float)pixelA[0] * 0.003921569f;
+    colors[1].y = (float)pixelA[1] * 0.003921569f;
+    colors[1].x = (float)pixelA[2] * 0.003921569f;
+    float& opaque = colors[1].w;  // through a reference: as a plain member store cl moves it up
+    opaque = 1.0f;
 
-    uint8_t* dataB = mpImageB->mpData;
-    out[10] = (float)dataB[idx + 0] * 0.003921569f;
-    out[9] = (float)dataB[idx + 1] * 0.003921569f;
-    out[11] = 1.0f;
-    out[8] = (float)dataB[idx + 2] * 0.003921569f;
+    const uint8_t* const pixelB = mpImageB->mpData + offset;
+    colors[2].z = (float)pixelB[0] * 0.003921569f;
+    colors[2].y = (float)pixelB[1] * 0.003921569f;
+    colors[2].x = (float)pixelB[2] * 0.003921569f;
+    colors[2].w = 1.0f;
 
-    uint8_t* dataC = mpImageC->mpData;
-    int idxC = ((int)(fh1 * gLightBlend_00fbc770) * w + (int)(fw1 * m02c)) * 4;
-    float scale = (float)dataC[idxC + 0] * 0.003921569f;
+    const int rowC = SseTruncToInt((float)(lines - 1) * gLightBlend);
+    const int colC = SseTruncToInt(m02c * (float)(w - 1));
+    const float scale = (float)mpImageC->mpData[(rowC * w + colC) * 4] * 0.003921569f;
 
-    int i = blend;
-    float s0 = (m200 * scale) * ((m21c[i + 4] - m21c[i + 3]) * frac + m21c[i + 3]);
-    out[0] = out[0] * s0;
-    out[1] = s0 * out[1];
-    out[3] = (m21c[i + 1] - m21c[i + 0]) * frac + m21c[i + 0];
-    out[2] = s0 * out[2];
+    Vec4 blends[3];  // x the alpha, y * z the brightness
+    blends[0].x = Lerp_00fbc290(m21c[blend], m21c[blend + 1], frac);
+    blends[1].x = Lerp_00fbc290(m21c[blend + 6], m21c[blend + 7], frac);
+    blends[2].x = Lerp_00fbc290(m21c[blend + 12], m21c[blend + 13], frac);
+    blends[0].z = Lerp_00fbc290(m21c[blend + 3], m21c[blend + 4], frac);
+    blends[1].z = Lerp_00fbc290(m21c[blend + 9], m21c[blend + 10], frac);
+    blends[2].z = Lerp_00fbc290(m21c[blend + 15], m21c[blend + 16], frac);
+    blends[0].y = m200 * scale;
+    blends[1].y = *(float*)&m204 * scale;
+    blends[2].y = *(float*)&m208 * scale;
 
-    float s1 = (*(float*)&m204 * scale) * ((m21c[i + 10] - m21c[i + 9]) * frac + m21c[i + 9]);
-    out[4] = out[4] * s1;
-    out[5] = out[5] * s1;
-    out[6] = out[6] * s1;
-    out[7] = (m21c[i + 7] - m21c[i + 6]) * frac + m21c[i + 6];
-
-    float s2 = (*(float*)&m208 * scale) * ((m21c[i + 16] - m21c[i + 15]) * frac + m21c[i + 15]);
-    out[8] = out[8] * s2;
-    out[9] = out[9] * s2;
-    out[10] = out[10] * s2;
-    out[11] = (m21c[i + 13] - m21c[i + 12]) * frac + m21c[i + 12];
+    colors[0].Fade(blends[0].y * blends[0].z);
+    colors[0].w = blends[0].x;
+    colors[1].Fade(blends[1].y * blends[1].z);
+    colors[1].w = blends[1].x;
+    colors[2].Fade(blends[2].y * blends[2].z);
+    colors[2].w = blends[2].x;
 }
 
 // @ 0x00fbc770
 void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
 {
-    float v = (float)((double)(gLightCountB_00fbc770 - 1) * (double)t);
-    int blend = (int)v;
-    float frac = v - (float)(unsigned)blend;
-    CloudImage_00fbc130* img = mpImageMain;
+    using s00fb84e0::ColorRGB;
+    const float v = (float)((double)(gLightCountB - 1) * (double)t);
+    const int blend = SseTruncToInt(v);
+    const float frac = v - (float)(unsigned)blend;
+    CloudImage_00fbc130* const img = mpImageMain;
+    const unsigned w = img->mnWidth;
+    const unsigned lines = img->mnHeight;
+    const int row = SseFloorToInt((1.0f - t) * (float)(lines - 1));
+    const int col = SseFloorToInt((float)(w - 1) * m030);
 
-    int w = img->mnWidth;
-    int h1 = img->mnHeight - 1;
-    float fh1 = (float)h1;
-    if (h1 < 0)
-        fh1 = fh1 + 4294967296.0f;
-    float invT = 1.0f - t;
-    int col = SseFloorToInt(invT * fh1);
-
-    int w1 = w - 1;
-    float fw1 = (float)w1;
-    if (w1 < 0)
-        fw1 = fw1 + 4294967296.0f;
-    int row = SseFloorToInt(fw1 * m030);
-
-    float rgb0;
-    bool fromImage = false;
-    if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
-            uint8_t* data = img->mpData + (col * w + row) * 4;
-            mLightColor[0][2] = (float)data[0] * 0.003921569f;
-            mLightColor[0][1] = (float)data[1] * 0.003921569f;
-            rgb0 = (float)data[2] * 0.003921569f;
-            fromImage = true;
-        }
-    }
-    if (!fromImage) {
-        float R = m28c;
-        float G = m290;
-        float B = m294;
+    // the colors and scales are written through pointers: as members, cl moves the image loads above the stores
+    Vec4* const colors = mLightColor;
+    if (!m264 && (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag)) {
+        const uint8_t* const pixel = img->mpData + (row * w + col) * 4;
+        colors[0].z = (float)pixel[0] * 0.003921569f;
+        colors[0].y = (float)pixel[1] * 0.003921569f;
+        colors[0].x = (float)pixel[2] * 0.003921569f;
+    } else {
+        ColorRGB color;
+        color.r = m28c;
+        color.g = m290;
+        color.b = m294;
+        const float inverse = 1.0f - t;
         float h, s, l;
-        RGBToHSL_00fbc770(Vec3Init(R, G, B), &h, &s, &l);
-        Vec3 rgb;
-        HSLToRGB_00fbc770(Vec3Init(h, s * 0.5f, l), &rgb);
-        mLightColor[0][1] = (rgb.y - G) * invT + G;
-        mLightColor[0][2] = (rgb.z - B) * invT + B;
-        rgb0 = (rgb.x - R) * invT + R;
+        reinterpret_cast<RGBToHSLFn_00fbc290>(&FUN_0067ff30)(color, &h, &s, &l);
+        ColorRGB pale;
+        FUN_0067fe30(&pale.r, h, s * 0.5f, l);
+        const ColorRGB mixed = (pale - color) * inverse + color;
+        colors[0].x = mixed.r;
+        colors[0].y = mixed.g;
+        colors[0].z = mixed.b;
     }
-    mLightColor[0][0] = rgb0;
-    mLightColor[0][3] = 1.0f;
+    colors[0].w = 1.0f;
 
-    uint8_t* dataA = mpImageA->mpData;
-    int idx = (col * w + row) * 4;
-    mLightColor[1][2] = (float)dataA[idx + 0] * 0.003921569f;
-    mLightColor[1][1] = (float)dataA[idx + 1] * 0.003921569f;
-    mLightColor[1][0] = (float)dataA[idx + 2] * 0.003921569f;
-    mLightColor[1][3] = 1.0f;
+    const int offset = (row * w + col) * 4;
+    const uint8_t* const pixelA = mpImageA->mpData + offset;
+    colors[1].z = (float)pixelA[0] * 0.003921569f;
+    colors[1].y = (float)pixelA[1] * 0.003921569f;
+    colors[1].x = (float)pixelA[2] * 0.003921569f;
+    colors[1].w = 1.0f;
 
-    uint8_t* dataB = mpImageB->mpData;
-    mLightColor[2][2] = (float)dataB[idx + 0] * 0.003921569f;
-    mLightColor[2][1] = (float)dataB[idx + 1] * 0.003921569f;
-    mLightColor[2][0] = (float)dataB[idx + 2] * 0.003921569f;
-    mLightColor[2][3] = 1.0f;
+    const uint8_t* const pixelB = mpImageB->mpData + offset;
+    colors[2].z = (float)pixelB[0] * 0.003921569f;
+    colors[2].y = (float)pixelB[1] * 0.003921569f;
+    colors[2].x = (float)pixelB[2] * 0.003921569f;
+    colors[2].w = 1.0f;
 
-    uint8_t* dataC = mpImageC->mpData;
-    int idxC = ((int)(fh1 * t) * w + (int)(fw1 * m02c)) * 4;
-    float scale = (float)dataC[idxC + 0] * 0.003921569f;
+    const int rowC = SseTruncToInt((float)(lines - 1) * t);
+    const int colC = SseTruncToInt((float)(w - 1) * m02c);
+    const float scale = (float)mpImageC->mpData[(rowC * w + colC) * 4] * 0.003921569f;
 
-    int i = blend;
-    mLightScale[0][0] = (m21c[i + 1] - m21c[i + 0]) * frac + m21c[i + 0];
-    mLightScale[1][0] = (m21c[i + 7] - m21c[i + 6]) * frac + m21c[i + 6];
-    mLightScale[2][0] = (m21c[i + 13] - m21c[i + 12]) * frac + m21c[i + 12];
-    mLightScale[0][2] = (m21c[i + 4] - m21c[i + 3]) * frac + m21c[i + 3];
-    mLightScale[1][2] = (m21c[i + 10] - m21c[i + 9]) * frac + m21c[i + 9];
-    mLightScale[2][2] = (m21c[i + 16] - m21c[i + 15]) * frac + m21c[i + 15];
-    mLightScale[0][1] = m200 * scale;
-    mLightScale[1][1] = *(float*)&m204 * scale;
-    mLightScale[2][1] = *(float*)&m208 * scale;
-    mLightScale[0][3] = 1.0f - m02c;
+    Vec4* const scales = mLightScale;
+    scales[0].x = Lerp_00fbc290(m21c[blend], m21c[blend + 1], frac);
+    scales[1].x = Lerp_00fbc290(m21c[blend + 6], m21c[blend + 7], frac);
+    scales[2].x = Lerp_00fbc290(m21c[blend + 12], m21c[blend + 13], frac);
+    scales[0].z = Lerp_00fbc290(m21c[blend + 3], m21c[blend + 4], frac);
+    scales[1].z = Lerp_00fbc290(m21c[blend + 9], m21c[blend + 10], frac);
+    scales[2].z = Lerp_00fbc290(m21c[blend + 15], m21c[blend + 16], frac);
+    scales[0].y = m200 * scale;
+    scales[1].y = *(float*)&m204 * scale;
+    scales[2].y = *(float*)&m208 * scale;
+    scales[0].w = 1.0f - m02c;
     m4f8 = scale;
 }
 
@@ -2088,6 +2148,27 @@ void cTerrainStateMgr_00fbc130::DestroySubObjects()
         operator delete[](m120);
 }
 
+__forceinline void cTerrainStateMgr_s00fbf570::UpdateSunIntensity(float altitude, int lightArg, const Vec3& cameraPos)
+{
+    cAtmosphereConstants_s00fbf570& atmosphere = mAtmosphere;
+    float skyAmount = altitude;
+    cLightRange_s00fbf570 sun;
+    ((cPlanetLike*)this)->ComputeSunLight(&sun.mLow, skyAmount, lightArg);
+    const float angleFactor = ((cPlanetLike*)this)->GetSunAngleFactor(GetAltitude_s00fbf570(&cameraPos));
+    const float dayFraction = 1.0f - mTimeOfDay;
+    cLightRange_s00fbf570 sky;
+    FUN_00fb9950(&sky.mLow, (int*)&mSkyColorCurve, dayFraction);
+    skyAmount = EvalCurve_s00fbf570(&mSkyAmountCurve, skyAmount);
+    const float amount = skyAmount;
+    sky.mLow *= amount;
+    skyAmount = amount * angleFactor;
+    atmosphere.mShadowIntensity = -((((mShadowMax - mShadowMin) * dayFraction + mShadowMin) * sun.mHigh) * atmosphere.mFade * sky.mHigh);
+    atmosphere.mExposure = mExposure;
+    atmosphere.mSunIntensity = mSunScale * sun.mLow + skyAmount + sky.mLow;
+    if (atmosphere.mSunIntensity < 0.0f)
+        atmosphere.mSunIntensity = 0.0f;
+}
+
 // @ 0x00fbf570
 void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, int lightArg)
 {
@@ -2121,57 +2202,55 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     if (camera)
         camPos = camera->mPosition;
 
-    cTerrainMapSet_s00fbf570* mapSet = mpMapSet;
-    float radius = mapSet->mRadius;
-    float maxHeight = mapSet->mMaxHeight;
-    float waterLevel = (mapSet->mWaterDelta + mapSet->mWaterHeight) * mapSet->mMaxHeight;
-    float beachLevel = (mapSet->mBeachHeight + mapSet->mWaterHeight) * mapSet->mMaxHeight;
-    float distance = sqrtf(camPos.y * camPos.y + (camPos.z * camPos.z + camPos.x * camPos.x));
+    float radius = mpMapSet->mRadius;
+    float maxHeight = mpMapSet->mMaxHeight;
+    float waterLevel = mpMapSet->GetWaterLevel();
+    float beachLevel = mpMapSet->GetBeachLevel();
+    float distance = sqrtf(LengthSquared_s00fbf570(camPos));
     if (SP::TerrainEditor_s00fbf570()->IsActive())
         distance = 1000.0f;
 
     if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode) {
-        cImage32_s00fbf570* ramp = mpSkyRamp;
-        int idx = SseFloorToInt((float)(ramp->mWidth - 1) * mLatitude);
-        const uint8_t* px = ramp->mpData + idx * 4;
-        mSky[2] = px[0] * (1.0f / 255.0f);
-        mSky[1] = px[1] * (1.0f / 255.0f);
-        mSky[0] = px[2] * (1.0f / 255.0f);
-        mSky[3] = px[3] * (1.0f / 255.0f);
+        const cImage32_s00fbf570* ramp = mpSkyRamp;
+        const unsigned int& last = ramp->mWidth - 1;
+        const int index = SseFloorToInt(last * mLatitude);
+        mSky.SetBGRA8(ramp->mpData + index * 4);
     } else {
-        mSky[0] = mSkyBrightness;
-        mSky[1] = mSkyRadius;
-        mSky[3] = 1.0f;
-        mSky[2] = mTerrainScaleDist;
+        cSkyTint_s00fbf570& sky = mSky;
+        sky.r = mSkyBrightness;
+        sky.g = mSkyRadius;
+        sky.b = mTerrainScaleDist;
+        sky.a = 1.0f;
     }
-    m43c = 0.0f;
-    m440 = m1e8;
-    m444 = beachLevel;
-    m448 = waterLevel;
+    cFogLevels_s00fbf570& levels = mFogLevels;
+    levels.m00 = 0.0f;
+    levels.m04 = m1e8;
+    levels.mBeachLevel = beachLevel;
+    levels.mWaterLevel = waterLevel;
 
-    float altitude = distance - radius;
-    float fog = SseClamp(altitude / mFogDistance, 0.0f, 1.0f);
+    float fog = SseClamp((distance - radius) / mFogDistance, 0.0f, 1.0f);
     SetCloudCover(fog * 0.6f + 0.39f, 0);
-    float atmosphere = EvalCurve_s00fbf570(&mHeightCurve, 1.0f - mTimeOfDay) * mpMapSet->mMaxHeight;
+    float atmosphereHeight = EvalCurve_s00fbf570(&mHeightCurve, 1.0f - mTimeOfDay) * mpMapSet->mMaxHeight;
 
-    mCameraPos = camPos;
-    mCameraPosW = 1.0f;
-    mOutSunDir = mSunDir;
-    mOutSunDirW = 0.0f;
-    mOutSunMatrix = mSunMatrix;
-    mAtmosphereHeight = atmosphere;
-    mRadius = radius;
-    mMaxHeight = maxHeight;
-    float fade = SseClamp01(altitude / (atmosphere + 1e-6f));
-    mAtmosphereFade = ((1.0f - fade) + 1.0f) * 0.5f;
-    mCameraDistance = distance;
-    mCameraAltitude = altitude;
-    m4d4 = 0.0f;
-    m4d8 = 0.0f;
-    m4dc = m13c;
-    m4e0 = m140;
-    m4e4 = m148;
-    m4e8 = m144;
+    cAtmosphereConstants_s00fbf570& atmosphere = mAtmosphere;
+    atmosphere.mCameraPos = camPos;
+    atmosphere.mCameraPosW = 1.0f;
+    mAtmosphere.mSunDir = mSunDir;
+    atmosphere.mSunDirW = 0.0f;
+    atmosphere.mSunMatrix = mSunMatrix;
+    atmosphere.mHeight = atmosphereHeight;
+    atmosphere.mRadius = radius;
+    atmosphere.mMaxHeight = maxHeight;
+    float fade = SseClamp01((distance - radius) / (atmosphereHeight + 1e-6f));
+    atmosphere.mFade = ((1.0f - fade) + 1.0f) * 0.5f;
+    atmosphere.mCameraDistance = distance;
+    atmosphere.mCameraAltitude = distance - radius;
+    atmosphere.m78 = 0.0f;
+    atmosphere.m7c = 0.0f;
+    atmosphere.m80 = m13c;
+    atmosphere.m84 = m140;
+    atmosphere.m88 = m148;
+    atmosphere.m8c = m144;
 
     mOutColorA0 = Vec4Init(mColorA0.x, mColorA0.y, mColorA0.z, 0.0f);
     mOutColorA1 = Vec4Init(mColorA1.x, mColorA1.y, mColorA1.z, 0.0f);
@@ -2182,35 +2261,23 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     mOut3bc = m110;
     mOut34c = m0b4;
 
-    Vec2 sun;
-    ((cPlanetLike*)this)->ComputeSunLight((float*)&sun, altitude, lightArg);
-    float angleFactor = ((cPlanetLike*)this)->GetSunAngleFactor(GetAltitude_s00fbf570(&camPos));
-    float dayFraction = 1.0f - mTimeOfDay;
-    Vec3 skyColor = EvalColorCurve_s00fbf570(&mSkyColorCurve, dayFraction);
-    float skyAmount = EvalCurve_s00fbf570(&mSkyAmountCurve, altitude);
+    UpdateSunIntensity(distance - radius, lightArg, camPos);
 
-    mShadowIntensity = -((((mShadowMax - mShadowMin) * dayFraction + mShadowMin) * sun.y) * mAtmosphereFade * skyColor.y);
-    mExposureOut = mExposure;
-    mSunIntensity = mSunScale * sun.x + skyAmount * angleFactor + skyColor.x * skyAmount;
-    if (mSunIntensity < 0.0f)
-        mSunIntensity = 0.0f;
+    const Vec3 sunDirection = SunDirection_s00fbf570(mSunDir);
+    const Vec3 cameraDirection = CameraDirection_s00fbf570(camPos);
+    float sunDot = Dot_s00fbf570(cameraDirection, sunDirection);
 
-    float invSun = 1.0f / sqrtf(mSunDir.x * mSunDir.x + mSunDir.y * mSunDir.y + mSunDir.z * mSunDir.z + 1e-8f);
-    float invCam = 1.0f / sqrtf(camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z + 1e-8f);
-    float sunDot = (invCam * camPos.x) * (invSun * mSunDir.x)
-                 + (invCam * camPos.z) * (invSun * mSunDir.z)
-                 + (invCam * camPos.y) * (invSun * mSunDir.y);
-
-    float daylight = SseClamp(altitude / atmosphere, 0.0f, 1.0f);
+    float daylight = SseClamp((distance - radius) / atmosphereHeight, 0.0f, 1.0f);
     float fogAmount = daylight;
     GetRenderer_s00fbf570()->SetAtmosphereAmount(daylight);
     if (sunDot < 0.0f)
         fogAmount = fabsf(sunDot) + daylight;
-    GetRenderer_s00fbf570()->SetFogAmount(SseClamp(fogAmount, 0.0f, 1.0f));
+    fogAmount = SseClamp(fogAmount, 0.0f, 1.0f);
+    GetRenderer_s00fbf570()->SetFogAmount(fogAmount);
 
     UpdateWater();
 
-    static Vec4 sSunDir;
+    static cSunConstant_s00fbf570 sSunDir;
     sSunDir.x = mSunDir.x;
     sSunDir.y = mSunDir.y;
     sSunDir.z = mSunDir.z;
@@ -2230,21 +2297,23 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
 
         cLightingParams_s00fbf570 params;
         params.mExposure = mExposure;
-        params.mShadowIntensity = mShadowIntensity;
-        params.mSunIntensity = mSunIntensity;
+        params.mShadowIntensity = mAtmosphere.mShadowIntensity;
+        params.mSunIntensity = mAtmosphere.mSunIntensity;
         params.mTimeOfDay = 1.0f - mTimeOfDay;
-        params.mAtmosphereTop = mAtmosphereHeight + mRadius;
-        params.mCameraHeight = distance - (atmosphere + radius);
+        params.mAtmosphereTop = mAtmosphere.mHeight + mAtmosphere.mRadius;
+        params.mCameraHeight = distance - (atmosphereHeight + radius);
         params.mScatter = Vec4Init(0.43f, 0.49f, 1.0f, 1.0f);
         params.mSunDir = sSunDir;
         params.mColor0 = mLightColor[0];
         params.mColor1 = mLightColor[1];
         params.mColor2 = mLightColor[2];
         params.mColorAlpha = Vec4Init(mLightScale[0].mAlpha, mLightScale[1].mAlpha, mLightScale[2].mAlpha, 0.0f);
-        params.mColorScale.x = mLightScale[0].mScaleB * mLightScale[0].mScaleA * 10.0f;
-        params.mColorScale.y = mLightScale[1].mScaleB * mLightScale[1].mScaleA * 10.0f;
-        params.mColorScale.z = mLightScale[2].mScaleB * mLightScale[2].mScaleA * 10.0f;
-        params.mColorScale.w = 0.0f;
+        const Vec4Init intensity(mLightScale[0].GetIntensity(), mLightScale[1].GetIntensity(), mLightScale[2].GetIntensity(), 0.0f);
+        const float red = intensity.x * 10.0f, green = intensity.y * 10.0f, blue = intensity.z * 10.0f, alpha = intensity.w * 10.0f;
+        params.mColorScale.x = red;
+        params.mColorScale.y = green;
+        params.mColorScale.z = blue;
+        params.mColorScale.w = alpha;
         lm->SetParams(&params);
     }
 }

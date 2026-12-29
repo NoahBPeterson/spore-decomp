@@ -506,7 +506,9 @@ struct hkSimpleMeshShape_s010c6490;
 hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale);   // 0x00b64040
 struct hkBoxShape_s00b63e30;
 hkBoxShape_s00b63e30* FUN_00b63e30(const hkBoxShape_s00b63e30* src, float s);   // 0x00b63e30
-void FUN_00b64470();                                   // 0x00b64470
+struct hkConvexVerticesShape_s010c0f80;
+struct hkConvexVerticesShape_s010c19a0;
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale);   // 0x00b64470
 struct IShapeSource {
     PV2 PV_s00b6_4470
     virtual void* MakeShapeKey(void* owner);           // +0x0c
@@ -4713,7 +4715,7 @@ struct hkGeometry {
     hkEmptyArray<Vec16> m_vertices;
     hkEmptyArray<Tri> m_triangles;
     __forceinline hkGeometry() {}
-    ~hkGeometry();                                                        // 0x00453460
+    ~hkGeometry() {}                                                      // 0x00453460
 };
 void __cdecl FUN_010edf70(const hkStridedVertices& vertices, hkGeometry& geometry, hkArray<Vec16>& planes, bool useThickness);   // 0x010edf70
 struct hkConvexVerticesShape_s010c19a0 {                                  // defined in Havok/_at_010c0000.cpp
@@ -4730,6 +4732,34 @@ struct hkConvexVerticesShape_s010c19a0 {                                  // def
     }
     void operator delete(void*) {}
 };
+
+class hkVector4_s010c0f80;
+template <typename T> class hkArray_s010c0f80;
+struct hkConvexVerticesShape_s010c0f80 {                                  // defined in Havok/_at_010c0000.cpp
+    void getOriginalVertices(hkArray_s010c0f80<hkVector4_s010c0f80>& out) const;   // 0x010c1910
+};
+
+// The convex shape builder registered by GetShapeBuilderMap: a convex shape around the source's vertices, scaled.
+// @ 0x00b64470
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale)
+{
+    hkEmptyArray<Vec16> vertices;
+    source->getOriginalVertices((hkArray_s010c0f80<hkVector4_s010c0f80>&)vertices);
+    if (vertices.getSize() > 0) {
+        const int count = vertices.getSize();
+        for (int i = 0; i < count; ++i)
+            ((hkMeshVertex&)vertices[i]).mul4(scale);
+        hkStridedVertices strided;
+        strided.m_vertices = vertices.begin();
+        strided.m_numVertices = vertices.getSize();
+        strided.m_striding = sizeof(Vec16);
+        hkGeometry geometry;
+        hkEmptyArray<Vec16> planes;
+        FUN_010edf70(strided, geometry, planes, true);
+        return new hkConvexVerticesShape_s010c19a0(strided, planes, g_15ba104);
+    }
+    return 0;
+}
 
 // Makes a convex shape around the vertices of the object's layer, moved by -offset.
 // @ 0x00b653d0
@@ -5239,37 +5269,31 @@ extern "C" void __cdecl FUN_00b669b0(RadialRay* r, cPlanetModel* planet, hkWorld
     FUN_00b65660(out, &hit, out);
 }
 
-static __declspec(noinline) void MergeHits(C103* param_2, C103* g1, C103* dest, float* pt)
+// Writes the merged ray hit: the farther of the two from the planet's centre when both are hits, else the one that is.
+// The first hit alone counts only when its height above the ray's origin lies within the ray's range.
+// @ 0x00b659f0
+static __declspec(noinline) void MergeHits(C103* first, C103* second, C103* dest, float* ray)
 {
-    if (param_2->m_status == 0) {
-        if (g1->m_status != 0) {
-            dest->m655f0(g1);
-            return;
-        }
-    } else if (g1->m_status != 0) {
-        float m0 = param_2->m_pos[0] * param_2->m_pos[0] + param_2->m_pos[1] * param_2->m_pos[1] +
-                   param_2->m_pos[2] * param_2->m_pos[2];
-        float m1 = g1->m_pos[0] * g1->m_pos[0] + g1->m_pos[1] * g1->m_pos[1] +
-                   g1->m_pos[2] * g1->m_pos[2];
-        if (m0 <= m1) {
-            dest->m655f0(g1);
-            return;
-        }
-        dest->m655f0(param_2);
-        return;
+    if (first->m_status != 0 && second->m_status != 0) {
+        if (LengthSquared3(first->m_pos) > LengthSquared3(second->m_pos))
+            dest->m655f0(first);
+        else
+            dest->m655f0(second);
+    } else if (second->m_status != 0) {
+        dest->m655f0(second);
+    } else if (first->m_status != 0) {
+        const SurfaceQuaternion offset(first->m_pos[0] - ray[0], first->m_pos[1] - ray[1], first->m_pos[2] - ray[2], first->m_pos[3] - ray[3]);
+        const SurfaceQuaternion up = FUN_00b65710_moved(*(const SurfaceQuaternion*)ray);
+        float height = offset.x * up.x;
+        height += offset.y * up.y;
+        height += offset.z * up.z;
+        if (ray[4] >= height && height >= ray[5])
+            dest->m655f0(first);
+        else
+            dest->m_status = 0;
+    } else {
+        dest->m_status = 0;
     }
-    if (param_2->m_status != 0) {
-        float dz = param_2->m_pos[2] - pt[2];
-        float dx = param_2->m_pos[0] - pt[0];
-        float dy = param_2->m_pos[1] - pt[1];
-        const SurfaceQuaternion n = FUN_00b65710_moved(*(const SurfaceQuaternion*)pt);
-        float dot = (n.x * dx + n.y * dy) + n.z * dz;
-        if (pt[4] >= dot && dot >= pt[5]) {
-            dest->m655f0(param_2);
-            return;
-        }
-    }
-    dest->m_status = 0;
 }
 
 // @ 0x00b66aa0
@@ -5315,8 +5339,8 @@ int FUN_00b66b20(void* id, void* pTested, float tolerance)
     float size = 0.0f;
     for (int axis = 0; axis < 3; ++axis)
         size = LargerFloat(size, (&box.mMax.x)[axis] - (&box.mMin.x)[axis]);
-    const float& radius = size * 0.5f;
-    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(radius);
+    size *= 0.5f;
+    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(size);
     const hkTransform transform(Middle(pObject->GetBounds()));
 
     const hkCollisionDispatcher* const dispatcher = g_167ecd0->mpDispatcher;
@@ -9084,11 +9108,17 @@ void ProcessLabelEvents(float dt)
     }
 }
 
+struct WindowPosition_s00b6_dbd0 {
+    float x, y;
+    WindowPosition_s00b6_dbd0(const WindowPosition_s00b6_dbd0& p) : x(p.x), y(p.y) {}
+};
+template <class T> static __forceinline IWinObj* CastWindow_s00b6_dbd0(T* window, unsigned id) { return window ? (IWinObj*)window->Cast(id) : 0; }
+
 // @ 0x00b6dbd0
 void FUN_00b6dbd0(float dt)
 {
     // retire the contexts whose label died, drop the slots of the ones that cannot be shown any more
-    int cookie = FUN_00e31100();
+    int cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     for (Event* e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie)); e != 0; e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) {
         if (e->mpObj->IsLabelAlive()) {
             RemoveUICtx(e->mKey);
@@ -9118,7 +9148,7 @@ void FUN_00b6dbd0(float dt)
     FUN_00b69890();
 
     // anchor the label windows of the live records
-    cookie = FUN_00e31100();
+    cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     Event* e;
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
@@ -9130,13 +9160,11 @@ void FUN_00b6dbd0(float dt)
                     base = e->mpWin70;
                 if (base != 0)
                     AnchorWindowToWindow(e->mpWin120, base, 0x102, e->mpWin54);
-                float* pos = e->mpWin54->GetPos();
-                e->mpWin54->SetPos(pos[0], pos[1] - 12.0f);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin54->GetPos();
+                e->mpWin54->SetPos(pos.x, pos.y - 12.0f);
             }
             if (e->mpLayout != 0) {
-                IWinObj* target = 0;
-                if (e->mpField90 != 0)
-                    target = (IWinObj*)e->mpField90->Cast(0xeeee8218);
+                IWinObj* const target = CastWindow_s00b6_dbd0(e->mpField90, 0xeeee8218);
                 e->mpWinBC->GetHost()->V3A(e->mpWinBC);
                 if (target != 0) {
                     if ((target->V0A() & 1) != 0)
@@ -9158,7 +9186,7 @@ void FUN_00b6dbd0(float dt)
     }
 
     // scroll the visible records so their label windows stay inside the screen
-    cookie = FUN_00e31100();
+    cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
             continue;
@@ -9166,21 +9194,22 @@ void FUN_00b6dbd0(float dt)
         if (e->mpLayout != 0) {
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWinBC, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
         else if (e->mArmed != 0) {
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin58, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
         else {
             if (e->mpWin120 == 0)
                 continue;
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin120, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
-        if (off > 0.0f) {
+        const float distance = off;
+        if (distance > 0.0f) {
             float y = e->mY + off;
             float over = y - e->mLimitY;
             if (over > 0.0f) {
@@ -9189,16 +9218,16 @@ void FUN_00b6dbd0(float dt)
             }
             e->mY = y;
             if (e->mArmed != 0 && e->mpWin54 != 0) {
-                float* pos = e->mpWin54->GetPos();
-                e->mpWin54->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin54->GetPos();
+                e->mpWin54->SetPos(pos.x, pos.y + off);
             }
             if (e->mpLayout != 0 && e->mpWinBC != 0) {
-                float* pos = e->mpWinBC->GetPos();
-                e->mpWinBC->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWinBC->GetPos();
+                e->mpWinBC->SetPos(pos.x, pos.y + off);
             }
             if (e->mpWin120 != 0) {
-                float* pos = e->mpWin120->GetPos();
-                e->mpWin120->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin120->GetPos();
+                e->mpWin120->SetPos(pos.x, pos.y + off);
             }
         }
     }
@@ -9305,43 +9334,37 @@ unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
   return bestKey;
 }
 
+// Makes a colour strong and light enough to tell apart: a nearly grey one first gets a tint of its largest part.
+// the two conversions as retail calls them, with the colour by value
+void FUN_0067ff30(float r, float g, float b, float* pHue, float* pSaturation, float* pLightness);   // 0x0067ff30
+int FUN_0067fe30(float* pColor, float fHue, float fSaturation, float fLightness);                   // 0x0067fe30
+typedef void (__cdecl* ToHSL_b6e4b0)(cSPColorRGB color, float* pHue, float* pSaturation, float* pLightness);
+typedef Vec3 (__cdecl* FromHSL_b6e4b0)(float fHue, float fSaturation, float fLightness);
 // @ 0x00b6e4b0
-cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL)
+cSPColorRGB AdjustColor(cSPColorRGB color, float fMinSaturation, float fMinLightness)
 {
-  out->x = r;
-  out->y = g;
-  out->z = b;
-  if (fabs(r - g) < 0.1f && fabs(r - b) < 0.1f && fabs(g - b) < 0.1f) {
-    if (r > g && r > b) {
-      r = (1.0f - r) * 0.1f + r;
-      g = g * 0.9f;
-      b = b * 0.9f;
-    } else if (g > r && g > b) {
-      r = r * 0.9f;
-      g = (1.0f - g) * 0.1f + g;
-      b = b * 0.9f;
+  cSPColorRGB result(color);
+  if (fabsf(color.x - color.y) < 0.1f && fabsf(color.x - color.z) < 0.1f && fabsf(color.y - color.z) < 0.1f) {
+    if (color.x > color.y && color.x > color.z) {
+      color.x += (1.0f - color.x) * 0.1f;
+      color.y *= 0.9f;
+      color.z *= 0.9f;
+    } else if (color.y > color.x && color.y > color.z) {
+      color.x *= 0.9f;
+      color.y += (1.0f - color.y) * 0.1f;
+      color.z *= 0.9f;
     } else {
-      r = r * 0.9f;
-      g = g * 0.9f;
-      b = (1.0f - b) * 0.1f + b;
+      color.x *= 0.9f;
+      color.y *= 0.9f;
+      color.z += (1.0f - color.z) * 0.1f;
     }
   }
-  float h, s, l;
-  Vec3 rgb;
-  rgb.x = r;
-  rgb.y = g;
-  rgb.z = b;
-  RGBToHSL(rgb, &h, &s, &l);
-  if (s <= minS) s = minS;
-  if (1.0f <= s) s = 1.0f;
-  if (l <= minL) l = minL;
-  if (1.0f <= l) l = 1.0f;
-  Vec3 tmp;
-  const Vec3* hsl = HSLToRGB(&tmp, h, s, l);
-  out->x = hsl->x;
-  out->y = hsl->y;
-  out->z = hsl->z;
-  return out;
+  float fHue, fSaturation, fLightness;
+  ((ToHSL_b6e4b0)&FUN_0067ff30)(color, &fHue, &fSaturation, &fLightness);
+  fSaturation = SseClamp(fSaturation, fMinSaturation, 1.0f);
+  fLightness = SseClamp(fLightness, fMinLightness, 1.0f);
+  (Vec3&)result = ((FromHSL_b6e4b0)&FUN_0067fe30)(fHue, fSaturation, fLightness);
+  return result;
 }
 
 // @ 0x00b6e6d0

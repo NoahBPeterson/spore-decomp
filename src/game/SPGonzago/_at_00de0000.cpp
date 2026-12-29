@@ -952,8 +952,8 @@ namespace SP { extern "C" void* __cdecl Renderer_0067dd50() throw(...); }   // 0
 extern "C" CB* __cdecl GalaxyStarLinks();   // 0xdd9190  CB object
 extern "C" void* __cdecl CopyPtrs_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl HelpWFun(void* a, void* b);          // 0x804ed0
-extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
-extern "C" float __fastcall FUN_00dde5c0(void* self, int);                          // 0xdde5c0
+extern "C" char __cdecl FUN_00809db0(void* where, const void* key) throw(...);   // 0x809db0  UI::CalloutMessageBox
+extern "C" float __fastcall FUN_00dde5c0(void* self);                               // 0xdde5c0
 extern "C" void  __fastcall FUN_00df6db0(void* self, int, int state);               // 0xdf6db0  cGameUIData::SetUIState
 uint8_t g_CBEnabled = 0;      // 0x16a1348
 uint8_t g_CBIndex = 0;        // 0x16a0fa8
@@ -2582,15 +2582,63 @@ void __fastcall ShowDialog(GalaxyEntry* self, int /*edx*/, int value, char flag)
     self->mn10c = value;
 }
 
+struct AppWithViewer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual SP::cViewer* MainViewer();                // +0x58
+};
+struct GalaxyModeTarget {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void Enter();                             // +0x0c
+    virtual void Exit();                              // +0x10
+    virtual void Update(float dt);                    // +0x14
+};
+struct GalaxyEffectsWorld {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void SetEnabled(bool enabled);            // +0x0c
+};
+struct GalaxySpinEffect {
+    virtual void v00(); virtual void v04();
+    virtual void Start(int transition);               // +0x08
+    virtual void v0c();
+    virtual bool IsRunning();                         // +0x10
+};
+struct GalaxyWindow {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual const EA::RectT<float>& GetArea();        // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void SetLocation(float x, float y);       // +0x64
+};
+struct WindowArea : EA::RectT<float> {
+    WindowArea(const EA::RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+};
+struct AssetBrowserFlags { uint8_t pad00[0x1c]; bool mbVisible; };
+struct GamePersistenceFlags { uint8_t pad00[0x47]; bool mbShowMessage; };
+struct CalloutKey { uint32_t mInstance, mType, mGroup; };
+typedef MapIndex::Map<int, Handler*> ModeHandlerMap;
+static __forceinline GamePersistenceFlags* PersistenceFlags() { return (GamePersistenceFlags*)::SP::GamePersistenceManager(); }
+static __forceinline void ResetMode(GalaxyEntry* self)
+{
+    self->mn10c = 0;
+    self->mn108 = 0;
+}
+
 // @ 0x00de8760
 void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float total)
 {
-    if (g_CBEnabled != 0) {
+    if (g_CBEnabled) {
         GalaxyStarLinks()->m3b0(0);
         GalaxyStarLinks()->m3b0(1);
         g_CBEnabled = 0;
     }
-    GalaxyStarLinks()->m3b0((char)g_CBIndex);
+    GalaxyStarLinks()->m3b0(g_CBIndex);
 
     if (self->mb1f6) {
         ((n00bb6a30::StarSystem*)::SP::StarManager())->ActivateAllPlanets();
@@ -2598,102 +2646,84 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     }
 
     if (self->mpModeTarget)
-        ((void (__thiscall*)(void*, float))VT(self->mpModeTarget)[5])(self->mpModeTarget, dt);
+        ((GalaxyModeTarget*)self->mpModeTarget)->Update(dt);
 
-    {
-        int ms = (int)(total * kfMsScale);
-        ((Swarm_s00dd_be40*)GalaxyStarLinks())->FUN_00ddc6d0(ms);
-    }
+    ((Swarm_s00dd_be40*)GalaxyStarLinks())->FUN_00ddc6d0((unsigned int)(total * 1000.0f));
 
     if (self->mb103) {
         self->mb103 = 0;
-
-        void* app = SP::App();
-        void* viewer = VCallP(app, 0x16);                    // vt +0x58
-        EA::RectT<int> rect = ((SP::cViewer*)viewer)->GetViewport();
-
-        float cx = (float)((rect.mRight - rect.mLeft) / 2);
-        float cy = (float)((rect.mBottom - rect.mTop) / 2);
-
-        void* win = ((GlobalUI*)&self->mp184)->FindWindowByID((void*)0x3685038);
-        if (win) {
-            float* r = (float*)VCallP(win, 0xe);             // vt +0x38
-            ((void (__thiscall*)(void*, float, float))VT(win)[0x19])(
-                win,
-                cx - (r[2] - r[0]) * kfHalf,
-                cy - (r[3] - r[1]) * kfHalf);
+        const EA::RectT<int> screen = ((AppWithViewer*)SP::App())->MainViewer()->GetViewport();
+        const float cx = (float)((screen.mRight - screen.mLeft) / 2);
+        const float cy = (float)((screen.mBottom - screen.mTop) / 2);
+        GalaxyWindow* window = (GalaxyWindow*)((GlobalUI*)self->mp184)->FindWindowByID((void*)0x3685038);
+        if (window) {
+            const WindowArea area = window->GetArea();
+            window->SetLocation(cx - area.Width() * 0.5f, cy - area.Height() * 0.5f);
         }
     }
 
-    {
-        int setting = (int)SP::AssetBrowser();
-        void* world = self->mpEffectsWorld;
-        int on = *(char*)(setting + 0x1c) != 0;
-        VCall1(world, 3, on);                                // vt +0x0c(enabled)
-    }
+    if (((AssetBrowserFlags*)SP::AssetBrowser())->mbVisible)
+        ((GalaxyEffectsWorld*)self->mpEffectsWorld)->SetEnabled(true);
+    else
+        ((GalaxyEffectsWorld*)self->mpEffectsWorld)->SetEnabled(false);
 
     ((CGGEUserData*)self)->FUN_00de6650(dt, total);
 
-    {
-        float v = FUN_00dde5c0(self->mp198, 0);
-        float av = v < 0 ? -v : v;
-        void* p;
-        if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
-            p = self->mp170;
-            if (p && gGalaxySpinEffectThreshold < av && !VCallC(p, 4))  // vt +0x10
-                VCall1(p, 2, 0);                            // vt +0x08(0)
-        } else {
-            p = self->mp16c;
-            if (p && gGalaxySpinEffectThreshold < av && !VCallC(p, 4))
-                VCall1(p, 2, 0);
-        }
+    const float spin = FUN_00dde5c0(self->mp198);
+    if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
+        if (self->mp170 && fabsf(spin) > gGalaxySpinEffectThreshold && !((GalaxySpinEffect*)self->mp170)->IsRunning())
+            ((GalaxySpinEffect*)self->mp170)->Start(0);
+    } else {
+        if (self->mp16c && fabsf(spin) > gGalaxySpinEffectThreshold && !((GalaxySpinEffect*)self->mp16c)->IsRunning())
+            ((GalaxySpinEffect*)self->mp16c)->Start(0);
     }
 
-    // Mode machine.
-    if (self->mn108 != self->mn10c) {
-        if (self->mn108 == 0) {
-            if (self->mn1ec == 6) {
-                void* galaxy = ::SP::GamePersistenceManager();
-                if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
-                    int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
-                    FUN_00809db0(&self->mpCalloutTarget, msg);
-                    self->mn10c = 0;
-                    self->mn108 = 0;
-                    ((uint8_t*)::SP::GamePersistenceManager())[0x47] = 0;
-                    goto mode_target;
-                }
-                self->mn108 = self->mn10c;
-                ((cGalaxyGameEntryImpl*)self)->ShowGalaxy(true);
+    int32_t& mode = self->mn108;
+    const int32_t current = mode;
+    int32_t requested = self->mn10c;
+    if (current != requested) {
+        switch (current) {
+        case 0:
+            if (self->mn1ec != 6)
+                break;
+            if (PersistenceFlags()->mbShowMessage || g_bSomeFlag) {
+                CalloutKey message = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
+                void* __restrict table = &self->mpCalloutTarget;
+                FUN_00809db0(table, &message);
+                ResetMode(self);
+                PersistenceFlags()->mbShowMessage = false;
+                break;
             }
-        } else if (self->mn108 == 1) {
-            self->mn108 = self->mn10c;
+            requested = self->mn10c;
+            mode = requested;
+            // falls through
+        case 1:
+            mode = requested;
             ((cGalaxyGameEntryImpl*)self)->ShowGalaxy(true);
-        } else {
-            self->mn108 = self->mn10c;
+            break;
+        default:
+            mode = requested;
+            break;
         }
     }
 
-mode_target:
-    {
-        int* sel = (int*)((IntMap*)&self->mpMapRoot)->Slot(&self->mn108);
-        int selected = *sel;
-        if ((uint32_t)(self->mn1ec - 1) <= 4) {
-            int key = 1;
-            sel = (int*)((IntMap*)&self->mpMapRoot)->Slot(&key);
-            selected = *sel;
-        }
-
-        int* old = (int*)self->mpModeTarget;
-        if (selected != (int)old) {
-            if (old)
-                VCallC(old, 4);                             // vt +0x10
-            self->mpModeTarget = (void*)selected;
-            if (selected)
-                VCall0((void*)selected, 3);                 // vt +0x0c
-            HelpWFun(&dt, &total);
-            ((cGalaxyGameEntryImpl*)self)->FUN_00de44f0(dt, total, 0);
-            ((cGalaxyGameEntryImpl*)self)->FUN_00de4910();
-        }
+    ModeHandlerMap& handlers = *(ModeHandlerMap*)&self->mpMapRoot;
+    GalaxyModeTarget* target = (GalaxyModeTarget*)handlers[mode];
+    switch (self->mn1ec) {
+    case 1: case 2: case 3: case 4: case 5:
+        target = (GalaxyModeTarget*)handlers[1];
+        break;
+    }
+    if (target != self->mpModeTarget) {
+        if (self->mpModeTarget)
+            ((GalaxyModeTarget*)self->mpModeTarget)->Exit();
+        self->mpModeTarget = target;
+        if (target)
+            target->Enter();
+        float cursorX, cursorY;
+        HelpWFun(&cursorX, &cursorY);
+        ((cGalaxyGameEntryImpl*)self)->FUN_00de44f0(cursorX, cursorY, 0);
+        ((cGalaxyGameEntryImpl*)self)->FUN_00de4910();
     }
 }
 

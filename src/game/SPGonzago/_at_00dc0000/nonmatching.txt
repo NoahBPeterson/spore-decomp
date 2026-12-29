@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
-00dc0b00 1617 complete FUN_00dc0b00 (abduction state-machine update: direction/velocity build, tool/state transitions, return-to-home): frame is 0x3c vs the original 0x28; the original zeroes with ebp
-00dc1190 629 complete FUN_00dc1190 (abduction approach/aim update: direction normalize + quaternion rotate, position integrate, home-proximity ramp): ours is 94 bytes longer and re-materialises the `p
 00dc32d0 777 ring layout: the tuning-state switch, the family/state gather and the quaternion ring-basis math are reconstructed, but the switch compiles to a byte-index table instead of the original absolute jump table, and the gather loop keeps the vector's begin/end in registers rather than in stack slots (1191 vs 1642 B); equiv UNSUPPORTED (0/400 inputs valid: the random self pointer faults on read) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

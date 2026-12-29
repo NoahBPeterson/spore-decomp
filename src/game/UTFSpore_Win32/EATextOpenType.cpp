@@ -266,9 +266,15 @@ struct OTFChainContextSubst3 { uint32_t mData[8]; };
 struct OTFExtensionSubst1   { uint16_t mFormat; uint16_t mType; uint32_t mOffset; uint32_t mReserved; };
 struct OTFReverseChainSubst1 { uint32_t mData[6]; };
 
-struct OTFLookupSubTableGsub {
-    uint32_t mHeader[3];
-    union {
+// A carved GSUB lookup sub-table: 0x38 bytes.
+struct OTFLookupSubTable
+{
+    uint16_t    mFormat;          // +0x00
+    uint16_t    mCoverageOffset;  // +0x02
+    OTFCoverage mCoverage;        // +0x04
+    union
+    {
+        uint8_t               mData[0x2c];
         OTFSingleSubst1       mSingle1;
         OTFSingleSubst2       mSingle2;
         OTFMultipleSubst1     mMultiple1;
@@ -282,16 +288,7 @@ struct OTFLookupSubTableGsub {
         OTFChainContextSubst3 mChainContext3;
         OTFExtensionSubst1    mExtension1;
         OTFReverseChainSubst1 mReverseChain1;
-    } mLookup;
-};
-
-// A carved GSUB lookup sub-table: 0x38 bytes.
-struct OTFLookupSubTable
-{
-    uint16_t    mFormat;          // +0x00
-    uint16_t    mCoverageOffset;  // +0x02
-    OTFCoverage mCoverage;        // +0x04
-    uint8_t     mData[0x2c];      // +0x0c
+    } mLookup;                    // +0x0c
 };
 
 // One lookup of a lookup list: 0x10 bytes.
@@ -463,11 +460,11 @@ namespace EA { namespace Text {
 template <typename T>
 inline T* create_array_s0089fd50(Allocator::StackAllocator* pAllocator, size_t count)
 {
-    uint32_t* p = (uint32_t*)pAllocator->Malloc(sizeof(uint32_t) + (sizeof(T) * count));
-    *p++ = (uint32_t)count;
-    for (T* pObject = (T*)(void*)p, *pObjectEnd = pObject + count; pObject != pObjectEnd; ++pObject)
+    uint32_t* const p = (uint32_t*)pAllocator->Malloc(sizeof(uint32_t) + (sizeof(T) * count));
+    p[0] = (uint32_t)count;
+    for (T* pObject = (T*)(void*)(p + 1), *pObjectEnd = pObject + count; pObject != pObjectEnd; ++pObject)
         new (pObject) T;
-    return (T*)(void*)p;
+    return (T*)(void*)(p + 1);
 }
 #define EATEXT_SA_NEW_ARRAY(Class, pAllocator, nCount) EA::Text::create_array_s0089fd50<Class>(pAllocator, nCount)
 
@@ -612,7 +609,7 @@ bool EA::Text::OTF::ReadUint16(uint16_t* pValue)
 }
 
 // @ 0x0089ed90
-__declspec(noinline) bool EA::Text::OTF::ReadUint16(uint16_t* pValueArray, EA::IO::size_type count)
+bool EA::Text::OTF::ReadUint16(uint16_t* pValueArray, EA::IO::size_type count)
 {
     return EA::IO::ReadUint16(mpStream, pValueArray, count, EA::IO::kEndianBig);
 }
@@ -828,7 +825,6 @@ bool EA::Text::OTF::ReadFeatureList(OTFFeatureList* pList, uint32_t nOffset)
 bool EA::Text::OTF::ReadGsubArrayEntry(uint32_t substitutionTableOffset, uint32_t nType, uint32_t nFormat,
                                        OTFLookupSubTable& subTable)
 {
-    OTFLookupSubTableGsub& gsubEntry = *(OTFLookupSubTableGsub*)&subTable;
     uint32_t i, j;
 
     switch (nType)
@@ -836,87 +832,87 @@ bool EA::Text::OTF::ReadGsubArrayEntry(uint32_t substitutionTableOffset, uint32_
         case 1:
         {
             if (nFormat == 1)
-                EA::IO::ReadInt16(mpStream, gsubEntry.mLookup.mSingle1.mDeltaGlyphId, EA::IO::kEndianBig);
+                EA::IO::ReadInt16(mpStream, subTable.mLookup.mSingle1.mDeltaGlyphId, EA::IO::kEndianBig);
             else
             {
-                ReadUint16(gsubEntry.mLookup.mSingle2.mSubstitutionCount);
-                gsubEntry.mLookup.mSingle2.mpSubstitutionArray =
-                        EATEXT_SA_NEW_ARRAY(OTFGlyphId, &mStackAllocator, gsubEntry.mLookup.mSingle2.mSubstitutionCount);
-                ReadUint16(gsubEntry.mLookup.mSingle2.mpSubstitutionArray,
-                           gsubEntry.mLookup.mSingle2.mSubstitutionCount);
+                ReadUint16(subTable.mLookup.mSingle2.mSubstitutionCount);
+                subTable.mLookup.mSingle2.mpSubstitutionArray =
+                        EATEXT_SA_NEW_ARRAY(OTFGlyphId, &mStackAllocator, subTable.mLookup.mSingle2.mSubstitutionCount);
+                ReadUint16(subTable.mLookup.mSingle2.mpSubstitutionArray,
+                           subTable.mLookup.mSingle2.mSubstitutionCount);
             }
             break;
         }
 
         case 2:
         {
-            ReadUint16(gsubEntry.mLookup.mMultiple1.mSequenceCount);
+            ReadUint16(subTable.mLookup.mMultiple1.mSequenceCount);
 
-            gsubEntry.mLookup.mMultiple1.mpSequenceArray =
-                    EATEXT_SA_NEW_ARRAY(OTFSequence, &mStackAllocator, gsubEntry.mLookup.mMultiple1.mSequenceCount);
+            subTable.mLookup.mMultiple1.mpSequenceArray =
+                    EATEXT_SA_NEW_ARRAY(OTFSequence, &mStackAllocator, subTable.mLookup.mMultiple1.mSequenceCount);
 
-            for (i = 0; i < gsubEntry.mLookup.mMultiple1.mSequenceCount; i++)
-                ReadUint16(gsubEntry.mLookup.mMultiple1.mpSequenceArray[i].mOffset);
+            for (i = 0; i < subTable.mLookup.mMultiple1.mSequenceCount; i++)
+                ReadUint16(subTable.mLookup.mMultiple1.mpSequenceArray[i].mOffset);
 
-            for (i = 0; i < gsubEntry.mLookup.mMultiple1.mSequenceCount; i++)
+            for (i = 0; i < subTable.mLookup.mMultiple1.mSequenceCount; i++)
             {
-                mpStream->SetPosition((long)(substitutionTableOffset + gsubEntry.mLookup.mMultiple1.mpSequenceArray[i].mOffset), EA::IO::kPositionTypeBegin);
+                mpStream->SetPosition((long)(substitutionTableOffset + subTable.mLookup.mMultiple1.mpSequenceArray[i].mOffset), EA::IO::kPositionTypeBegin);
 
-                ReadUint16(gsubEntry.mLookup.mMultiple1.mpSequenceArray[i].mSubstitutionCount);
+                ReadUint16(subTable.mLookup.mMultiple1.mpSequenceArray[i].mSubstitutionCount);
 
-                gsubEntry.mLookup.mMultiple1.mpSequenceArray[i].mpSubstitutionArray =
-                        EATEXT_SA_NEW_ARRAY(OTFGlyphId, &mStackAllocator, gsubEntry.mLookup.mMultiple1.mpSequenceArray[i].mSubstitutionCount);
+                subTable.mLookup.mMultiple1.mpSequenceArray[i].mpSubstitutionArray =
+                        EATEXT_SA_NEW_ARRAY(OTFGlyphId, &mStackAllocator, subTable.mLookup.mMultiple1.mpSequenceArray[i].mSubstitutionCount);
 
-                ReadUint16(gsubEntry.mLookup.mMultiple1.mpSequenceArray[i].mpSubstitutionArray,
-                           gsubEntry.mLookup.mMultiple1.mpSequenceArray[i].mSubstitutionCount);
+                ReadUint16(subTable.mLookup.mMultiple1.mpSequenceArray[i].mpSubstitutionArray,
+                           subTable.mLookup.mMultiple1.mpSequenceArray[i].mSubstitutionCount);
             }
             break;
         }
 
         case 3:
         {
-            gsubEntry.mLookup.mAlternate1.mAlternateSetCount = 0;
-            gsubEntry.mLookup.mAlternate1.mpAlternateSetArray = 0;
+            subTable.mLookup.mAlternate1.mAlternateSetCount = 0;
+            subTable.mLookup.mAlternate1.mpAlternateSetArray = 0;
             break;
         }
 
         case 4:
         {
-            ReadUint16(gsubEntry.mLookup.mLigature1.mLigatureSetCount);
+            ReadUint16(subTable.mLookup.mLigature1.mLigatureSetCount);
 
-            gsubEntry.mLookup.mLigature1.mpLigatureSetArray =
-                    EATEXT_SA_NEW_ARRAY(OTFLigatureSet, &mStackAllocator, gsubEntry.mLookup.mLigature1.mLigatureSetCount);
+            subTable.mLookup.mLigature1.mpLigatureSetArray =
+                    EATEXT_SA_NEW_ARRAY(OTFLigatureSet, &mStackAllocator, subTable.mLookup.mLigature1.mLigatureSetCount);
 
-            for (i = 0; i < gsubEntry.mLookup.mLigature1.mLigatureSetCount; i++)
-                ReadUint16(gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mOffset);
+            for (i = 0; i < subTable.mLookup.mLigature1.mLigatureSetCount; i++)
+                ReadUint16(subTable.mLookup.mLigature1.mpLigatureSetArray[i].mOffset);
 
-            for (i = 0; i < gsubEntry.mLookup.mLigature1.mLigatureSetCount; i++)
+            for (i = 0; i < subTable.mLookup.mLigature1.mLigatureSetCount; i++)
             {
-                mpStream->SetPosition((long)(substitutionTableOffset + gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mOffset), EA::IO::kPositionTypeBegin);
+                mpStream->SetPosition((long)(substitutionTableOffset + subTable.mLookup.mLigature1.mpLigatureSetArray[i].mOffset), EA::IO::kPositionTypeBegin);
 
-                ReadUint16(gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount);
+                ReadUint16(subTable.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount);
 
-                gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray =
-                        EATEXT_SA_NEW_ARRAY(OTFLigature, &mStackAllocator, gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount);
+                subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray =
+                        EATEXT_SA_NEW_ARRAY(OTFLigature, &mStackAllocator, subTable.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount);
 
-                for (j = 0; j < gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount; j++)
-                    ReadUint16(gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mOffset);
+                for (j = 0; j < subTable.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount; j++)
+                    ReadUint16(subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mOffset);
 
-                for (j = 0; j < gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount; j++)
+                for (j = 0; j < subTable.mLookup.mLigature1.mpLigatureSetArray[i].mLigatureCount; j++)
                 {
-                    const uint32_t ligatureOffset = substitutionTableOffset + gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mOffset +
-                                                    gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mOffset;
+                    const uint32_t ligatureOffset = substitutionTableOffset + subTable.mLookup.mLigature1.mpLigatureSetArray[i].mOffset +
+                                                    subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mOffset;
                     mpStream->SetPosition((long)ligatureOffset, EA::IO::kPositionTypeBegin);
 
-                    ReadUint16(gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mGlyph);
-                    ReadUint16(gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mComponentCount);
+                    ReadUint16(subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mGlyph);
+                    ReadUint16(subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mComponentCount);
 
-                    const uint32_t arraySize = gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mComponentCount - 1;
+                    const uint32_t arraySize = subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mComponentCount - 1;
 
-                    gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mpComponentArray =
+                    subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mpComponentArray =
                             EATEXT_SA_NEW_ARRAY(OTFGlyphId, &mStackAllocator, arraySize);
 
-                    ReadUint16(gsubEntry.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mpComponentArray, arraySize);
+                    ReadUint16(subTable.mLookup.mLigature1.mpLigatureSetArray[i].mpLigatureArray[j].mpComponentArray, arraySize);
                 }
             }
             break;
@@ -925,76 +921,76 @@ bool EA::Text::OTF::ReadGsubArrayEntry(uint32_t substitutionTableOffset, uint32_
         case 5:
         {
             if (nFormat == 1)
-                memset(&gsubEntry.mLookup.mContext1, 0, sizeof(gsubEntry.mLookup.mContext1));
+                memset(&subTable.mLookup.mContext1, 0, sizeof(subTable.mLookup.mContext1));
             else if (nFormat == 2)
             {
                 OTFOffset offsetClassDef;
                 ReadUint16(offsetClassDef);
 
-                ReadUint16(gsubEntry.mLookup.mContext2.mClassSetCount);
+                ReadUint16(subTable.mLookup.mContext2.mClassSetCount);
 
-                gsubEntry.mLookup.mContext2.mpClassSetArray =
-                        EATEXT_SA_NEW_ARRAY(OTFClassSet, &mStackAllocator, gsubEntry.mLookup.mContext2.mClassSetCount);
+                subTable.mLookup.mContext2.mpClassSetArray =
+                        EATEXT_SA_NEW_ARRAY(OTFClassSet, &mStackAllocator, subTable.mLookup.mContext2.mClassSetCount);
 
-                for (i = 0; i < gsubEntry.mLookup.mContext2.mClassSetCount; i++)
-                    ReadUint16(gsubEntry.mLookup.mContext2.mpClassSetArray[i].mOffset);
+                for (i = 0; i < subTable.mLookup.mContext2.mClassSetCount; i++)
+                    ReadUint16(subTable.mLookup.mContext2.mpClassSetArray[i].mOffset);
 
-                for (i = 0; i < gsubEntry.mLookup.mContext2.mClassSetCount; i++)
+                for (i = 0; i < subTable.mLookup.mContext2.mClassSetCount; i++)
                 {
-                    if (gsubEntry.mLookup.mContext2.mpClassSetArray[i].mOffset)
+                    if (subTable.mLookup.mContext2.mpClassSetArray[i].mOffset)
                     {
-                        mpStream->SetPosition((long)(substitutionTableOffset + gsubEntry.mLookup.mContext2.mpClassSetArray[i].mOffset), EA::IO::kPositionTypeBegin);
+                        mpStream->SetPosition((long)(substitutionTableOffset + subTable.mLookup.mContext2.mpClassSetArray[i].mOffset), EA::IO::kPositionTypeBegin);
 
-                        ReadUint16(gsubEntry.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount);
+                        ReadUint16(subTable.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount);
 
-                        gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray =
-                                EATEXT_SA_NEW_ARRAY(OTFClassRule, &mStackAllocator, gsubEntry.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount);
+                        subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray =
+                                EATEXT_SA_NEW_ARRAY(OTFClassRule, &mStackAllocator, subTable.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount);
 
-                        for (j = 0; j < gsubEntry.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount; j++)
-                            ReadUint16(gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mOffset);
+                        for (j = 0; j < subTable.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount; j++)
+                            ReadUint16(subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mOffset);
 
-                        for (j = 0; j < gsubEntry.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount; j++)
+                        for (j = 0; j < subTable.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount; j++)
                         {
-                            const uint32_t classRuleOffset = substitutionTableOffset + gsubEntry.mLookup.mContext2.mpClassSetArray[i].mOffset +
-                                                             gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mOffset;
+                            const uint32_t classRuleOffset = substitutionTableOffset + subTable.mLookup.mContext2.mpClassSetArray[i].mOffset +
+                                                             subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mOffset;
 
                             mpStream->SetPosition((long)classRuleOffset, EA::IO::kPositionTypeBegin);
 
-                            ReadUint16(gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mGlyphCount);
+                            ReadUint16(subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mGlyphCount);
 
-                            gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpClassArray =
-                                    EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mGlyphCount - 1);
+                            subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpClassArray =
+                                    EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mGlyphCount - 1);
 
-                            ReadUint16(gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mSubstCount);
+                            ReadUint16(subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mSubstCount);
 
-                            gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpLookupRecordArray =
-                                    EATEXT_SA_NEW_ARRAY(OTFLookupRecord, &mStackAllocator, gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mSubstCount);
+                            subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpLookupRecordArray =
+                                    EATEXT_SA_NEW_ARRAY(OTFLookupRecord, &mStackAllocator, subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mSubstCount);
 
-                            ReadUint16(gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpClassArray,
-                                       gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mGlyphCount - 1);
+                            ReadUint16(subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpClassArray,
+                                       subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mGlyphCount - 1);
 
-                            ReadUint16((uint16_t*)(void*)&gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpLookupRecordArray[0],
-                                       gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mSubstCount * 2);
+                            ReadUint16((uint16_t*)(void*)&subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mpLookupRecordArray[0],
+                                       subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray[j].mSubstCount * 2);
                         }
                     }
                     else
                     {
-                        gsubEntry.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount  = 0;
-                        gsubEntry.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray = 0;
+                        subTable.mLookup.mContext2.mpClassSetArray[i].mClassRuleCount  = 0;
+                        subTable.mLookup.mContext2.mpClassSetArray[i].mpClassRuleArray = 0;
                     }
                 }
 
-                ReadClassDef(gsubEntry.mLookup.mContext2.mClassDef, substitutionTableOffset + offsetClassDef);
+                ReadClassDef(subTable.mLookup.mContext2.mClassDef, substitutionTableOffset + offsetClassDef);
             }
             else
-                memset(&gsubEntry.mLookup.mContext3, 0, sizeof(gsubEntry.mLookup.mContext3));
+                memset(&subTable.mLookup.mContext3, 0, sizeof(subTable.mLookup.mContext3));
             break;
         }
 
         case 6:
         {
             if (nFormat == 1)
-                memset(&gsubEntry.mLookup.mChainContext1, 0, sizeof(gsubEntry.mLookup.mChainContext1));
+                memset(&subTable.mLookup.mChainContext1, 0, sizeof(subTable.mLookup.mChainContext1));
             else if (nFormat == 2)
             {
                 OTFOffset offsetBacktrackClassDef;
@@ -1006,116 +1002,116 @@ bool EA::Text::OTF::ReadGsubArrayEntry(uint32_t substitutionTableOffset, uint32_
                 OTFOffset lookaheadClassDef;
                 ReadUint16(lookaheadClassDef);
 
-                ReadUint16(gsubEntry.mLookup.mChainContext2.mChainClassSetCount);
+                ReadUint16(subTable.mLookup.mChainContext2.mChainClassSetCount);
 
-                gsubEntry.mLookup.mChainContext2.mpChainClassSetArray =
-                        EATEXT_SA_NEW_ARRAY(OTFChainClassSet, &mStackAllocator, gsubEntry.mLookup.mChainContext2.mChainClassSetCount);
+                subTable.mLookup.mChainContext2.mpChainClassSetArray =
+                        EATEXT_SA_NEW_ARRAY(OTFChainClassSet, &mStackAllocator, subTable.mLookup.mChainContext2.mChainClassSetCount);
 
-                for (i = 0; i < gsubEntry.mLookup.mChainContext2.mChainClassSetCount; i++)
-                    ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset);
+                for (i = 0; i < subTable.mLookup.mChainContext2.mChainClassSetCount; i++)
+                    ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset);
 
-                for (i = 0; i < gsubEntry.mLookup.mChainContext2.mChainClassSetCount; i++)
+                for (i = 0; i < subTable.mLookup.mChainContext2.mChainClassSetCount; i++)
                 {
-                    if (gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset)
+                    if (subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset)
                     {
-                        mpStream->SetPosition((long)(substitutionTableOffset + gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset), EA::IO::kPositionTypeBegin);
+                        mpStream->SetPosition((long)(substitutionTableOffset + subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset), EA::IO::kPositionTypeBegin);
 
-                        ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount);
+                        ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount);
 
-                        gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray =
-                                EATEXT_SA_NEW_ARRAY(OTFChainClassRule, &mStackAllocator, gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount);
+                        subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray =
+                                EATEXT_SA_NEW_ARRAY(OTFChainClassRule, &mStackAllocator, subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount);
 
-                        for (j = 0; j < gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount; j++)
-                            ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mOffset);
+                        for (j = 0; j < subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount; j++)
+                            ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mOffset);
 
-                        for (j = 0; j < gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount; j++)
+                        for (j = 0; j < subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount; j++)
                         {
-                            const uint32_t chainClassRuleOffset = substitutionTableOffset + gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset +
-                                                                  gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mOffset;
+                            const uint32_t chainClassRuleOffset = substitutionTableOffset + subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mOffset +
+                                                                  subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mOffset;
 
                             mpStream->SetPosition((long)chainClassRuleOffset, EA::IO::kPositionTypeBegin);
 
-                            ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount);
+                            ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount);
 
-                            if (gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount)
+                            if (subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount)
                             {
-                                gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpBacktrackGlyphArray =
-                                        EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount);
+                                subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpBacktrackGlyphArray =
+                                        EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount);
 
-                                ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpBacktrackGlyphArray,
-                                           gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount);
+                                ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpBacktrackGlyphArray,
+                                           subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mBacktrackGlyphCount);
                             }
                             else
-                                gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpBacktrackGlyphArray = 0;
+                                subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpBacktrackGlyphArray = 0;
 
-                            ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount);
+                            ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount);
 
-                            if (gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount > 1)
+                            if (subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount > 1)
                             {
-                                gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpInputGlyphArray =
-                                        EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount - 1);
+                                subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpInputGlyphArray =
+                                        EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount - 1);
 
-                                ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpInputGlyphArray,
-                                           gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount - 1);
+                                ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpInputGlyphArray,
+                                           subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mInputGlyphCount - 1);
                             }
                             else
-                                gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpInputGlyphArray = 0;
+                                subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpInputGlyphArray = 0;
 
-                            ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount);
+                            ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount);
 
-                            if (gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount)
+                            if (subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount)
                             {
-                                gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookaheadGlyphArray =
-                                        EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount);
+                                subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookaheadGlyphArray =
+                                        EATEXT_SA_NEW_ARRAY(uint16_t, &mStackAllocator, subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount);
 
-                                ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookaheadGlyphArray,
-                                           gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount);
+                                ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookaheadGlyphArray,
+                                           subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mLookaheadGlyphCount);
                             }
                             else
-                                gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookaheadGlyphArray = 0;
+                                subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookaheadGlyphArray = 0;
 
-                            ReadUint16(gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mSubstCount);
+                            ReadUint16(subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mSubstCount);
 
-                            gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookupRecordArray =
-                                    EATEXT_SA_NEW_ARRAY(OTFLookupRecord, &mStackAllocator, gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mSubstCount);
+                            subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookupRecordArray =
+                                    EATEXT_SA_NEW_ARRAY(OTFLookupRecord, &mStackAllocator, subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mSubstCount);
 
-                            ReadUint16((uint16_t*)(void*)&gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookupRecordArray[0],
-                                       gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mSubstCount * 2);
+                            ReadUint16((uint16_t*)(void*)&subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mpLookupRecordArray[0],
+                                       subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray[j].mSubstCount * 2);
                         }
                     }
                     else
                     {
-                        gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount = 0;
-                        gsubEntry.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray = 0;
+                        subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mChainClassRuleCount = 0;
+                        subTable.mLookup.mChainContext2.mpChainClassSetArray[i].mpChainClassRuleArray = 0;
                     }
                 }
 
                 if (offsetBacktrackClassDef)
-                    ReadClassDef(gsubEntry.mLookup.mChainContext2.mBacktrackClassDef, substitutionTableOffset + offsetBacktrackClassDef);
+                    ReadClassDef(subTable.mLookup.mChainContext2.mBacktrackClassDef, substitutionTableOffset + offsetBacktrackClassDef);
                 else
-                    memset(&gsubEntry.mLookup.mChainContext2.mBacktrackClassDef, 0, sizeof(gsubEntry.mLookup.mChainContext2.mBacktrackClassDef));
+                    memset(&subTable.mLookup.mChainContext2.mBacktrackClassDef, 0, sizeof(subTable.mLookup.mChainContext2.mBacktrackClassDef));
 
                 if (inputClassDef)
-                    ReadClassDef(gsubEntry.mLookup.mChainContext2.mInputClassDef, substitutionTableOffset + inputClassDef);
+                    ReadClassDef(subTable.mLookup.mChainContext2.mInputClassDef, substitutionTableOffset + inputClassDef);
                 else
-                    memset(&gsubEntry.mLookup.mChainContext2.mInputClassDef, 0, sizeof(gsubEntry.mLookup.mChainContext2.mInputClassDef));
+                    memset(&subTable.mLookup.mChainContext2.mInputClassDef, 0, sizeof(subTable.mLookup.mChainContext2.mInputClassDef));
 
                 if (lookaheadClassDef)
-                    ReadClassDef(gsubEntry.mLookup.mChainContext2.mLookaheadClassDef, substitutionTableOffset + lookaheadClassDef);
+                    ReadClassDef(subTable.mLookup.mChainContext2.mLookaheadClassDef, substitutionTableOffset + lookaheadClassDef);
                 else
-                    memset(&gsubEntry.mLookup.mChainContext2.mLookaheadClassDef, 0, sizeof(gsubEntry.mLookup.mChainContext2.mLookaheadClassDef));
+                    memset(&subTable.mLookup.mChainContext2.mLookaheadClassDef, 0, sizeof(subTable.mLookup.mChainContext2.mLookaheadClassDef));
             }
             else
-                memset(&gsubEntry.mLookup.mChainContext3, 0, sizeof(gsubEntry.mLookup.mChainContext3));
+                memset(&subTable.mLookup.mChainContext3, 0, sizeof(subTable.mLookup.mChainContext3));
             break;
         }
 
         case 7:
-            memset(&gsubEntry.mLookup.mExtension1, 0, sizeof(gsubEntry.mLookup.mExtension1));
+            memset(&subTable.mLookup.mExtension1, 0, sizeof(subTable.mLookup.mExtension1));
             break;
 
         case 8:
-            memset(&gsubEntry.mLookup.mReverseChain1, 0, sizeof(gsubEntry.mLookup.mReverseChain1));
+            memset(&subTable.mLookup.mReverseChain1, 0, sizeof(subTable.mLookup.mReverseChain1));
             break;
     }
 

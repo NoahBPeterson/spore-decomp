@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 007dd070 1562 complete, flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast : all 11 direct calls and 6 vtable slots in original order; remaining diff = local Vec3 copy kept on the stack, spill/register choices
-007dd880 3559 SP::cSmoothCameraController::ConfigUpdated; complete (all property reads incl. zoom/FOV, clip, pitch and orientation arrays), this lives in esi instead of ebx and frame is 4 bytes smaller

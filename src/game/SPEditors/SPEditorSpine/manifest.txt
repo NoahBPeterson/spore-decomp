@@ -21,7 +21,6 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d31b0@Spine@@QAEXXZ  005d31b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d35c0@Spine@@QAEXXZ  005d35c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?AbsAngleTimes@@YIMPAX@Z  005d4fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSpine.cpp  ?CrossSideCcw@@YA_NPAM00@Z  005d4ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Walk@PathCurve@@QAEPAMPAMM@Z  005d5050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ??0cPathSegmentList@@QAE@XZ  005d57b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ??0cPathShape@@QAE@HPBX@Z  005d57d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -67,3 +66,5 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ??AMap@port_00632e90@@QAEAAUValue@1@ABI@Z  00632e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?BeginMoveBlock@cSPEditorSpine@@QAE_NPAPAUcSPEditorBlock@@UcSPVector3@@1@Z  005d43d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d3f10@cSPEditorSpine@@QAEXPAUcBlockList@@PAUcSPEditorBlock@@@Z  005d3f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?NearestParam@SpineHandle@SP@@QAEPAUVec2@2@PAU32@PAUSpineNode@2@@Z  005cf110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1f30@cSpine76@SP@@QAEXXZ  005d1f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

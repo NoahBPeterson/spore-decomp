@@ -100,7 +100,8 @@ public:
 };
 
 // ---- arrays -------------------------------------------------------------------------------------------------------
-struct hkArrayUtil { static void _reserveMore(void* arrayBase, int elemSize); };   // 0x0107f530
+struct hkArrayUtil_s0107 { static void _reserveMore(void* arrayBase, int elemSize); };   // 0x0107f530
+typedef hkArrayUtil_s0107 hkArrayUtil;
 template <typename T>
 class hkArray
 {
@@ -498,128 +499,155 @@ typedef hk3AxisSweep::hkBpEndPoint hkBpEndPoint;
 typedef hk3AxisSweep::hkBpNode hkBpNode;
 typedef hk3AxisSweep::hkBpMarker hkBpMarker;
 
-void __fastcall beginOverlapCheckMarker(hkBpMarker* markers, const hkBpNode* node, hkUint32 nodeIndex,
-                                        const hkBpNode* other, hkArray<hkBroadPhaseHandlePair>& pairs);   // 0x010f5500
-void __fastcall endOverlapCheckMarker(hkBpMarker* markers, const hkBpNode* node, hkUint32 nodeIndex,
-                                      const hkBpNode* other, hkArray<hkBroadPhaseHandlePair>& pairs);     // 0x010f5590
+// The marker callees, by the names their definitions carry.
+namespace mig_s010f5340 {
+template <class T> class hkArray;
+class hkBroadPhaseHandlePair_d0b0;
+class hk3AxisSweep { public: struct hkBpMarker; struct hkBpNode; };
+void __fastcall beginOverlapCheckMarker(hk3AxisSweep::hkBpMarker* markers, hk3AxisSweep::hkBpNode& a, int nodeIndexA,
+                                        hk3AxisSweep::hkBpNode& b, hkArray<hkBroadPhaseHandlePair_d0b0>& newPairsOut);       // 0x010f5500
+void __fastcall endOverlapCheckMarker(hk3AxisSweep::hkBpMarker* markers, hk3AxisSweep::hkBpNode& a, int nodeIndexA,
+                                      hk3AxisSweep::hkBpNode& b, hkArray<hkBroadPhaseHandlePair_d0b0>& deletedPairsOut);     // 0x010f5590
+}
+static __forceinline void beginOverlapCheck(hk3AxisSweep* sweep, hkBpNode& node, hkUint32 nodeIndex, hkBpNode& other,
+                                               hkArray<hkBroadPhaseHandlePair>& newPairs)
+{
+	mig_s010f5340::beginOverlapCheckMarker((mig_s010f5340::hk3AxisSweep::hkBpMarker*)sweep->m_markers,
+		(mig_s010f5340::hk3AxisSweep::hkBpNode&)node, nodeIndex, (mig_s010f5340::hk3AxisSweep::hkBpNode&)other,
+		(mig_s010f5340::hkArray<mig_s010f5340::hkBroadPhaseHandlePair_d0b0>&)newPairs);
+}
+static __forceinline void endOverlapCheck(hk3AxisSweep* sweep, hkBpNode& node, hkUint32 nodeIndex, hkBpNode& other,
+                                               hkArray<hkBroadPhaseHandlePair>& deletedPairs)
+{
+	mig_s010f5340::endOverlapCheckMarker((mig_s010f5340::hk3AxisSweep::hkBpMarker*)sweep->m_markers,
+		(mig_s010f5340::hk3AxisSweep::hkBpNode&)node, nodeIndex, (mig_s010f5340::hk3AxisSweep::hkBpNode&)other,
+		(mig_s010f5340::hkArray<mig_s010f5340::hkBroadPhaseHandlePair_d0b0>&)deletedPairs);
+}
+// Bits 15 and 31 of the result are set where the nodes are disjoint in y or z.
+static __forceinline hkUint32 yzOverlapBits(const hkBpNode& a, const hkBpNode& b)
+{
+	return (*(const hkUint32*)&b.max_y - *(const hkUint32*)&a.min_y) | (*(const hkUint32*)&a.max_y - *(const hkUint32*)&b.min_y);
+}
 
 // @ 0x010f6ea0
 void _updateAxis(hk3AxisSweep* sweep, hkBpNode* nodes, hkBpNode& node, hkUint32 nodeIndex,
                  hkUint32 newMin, hkUint32 newMax,
                  hkArray<hkBroadPhaseHandlePair>& beginPairs, hkArray<hkBroadPhaseHandlePair>& endPairs)
 {
-	hkBpEndPoint* eps = sweep->m_axis[0].m_endPoints.m_data;
+	hk3AxisSweep::hkBpAxis& axis = sweep->m_axis[0];
 
-	// Phase A: move the min endpoint down.
-	int idx = node.min_x;
+	// Move the min endpoint down.
 	{
-		BpInt v = eps[idx - 1].m_value;
-		while (newMin < v)
+		int index = node.min_x;
+		hkBpEndPoint* ep = &axis.m_endPoints[index];
+		hkUint32 v;
+		while (newMin < (v = ep[-1].m_value))
 		{
-			hkBpNode* other = &nodes[eps[idx - 1].m_nodeIndex];
-			eps[idx].m_value = v;
-			eps[idx].m_nodeIndex = eps[idx - 1].m_nodeIndex;
+			const hkUint32 n = ep[-1].m_nodeIndex;
+			hkBpNode& other = nodes[n];
+			ep[0].m_value = BpInt(v);
+			ep[0].m_nodeIndex = BpInt(n);
 			if (v & 1)
 			{
-				other->max_x = BpInt(idx);
-				if (!node.yzDisjoint(*other))
-					beginOverlapCheckMarker(sweep->m_markers, &node, nodeIndex, other, beginPairs);
+				const hkUint32 bits = yzOverlapBits(node, other);
+				other.max_x = BpInt(index);
+				if (!(bits & 0x80008000))
+					beginOverlapCheck(sweep, node, nodeIndex, other, beginPairs);
 			}
 			else
 			{
-				other->min_x = BpInt(idx);
+				other.min_x = BpInt(index);
 			}
-			eps[idx - 1].m_nodeIndex = BpInt(nodeIndex);
-			idx--;
-			v = eps[idx - 1].m_value;
+			index--;
+			ep--;
+			ep[0].m_nodeIndex = BpInt(nodeIndex);
 		}
+		node.min_x = BpInt(index);
+		ep->m_value = BpInt(newMin);
 	}
-	node.min_x = BpInt(idx);
-	eps[idx].m_value = BpInt(newMin);
 
-	// Phase B: move the max endpoint up.
-	idx = node.max_x;
-	int count = 0;
+	// Move the max endpoint up.
 	{
-		BpInt v = eps[idx + 1].m_value;
-		while (newMax > v)
+		hkBpEndPoint* ep = &axis.m_endPoints[node.max_x];
+		int count = 0;
+		hkUint32 v;
+		while (newMax > (v = ep[1].m_value))
 		{
 			count++;
-			hkBpNode* other = &nodes[eps[idx + 1].m_nodeIndex];
-			eps[idx].m_value = v;
-			eps[idx].m_nodeIndex = eps[idx + 1].m_nodeIndex;
-			eps[idx + 1].m_nodeIndex = BpInt(nodeIndex);
+			ep++;
+			const hkUint32 n = ep[0].m_nodeIndex;
+			hkBpNode& other = nodes[n];
+			ep[-1] = ep[0];
+			ep[0].m_nodeIndex = BpInt(nodeIndex);
 			if (!(v & 1))
 			{
-				other->min_x--;
-				if (!node.yzDisjoint(*other))
-					beginOverlapCheckMarker(sweep->m_markers, &node, nodeIndex, other, beginPairs);
+				const hkUint32 bits = yzOverlapBits(node, other);
+				other.min_x--;
+				if (!(bits & 0x80008000))
+					beginOverlapCheck(sweep, node, nodeIndex, other, beginPairs);
 			}
 			else
 			{
-				other->max_x--;
+				other.max_x--;
 			}
-			idx++;
-			v = eps[idx + 1].m_value;
 		}
+		node.max_x += BpInt(count);
 	}
-	node.max_x += BpInt(count);
 
-	// Phase C: move the max endpoint down.
-	idx = node.max_x;
-	count = 0;
+	// Move the max endpoint down.
 	{
-		BpInt v = eps[idx - 1].m_value;
-		while (newMax < v)
+		hkBpEndPoint* ep = &axis.m_endPoints[node.max_x];
+		int count = 0;
+		hkUint32 v;
+		while (newMax < (v = ep[-1].m_value))
 		{
 			count--;
-			hkBpNode* other = &nodes[eps[idx - 1].m_nodeIndex];
-			eps[idx].m_value = v;
-			eps[idx].m_nodeIndex = eps[idx - 1].m_nodeIndex;
-			eps[idx - 1].m_nodeIndex = BpInt(nodeIndex);
-			if (v & 1)
+			ep--;
+			const hkUint32 n = ep[0].m_nodeIndex;
+			hkBpNode& other = nodes[n];
+			ep[1] = ep[0];
+			ep[0].m_nodeIndex = BpInt(nodeIndex);
+			if (!(v & 1))
 			{
-				other->max_x++;
+				const hkUint32 bits = yzOverlapBits(node, other);
+				other.min_x++;
+				if (!(bits & 0x80008000))
+					endOverlapCheck(sweep, node, nodeIndex, other, endPairs);
 			}
 			else
 			{
-				other->min_x++;
-				if (!node.yzDisjoint(*other))
-					endOverlapCheckMarker(sweep->m_markers, &node, nodeIndex, other, endPairs);
+				other.max_x++;
 			}
-			idx--;
-			v = eps[idx - 1].m_value;
 		}
+		node.max_x += BpInt(count);
+		ep->m_value = BpInt(newMax);
 	}
-	node.max_x += BpInt(count);
-	eps[idx].m_value = BpInt(newMax);
 
-	// Phase D: move the min endpoint up.
-	idx = node.min_x;
-	count = 0;
+	// Move the min endpoint up.
 	{
-		BpInt v = eps[idx + 1].m_value;
-		while (newMin > v)
+		hkBpEndPoint* ep = &axis.m_endPoints[node.min_x];
+		int count = 0;
+		hkUint32 v;
+		while (newMin > (v = ep[1].m_value))
 		{
 			count++;
-			hkBpNode* other = &nodes[eps[idx + 1].m_nodeIndex];
-			eps[idx].m_value = v;
-			eps[idx].m_nodeIndex = eps[idx + 1].m_nodeIndex;
-			eps[idx + 1].m_nodeIndex = BpInt(nodeIndex);
+			ep++;
+			hkBpNode& other = nodes[ep[0].m_nodeIndex];
+			ep[-1] = ep[0];
+			ep[0].m_nodeIndex = BpInt(nodeIndex);
 			if (v & 1)
 			{
-				other->max_x--;
-				if (!node.yzDisjoint(*other))
-					endOverlapCheckMarker(sweep->m_markers, &node, nodeIndex, other, endPairs);
+				const hkUint32 bits = yzOverlapBits(node, other);
+				other.max_x--;
+				if (!(bits & 0x80008000))
+					endOverlapCheck(sweep, node, nodeIndex, other, endPairs);
 			}
 			else
 			{
-				other->min_x--;
+				other.min_x--;
 			}
-			idx++;
-			v = eps[idx + 1].m_value;
 		}
+		node.min_x += BpInt(count);
+		ep->m_value = BpInt(newMin);
 	}
-	node.min_x += BpInt(count);
-	eps[idx].m_value = BpInt(newMin);
 }

@@ -1,1 +1,0 @@
-00eb3490 1170 diff complete Spring3::Set (clamp+curve+normalise+terrain-sample); float control flow reconstructed but instruction selection/scheduling differs throughout. difftest FAIL (5/44 valid inputs: write fault at 00b0fd8f). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

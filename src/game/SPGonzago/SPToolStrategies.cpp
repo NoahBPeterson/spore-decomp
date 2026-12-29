@@ -116,6 +116,7 @@ struct CActTarget_s00ad_7ad0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Dtor();  // 0x00ad7ad0
 };
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
     ::rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(::rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
 };
 struct CColonyEntry_s00bd_9e30 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -252,10 +253,13 @@ struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     unsigned char FUN_0104cdb0(cIface* target);  // 0x0104cdb0
     double GetMaxRange();  // 0x0104be30
     void FUN_0104cc00(int);  // 0x0104cc00
+    bool NeedsCharges();  // 0x0104e320
+    bool IsInContext();  // 0x0104cb70
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x0059c190
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -523,7 +527,6 @@ extern "C" void   FUN_00bebb10(void) throw(...);                     // 0xbebb10
 extern "C" void*  SP_GetGameTerrainCursor(void) throw(...);          // 0xb30d70
 namespace SP { void __cdecl FUN_00bed920(uint32_t prop, uint32_t value); }  // 0xbed920
 extern cSPUICursorManager*  FUN_0067cab0(void);                    // 0x67cab0
-extern void*  FUN_011e0810(void);                     // 0x11e0810
 namespace SP { class cObstacleManager; cObstacleManager* ObstacleManager(void); }  // 0xb3d3c0
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -611,9 +614,6 @@ struct SpaceTool {
     char  Get08();                                // 0x104cd90
     float Get0a();                                // 0x104be50
 };
-struct ChargeTool {
-    float Spread(float x);                        // 0xce6940
-};
 struct Projectile_s00cb_3d00 { void SetA(bool); };
 struct Projectile_s00cb_3ce0 { void SetB(bool); };
 struct Projectile {
@@ -651,8 +651,6 @@ struct PlaceColonyTool {
 struct ToolStrategy2 {
     void StopTool(void* param_2, void* param_3);   // @ 0x01054350
 };
-extern void   FUN_00cb7c20(float* v, int a);          // 0xcb7c20
-extern void   FUN_00cc0870(float f, void* a, void* b); // 0xcc0870
 // ---- items of slice s01054110 end
 
 // ---- items of slice s01056f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4056,55 +4054,6 @@ __declspec(noinline) void ToolStrategy2::StopTool(void* param_2, void* param_3)
     }
 }
 
-// @ 0x010543e0
-namespace SP {
-void LaunchProjectile(cSPSpaceToolData * param_1, cDefaultToolProjectile * param_2, cSPVector3 const & a3, cSPVector3 const & a4)
-{
-    Obj* tool = (Obj*)param_1;
-
-    // 1. projectile-motion hash -> discrete kind 0..0x10
-    int kind = 0;
-    {
-        int h = ((SpaceTool*)tool)->Get07();
-        switch (h) {
-        case 0x1d128dd5:      kind = 4;   break;
-        case (int)0xd1ed94c1: kind = 0xb; break;
-        case (int)0x87fbadc9: kind = 0xd; break;
-        case (int)0xcb738c11: kind = 10;  break;
-        case 0x188b10a2:      kind = 0xf; break;
-        case 0x229300a9:      kind = 0xe; break;
-        case 0x543f8e29:      kind = 0xc; break;
-        case 0x732ed233:      kind = 0x10; break;
-        default:              kind = 0;   break;
-        }
-    }
-
-    // 2. spread / jitter scalars fed to the charge object.
-    float base = ((::SpaceTool_s0104_bdd0*)tool)->Get01();
-    float spread = (base - 1.0f) * tool->mF14c + 1.0f;
-    float jitter = ((SpaceTool*)tool)->Get02(spread);
-    ((::SpaceTool_s0104_bdc0*)tool)->Get0b();
-    ((ChargeTool*)tool)->Spread(jitter);
-    void* vfx = FUN_011e0810();
-    (void)vfx;
-
-    // 3. projectile angle (degrees -> radians -> half-angle) feeds the
-    //    orientation-frame / quaternion build that the original then reduces
-    //    to a modified push vector.
-    float angle = ((::SpaceTool_s0104_bee0*)tool)->Get09() * 0.017453292f * 0.5f;
-    (void)angle;
-
-    float push[3];
-    push[0] = tool->mVec154.x;
-    push[1] = tool->mVec154.y;
-    push[2] = tool->mVec154.z;
-    if (((SpaceTool*)tool)->Get06() && param_2)
-        FUN_00cc0870(push[0], param_2, push);
-    else
-        FUN_00cb7c20(push, 0);
-}
-}  // namespace SP
-
 // The space tool as its strategies use it. SP::cSPSpaceToolData has these members, 8 bytes and more too low.
 struct cStrategyTool {
     uint8_t mPad000[0x114];
@@ -4121,6 +4070,155 @@ struct cStrategyTool {
     Vector3 mDragEnd;                               // +0x160
     EA::AutoRefCount<EA::Swarm::cIVisualEffect> mDragEffect;  // +0x16c
 };
+
+// A projectile as the tools launch it.
+class cLaunchedProjectile : public SP::cGameData, public SP::cSpatialObject {
+public:
+    virtual void Init(cStrategyTool* pTool, int nMinDamage, int nMaxDamage, float fDamageArea, int nDamageType, float fScale);  // slot 21
+};
+struct FlakProjectile {                                                 // defined in SPGonzago/SPWeapons.cpp
+    void SetVerticalRocket(const uint32_t* pVelocity, float height);    // 0x00cb7ba0
+    void SetStraightLine(const uint32_t* pVelocity, char bLobbed);      // 0x00cb7c20
+};
+namespace N_cc0870 {                                                    // defined in SPGonzago/SPWeapons.cpp
+struct cSpatialObject;
+struct V3;
+class cToolProjectile {
+public:
+    void SetupPathFollowing(float fSpeed, cSpatialObject* pTarget, const V3& position);  // 0x00cc0870
+};
+}
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };           // 0x00ce6950, folded with the tool's damage type getter
+struct Ctx_s0104_be50 { float GetSpeed(); };                            // 0x0104be50
+
+// Vector helpers of LaunchProjectile.
+static inline void Assign_s0105_43e0(Vector3& destination, const Vector3& source)
+{
+    destination.x = source.x;
+    destination.y = source.y;
+    destination.z = source.z;
+}
+static inline Vector3 Scaled_s0105_43e0(const Vector3& v, float scale)
+{
+    Vector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+static inline float Dot_s0105_43e0(const Vector3& a, const Vector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline float Length_s0105_43e0(const Vector3& v)
+{
+    return sqrtf(Dot_s0105_43e0(v, v));
+}
+static inline cSPVector3 Normalized_s0105_43e0(const Vector3& v)
+{
+    return Scaled_s0105_43e0(v, 1.0f / Length_s0105_43e0(v));
+}
+static inline void Normalize_s0105_43e0(cSPVector3& v)
+{
+    const float zz = v.z * v.z;
+    const float yy = v.y * v.y;
+    const float lengthSquared = zz + yy + v.x * v.x;
+    Assign_s0105_43e0(v, Scaled_s0105_43e0(v, 1.0f / sqrtf(lengthSquared)));
+}
+static inline cSPVector3 Difference_s0105_43e0(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline cSPVector3 Cross_s0105_43e0(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline void SetRotationAbout_s0105_43e0(Quaternion& rotation, const Vector3& axis, const float& angle)
+{
+    const float half = angle * 0.5f;
+    const float sine = sinf(half);
+    const Vector3 v = Scaled_s0105_43e0(axis, sine);
+    rotation.x = v.x;
+    rotation.y = v.y;
+    rotation.z = v.z;
+    rotation.w = cosf(half);
+}
+static inline cSPVector3 Rotated_s0105_43e0(const Vector3& v, const Matrix33& m)
+{
+    cSPVector3 rotated;
+    rotated.x = v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x;
+    rotated.y = v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y;
+    rotated.z = v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z;
+    return rotated;
+}
+static inline float GrownBy_s0105_43e0(float growth, float amount)
+{
+    float scale = amount;
+    scale *= growth;
+    scale += 1.0f;
+    return scale;
+}
+
+// @ 0x010543e0
+namespace SP {
+void LaunchProjectile(cSPSpaceToolData* pToolData, cDefaultToolProjectile* pDefaultProjectile, cSPVector3 const& origin, cSPVector3 const& target)
+{
+    cStrategyTool* pTool = (cStrategyTool*)pToolData;
+    cLaunchedProjectile* pProjectile = (cLaunchedProjectile*)pDefaultProjectile;
+
+    int nDamageType;
+    switch ((int)((cStarRecordRef_s00ce_6950*)pTool)->GetCommContext()) {
+    case 0xcb738c11: nDamageType = 10; break;
+    case 0x87fbadc9: nDamageType = 13; break;
+    case 0xfd1ed941: nDamageType = 11; break;
+    case 0x188b10a2: nDamageType = 15; break;
+    case 0x1d128dd5: nDamageType = 4; break;
+    default: nDamageType = 0; break;
+    case 0x732ed233: nDamageType = 16; break;
+    case 0x543f8e29: nDamageType = 12; break;
+    case 0x229300a9: nDamageType = 14; break;
+    }
+
+    const float fScale = GrownBy_s0105_43e0(((::SpaceTool_s0104_bdd0*)pTool)->Get01() - 1.0f, pTool->mProjectileScale);
+    pProjectile->Init(pTool, (int)(((Strategy_s00ce_6940*)pTool)->GetRate() * pTool->mDamageMultiplier),
+                      (int)(((::SpaceTool_s0104_bdc0*)pTool)->Get0b() * pTool->mDamageMultiplier),
+                      ((::SpaceTool_s0104_bdb0*)pTool)->Get02(), nDamageType, fScale);
+    pProjectile->SetPosition(origin);
+    cSPVector3 direction = Difference_s0105_43e0(target, origin);
+    Normalize_s0105_43e0(direction);
+
+    // These three motions follow a path to the target, and so does any homing tool that has one.
+    const bool bFollowsPath = pToolData->GetProjectileMotion() == cSPSpaceToolData::kMotionICBM
+        || pToolData->GetProjectileMotion() == cSPSpaceToolData::kMotionCruise
+        || pToolData->GetProjectileMotion() == cSPSpaceToolData::kMotionStrikeDown;
+    if ((((::SpaceTool_s0104_cd30*)pTool)->Get06() && pTool->mpToolTarget) || bFollowsPath) {
+        SP::cSpatialObject* const pTarget = pTool->mpToolTarget;
+        ((N_cc0870::cToolProjectile*)pProjectile)->SetupPathFollowing(((Ctx_s0104_be50*)pTool)->GetSpeed(), (N_cc0870::cSpatialObject*)pTarget, (const N_cc0870::V3&)target);
+        return;
+    }
+    if (((SpaceTool*)pTool)->Get08()) {
+        // Lobbed: the launch direction is turned upwards by the tool's angle, about the axis across the shot.
+        const float fAngle = ((::SpaceTool_s0104_bee0*)pTool)->Get09();
+        Normalize_s0105_43e0(direction);
+        const cSPVector3 axis = Normalized_s0105_43e0(Cross_s0105_43e0(Normalized_s0105_43e0(origin), direction));
+        cSPVector3 forward;
+        Matrix33 matrix;
+        {
+            Quaternion rotation;
+            SetRotationAbout_s0105_43e0(rotation, axis, fAngle * 0.017453292f);
+            Assign_s0105_43e0(forward, Normalized_s0105_43e0(Cross_s0105_43e0(axis, Normalized_s0105_43e0(origin))));
+            Matrix3FromQuaternion(&matrix, rotation);
+        }
+        const float fSpeed = ((Ctx_s0104_be50*)pTool)->GetSpeed();
+        const cSPVector3 velocity = Scaled_s0105_43e0(Rotated_s0105_43e0(forward, matrix), fSpeed);
+        ((FlakProjectile*)pProjectile)->SetStraightLine((const uint32_t*)&velocity, 1);
+    } else {
+        const float fSpeed = ((Ctx_s0104_be50*)pTool)->GetSpeed();
+        const cSPVector3 velocity = Scaled_s0105_43e0(direction, fSpeed);
+        ((FlakProjectile*)pProjectile)->SetStraightLine((const uint32_t*)&velocity, 0);
+    }
+}
+}  // namespace SP
 
 // The beam noun (SP::cDefaultBeamProjectile) with retail's base classes.
 class cToolBeam : public SP::cGameData, public SP::cSpatialObject {
@@ -4408,32 +4506,6 @@ void RegisterStaticRegistrations()
     STATIC_REGISTRATION(27)
 }
 }  // namespace Simulator_s0105_54c0
-
-// @ 0x01056160
-__declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int nTarget, int* pOut)
-{
-    if (self == nullptr)
-        return false;
-
-    // Must have the UFO simulator and the player inventory.
-    if (GetUFOSimulator() != nullptr) {
-        void* game = GetUFOSimulator();
-        void* inv = game != nullptr ? ((cSPSimulatorSpaceGame_s0105_6160*)game)->GetPlayerInventory() : nullptr;
-        if ((void*)(inv != nullptr ? (char*)inv + 0x34 : nullptr) != nullptr &&
-            (char*)inv + 0x34 == (char*)self->mpTargetItem)
-            ;
-        if ((void*)(inv != nullptr ? (char*)inv + 0x34 : nullptr) == (void*)self->mpTargetItem)
-            ;
-    }
-
-    // Placeholder body: delegate the validity checks to the error-event helpers.
-    if (self->mpTargetItem == nullptr) {
-        SetErrorEvent_527f0(self, 0xbf808149, nTarget);
-        AppendScanResult_52880(pOut, (int*)4);
-        return false;
-    }
-    return true;
-}
 
 struct S1_010568b0;
 struct S2_010568b0;
@@ -4823,7 +4895,6 @@ public:
     virtual void Initialize(void* pTool);                              // slot 21
     void FUN_00cb8760(const Vector3* pDirection, IVtblObject* pTarget); // 0x00cb8760, sets direction and target
 };
-struct Ctx_s0104_be50 { float GetSpeed(); };                           // 0x0104be50
 
 // Vector helpers of the turret tools.
 static __forceinline cSPVector3 Normalized_s0105_7210(const Vector3& v)
@@ -4874,116 +4945,102 @@ bool __stdcall TurretDefenseMissile_StartTool(cSPToolStrategy_s0105_6f40* pSelf,
     return bResult;
 }
 
+#include "sse_helpers.h"
+// The flak shell as this file sees it; its members are defined in SPGonzago/SPWeapons.cpp.
+class cFlakProjectile : public SP::cGameData, public SP::cSpatialObject {
+public:
+    virtual void Initialize(void* pTool);                                // slot 21
+};
+class C_00e21850 { public: float Get(); };                              // 0x00e21850, lowest shell height above ground
+struct C_00c41f20 { float Get(); };                                     // 0x00c41f20, highest shell height above ground
+struct cUfo { uint8_t mPad000[0x74c]; bool mbHasAimPoint; cSPVector3 mAimPoint; };
+
+static __forceinline Vector3 Difference_s0105_7460(const Vector3& a, const Vector3& b)
+{
+    Vector3 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+static __forceinline Vector3 Velocity_s0105_7460(const Vector3& direction, float speed)
+{
+    Vector3 velocity;
+    velocity.x = direction.x * speed;
+    velocity.y = direction.y * speed;
+    velocity.z = direction.z * speed;
+    return velocity;
+}
+static __forceinline void Assign_s0105_7460(Vector3& to, const Vector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+static __forceinline float LengthSquared_s0105_7460(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float Length_s0105_7460(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float Dot_s0105_7460(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// The distance of a point from the plane through the origin with this normal.
+static __forceinline float PlaneDistance_s0105_7460(const Vector3& point, const Vector3& normal)
+{
+    float distance = point.z * normal.z;
+    distance += point.y * normal.y;
+    distance += point.x * normal.x;
+    return distance;
+}
+
 // @ 0x01057460
 bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vector3* pTarget, void* pParam)
 {
-    if (!StartTool(pSelf, pTarget, pParam))
-        return false;
-    if (pTarget->x == gZeroVector.x && pTarget->y == gZeroVector.y
-        && pTarget->z == gZeroVector.z)
-        return false;
+    bool bResult = false;
+    if (StartTool(pSelf, pTarget, pParam)
+        && (pTarget->x != gZeroVector.x || pTarget->y != gZeroVector.y || pTarget->z != gZeroVector.z)) {
+        cSPAimObject* pOwner = pSelf->mpAimer;
+        SP::cCombatant* pSource = pOwner != 0 ? (SP::cCombatant*)pOwner->Slotb8(&DAT_013f94d4) : 0;
+        cSPAimObject* pAimedAt = pSelf->mpTarget;
+        SP::cCombatant* pTargetObject = pAimedAt != 0 ? (SP::cCombatant*)pAimedAt->Slotb8(&DAT_013f94d4) : 0;
+        cUfo* pUfo = pTargetObject != 0 ? (cUfo*)pTargetObject->AsInterface((EA::COM::InterfaceId)0xb033b403) : 0;
 
-    cSPAimObject* pAimer = pSelf->mpAimer;
-    if (pAimer != nullptr)
-        pAimer->Slotb8(&DAT_013f94d4);
+        // The shell starts just below the top of the turret, along the planet's normal.
+        const float fOffset = pOwner->Slot70() * 0.9f;
+        Vector3 offset = Scaled_s0105_7210(Normalized_s0105_7210(*pOwner->GetPosition()), fOffset);
+        const cSPVector3 origin = Sum_s0105_7210(*pOwner->GetPosition(), offset);
+        cSPVector3 direction = Difference_s0105_7460(*pTarget, origin);
+        direction = Normalized_s0105_7210(direction);
 
-    cSPNoun* pTargetBase = nullptr;
-    void* pConfig = nullptr;
-    if (pSelf->mpTarget != nullptr) {
-        pTargetBase = (cSPNoun*)pSelf->mpTarget->Slotb8(&DAT_013f94d4);
-        if (pTargetBase != nullptr)
-            pConfig = pTargetBase->Slot5c(0xb033b403);
+        cSPVector3 point = pTargetObject->AsSpatialObject()->GetPosition();
+        if (pUfo != 0 && pUfo->mbHasAimPoint)
+            point = pUfo->mAimPoint;
+
+        // It bursts where its path meets the horizontal plane at the target's height, kept inside the flak's limits.
+        const cSPVector3 up = Normalized_s0105_7210(point);
+        const float fLengthSquared = LengthSquared_s0105_7460(point);
+        const float fRadius = ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&point);
+        const float fHeight = SseClamp((float)sqrt((double)fLengthSquared),
+            fRadius + ((C_00e21850*)pSelf)->Get(), fRadius + ((C_00c41f20*)pSelf)->Get());
+        Assign_s0105_7460(point, Scaled_s0105_7210(up, fHeight));
+        const cSPVector3 toPoint = Difference_s0105_7460(point, origin);
+        const float t = PlaneDistance_s0105_7460(toPoint, up) / Dot_s0105_7460(direction, up);
+        const cSPVector3 travel = Scaled_s0105_7210(direction, t);
+        const cSPVector3 hit = Sum_s0105_7210(travel, origin);
+
+        // Its speed makes it arrive when a shell flying straight to the target would.
+        const float fTravel = Length_s0105_7460(travel);
+        const float fDistance = Length_s0105_7460(toPoint);
+        const float fSpeed = fTravel / (fDistance / ((Ctx_s0104_be50*)pSelf)->GetSpeed());
+        const cSPVector3 velocity = Velocity_s0105_7460(direction, fSpeed);
+        const float fHitHeight = Length_s0105_7460(hit);
+
+        SP::cGameNounManager* pNounManager = SP::NounManager();
+        SP::cGameData* pNoun = pNounManager->CreateNoun((EA::COM::ClassId)0x240e3bf);
+        cFlakProjectile* pShell = pNoun != 0 ? (cFlakProjectile*)pNoun->AsInterface((EA::COM::InterfaceId)0x240e3b7) : 0;
+        pShell->Initialize(pSelf);
+        pShell->SetPosition(origin);
+        pShell->SetPoliticalID(pSource->GetOwner());
+        ((FlakProjectile*)pShell)->SetVerticalRocket((const uint32_t*)&velocity, fHitHeight);
+        bResult = true;
     }
-
-    float fLifetime = pAimer->Slot70() * 0.9f;
-    Vector3 forward = *pAimer->GetPosition();
-    float fInvLength = 1.0f / sqrtf(forward.x * forward.x
-                                    + forward.y * forward.y
-                                    + forward.z * forward.z);
-    Vector3 velocity;
-    velocity.x = forward.x * fInvLength * fLifetime;
-    velocity.y = forward.y * fInvLength * fLifetime;
-    velocity.z = forward.z * fInvLength * fLifetime;
-
-    Vector3 muzzle = *pAimer->GetPosition();
-    muzzle.x += velocity.x;
-    muzzle.y += velocity.y;
-    muzzle.z += velocity.z;
-
-    Vector3 aim;
-    aim.x = pTarget->x - muzzle.x;
-    aim.y = pTarget->y - muzzle.y;
-    aim.z = pTarget->z - muzzle.z;
-    float fInvAim = 1.0f / sqrtf(aim.x * aim.x + aim.y * aim.y + aim.z * aim.z);
-    aim.x *= fInvAim;
-    aim.y *= fInvAim;
-    aim.z *= fInvAim;
-
-    cSPNoun* pOriginNoun = (cSPNoun*)pTargetBase->Slot08();
-    Vector3 center = *pOriginNoun->GetPosition();
-    if (pConfig != nullptr && *(bool*)((uint8_t*)pConfig + 0x74c))
-        center = *(Vector3*)((uint8_t*)pConfig + 0x750);
-
-    float fCenterLength2 = center.x * center.x + center.y * center.y
-                           + center.z * center.z;
-    float fInvCenter = 1.0f / sqrtf(fCenterLength2);
-    Vector3 centerDir;
-    centerDir.x = center.x * fInvCenter;
-    centerDir.y = center.y * fInvCenter;
-    centerDir.z = center.z * fInvCenter;
-
-    cPlanetModel* pPlanet = PlanetModel(&centerDir);
-    float fRadius = GetRadiusAt(pPlanet, nullptr, &centerDir);
-    float fCenterLength = sqrtf(fCenterLength2);
-    float fHigh = fRadius + FUN_00e21850();
-    float fLow = fRadius + FUN_00c41f20();
-    float fDistance = fCenterLength;
-    if (fDistance <= fHigh)
-        fDistance = fHigh;
-    if (fLow <= fDistance)
-        fDistance = fLow;
-
-    Vector3 impact;
-    impact.x = centerDir.x * fDistance;
-    impact.y = centerDir.y * fDistance;
-    impact.z = centerDir.z * fDistance;
-
-    Vector3 offset;
-    offset.x = impact.x - muzzle.x;
-    offset.y = impact.y - muzzle.y;
-    offset.z = impact.z - muzzle.z;
-
-    float fDenominator = centerDir.x * aim.x + centerDir.y * aim.y
-                         + centerDir.z * aim.z;
-    float fT = (offset.x * centerDir.x + offset.y * centerDir.y
-                + offset.z * centerDir.z) / fDenominator;
-
-    Vector3 hit;
-    hit.x = muzzle.x + aim.x * fT;
-    hit.y = muzzle.y + aim.y * fT;
-    hit.z = muzzle.z + aim.z * fT;
-
-    float fDistanceA = hit.x * hit.x + hit.y * hit.y + hit.z * hit.z;
-    float fDistanceB = offset.x * offset.x + offset.y * offset.y
-                       + offset.z * offset.z;
-    float fSpeed = FUN_0104be50();
-    float fRatio = sqrtf(fDistanceA) / (sqrtf(fDistanceB) / fSpeed);
-
-    Vector3 shot;
-    shot.x = aim.x * fRatio;
-    shot.y = aim.y * fRatio;
-    shot.z = aim.z * fRatio;
-
-    cSPNoun* pShell = ((cGameNounManager*)::SP::NounManager())->CreateNoun(0x240e3bf);
-    cSPNoun* pObject = (pShell != nullptr) ? (cSPNoun*)pShell->Slot0c(0x240e3b7)
-                                           : nullptr;
-
-    pObject->Slot54(pSelf);
-    Vector3 launch;
-    pObject->Slot38(&launch);
-    pObject->Slot48(pShell->Slot10());
-    FUN_00cb7ba0(&shot, fRatio);
-    return true;
+    return bResult;
 }
 
 static inline cSPVector3 Cross_01057990(const Vector3& a, const Vector3& b)
@@ -5161,7 +5218,6 @@ struct V_cb46f0 {                                       // as in SPGonzago/SPWea
     V_cb46f0() {}
 };
 bool __cdecl CalculateFiringVelocity_cb46f0(V_cb46f0 from, V_cb46f0 to, float speed, V_cb46f0& velocity, V_cb46f0 targetVelocity);  // 0x00cb46f0
-struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };            // 0x00ce6950, here the tool's strategy id
 struct GameObject { void SetBallistic(const uint32_t* velocity); };      // 0x00cb7040
 // The projectile noun (SP::cArtilleryProjectile) with retail's base classes.
 class cArtilleryShell : public SP::cGameData, public SP::cSpatialObject {
@@ -5738,7 +5794,10 @@ typedef int (AnmT_s00fdfbc0::*CountFn_s01058b60)();
 typedef int (C_00c8b5b0::*OwnerFn_s01058b60)();
 namespace SP { class cScanValues_1057bd0 { public: void GetTextAt(unsigned int index); }; }   // 0x0104c4f0
 typedef int (SP::cScanValues_1057bd0::*TextFn_s01058b60)(unsigned int);
-struct TerraformingManager { int unlocked_count(int index); };  // 0x00bbe470
+struct TerraformingManager {
+    int unlocked_count(int index);          // 0x00bbe470
+    int PlanetTerraformDist(void* record);  // 0x00bbc670
+};
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }   // 0x010212a0
 extern "C" unsigned char g_016e0d08[];
 // @ 0x01058b60
@@ -7397,6 +7456,176 @@ bool cSPGenesisDeviceToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool
     }
     return false;
 }
+
+// ---- the check all space tools share ----
+#include "SPGonzago/CanUseToolCallees.h"
+extern "C" bool g_015b7433;                                 // 0x015b7433, the cheat that lets monoliths go anywhere
+EA::ResourceMan::Key gToolKeyMonolith;                      // 0x016e1cdc
+EA::ResourceMan::Key gToolKeySummonSeekerDrone;             // 0x016e2090
+namespace SP { class cGameTimeManager; cGameTimeManager* GameTimeManager(); }   // 0x00b3d380
+namespace nCanUseTool {
+struct cOwner { int m0; };
+struct cInventoryBase { char pad00[0x34]; };
+struct cInventory : cInventoryBase, cOwner {};
+struct cShip { cShip* mpNext; cShip* mpPrev; int mEmpireID; };          // node of the list of allied ships
+struct cUFO { char pad00[0x18]; bool mbBusy; };
+struct cTime { char pad00[0x48]; uint32_t mPauseFlags; };
+struct cActiveStar {
+    char pad00[0x48];
+    Noun_s00c8_7040* mpPlayerEmpireFlags;                               // +0x48
+    int CountPlanets() { return (((AnmT_s00fdfbc0*)this)->*reinterpret_cast<CountFn_s01058b60>(&AnmT_s00fdfbc0::FUN_00c8b5a0))(); }
+};
+struct cSites { int* mpBegin; int* mpEnd; bool empty() const { return mpBegin == mpEnd; } };
+struct cRecord {
+    char pad00[0x2c];
+    uint32_t mFlags;                                                    // +0x2c
+    char pad30[0xa0];
+    cSites mSites;                                                      // +0xd0
+};
+struct cActivePlanet {
+    char pad00[0x13c];
+    cRecord* mpRecord;                                                  // +0x13c
+};
+struct cTool {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual const EA::ResourceMan::Key& GetKey();                       // +0x18
+    char pad04[0x110];
+    cOwner* mpOwner;                                                    // +0x114
+    char pad118[0x5c];
+    uint32_t mFlags;                                                    // +0x174
+};
+static __forceinline cUFO* PlayerUFO() { return (cUFO*)::GetUFOSimulator(); }
+static __forceinline cInventory* PlayerInventory() { return (cInventory*)((SP::cSPSimulatorSpaceGame*)::GetUFOSimulator())->GetPlayerInventory(); }
+static __forceinline void SetReason(int id, int* reason)
+{
+    if (reason)
+        *reason = (((SP::cScanValues_1057bd0*)SP::ToolManager())->*reinterpret_cast<TextFn_s01058b60>(&SP::cScanValues_1057bd0::GetTextAt))(id);
+}
+}
+#define REFUSE_TOOL(event, reasonID) { ::FUN_010527f0_s010527f0((int)tool, event, target); ::AppendScanResult(reasonID, reason); return false; }
+
+// @ 0x01056160
+// Whether the tool can be used now. Shows the player why not (`event`) and, if asked, returns the reason's text.
+__declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int target, int* reason)
+{
+    using namespace nCanUseTool;
+    cTool* const tool = (cTool*)self;
+    if (PlayerUFO() && tool->mpOwner == PlayerInventory() && PlayerUFO()->mbBusy)
+        return false;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((C_010052b0*)::SpaceGameGet())->Ne())
+        return false;
+    if (SP::GameTimeManager() && (((cTime*)SP::GameTimeManager())->mPauseFlags & 1))
+        return false;
+
+    cRecord* const record = (cRecord*)SP::GetActivePlanetRecord();
+    if ((char)::FUN_0104ff10((CToolObject*)tool)) {
+        SetReason(3, reason);
+        return false;
+    }
+    if (((SP::cSPSpaceToolData_s0104_bcc0*)tool)->NeedsCharges()) {
+        SetReason(2, reason);
+        return false;
+    }
+    if (!((SP::cSPSpaceToolData_s0104_bcc0*)tool)->IsInContext()) {
+        SetReason(1, reason);
+        return false;
+    }
+
+    // the rest is about the player's own tools
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode || tool->mpOwner != PlayerInventory())
+        return true;
+
+    if (tool->GetKey() == kToolPlanetConversion) {
+        if (record) {
+            if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+                REFUSE_TOOL(0xbf808149, 4)
+            if ((int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar() == SP::GetPlayerEmpireID())
+                REFUSE_TOOL(0x15589a01, 5)
+        }
+    } else if (tool->GetKey() == kToolRaiderRally) {
+        if (record && ((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+            REFUSE_TOOL(0xbf808149, 4)
+    } else if (tool->GetKey() == kToolCallForBackup) {
+        cShip* const ships = (cShip*)((cEmpire_s0108_db30*)PlayerUFO())->GetShipList();
+        int count = 0;
+        for (cShip* ship = ships->mpNext; ship != ships; ship = ship->mpNext)
+            ++count;
+        if (count >= 5)
+            REFUSE_TOOL(0x72cb7f2c, 8)
+        const int empireID = SP::GetPlayerEmpireID();
+        for (cShip* ship = ships->mpNext; ship != ships; ship = ship->mpNext)
+            if (ship->mEmpireID == empireID)
+                REFUSE_TOOL(0x2e775482, 9)
+    } else if (tool->GetKey() == kToolCashInfusion) {
+        if (record) {
+            if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+                REFUSE_TOOL(0xbf808149, 4)
+            if ((int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar() == SP::GetPlayerEmpireID())
+                REFUSE_TOOL(0x15589a01, 5)
+            cSpaceTradeRouteManager* const routes = (cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();
+            if (!routes->IsTradeRouteBetween(((cPlanetModel_s00b8_d190*)record)->FUN_00b8d8f0(), (int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar()))
+                REFUSE_TOOL(0xccbe06f7, 10)
+        }
+    }
+
+    if (tool->GetKey() == gToolKeyMonolith && !g_015b7433) {
+        cActiveStar* const star = (cActiveStar*)SP::GetActiveStarID();
+        cActivePlanet* const planet = (cActivePlanet*)SP::GetActivePlanet();
+        if (star && planet) {
+            if (!(star->mpPlayerEmpireFlags->GetItemInstanceID() & 8) && !(star->mpPlayerEmpireFlags->GetItemInstanceID() & 2)) {
+                if (planet->mpRecord->mSites.empty())
+                    REFUSE_TOOL(0x53cabfb4, 12)
+                if (star->CountPlanets() < 5) {
+                    const int level = ((cPlanet_s00c8_30f0*)planet)->GetTechLevel();
+                    if (star->CountPlanets() != level)
+                        REFUSE_TOOL(0x3e8fadf5, 11)
+                } else
+                    REFUSE_TOOL(0xa32aca4c, 14)
+            } else
+                REFUSE_TOOL(0x2f1f1186, 13)
+        }
+        if (record && (record->mFlags & 0x800))
+            REFUSE_TOOL(0x4ea7991c, 15)
+    } else if (tool->GetKey() == gToolKeyZoo) {
+        if (record && ((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 1)
+            REFUSE_TOOL(0x194e7038, 16)
+        if (((TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(record) <= 0)
+            REFUSE_TOOL(0x7b980ba9, 17)
+        if (record && ((SimGame*)::SpaceGameGet())->f52d0((int)((cStarRecordRef_s00ce_6950*)record)->GetCommContext()))
+            REFUSE_TOOL(0x5f18dd43, 24)
+    } else if (tool->GetKey() == gToolKeySummonSeekerDrone) {
+        cOwner* const owner = tool->mpOwner;
+        if (((MotiveObjectTree*)((int(__cdecl*)(...))&::FUN_00b3d510)())->findEvent(owner))
+            return false;
+    }
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && tool->mpOwner == PlayerInventory()) {
+        cActivePlanet* const planet = (cActivePlanet*)SP::GetActivePlanet();
+        const bool notAtHome = (tool->mFlags >> 6) & 1;
+        if (notAtHome && planet) {
+            cRecord* const current = planet->mpRecord;
+            if (current == ::GetPlayerHomePlanet())
+                REFUSE_TOOL(0xc5e8c5d1, 18)
+        }
+        cActiveStar* const star = (cActiveStar*)::FUN_01021240();
+        SP::cEmpire* const empire = (SP::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)star)->GetAvatar());
+        const bool notAtHomeStars = (tool->mFlags >> 7) & 1;
+        if (notAtHomeStars && (((Noun_s00c8_7040*)star)->GetItemInstanceID() & 2) && empire && empire != SP::GetPlayerEmpire() && (int)star == ::cEmpireFUN_00c30c60(empire))
+            REFUSE_TOOL(0x5f18dd43, 0)
+        const bool notAtProtectedStars = (tool->mFlags >> 17) & 1;
+        if (notAtProtectedStars && (((Noun_s00c8_7040*)star)->GetItemInstanceID() & 0x40000))
+            REFUSE_TOOL(0x5f18dd43, 0)
+    }
+    if (record && (record->mFlags & 0x800) && ((cGameModeState_s0104_bd80*)tool)->Get17c() == 0x293e3f3d)
+        REFUSE_TOOL(0x4ea7991c, 15)
+    return true;
+}
+#undef REFUSE_TOOL
 
 // globals this file uses, with the values the game starts with
 Matrix3Rows_s0105_54c0__tools gDefaultBasis;  // 0x016e20d8

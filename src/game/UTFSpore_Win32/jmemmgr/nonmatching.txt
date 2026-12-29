@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   [equivalence verdict]
-00863b70 241 FUN_00863b70: complete; original uses EAX/ECX + stack args (non-C register ABI) [equiv UNSUPPORTED: unresolved _strncpy]; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00863d50 228 FUN_00863d50: complete; COM marker reader, direct src[3] callbacks and ECX-preserving skip_input_data shim [equiv PASS: 441/600]; flags: /O2 /MD /Gy /EHsc /TP /GS-

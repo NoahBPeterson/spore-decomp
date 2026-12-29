@@ -373,13 +373,11 @@ struct DecState_s008b1ed0;
 static bool DecodeBitmapRuns(DecState_s008b1ed0* run);                                   // 0x008b1ed0
 extern "C" int    tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint16* outH, int reserved); // 0x008b4cc0
 
-static int16 g_foundKey = 0;
 
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
 static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 static void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T2KSbitsCtx* ctx, PFRClass* pfr, char metricsOnly, int bufferMode); // 0x008b2250
-extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
-// FUN_008b2630 placeholder folded into PFR_ExtractStrokes (0x008b2630)
+extern "C" void   PFR_ExtractStrokes(PFRClass* pfr, uint8** ppCursor, PFRRec* rec, int* offsetHint); // 0x008b2630
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
 static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
@@ -1023,6 +1021,148 @@ void tsi_DeletePFRClass(PFRClass* p)
     tsi_DeAllocMem(p->mem, p);
 }
 
+// One character of the font: its code, and the size and place of its glyph program.
+struct PFRCharRecord {
+    uint16 charCode;   // +0x00
+    uint16 gpsSize;    // +0x02
+    int32  gpsOffset;  // +0x04
+};
+struct PFRHmtx_s008b15b0 {
+    uint8   reserved_00[0x10];
+    uint16* aw;        // +0x10
+};
+extern "C" struct hmtxClass* New_hmtxEmptyClass(tsiMemObject* mem, int32 n, int32 n2);   // 0x008cda00
+
+static __forceinline uint16 ReadWord_s008b15b0(uint8*& s)
+{
+    s += 2;
+    return (uint16)((uint16)s[-2] * 256 + s[-1]);
+}
+static __forceinline int32 ReadInt16_s008b15b0(uint8*& s)
+{
+    s += 2;
+    return (s[-2] << 8) + s[-1];
+}
+static __forceinline int32 ReadInt24_s008b15b0(uint8*& s)
+{
+    s += 3;
+    return (((s[-3] << 8) + s[-2]) << 8) + s[-1];
+}
+
+// Reads the font's character records: each character's code, advance width, and the size and offset of its glyph program.
+// @ 0x008b15b0
+static void BuildPFRCMAP(PFRClass* p, uint8** cursor, uint8 flags, int16 standardAdvance)
+{
+    uint8* s = *cursor;
+    int32 nextCode, advance;
+    p->charMap = tsi_AllocMem(p->mem, p->NumCharStrings * sizeof(PFRCharRecord));
+    for (int i = 0; i < p->NumCharStrings; i++) {
+        static_cast<PFRCharRecord*>(p->charMap)[i].charCode = 0xffff;
+        static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = 0;
+        static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = 0;
+    }
+    p->firstCharCode = 0xffff;
+    p->lastCharCode = 0;
+    p->hmtx = New_hmtxEmptyClass(p->mem, p->NumCharStrings, p->NumCharStrings);
+    p->noDelete_hmtx = p->hmtx;
+
+    advance = nextCode = 0;
+    int nextOffset = 0;
+    for (int i = 0; i < p->NumCharStrings; i++) {
+        if (p->pfrType > 0) {
+            uint8 format = *s++;
+            switch (format & 3) {
+            case 0:
+                static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)nextCode;
+                break;
+            case 1:
+                static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)(*s++ + nextCode);
+                break;
+            case 2:
+                static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)(ReadWord_s008b15b0(s) + nextCode);
+                break;
+            }
+            nextCode = (uint16)(static_cast<PFRCharRecord*>(p->charMap)[i].charCode + 1);
+            switch ((format >> 2) & 3) {
+            case 0:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = advance;
+                break;
+            case 1:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = (uint16)(*s++ + advance);
+                break;
+            case 2:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = (uint16)(advance - *s++);
+                break;
+            case 3:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = ReadWord_s008b15b0(s);
+                break;
+            }
+            advance = static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i];
+            switch ((format >> 4) & 3) {
+            case 0:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = *s++;
+                break;
+            case 1:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = (uint16)(*s++ + 0x100);
+                break;
+            case 2:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = (uint16)(*s++ + 0x200);
+                break;
+            case 3:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = ReadWord_s008b15b0(s);
+                break;
+            }
+            switch (format >> 6) {
+            case 0:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = nextOffset;
+                break;
+            case 1:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = *s++ + nextOffset;
+                break;
+            case 2:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = ReadInt16_s008b15b0(s);
+                break;
+            case 3:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = ReadInt24_s008b15b0(s);
+                break;
+            }
+            nextOffset = static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize + static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset;
+        } else {
+            int32 value;
+            if (flags & 2)
+                value = ReadInt16_s008b15b0(s);
+            else
+                value = *s++;
+            static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)value;
+            if (flags & 4)
+                value = ReadInt16_s008b15b0(s);
+            else
+                value = standardAdvance;
+            static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = (uint16)value;
+            advance = static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i];
+            if (flags & 8)
+                s++;
+            if (flags & 0x10)
+                value = ReadInt16_s008b15b0(s);
+            else
+                value = *s++;
+            static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = (uint16)value;
+            if (flags & 0x20)
+                value = ReadInt24_s008b15b0(s);
+            else
+                value = ReadWord_s008b15b0(s);
+            static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = value;
+        }
+        if ((int16)advance > p->advanceWidthMax)
+            p->advanceWidthMax = (int16)advance;
+        if (static_cast<PFRCharRecord*>(p->charMap)[i].charCode < p->firstCharCode)
+            p->firstCharCode = static_cast<PFRCharRecord*>(p->charMap)[i].charCode;
+        if (static_cast<PFRCharRecord*>(p->charMap)[i].charCode > p->lastCharCode)
+            p->lastCharCode = static_cast<PFRCharRecord*>(p->charMap)[i].charCode;
+    }
+    *cursor = s;
+}
+
 // @ 0x008b1980
 char* GetPFRNameProperty(PFRClass* p)
 {
@@ -1567,14 +1707,173 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
         FUN_008b21a0((int16)run.f1c, (int16)run.f1e, (int16)run.f20, info);
 }
 
+// The point set tsi_ReadGlyphCoord works on, up to where T2KPointSet's outCursor starts.
+struct GlyphCoordSet {
+    int16 nx;
+    int16 xs[0x40];
+    int16 ny;
+    int16 ys[0x40];
+    int16 curX;
+    int16 curY;
+    uint16 out1;
+    uint16 out0;
+};
+
+// Reads one element record of a compound glyph: scale and position (rec->v), then size and offset of its outline.
 // @ 0x008b2630
-extern "C" __declspec(noinline) void PFR_ExtractStrokes(PFRClass* font, uint8** ppCursor, PFRRec* target, int* offsetHint)
+extern "C" __declspec(noinline) void PFR_ExtractStrokes(PFRClass* pfr, uint8** ppCursor, PFRRec* rec, int* offsetHint)
 {
     uint8* p = *ppCursor;
-    int32 nRuns = font->pfrType;
-    (void)nRuns;
-    (void)target;
-    *ppCursor = p;
+    int offset = 0;
+    uint16 size = 0;
+    uint16 scale = 0;
+    int16 pos = 0;
+
+    // Copies a byte of the output record onto itself: no code comes from it, but the reference makes the compiler
+    // keep `rec` in a register from the start, as the original does.
+    *(uint8*)&rec->offset = *(uint8*)&rec->offset;
+    if (pfr->pfrType > 0) {
+        uint8 format = *p++;
+        int16 second = 0;
+        for (;;) {
+            const int form = format % 6;
+            format /= 6;
+            switch (form) {
+            case 0:
+                scale = 0x1000;
+                pos = 0;
+                break;
+            case 1:
+                scale = 0x1000;
+                pos = (int8)*p++;
+                break;
+            case 2:
+                scale = 0x1000;
+                p += 2;
+                pos = (uint16)p[-2] * 256 + p[-1];
+                break;
+            case 3:
+                if (pfr->shortScaleFactors) {
+                    scale = (*p++ + 1) << 5;
+                } else {
+                    p += 2;
+                    scale = (uint16)p[-2] * 256 + p[-1];
+                }
+                pos = (int8)*p++;
+                break;
+            case 4:
+                if (pfr->shortScaleFactors) {
+                    scale = (*p++ + 1) << 5;
+                } else {
+                    p += 2;
+                    scale = (uint16)p[-2] * 256 + p[-1];
+                }
+                p += 2;
+                pos = (uint16)p[-2] * 256 + p[-1];
+                break;
+            case 5:
+                scale = 0;
+                pos = 0;
+                break;
+            }
+            if (second == 0) {
+                rec->v[0] = (int16)scale << 4;
+                second = 1;
+                rec->v[1] = pos << 16;
+                continue;
+            }
+            rec->v[2] = (int16)scale << 4;
+            rec->v[3] = pos << 16;
+            break;
+        }
+        switch (format) {
+        case 0:
+            size = *p++;
+            *offsetHint = offset = *offsetHint - size;
+            break;
+        case 1:
+            size = *p++ + 256;
+            *offsetHint = offset = *offsetHint - size;
+            break;
+        case 2:
+            p += 2;
+            size = (uint16)p[-2] * 256 + p[-1];
+            *offsetHint = offset = *offsetHint - size;
+            break;
+        case 3: {
+            p += 3;
+            uint32 v = (((p[-3] << 8) + p[-2]) << 8) + p[-1];
+            size = v >> 15;
+            offset = *offsetHint - (v & 0x7fff);
+            break;
+        }
+        case 4:
+            p += 3;
+            offset = (((p[-3] << 8) + p[-2]) << 8) + p[-1];
+            size = (uint32)offset >> 15;
+            offset &= 0x7fff;
+            break;
+        case 5:
+            p += 4;
+            offset = ((((((uint32)p[-4] << 8) + p[-3]) << 8) + p[-2]) << 8) + p[-1];
+            size = (uint32)offset >> 23;
+            offset &= 0x7fffff;
+            break;
+        case 6:
+            p += 2;
+            size = (uint16)p[-2] * 256 + p[-1];
+            p += 3;
+            offset = (((p[-3] << 8) + p[-2]) << 8) + p[-1];
+            break;
+        }
+        *(uint16*)&rec->size = size;
+        rec->offset = offset;
+        *ppCursor = p;
+    } else {
+        uint8* cur = p;
+        uint8 flags = *cur++;
+        uint16 sx, sy;
+        int16 x, y;
+        GlyphCoordSet pts;
+        if (flags & 0x10) {
+            cur += 2;
+            sx = (uint16)cur[-2] * 256 + cur[-1];
+        } else {
+            sx = 0x1000;
+        }
+        if (flags & 0x20) {
+            cur += 2;
+            sy = (uint16)cur[-2] * 256 + cur[-1];
+        } else {
+            sy = 0x1000;
+        }
+        rec->v[0] = (int16)sx << 4;
+        rec->v[2] = (int16)sy << 4;
+        pts.nx = 0;
+        pts.ny = 0;
+        pts.curX = 0;
+        pts.curY = 0;
+        tsi_ReadGlyphCoord(&cur, flags, (T2KPointSet*)&pts, &x, &y);
+        rec->v[1] = x << 16;
+        rec->v[3] = y << 16;
+        int n;
+        if (flags & 0x40) {
+            cur += 2;
+            n = (cur[-2] << 8) + cur[-1];
+        } else {
+            n = *cur++;
+        }
+        *(uint16*)&rec->size = n;
+        if (flags & 0x80) {
+            cur += 3;
+            offset = (((cur[-3] << 8) + cur[-2]) << 8) + cur[-1];
+        } else {
+            cur += 2;
+            offset = (uint16)((uint16)cur[-2] * 256 + cur[-1]);
+        }
+        rec->offset = offset;
+        *ppCursor = cur;
+    }
 }
 
 static inline uint8_t ReadByte_s008b2b30(cNibbleReader* r)
@@ -2565,98 +2864,84 @@ extern "C" int tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint
 }
 
 // @ 0x008b4f00
-extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
+static __declspec(noinline) void BuildPFRMetricsEtc(PFRClass* o)
 {
     int16 asc, desc, gap, adv;
 
     o->maxPointCount = 0;
     o->ascent = 0x7fff;
-    o->descent = (int16)0xffff8001;
+    o->descent = -0x7fff;
     o->lineGap = 0x7fff;
 
-    if (ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 2, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch) != 0 &&
-        ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 7, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch) != 0) {
-        // both records fetched: keep the initial values
-    } else {
+    int err = ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 2, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch);
+    if (err)
+        err = ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 7, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch);
+    if (!err) {
         o->ascent = asc;
-        o->descent = -(int)desc;
+        o->descent = -desc;
         o->lineGap = gap;
         o->advanceWidthMax = adv;
     }
 
     o->italicAngle = o->fontMatrix[2];
 
-    {
-        uint16 i = 0;
-        if ((int16)o->NumCharStrings > 0) {
-            do {
-                int16* p = static_cast<PFRHmtx*>(o->hmtx)->widths;
-                p[i] = 0;
-                i = (uint16)(i + 1);
-            } while ((int)i < (int)(int16)o->NumCharStrings);
-        }
-    }
+    for (uint16 i = 0; i < o->NumCharStrings; i++)
+        static_cast<PFRHmtx*>(o->hmtx)->widths[i] = 0;
 
     if (o->ascent == 0x7fff) {
-        int16 found = 0;
-        BSearchCTbl(o, 0x66, &found);
-        g_foundKey = found;
-        o->glyphExists = (uint16)g_foundKey & 0xff;
-        if (found != 0) {
-            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, (uint16)g_foundKey, &asc, reinterpret_cast<uint16*>(&desc), 0));
+        int16 foundA = 0;
+        o->glyphExists = BSearchCTbl(o, 0x66, &foundA);
+        if ((uint16)foundA > 0) {
+            int16 w; uint16 h;
+            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, foundA, &w, &h, 0));
             if (g != 0) {
-                int16* py = g->ooy;
-                int16 mx = py[0];
-                for (int i = 1; i < g->pointCount; i++) {
-                    if (mx < py[i])
-                        mx = py[i];
+                int n = g->pointCount;
+                int16* y = g->ooy;
+                int16 best = y[0];
+                for (int i = 1; i < n; i++) {
+                    if (y[i] > best)
+                        best = y[i];
                 }
-                o->ascent = mx;
+                o->ascent = best;
                 Delete_GlyphClass(g);
             }
         }
     }
 
-    if (o->descent == (int16)0xffff8001) {
-        int16 found = 0;
-        BSearchCTbl(o, 0x67, &found);
-        g_foundKey = found;
-        o->glyphExists = (uint16)g_foundKey & 0xff;
-        if (found != 0) {
-            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, (uint16)g_foundKey, &asc, reinterpret_cast<uint16*>(&desc), 0));
+    if (o->descent == -0x7fff) {
+        int16 foundB = 0;
+        o->glyphExists = BSearchCTbl(o, 0x67, &foundB);
+        if ((uint16)foundB > 0) {
+            int16 w; uint16 h;
+            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, foundB, &w, &h, 0));
             if (g != 0) {
-                int16* py = g->ooy;
-                int16 mn = py[0];
-                for (int i = 1; i < g->pointCount; i++) {
-                    if (py[i] < mn)
-                        mn = py[i];
+                int n = g->pointCount;
+                int16* y = g->ooy;
+                int16 best = y[0];
+                for (int i = 1; i < n; i++) {
+                    if (y[i] < best)
+                        best = y[i];
                 }
-                o->descent = mn;
+                o->descent = best;
                 Delete_GlyphClass(g);
             }
         }
     }
 
     o->maxPointCount = 0x20;
-    if (o->ascent == 0x7fff) {
-        int t = (int)(uint16)o->upem * 3;
-        o->ascent = (t + ((uint32)t >> 31 & 3)) >> 2;
-    }
-    if (o->descent == (int16)0xffff8001) {
-        int w = (int)(uint16)o->upem;
-        o->descent = -(w + ((uint32)w >> 31 & 3)) >> 2;
-    }
+    if (o->ascent == 0x7fff)
+        o->ascent = o->upem * 3 / 4;
+    if (o->descent == -0x7fff)
+        o->descent = -(o->upem / 4);
     if (o->lineGap == 0x7fff)
-        o->lineGap = ((uint16)o->upem - o->ascent) + o->descent;
+        o->lineGap = o->upem - o->ascent + o->descent;
     if (o->lineGap < 0)
         o->lineGap = 0;
-    return 0;
 }
 
 // Declarations used by tsi_NewPFRClass (0x008b5190).
 struct PFRKern_s008b5190;
 extern "C" uint16 ReadInt16(InputStream* in);                                     // 0x008cc190
-void  FUN_008b15b0(PFRClass* pfr, uint8** cursor, uint32 flags, uint32 n);         // 0x008b15b0
 
 struct KernEntry_s008b5190 { uint16 w0, w1; int rest; };            // 8 bytes
 struct KernTable_s008b5190 {
@@ -3018,7 +3303,7 @@ PFRClass* tsi_NewPFRClass(tsiMemObject* mem, InputStream* in, int fontIndex)
             pfr->StdHW = xv;
             pfr->NumCharStrings = (uint16)be16_s008b5190(blk + 6);
             uint8* c2 = rest;
-            FUN_008b15b0(pfr, &c2, flags, extra);
+            BuildPFRCMAP(pfr, &c2, (uint8)flags, (int16)extra);
         }
 
         for (int k = 0; k < (int)pfr->nBmapStrikes; k++) {

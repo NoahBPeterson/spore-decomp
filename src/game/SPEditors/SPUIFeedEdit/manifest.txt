@@ -38,7 +38,7 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5400@@QAEXH@Z  00ed5400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5330@@QAE_NH@Z  00ed5330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj54b0@@QAEXH@Z  00ed54b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?Panel_Match@@YG_NHHH@Z  00ed5580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?IsOwnAsset@Panel_s00ed_6720@@QAE_NVKey@ResourceMan@EA@@@Z  00ed5580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5220@@QAEPAXXZ  00ed5220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj49a0@@QAEXXZ  00ed49a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5640@@QAEXXZ  00ed5640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -107,3 +107,5 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Construct@FeedEdit@@QAEPAU1@XZ  0065daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoInsertValue@AssetVec@@QAEXPAUAssetInfo_s0065_df30@@0@Z  0065df30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoMessage@SubA@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  0065ea00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?BadgeAutoTest@Panel_s00ed_6720@@QAEXXZ  00ed7060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?SerializeAll@Scenario@@QAE_NPAX@Z  00f2f830  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

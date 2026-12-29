@@ -479,55 +479,60 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
 }
 
 // ===========================================================================
-// x87 control-word helpers. Retail reads/writes the FPU control word with
-// fnstcw/fldcw, and MSVC has no intrinsic for either; inline assembly is not
-// allowed here, so these bodies keep the exact C++ semantics and the control
-// word access goes through the two runtime helpers below (see partial.txt).
-unsigned FPUReadControlWord();
-void FPUWriteControlWord(unsigned cw);
+// x87 control-word setters/getters. Retail reads/writes the FPU control word
+// with fnstcw/fldcw, which MSVC has no intrinsic for; the macros in
+// x87_helpers.h inject the two-instruction sequences on the local below.
+// ===========================================================================
+#include "x87_helpers.h"
 
 // @ 0x006894D0
 void FPUSetPrecision(int mode)
 {
-    unsigned cw = FPUReadControlWord();
+    unsigned cw;
+    X87ReadControlWord(cw);
     cw &= 0xfcffu;
     if (mode == 1)
         cw |= 0x200u;
     else if (mode == 2)
         cw |= 0x300u;
-    FPUWriteControlWord(cw);
+    X87WriteControlWord(cw);
 }
 
 // @ 0x00689510
 void FPUSetRounding(int mode)
 {
-    unsigned cw = FPUReadControlWord();
+    unsigned cw;
+    X87ReadControlWord(cw);
     if (mode == 3) {
         cw |= 0xc00u;
-        FPUWriteControlWord(cw);
+        X87WriteControlWord(cw);
     } else {
         cw &= 0xf3ffu;
         if (mode == 1)
             cw |= 0x400u;
         else if (mode == 2)
             cw |= 0x800u;
-        FPUWriteControlWord(cw);
+        X87WriteControlWord(cw);
     }
 }
 
 // @ 0x00689560
 void FPUMaskFlags(unsigned mask)
 {
-    unsigned cw = FPUReadControlWord();
+    unsigned cw;
+    X87ReadControlWord(cw);
     cw ^= (~mask ^ cw) & 0x3fu;
-    FPUWriteControlWord(cw);
+    X87WriteControlWord(cw);
 }
 
 // @ 0x00689590
 unsigned FPUGetFlags()
 {
-    unsigned cw = FPUReadControlWord();
-    return (unsigned short)(~cw & 0x3fu);
+    unsigned cw;
+    X87ReadControlWord(cw);
+    cw = ~cw;
+    cw &= 0x3fu;
+    return (unsigned short)cw;
 }
 
 // ===========================================================================

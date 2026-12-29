@@ -3,6 +3,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include <new>
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include "EA/RectT.h"
@@ -12,6 +13,11 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/IModalWindowCallback.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/UTFWinControls/IWinGrid.h"
+#include "EA/UTFWinControls/WinGridStandIn.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/WindowMgr.h"
@@ -87,8 +93,6 @@ public:
 
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
 
-struct WinGrid;
-WinGrid* WinGrid_Ctor(void* p);                                                           // 0x009770e0
 
 struct IRenderMode;
 struct Batch2D;
@@ -196,54 +200,6 @@ struct IComboPrimaryVtbl {
     virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15();
     virtual void d16();
     virtual void SetSel(int idx, int notify);                  // +0x44
-};
-
-struct IWinGridVtbl {
-    virtual void d00(); virtual void d01(); virtual void d02(); virtual void d03();
-    virtual void* GetWindow();                                 // +0x10
-    virtual void d05();
-    virtual void SetCellSize(int row, int col, float width, float height);   // +0x18
-    virtual void d07(); virtual void d08();
-    virtual void d09(); virtual void d10();
-    virtual void SetFlag(int flag, int val);                   // +0x2c
-    virtual void d12();
-    virtual void SetDropdown(void* p);                         // +0x34
-    virtual void d14();
-    virtual void SetColor(int slot, uint32_t color);           // +0x3c
-    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19();
-    virtual void d20(); virtual void d21();
-    virtual void SetBorder(float a, float b, float c, float d);// +0x58
-    virtual void d23();
-    virtual void SetMargins(float a, float b, float c, float d);// +0x60
-    virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28();
-    virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32();
-    virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36();
-    virtual void d37();
-    virtual void SetMode98(int a, int b);                      // +0x98
-    virtual void d39(); virtual void d40(); virtual void d41();
-    virtual void SetSel(int col, int row);                     // +0xa8
-    virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46();
-    virtual void SetModeBC(int a, int b);                      // +0xbc
-    virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51();
-    virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55();
-    virtual void d56();
-    virtual void SetWidth(float w);                            // +0xe4
-};
-
-struct IGridWin2Vtbl {
-    virtual void d00(); virtual void d01(); virtual void d02(); virtual void d03();
-    virtual void d04(); virtual void d05(); virtual void d06(); virtual void d07();
-    virtual void d08(); virtual void d09(); virtual void d10(); virtual void d11();
-    virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15();
-    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19();
-    virtual void SetOwner(void* pOwner);                       // +0x50
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24();
-    virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28();
-    virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32();
-    virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36();
-    virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40();
-    virtual void d41(); virtual void d42();
-    virtual void SetBgColor(uint32_t color);                   // +0xac
 };
 
 struct IFillDrawableVtbl {
@@ -947,14 +903,35 @@ void ComboBoxDrawableComponentIface::SetComponentImage(uint32_t index, AutoRefCo
 // @ 0x009680e0
 const char* __stdcall FUN_009680e0(int) { return "WinComboBox"; }
 
+// A rectangle with constructors, as the list box code passes them around.
+struct WindowRect : EA::RectT<float> {
+    WindowRect() {}
+    WindowRect(const EA::RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+    void Set(float left, float top, float right, float bottom) { mLeft = left; mTop = top; mRight = right; mBottom = bottom; }
+};
+static __forceinline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+static __forceinline void PlaceRect(EA::RectT<float>& r, float x, float y, float width, float height)
+{
+    r.mLeft = x;
+    r.mTop = y;
+    r.mRight = x + width;
+    r.mBottom = y + height;
+}
+
+// The bases of WinComboBox, for the cast to the modal window callback at +0x210.
+struct ComboBoxWindowPart { char pad00[0x20c]; };
+struct ComboBoxInterfacePart { void* vptr20c; };
+struct ComboBoxBases : ComboBoxWindowPart, ComboBoxInterfacePart, EA::UTFWin::IModalWindowCallback {};
+
 // @ 0x009680f0
-EA::RectT<float> TransformRect(EA::UTFWin::IWindow* pSource, EA::UTFWin::IWindow* pTarget, const EA::RectT<float>& rect)
+WindowRect TransformRect(EA::UTFWin::IWindow* pSource, EA::UTFWin::IWindow* pTarget, const EA::RectT<float>& rect)
 {
     EA::Point2DT<float> lt(rect.mLeft, rect.mTop);
     EA::Point2DT<float> rb(rect.mRight, rect.mBottom);
     lt = pTarget->ScreenToWindow(pSource->WindowToScreen(lt));
     rb = pTarget->ScreenToWindow(pSource->WindowToScreen(rb));
-    EA::RectT<float> result;
+    WindowRect result;
     result.mLeft = lt.x;
     result.mTop = lt.y;
     result.mRight = rb.x;
@@ -1078,85 +1055,98 @@ void WinComboBox::Refresh()
     }
 }
 
+// Opens the drop-down: a grid that lists the values, below the combo box if it fits, else above it.
 // @ 0x009686b0
 void WinComboBox::ShowListBox()
 {
-    if (this->mValueList.mpBegin == this->mValueList.mpEnd)
+    typedef EA::UTFWin::IWindow IWindow;
+    typedef EA::UTFWinControls::IWinGrid IWinGrid;
+    if (mValueList.empty())
         return;
-    if (!this->mpWinMgr)
+    if (!mpWinMgr)
         return;
-    if (!VCALL0R(this->mpWinMgr, 4))
-        return;
-
-    void* grid = AllocAligned(0xa90, 8, "UTFWin/WinGrid", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    if (grid)
-        grid = WinGrid_Ctor(grid);
-    void* gridIface = grid ? reinterpret_cast<char*>(grid) + 0x20c : 0;
-
-    VCALL0(&this->mVptr1, 0x114);
-
-    if (!gridIface)
+    IWindow* const pRoot = ((EA::UTFWin::IWindowMgr*)mpWinMgr)->GetMainWindow();
+    if (!pRoot)
         return;
 
-    IWinGridVtbl* gridObj = static_cast<IWinGridVtbl*>(gridIface);
-    void** gridVt = *reinterpret_cast<void***>(gridIface);
-    static const int kFlags[18] = { 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80, 0x200, 0x400, 0x800,
-                                    0x2000, 0x2000, 0x4000, 0x1000, 0x8000, 0x10000, 0x20000 };
-    for (int i = 0; i < 18; ++i) {
-        int v = 0;
-        if (i == 2 || i == 7 || i == 9 || i == 11 || i == 12)
-            v = 1;
-        else if (i == 8)
-            v = static_cast<int>(this->mComboFlags & 1);
-        gridObj->SetFlag(kFlags[i], v);
-    }
+    Grid_00977600* const pGridObject = new (AllocAligned(0xa90, 8, "UTFWin/WinGrid", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) Grid_00977600;
+    IWinGrid* const pGrid = pGridObject ? (IWinGrid*)((char*)pGridObject + 0x20c) : 0;
 
-    float one = (this->mComboFlags & 1) ? 1.0f : 0.0f;
-    gridObj->SetBorder(one, one, one, one);
-    gridObj->SetMargins(g_kTwoThirds, g_kTwoThirds, g_kTwoThirds, g_kTwoThirds);
-    gridObj->SetModeBC(1, 0);
-    gridObj->SetMode98(1, 1);
-    {
-        float* r = reinterpret_cast<float*>(VCALL0R(&this->mVptr1, 0x38));
-        gridObj->SetWidth(r[2] - r[0]);
-    }
-    if (this->mpDropdownList)
-        ((void (__thiscall*)(void*, void*))gridVt[0x208 / 4])(gridIface, this->mpDropdownList);
-    gridObj->SetDropdown(this->mpDropdownList);
-    gridObj->SetColor(0, this->mnColor[0]);
-    gridObj->SetColor(1, this->mnColor[1]);
-    gridObj->SetColor(5, this->mnColor[3]);
-    gridObj->SetColor(4, this->mnColor[2]);
-    gridObj->SetColor(7, this->mnColor[5]);
-    gridObj->SetColor(6, this->mnColor[4]);
-    {
-        IGridWin2Vtbl* w2 = static_cast<IGridWin2Vtbl*>(gridObj->GetWindow());
-        w2->SetBgColor(this->mnColor[1]);
-        w2->SetOwner(this);
-    }
+    EA::UTFWin::Message message(0x5c2fa72);
+    *(void**)message.mArgs = mpData080;
+    ((IWindow*)&mVptr1)->Notify(message);
+    if (!pGrid)
+        return;
 
-    uint32_t count = this->mValueList.size();
-    for (uint32_t i = 0; i < count; ++i) {
-        const wchar_t* label = this->mValueList.mpBegin[i].mpBegin;
-        ((void (__thiscall*)(void*, int, int, int))gridVt[0x1a4 / 4])(
-            gridIface, 0, static_cast<int>(i), reinterpret_cast<int>(label));
-    }
+    pGrid->SetGridFlag(IWinGrid::kFlagsEditable, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsHScrollbar, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsVScrollbar, true);
+    pGrid->SetGridFlag(IWinGrid::kFlagsColumnHeadings, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsRowHeadings, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsColumnGrid, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsRowGrid, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsInsertionMode, true);
+    pGrid->SetGridFlag(IWinGrid::kFlagsDrawOutline, (mComboFlags & 1) != 0);
+    pGrid->SetGridFlag(IWinGrid::kFlagsDrawGridOutline, true);
+    pGrid->SetGridFlag(IWinGrid::kFlagsCellWrapping, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsFixedColumnCount, true);
+    pGrid->SetGridFlag(IWinGrid::kFlagsFixedColumnCount, true);
+    pGrid->SetGridFlag(IWinGrid::kFlagsFixedRowCount, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsAllowNoSelection, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsDrawPastLastColumn, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsDrawPastLastRow, false);
+    pGrid->SetGridFlag(IWinGrid::kFlagsCellsOverlapped, false);
+    if (mComboFlags & 1)
+        pGrid->SetGutters(1.0f, 1.0f, 1.0f, 1.0f);
+    else
+        pGrid->SetGutters(0.0f, 0.0f, 0.0f, 0.0f);
+    pGrid->SetCellGutters(2.0f, 2.0f, 2.0f, 2.0f);
+    pGrid->SetCellLimits(1, 0);
+    pGrid->SetSelectionRules(IWinGrid::kSelectionRuleSelectByRows, 1);
+    pGrid->SetDefaultColumnWidth(RectWidth(((IWindow*)&mVptr1)->GetPhysicalArea()));
+    if (mpDropdownList)
+        pGrid->SetScrollBarDrawableVertical((EA::UTFWinControls::IScrollbarDrawable*)mpDropdownList);
+    pGrid->SetDefaultTextStyle(mTextStyle);
+    pGrid->SetDefaultTextColor(mnColor[0], IWinGrid::kColorTypeForeground);
+    pGrid->SetDefaultTextColor(mnColor[1], IWinGrid::kColorTypeBackground);
+    pGrid->SetDefaultTextColor(mnColor[3], IWinGrid::kColorTypeHighlightedBackground);
+    pGrid->SetDefaultTextColor(mnColor[2], IWinGrid::kColorTypeHighlightedForeground);
+    pGrid->SetDefaultTextColor(mnColor[5], IWinGrid::kColorTypeSelectedBackground);
+    pGrid->SetDefaultTextColor(mnColor[4], IWinGrid::kColorTypeSelectedForeground);
+    pGrid->AsIWindow()->SetFillColor(mnColor[1]);
+    pGrid->AsIWindow()->SetId((unsigned int)this);
 
-    gridObj->SetSel(0, this->mSelectedIndex);
-    {
-        void* w3 = gridObj->GetWindow();
-        void* prev = this->mpDropdownList;
-        void** prevVt = *reinterpret_cast<void***>(prev);
-        if (((int (__thiscall*)(void*, void*))prevVt[0xd8 / 4])(prev, 0)) {
-            ((void* (__thiscall*)(void*))prevVt[0x34 / 4])(prev);
-            void* parent = this->mpWinParent ? reinterpret_cast<char*>(this->mpWinParent) + 4 : 0;
-            EA::RectT<float> area = TransformRect((EA::UTFWin::IWindow*)parent, (EA::UTFWin::IWindow*)prev, this->mArea);
-            (void)area;
-            gridObj->SetCellSize(-1, this->mReserved238, this->mArea.mRight - this->mArea.mLeft, 0.0f);
-            ((void (__thiscall*)(void*, int, int))gridVt[0x188 / 4])(gridIface, 0, this->mSelectedIndex);
-            (void)w3;
-        }
+    const uint32_t count = mValueList.size();
+    for (uint32_t i = 0; i < count; ++i)
+        pGrid->SetCellTextValue(0, i, (const wchar_t*)mValueList.mpBegin[i].mpBegin, 0, 1, false);
+    pGrid->SetSelection(0, mSelectedIndex);
+
+    IWindow* const pList = pGrid->AsIWindow();
+    if (!pRoot->ChildAdd(pList))
+        return;
+
+    const float kMargin = 4.0f;
+    const WindowRect rootArea(pRoot->GetArea());
+    const WindowRect box(TransformRect(mpWinParent ? (IWindow*)((char*)mpWinParent + 4) : 0, pRoot, mArea));
+    const float rootHeight = RectHeight(rootArea);
+    const float below = rootHeight - box.mBottom - kMargin;
+    pGrid->AutoSize((unsigned int)-1, mReserved238, RectWidth(mArea), 0.0f);
+    pGrid->MakeCellVisible(0, mSelectedIndex);
+
+    WindowRect list(pList->GetArea());
+    if (below > RectHeight(list)) {
+        PlaceRect(list, box.mLeft, box.mBottom, RectWidth(list), RectHeight(list));
+    } else if (below > box.mTop - kMargin) {
+        PlaceRect(list, box.mLeft, box.mBottom, RectWidth(list), RectHeight(list));
+        list.mBottom = rootHeight - kMargin;
+    } else {
+        const float top = box.mTop - RectHeight(list);
+        list.Set(box.mLeft, top, box.mLeft + RectWidth(list), top + RectHeight(list));
+        if (list.mTop < kMargin)
+            list.mTop = kMargin;
     }
+    pGrid->AsIWindow()->SetArea(list);
+    ((EA::UTFWin::IWindowMgr*)mpWinMgr)->BeginModal(pList, static_cast<EA::UTFWin::IModalWindowCallback*>((ComboBoxBases*)this));
 }
 
 // @ 0x00968c10

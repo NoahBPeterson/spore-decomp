@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00bc0000.cpp  ?update@C@@QAEXM@Z  00bc3700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?sort_heap_step@@YAXPAUHeapElem_s00bc0740@@0UHeapCompare_s00bc0740@@@Z  00bc0840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?AdvanceCommunities@@YIXPAUCommunityUpdater@@HHH@Z  00bc1690  /O2 /MD /Gy /TP /arch:IA32 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Activate@CityDisplayOwner@@QAEXPAX0@Z  00bc2070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -174,3 +175,6 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FindOrAdd@HashMap@@QAEPAUSubVec@@PAI@Z  00bc7440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  _FUN_00bc2c50  00bc2c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?bcc010@cTribeTool@@QAEXXZ  00bcc010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc0180@SimSelf@@QAEX_N@Z  00bc0180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  @FUN_00bc1b10@12  00bc1b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?ReadPropRecord@@YA_NIIPAUPropRecord_s00bc_5730@@@Z  00bc5730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -206,7 +206,6 @@ public:
     static int closestLineSegLineSeg(const hkVector4& A, const hkVector4& dA, const hkVector4& B,
                                      const hkVector4& dB, ClosestLineSegLineSegResult& result);  // 0x01105940
 };
-int hkGsk_checkTetrahedron(const hkVector4* point, const hkVector4* tetra, hkReal sign);  // 0x0110d990
 static const signed char s_triangleFeatureToIndex[16] = {
     -1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1 };
 static const signed char s_triNext[5] = { 2, 0, 1, 2, 0 };
@@ -318,104 +317,108 @@ __forceinline bool hkGsk_s0110_e510::addSupportVertexB(const hkConvexShape_s0110
 }
 // ---- items of slice s0110e510 end
 
-// @ 0x0110dd70
-void hkGsk::handlePenetration(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkTransform_s0110_dd70& aTb)
+typedef __declspec(align(16)) hkVector4 hkGskAlignedVector;
+static __forceinline void swapDistances(float& a, float& b) { const float t = a; a = b; b = t; }
+extern const signed char g_triEdgeTable[];  // 0x014a5e70
+
+// @ 0x0110c160
+static __declspec(noinline) int hkGsk_findTetrahedronTriangle(const hkVector4* tetra, const hkVector4& point, hkVector4& dets)
 {
-    int n = 4;
-    if (m_dimB >= 3) {
-        if (m_dimB > 3) {
-            hkCopy(m_verticesA[3], m_verticesA[0]);
-        } else if (m_dimA > 1) {
-            hkCopy(m_verticesA[3], m_verticesA[1]);
-            hkCopy(m_verticesB[3], m_verticesB[0]);
-            hkCopy(m_verticesBinA[3], m_verticesBinA[0]);
-        } else {
-            n = 3;
-        }
-        hkCopy(m_verticesA[1], m_verticesA[0]);
-        hkCopy(m_verticesA[2], m_verticesA[0]);
-    } else {
-        if (m_dimA >= 3) {
-            if (m_dimA > 3) {
-                hkCopy(m_verticesB[3], m_verticesB[0]);
-                hkCopy(m_verticesBinA[3], m_verticesBinA[0]);
-            } else if (m_dimB > 1) {
-                hkCopy(m_verticesA[3], m_verticesA[0]);
-                hkCopy(m_verticesB[3], m_verticesB[1]);
-                hkCopy(m_verticesBinA[3], m_verticesBinA[1]);
-            } else {
-                n = 3;
-            }
-            hkCopy(m_verticesB[1], m_verticesB[0]);
-            hkCopy(m_verticesBinA[1], m_verticesBinA[0]);
-            hkCopy(m_verticesB[2], m_verticesB[0]);
-            hkCopy(m_verticesBinA[2], m_verticesBinA[0]);
-        } else {
-            n = 1;
+    for (int i = 0; i < 3; i++)
+    {
+        const int a = g_triEdgeTable[i + 2];
+        const int b = g_triEdgeTable[i];
+        if (dets(a) >= 0.0f && dets(b) >= 0.0f)
+        {
+            hkGskAlignedVector edgeA, edgeB, toPoint, toTop;
+            const hkVector4& base = tetra[i];
+            edgeA.setSub4(tetra[a], base);
+            edgeB.setSub4(tetra[b], base);
+            toPoint.setSub4(point, base);
+            toTop.setSub4(tetra[3], base);
+            if (toTop.dot3(edgeB) * toPoint.dot3(edgeA) < toPoint.dot3(edgeB) * toTop.dot3(edgeA))
+                dets(b) = -1.0f;
+            else
+                dets(a) = -1.0f;
         }
     }
+    if (dets(0) > 0.0f)
+        return 0;
+    if (dets(1) > 0.0f)
+        return 1;
+    if (dets(2) > 0.0f)
+        return 2;
+    return -1;
+}
 
-    hkVector4 diffs[4];
-    for (int i = 0; i < n; i++) {
-        const hkVector4& a = m_verticesA[i];
-        const hkVector4& b = m_verticesBinA[i];
-        diffs[i].x = a.x - b.x; diffs[i].y = a.y - b.y; diffs[i].z = a.z - b.z; diffs[i].w = a.w - b.w;
+// @ 0x0110d990
+static __declspec(noinline) int hkGsk_checkTetrahedron(const hkVector4& point, const hkVector4* tetra, float sign)
+{
+    hkGskAlignedVector edge12, edge20, edge01, top0, top1, top2;
+    edge12.setSub4(tetra[2], tetra[1]);
+    edge20.setSub4(tetra[0], tetra[2]);
+    edge01.setSub4(tetra[1], tetra[0]);
+    top0.setSub4(tetra[3], tetra[0]);
+    top1.setSub4(tetra[3], tetra[1]);
+    top2.setSub4(tetra[3], tetra[2]);
+    hkGskAlignedVector normal[3];
+    normal[0].setCross(edge12, top1);
+    normal[1].setCross(edge20, top2);
+    normal[2].setCross(edge01, top0);
+
+    hkGskAlignedVector toPoint;
+    toPoint.setSub4(point, tetra[3]);
+    toPoint.x *= sign; toPoint.y *= sign; toPoint.z *= sign;
+    hkGskAlignedVector dets;
+    dets.set(normal[0].dot3(toPoint), normal[1].dot3(toPoint), normal[2].dot3(toPoint), 0.0f);
+
+    // Preserve the sign of each plane distance when squaring it.
+    // The middle normal uses a different summation order on x87.
+    hkGskAlignedVector absDets, signedSquareDets;
+    absDets.set(fabsf(dets.x), fabsf(dets.y), fabsf(dets.z), fabsf(dets.w));
+    signedSquareDets.set(absDets.x * dets.x, absDets.y * dets.y, absDets.z * dets.z, absDets.w * dets.w);
+    hkGskAlignedVector distance;
+    {
+        const float lengthSquared = normal[0].z * normal[0].z + (normal[0].y * normal[0].y + normal[0].x * normal[0].x);
+        if (lengthSquared != 0.0f)
+            distance(0) = signedSquareDets(0) / lengthSquared;
+        else
+            distance(0) = 3.40282002e38f;
     }
-
-    hkGskOut out;
-    hkCalculatePenetrationDepth(shapeA, shapeB, aTb, 1e-4f, m_verticesA, m_verticesB, diffs, &n, out);
-
-    if (n == 1) {
-        m_dimB = 1;
-        m_dimA = 1;
-    } else {
-        m_dimB = 3;
-        m_dimA = 3;
-        if (hkVertexId(m_verticesA[1]) == hkVertexId(m_verticesA[2]) ||
-            hkVertexId(m_verticesA[0]) == hkVertexId(m_verticesA[2])) {
-            m_dimA = 2;
-        }
-        if (hkVertexId(m_verticesA[0]) == hkVertexId(m_verticesA[1])) {
-            m_dimA--;
-            hkCopy(m_verticesA[0], m_verticesA[m_dimA]);
-        }
-        if (hkVertexId(m_verticesB[1]) == hkVertexId(m_verticesB[2]) ||
-            hkVertexId(m_verticesB[0]) == hkVertexId(m_verticesB[2])) {
-            m_dimB--;
-        }
-        if (m_dimB >= 2 && hkVertexId(m_verticesB[0]) == hkVertexId(m_verticesB[1])) {
-            m_dimB--;
-            hkCopy(m_verticesB[0], m_verticesB[m_dimB]);
-        }
-
-        hkTransform_s0110_dd70 t;
-        t.m_col0.x = aTb.m_col0.x; t.m_col0.y = aTb.m_col0.y; t.m_col0.z = aTb.m_col0.z;
-        t.m_col1.x = aTb.m_col1.x; t.m_col1.y = aTb.m_col1.y; t.m_col1.z = aTb.m_col1.z;
-        t.m_col2.x = aTb.m_col2.x; t.m_col2.y = aTb.m_col2.y; t.m_col2.z = aTb.m_col2.z;
-        t.m_translation.x = aTb.m_translation.x; t.m_translation.y = aTb.m_translation.y; t.m_translation.z = aTb.m_translation.z;
-        const int nB = m_dimB;
-        for (int i = 0; i < nB; i++) {
-            setTransformedPos_s0110_dd70(m_verticesBinA[i], t, m_verticesB[i]);
-        }
-
-        if (m_dimA + m_dimB > 4) {
-            reduceDimensionExtended();
-        }
-        if (m_dimA == 2 && m_dimB == 2) {
-            hkVector4 dA, dB;
-            dA.x = m_verticesA[1].x - m_verticesA[0].x;
-            dA.y = m_verticesA[1].y - m_verticesA[0].y;
-            dA.z = m_verticesA[1].z - m_verticesA[0].z;
-            dA.w = m_verticesA[1].w - m_verticesA[0].w;
-            dB.x = m_verticesBinA[1].x - m_verticesBinA[0].x;
-            dB.y = m_verticesBinA[1].y - m_verticesBinA[0].y;
-            dB.z = m_verticesBinA[1].z - m_verticesBinA[0].z;
-            dB.w = m_verticesBinA[1].w - m_verticesBinA[0].w;
-            hkCollideTriangleUtil_s0110_dd70::closestLineSegLineSeg(m_verticesA[0], dA, m_verticesBinA[0], dB, m_lineResult);
-        }
+    {
+        const float lengthSquared = normal[1].x * normal[1].x + (normal[1].z * normal[1].z + normal[1].y * normal[1].y);
+        if (lengthSquared != 0.0f)
+            distance(1) = signedSquareDets(1) / lengthSquared;
+        else
+            distance(1) = 3.40282002e38f;
     }
-    hkCopy(m_closestPointDir, out.m_normal);
-    m_featureChange = 1;
+    {
+        const float lengthSquared = normal[2].z * normal[2].z + (normal[2].y * normal[2].y + normal[2].x * normal[2].x);
+        if (lengthSquared != 0.0f)
+            distance(2) = signedSquareDets(2) / lengthSquared;
+        else
+            distance(2) = 3.40282002e38f;
+    }
+    int farthest = 1;
+    if (distance(0) > distance(1))
+    {
+        swapDistances(distance(0), distance(1));
+        farthest = 0;
+    }
+    if (distance(1) > distance(2))
+    {
+        swapDistances(distance(1), distance(2));
+        if (distance(0) > distance(1))
+            distance(1) = distance(0);
+    }
+    else
+        farthest = 2;
+    if (distance(2) < 1.00000011e-06f)
+        return -1;
+    if (distance(2) > distance(1) * 1.1f)
+        return farthest;
+    hkGskAlignedVector candidates(dets);
+    return hkGsk_findTetrahedronTriangle(tetra, point, candidates);
 }
 
 // @ 0x0110e510
@@ -449,11 +452,11 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
     for (;;) {
         int state = (m_dimA << 3) | m_dimB;
         if (state == 0x0c) {  // point A - tetrahedron B
-            r = hkGsk_checkTetrahedron(vA, vB, 1.0f);
+            r = hkGsk_checkTetrahedron(*vA, vB, 1.0f);
             if (r < 0) { penetrating = true; break; }
             m_dimB--;
-            vB[r] = vB[3];
-            m_verticesB[r] = m_verticesB[3];
+            hkCopy(vB[r], vB[3]);
+            hkCopy(m_verticesB[r], m_verticesB[3]);
             state = 0x0b;
         }
         if (state == 0x0b) {  // point A - triangle B
@@ -469,25 +472,25 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
                 const hkReal e2x = vB[next2].x - vI.x, e2y = vB[next2].y - vI.y, e2z = vB[next2].z - vI.z;
                 m_dimB = 2;
                 if (e1z * dz + e1y * dy + e1x * dx < 0.0f) {
-                    vB[next] = vB[2];
-                    m_verticesB[next] = m_verticesB[2];
+                    hkCopy(vB[next], vB[2]);
+                    hkCopy(m_verticesB[next], m_verticesB[2]);
                     if (e2z * dz + e2y * dy + e2x * dx < 0.0f) {
                         if (next2 == m_dimB) next2 = next;
                         m_dimB--;
-                        vB[next2] = vB[m_dimB];
-                        m_verticesB[next2] = m_verticesB[m_dimB];
+                        hkCopy(vB[next2], vB[m_dimB]);
+                        hkCopy(m_verticesB[next2], m_verticesB[m_dimB]);
                     }
                 } else {
-                    vB[next2] = vB[2];
-                    m_verticesB[next2] = m_verticesB[2];
+                    hkCopy(vB[next2], vB[2]);
+                    hkCopy(m_verticesB[next2], m_verticesB[2]);
                 }
                 continue;
             }
             idx += 8;
             if (idx > 3) idx = 1;
             m_dimB--;
-            vB[idx] = vB[2];
-            m_verticesB[idx] = m_verticesB[2];
+            hkCopy(vB[idx], vB[2]);
+            hkCopy(m_verticesB[idx], m_verticesB[2]);
             state = 0x0a;
         }
         if (state == 0x0a) {  // point A - edge B
@@ -510,17 +513,17 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
                 break;
             }
             if (side1) {
-                vB[0] = vB[1];
-                m_verticesB[0] = m_verticesB[1];
+                hkCopy(vB[0], vB[1]);
+                hkCopy(m_verticesB[0], m_verticesB[1]);
             }
             m_dimB--;
             state = 0x09;
         }
         if (state == 0x21) {  // tetrahedron A - point B
-            r = hkGsk_checkTetrahedron(vB, vA, -1.0f);
+            r = hkGsk_checkTetrahedron(*vB, vA, -1.0f);
             if (r < 0) { penetrating = true; break; }
             m_dimA--;
-            vA[r] = vA[3];
+            hkCopy(vA[r], vA[3]);
             state = 0x19;
         }
         if (state == 0x19) {  // triangle A - point B
@@ -536,21 +539,21 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
                 const hkReal e2x = vA[next2].x - vI.x, e2y = vA[next2].y - vI.y, e2z = vA[next2].z - vI.z;
                 m_dimA = 2;
                 if (e1z * dz + e1y * dy + e1x * dx < 0.0f) {
-                    vA[next] = vA[2];
+                    hkCopy(vA[next], vA[2]);
                     if (e2z * dz + e2y * dy + e2x * dx < 0.0f) {
                         if (next2 == m_dimA) next2 = next;
                         m_dimA--;
-                        vA[next2] = vA[m_dimA];
+                        hkCopy(vA[next2], vA[m_dimA]);
                     }
                 } else {
-                    vA[next2] = vA[2];
+                    hkCopy(vA[next2], vA[2]);
                 }
                 continue;
             }
             idx += 8;
             if (idx > 3) idx = 1;
             m_dimA--;
-            vA[idx] = vA[2];
+            hkCopy(vA[idx], vA[2]);
             state = 0x11;
         }
         if (state == 0x11) {  // edge A - point B
@@ -572,8 +575,8 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
                 break;
             }
             if (side1) {
-                vA[0] = vA[1];
-                m_verticesAinA[0] = m_verticesAinA[1];
+                hkCopy(vA[0], vA[1]);
+                hkCopy(m_verticesAinA[0], m_verticesAinA[1]);
             }
             m_dimA--;
             state = 0x09;
@@ -599,14 +602,14 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
             const int res = hkCollideTriangleUtil_s0110_e510::closestLineSegLineSeg(vA[0], lenA, vB[0], lenB, m_lineResult);
             if (res) {
                 if (res & 1) {
-                    vA[0] = vA[1];
+                    hkCopy(vA[0], vA[1]);
                     m_dimA = 1;
                 } else if (res & 2) {
                     m_dimA = 1;
                 }
                 if (res & 4) {
-                    vB[0] = vB[1];
-                    m_verticesB[0] = m_verticesB[1];
+                    hkCopy(vB[0], vB[1]);
+                    hkCopy(m_verticesB[0], m_verticesB[1]);
                     m_dimB = 1;
                 } else if (res & 8) {
                     m_dimB = 1;

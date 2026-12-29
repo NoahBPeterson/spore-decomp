@@ -319,11 +319,11 @@ int   __cdecl BIO_snprintf(char* buf, char* lim, const char* fmt, ...);
 extern char DAT_014dfcc4[];
 struct RSA { char pad0[8]; void* meth; };
 
-void __fastcall Dct32(float* out1, float* out2, const float* in);
+static __declspec(noinline) void __fastcall Dct32(float* out1, float* out2, const float* in);
 
 // =============================================================== 0x01171ba0
 // @ 0x01171ba0
-void __fastcall Dct32(float* param_1, float* param_2, const float* in)
+static __declspec(noinline) void __fastcall Dct32(float* param_1, float* param_2, const float* in)
 {
   float fVar1 = (in[0] - in[0x1f]) * 0.500603f;
   float fVar2 = (in[1] - in[0x1e]) * 0.50547093f;
@@ -530,51 +530,67 @@ void __fastcall Dct32(float* param_1, float* param_2, const float* in)
 // @ 0x01172e10
 void cPolySynth::Window(int band, float* out, const float* in)
 {
-    unsigned char b = (unsigned char)((mPhase[band] - 1) & 0xf);
-    mPhase[band] = b;
-    const int e = b & 1;
-    const int o = e ^ 1;
-    float* base = mBuf + band * 0x240;
-    float* out2 = base + o * 0x120;
-    float* out1 = base + ((b + e) & 0xf) + e * 0x120;
+    const int bo = mPhase[band] = (unsigned char)((mPhase[band] - 1) & 0xf);
+    const int odd = bo & 1;
+    const int even = odd ^ 1;
+    const int bo1 = even + bo;
+    float* buffs = mBuf + band * 0x240;
+    float* b0 = buffs + even * 0x120;
 
-    Dct32(out1, out2, in);
+    Dct32(buffs + odd * 0x120 + ((odd + bo) & 0xf), b0 + bo1, in);
 
-    const float* s = out2 + (b + o);
-    const float* w = g_14dcbb0 - (b + o);
-
-    int k;
-    for (k = 0; k < 16; k++) {
-        out[k] = w[0x00] * s[0x00] - w[0x01] * s[0x01]
-               + w[0x02] * s[0x02] - w[0x03] * s[0x03]
-               + w[0x04] * s[0x04] - w[0x05] * s[0x05]
-               + w[0x06] * s[0x06] - w[0x07] * s[0x07]
-               + w[0x08] * s[0x08] - w[0x09] * s[0x09]
-               + w[0x0a] * s[0x0a] - w[0x0b] * s[0x0b]
-               + w[0x0c] * s[0x0c] - w[0x0d] * s[0x0d]
-               + w[0x0e] * s[0x0e] - w[0x0f] * s[0x0f];
-        w += 0x20;
-        s += 0x10;
+    const float* window = g_14dcbb0 - bo1;
+    int j;
+    for (j = 16; j; j--, b0 += 0x10, window += 0x20, out++) {
+        float sum = window[0x0] * b0[0x0];
+        sum -= window[0x1] * b0[0x1];
+        sum += window[0x2] * b0[0x2];
+        sum -= window[0x3] * b0[0x3];
+        sum += window[0x4] * b0[0x4];
+        sum -= window[0x5] * b0[0x5];
+        sum += window[0x6] * b0[0x6];
+        sum -= window[0x7] * b0[0x7];
+        sum += window[0x8] * b0[0x8];
+        sum -= window[0x9] * b0[0x9];
+        sum += window[0xA] * b0[0xA];
+        sum -= window[0xB] * b0[0xB];
+        sum += window[0xC] * b0[0xC];
+        sum -= window[0xD] * b0[0xD];
+        sum += window[0xE] * b0[0xE];
+        sum -= window[0xF] * b0[0xF];
+        *out = sum;
     }
-    out[16] = w[0x00] * s[0x00] + w[0x02] * s[0x02]
-            + w[0x04] * s[0x04] + w[0x06] * s[0x06]
-            + w[0x08] * s[0x08] + w[0x0a] * s[0x0a]
-            + w[0x0c] * s[0x0c] + w[0x0e] * s[0x0e];
-
-    s -= 0x10;
-    w += (b + o) * 2 - 0x20;
-
-    for (k = 0; k < 15; k++) {
-        out[17 + k] = -w[-0x01] * s[0x00] - w[-0x02] * s[0x01]
-                    - w[-0x03] * s[0x02] - w[-0x04] * s[0x03]
-                    - w[-0x05] * s[0x04] - w[-0x06] * s[0x05]
-                    - w[-0x07] * s[0x06] - w[-0x08] * s[0x07]
-                    - w[-0x09] * s[0x08] - w[-0x0a] * s[0x09]
-                    - w[-0x0b] * s[0x0a] - w[-0x0c] * s[0x0b]
-                    - w[-0x0d] * s[0x0c] - w[-0x0e] * s[0x0d]
-                    - w[-0x0f] * s[0x0e] - w[-0x10] * s[0x0f];
-        w -= 0x20;
-        s -= 0x10;
+    {
+        float sum = window[0x0] * b0[0x0];
+        sum += window[0x2] * b0[0x2];
+        sum += window[0x4] * b0[0x4];
+        sum += window[0x6] * b0[0x6];
+        sum += window[0x8] * b0[0x8];
+        sum += window[0xA] * b0[0xA];
+        sum += window[0xC] * b0[0xC];
+        sum += window[0xE] * b0[0xE];
+        *out = sum;
+        b0 -= 0x10, window -= 0x20, out++;
+    }
+    window += bo1 << 1;
+    for (j = 15; j; j--, b0 -= 0x10, window -= 0x20, out++) {
+        float sum = -window[-0x1] * b0[0x0];
+        sum -= window[-0x2] * b0[0x1];
+        sum -= window[-0x3] * b0[0x2];
+        sum -= window[-0x4] * b0[0x3];
+        sum -= window[-0x5] * b0[0x4];
+        sum -= window[-0x6] * b0[0x5];
+        sum -= window[-0x7] * b0[0x6];
+        sum -= window[-0x8] * b0[0x7];
+        sum -= window[-0x9] * b0[0x8];
+        sum -= window[-0xA] * b0[0x9];
+        sum -= window[-0xB] * b0[0xA];
+        sum -= window[-0xC] * b0[0xB];
+        sum -= window[-0xD] * b0[0xC];
+        sum -= window[-0xE] * b0[0xD];
+        sum -= window[-0xF] * b0[0xE];
+        sum -= window[-0x0] * b0[0xF];
+        *out = sum;
     }
 }
 
@@ -963,7 +979,7 @@ int VoiceStream::Read(int* ppOut, int nSamples)
     while (nSamples > 0) {
         if (nSamples < buffered)
             buffered = nSamples;
-        _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered * 4);
+        _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered << 2);
         mBuffered -= buffered;
         mpOut += buffered * 4;
         nSamples -= buffered;

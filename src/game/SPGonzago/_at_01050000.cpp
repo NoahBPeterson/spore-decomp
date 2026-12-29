@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_01050000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/AutoRefCount.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
@@ -72,6 +73,12 @@ struct XformMsg {
     XformMsg();
     XformMsg(const Vector3& pos, const Matrix33& rot)
         : mFlags(0), mCount(0), mPos(pos), mScale(1.0f), mMat(rot) {}
+    void SetPos(const Vector3& pos)
+    {
+        mPos = pos;
+        mFlags |= 4;
+        ++mCount;
+    }
     void SetRot(const Matrix33& r)               // inline in the original
     {
         mMat = r;
@@ -295,7 +302,7 @@ public:
 };
 class cSPRallyCallToolStrategy : public cSPToolStrategy {
 public:
-    void StartTool(cSpaceToolData* pTool, const Vector3& position, int a3);
+    bool StartTool(cSpaceToolData* pTool, const Vector3& position, int a3);
 };
 static bool ListContains(tShipListNode* list, uint32_t empireID)
 {
@@ -649,80 +656,100 @@ inline int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
 }
 // ---- items of slice s0105e6d0 end
 
+struct Owner; struct Src; struct cLogHolder; struct VObj;
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();       // 0x00cd7d10
+extern "C" void Fn_00d3d420(cLogHolder* p) throw(...);             // 0x00d3d420
+void FUN_00ad48b0(Owner* o, Src* s);                               // 0x00ad48b0
+extern "C" void FUN_00b5fa10(void);                                // 0x00b5fa10
+extern "C" bool FUN_00b1e500(VObj* o, int id);                     // 0x00b1e500
+struct tNounVector_5bfb0 {
+    cGameObject** mpBegin;
+    cGameObject** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cGameObject* operator[](int i) const { return mpBegin[i]; }
+};
+struct tNounData_5bfb0 { bool mDirty; tNounVector_5bfb0 mObjects; };
+inline tShipListNode* Find_5bfb0(tShipListNode* first, tShipListNode* last, const uint32_t& id)
+{
+    while (first != last && first->mEmpireID != id)
+        first = first->mpNext;
+    return first;
+}
+inline bool Contains_5bfb0(tShipListNode* list, uint32_t id) { return Find_5bfb0(list->mpNext, list, id) != list; }
+inline SP::cGameNounManager::tGameDataVector* GetNouns_5bfb0(GameDataVectorFn3 append, uint32_t type)
+{
+    SP::cGameNounManager* nouns = SP::NounManager();
+    return nouns->GetGameDataVector((GameDataVectorFn1)&CreateGameDataVector, (GameDataVectorFn2)&Fn_00d3d420, append, (GameDataVectorFn4)&FUN_00b1e500, type);
+}
+
+__forceinline XformMsg::XformMsg()
+    : mFlags(0), mCount(0), mPos(g_effectPosition), mScale(1.0f)
+{
+    mMat.xAxis = Vector3(g_effectRotation.xAxis);
+    mMat.yAxis = Vector3(g_effectRotation.yAxis);
+    mMat.zAxis = Vector3(g_effectRotation.zAxis);
+}
+
 // @ 0x0105bfb0
-void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& position, int a3)
+bool cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& position, int a3)
 {
     cSPToolStrategy::StartTool(pTool, position, a3);
 
-    if (pTool->mpToolOwner) {
-        cGameObject* owner = pTool->mpToolOwner->Cast(0xb033b403);
+    cLocatable* source = pTool->mpToolOwner;
+    if (source) {
+        cGameObject* owner = source->Cast(0xb033b403);
         if (owner)
             owner->FUN_00c389c0(3, 1);
     }
 
-    tShipListNode* vehicles = ((tShipListNode*)((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList());
-    cGameDataVector* ships = (cGameDataVector*)SP::NounManager()->GetGameDataVector(
-        (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00ad48b0,
-        (GameDataVectorFn4)0x00b1e500, 0x018ebadc);
-    int shipCount = (int)(ships->mpEnd - ships->mpBegin);
-    for (int i = 0; i < shipCount; ++i) {
-        cGameObject* ship = ships->mpBegin[i];
-        if ((ship ? &ship->mLocation : 0) == pTool->mpToolOwner)
-            continue;
-        uint32_t empireID = ship->GetPoliticalID();
-        if (!ListContains(vehicles, empireID))
-            continue;
-        ship->FUN_00c389c0(3, 1);
-        cEmpire* empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ship->GetPoliticalID());
-        if (!empire)
-            continue;
-        uint32_t soundID = 0;
-        switch ((int)empire->mArchetype) {
-        case 0: soundID = 0xa52e7c0f; break;
-        case 1: soundID = 0x443798e6; break;
-        case 2: soundID = 0x74ceeaf7; break;
-        case 3: soundID = 0x7ea8ae64; break;
-        case 4: soundID = 0x5ab8c85e; break;
-        case 5: soundID = 0x30ae8cc7; break;
-        case 6: soundID = 0x45bcbe0e; break;
-        case 7: soundID = 0x15032a5e; break;
-        case 8: soundID = 0xd11144c7; break;
-        default:
-            if ((cGameObject*)SP::GetPlayerEmpire() == (cGameObject*)empire)  // empire object identity
-                soundID = 0x21e00685;
-            break;
+    tShipListNode* vehicles = (tShipListNode*)((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList();
+    const tNounVector_5bfb0& ships = ((tNounData_5bfb0*)GetNouns_5bfb0((GameDataVectorFn3)&FUN_00ad48b0, 0x018ebadc))->mObjects;
+    for (int i = 0, shipCount = ships.size(); i < shipCount; ++i) {
+        cGameObject* ship = ships[i];
+        if ((ship ? &ship->mLocation : 0) != pTool->mpToolOwner && Contains_5bfb0(vehicles, ship->GetPoliticalID())) {
+            ship->FUN_00c389c0(3, 1);
+            cEmpire* empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ship->GetPoliticalID());
+            if (empire) {
+                uint32_t soundID = 0;
+                switch ((int)empire->mArchetype) {
+                case 0: soundID = 0xa52e7c0f; break;
+                case 1: soundID = 0x443798e6; break;
+                case 2: soundID = 0x74ceeaf7; break;
+                case 3: soundID = 0x7ea8ae64; break;
+                case 4: soundID = 0x5ab8c85e; break;
+                case 5: soundID = 0x30ae8cc7; break;
+                case 6: soundID = 0x45bcbe0e; break;
+                case 7: soundID = 0x15032a5e; break;
+                case 8: soundID = 0xd11144c7; break;
+                default:
+                    if (empire == SP::GetPlayerEmpire())
+                        soundID = 0x21e00685;
+                    break;
+                }
+                cAudioSystem* audio = GetSystemAT();
+                RecordEvent2(soundID, (uint32_t)(audio ? audio->GetState() : 0));
+            }
         }
-        cAudioSystem* audio = GetSystemAT();
-        RecordEvent2(soundID, (uint32_t)(audio ? audio->GetState() : 0));
     }
 
-    cGameDataVector* markers = (cGameDataVector*)SP::NounManager()->GetGameDataVector(
-        (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00b5fa10,
-        (GameDataVectorFn4)0x00b1e500, 0x0436f342);
-    int markerCount = (int)(markers->mpEnd - markers->mpBegin);
+    const tNounVector_5bfb0& markers = ((tNounData_5bfb0*)GetNouns_5bfb0((GameDataVectorFn3)&FUN_00b5fa10, 0x0436f342))->mObjects;
+    const int markerCount = markers.size();
     for (int i = 0; i < markerCount; ++i) {
-        cGameObject* marker = markers->mpBegin[i];
-        if (!marker->mLocation.IsActive() && !ListContains(vehicles, marker->GetPoliticalID()))
-            continue;
-
-        cEffectInstance* effect = 0;
-        cEffectsManager* manager = (cEffectsManager*)SP::EffectsManager();
-        if (effect) {
-            effect = 0;
-            effect->Release();
+        cGameObject* marker = markers[i];
+        cLocatable* location = &marker->mLocation;
+        if (location->IsActive() || Contains_5bfb0(vehicles, marker->GetPoliticalID())) {
+            EA::AutoRefCount<cEffectInstance> effect;
+            ((cEffectsManager*)SP::EffectsManager())->CreateEffectAt(0x20316487, 0, effect.AsPPTypeParam());
+            if (effect) {
+                XformMsg msg;
+                msg.SetPos(*location->GetPosition());
+                effect->SetXform(&msg);
+                effect->Enable(0);
+            }
         }
-        manager->CreateEffectAt(0x20316487, 0, &effect);
-        if (!effect)
-            continue;
-
-        XformMsg msg(g_effectPosition, g_effectRotation);
-        msg.mPos = *marker->mLocation.GetPosition();
-        msg.mFlags |= 4;
-        ++msg.mCount;
-        effect->SetXform(&msg);
-        effect->Enable(0);
-        effect->Release();
     }
+    return true;
 }
 
 // @ 0x0105e290

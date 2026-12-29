@@ -201,3 +201,8 @@
 ../src/game/Havok/_at_010c0000.cpp  ?getCollisionFilterInfo@hkConvexPieceMeshShape@@QAEII@Z  010cb490  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkMultiSphereShapeData_s010c_3860@@UBE?AVhkBool_s010c_3860@@ABUhkShapeRayCastInput_s010c_3860@@AAUhkShapeRayCastOutput_s010c_3860@@@Z  010c76a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkMultiSphereShapeData_s010c_3860@@QBEXABUHkTransform@@MAAVhkAabb_s010c_3860@@@Z  010c7100  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkPlaneShape_s010c6490@@UBE?AVhkBool_s010c6490@@ABUhkShapeRayCastInput_s010c6490@@AAUhkShapeRayCastOutput_s010c6490@@@Z  010c6d90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkConvexVerticesShape_s010c19a0@@UBE?AVhkBool_s010c0060@@ABUhkShapeRayCastInput_s010c19a0@@AAUhkShapeRayCastOut_s010c19a0@@@Z  010c1c90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getChildShape@hkTriSampledHeightFieldCollection@@UBEPBVhkShape_s010c_44d0@@IAAY0CAA@D@Z  010c4a40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?hkFpuRoundingProbe@@YAMXZ  010c9050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?addSubpart@hkStorageMeshShape_s010c54b0@@QAEXABUhkMeshShapeSubpart_s010c54b0@@@Z  010c5f50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

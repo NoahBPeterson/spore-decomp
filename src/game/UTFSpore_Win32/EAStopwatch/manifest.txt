@@ -6,3 +6,5 @@
 ../src/game/UTFSpore_Win32/EAStopwatch.cpp  ?GetElapsedTime@Stopwatch@EA@@QBE_KXZ  0093a5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStopwatch.cpp  ?SetUnits@Stopwatch@EA@@QAEXH@Z  0093a1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStopwatch.cpp  ?Stop@Stopwatch@EA@@QAEXXZ  0093a2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStopwatch.cpp  ?SetTimeLimit@LimitStopwatch@EA@@QAEXI_N@Z  0093a480  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStopwatch.cpp  ?GetTimeRemaining@LimitStopwatch@EA@@QAE_JXZ  0093a510  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

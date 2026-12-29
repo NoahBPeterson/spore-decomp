@@ -1706,17 +1706,6 @@ struct IVertexSink {
     virtual int  Lock(int wanted, char** pDst, int* pStride);
     virtual void Unlock();
 };
-struct sInstance {
-    float pad0;          // +0x00
-    float pos[3];        // +0x04
-    float scale;         // +0x10
-    float m[9];          // +0x14
-};
-struct V3 {
-    float x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
-};
 struct ModelSetVector {
     void* mpBegin;
     void* mpEnd;
@@ -1757,52 +1746,50 @@ public:
 
 static inline void** Vt3410(void* p) { return *(void***)p; }
 
-// Expands one instance into a vertex.
-static __forceinline void WriteInstance3410(char* dst, int matOff, int colOff, const sInstance* in,
-                                         const float*& color, const float* white) {
-    float sc = in->scale;
-    *(V3*)(dst + matOff + 0x00) = V3(in->m[0] * sc, in->m[1] * sc, in->m[2] * sc);
-    *(V3*)(dst + matOff + 0x10) = V3(in->m[3] * sc, in->m[4] * sc, in->m[5] * sc);
-    *(V3*)(dst + matOff + 0x20) = V3(in->m[6] * sc, in->m[7] * sc, in->m[8] * sc);
-    ((float*)(dst + matOff + 0x30))[0] = in->pos[0];
-    ((float*)(dst + matOff + 0x30))[1] = in->pos[1];
-    ((float*)(dst + matOff + 0x30))[2] = in->pos[2];
-    float* c = (float*)(dst + colOff);
-    if (color) {
-        c[0] = color[0]; c[1] = color[1]; c[2] = color[2]; c[3] = color[3];
-        color += 4;
-    } else {
-        c[0] = white[0]; c[1] = white[1]; c[2] = white[2]; c[3] = white[3];
-    }
-}
+// One row of three floats and one colour of an instance.
+struct InstanceRow { float x, y, z; InstanceRow(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {} };
+struct InstanceColor { float r, g, b, a; InstanceColor(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {} };
+struct InstanceRotation { InstanceRow r[3]; };
+struct InstanceTransform { int mFlags; InstanceRow pos; float scale; InstanceRotation rot; };   // 0x38 bytes
+struct TransformVector {                                                        // eastl::vector<InstanceTransform>
+    InstanceTransform* mpBegin;
+    InstanceTransform* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    InstanceTransform* begin() { return mpBegin; }
+};
+static __forceinline InstanceRow ScaleRow(const InstanceRow& v, float s) { return InstanceRow(v.x * s, v.y * s, v.z * s); }
 
-// @ 0x006f3410  (expand the instance vector into vertices handed out by pSink, 4 at a time)
+// Writes every instance into the vertex buffer: its scaled rotation, its position and its colour (white without colours).
+// @ 0x006f3410
 void cModelInstanceSet::v0(IVertexSink* pSink) {
-    int matOff = *(unsigned char*)&m5c;
-    int remaining = (int)(((char*)mTransforms.mpEnd - (char*)mTransforms.mpBegin) / 0x38);
-    const float* color = (const float*)mColors.mpBegin;
+    int remaining = ((TransformVector&)mTransforms).size();
     int colOff = *((unsigned char*)&m5c + 1);
-    float white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    const sInstance* src = (const sInstance*)mTransforms.mpBegin;
+    int matOff = *(unsigned char*)&m5c;
+    const InstanceColor white(1.0f, 1.0f, 1.0f, 1.0f);
+    const InstanceTransform* src = ((TransformVector&)mTransforms).begin();
+    const InstanceColor* color = (const InstanceColor*)mColors.mpBegin;
+    char* dst;
+    int stride;
     while (remaining > 0) {
-        char* dst;
-        int stride;
         int n = pSink->Lock(remaining, &dst, &stride);
         remaining -= n;
-        int i = 0;
-        for (; i <= n - 4; i += 4) {
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
+        for (int i = 0; i < n; ++i) {
+            const float scale = src->scale;
+            const InstanceRotation& rot = src->rot;
+            char* row = dst + matOff;
+            *(InstanceRow*)row = ScaleRow(rot.r[0], scale);
+            row += 0x10;
+            *(InstanceRow*)row = ScaleRow(rot.r[1], scale);
+            row += 0x10;
+            *(InstanceRow*)row = ScaleRow(src->rot.r[2], scale);
+            row += 0x10;
+            *(InstanceRow*)row = src->pos;
+            if (color)
+                *(InstanceColor*)(dst + colOff) = *color++;
+            else
+                *(InstanceColor*)(dst + colOff) = white;
             dst += stride;
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
-        }
-        for (; i < n; ++i) {
-            WriteInstance3410(dst, matOff, colOff, src++, color, white);
-            dst += stride;
+            ++src;
         }
         pSink->Unlock();
     }
@@ -2235,88 +2222,107 @@ Elem8* Vec8::AllocCopy(unsigned n, Elem8* first, Elem8* last)
     return p;
 }
 
-// @ 0x006f5260
-void __fastcall FUN_006f5260(char* self, unsigned a2, int a3, unsigned a4, void** params)
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+// The buffer queries of the graphics system this function makes, at retail's slots.
+class GraphicsBufferQueries {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual bool CurrentlyCapturingCubemap() const;                                    // +0x38
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38();
+    virtual void v39(); virtual void v40(); virtual void v41();
+    virtual void GetBufferRectID(int index, SP::cRenderTargetRectID& rect, bool sync);  // +0xa8
+    virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50();
+    virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void GetCurrentCubemapFaceRectID(SP::cRenderTargetRectID& rect);           // +0xdc
+};
+static inline GraphicsBufferQueries* BufferQueries() { return (GraphicsBufferQueries*)SP::GraphicsSystem(); }
+struct BufferNode { unsigned short first; int second; BufferNode* mpNext; };
+struct BufferIter {
+    BufferNode* mpNode; BufferNode** mpBucket;
+    BufferIter() {}
+    BufferIter(BufferNode* node, BufferNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    BufferIter(BufferNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    BufferIter(const BufferIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    bool operator!=(const BufferIter& o) const { return mpNode != o.mpNode; }
+};
+struct BufferMap {   // hash_map<unsigned short, int>: render buffer to its rect
+    int mUnused00;
+    BufferNode** mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    BufferNode* DoFindNode(BufferNode* node, unsigned short key) const
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->first)
+                return node;
+        return 0;
+    }
+    BufferIter find(const unsigned short& key);   // 0x00892970
+    BufferIter end() { return BufferIter(mpBucketArray + mnBucketCount); }
+};
+// The lookup of eastl::hash_map<uint16_t, int>, at 0x00892970 in retail; a template, so its body is visible to the callers.
+__declspec(noinline) BufferIter BufferMap::find(const unsigned short& key)
 {
-    void* raw = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* viewer;
-    if (raw == 0)
-        viewer = 0;
-    else
-        viewer = ((void* (__thiscall*)(void*))0x7c3f70)(raw);   // cViewer::cViewer
+    const unsigned bucket = key % mnBucketCount;
+    BufferNode* const node = DoFindNode(mpBucketArray[bucket], key);
+    return node ? BufferIter(node, mpBucketArray + bucket) : BufferIter(mpBucketArray + mnBucketCount);
+}
+struct cScreenFilter {
+    float mStrength;
+    int mField04;
+    unsigned short mSlot;                      // +0x08: the default rect, 0xffff = none
+    BufferMap mHash;                           // +0x0c
+    char mStorage1c[0x4c - 0x1c];
+    SP::cRenderTargetRectID* mRects;           // +0x4c
+    void Apply(unsigned __int64 source, unsigned char dest, SP::cViewer** viewers);   // 0x006f5260
+};
 
-    ((bool (__thiscall*)(void*, bool))0x7c4dd0)(viewer, false);  // cViewer::Init
-    ((bool (__thiscall*)(void*, void*, bool, bool))0x7c50b0)(viewer, *params, false, false); // Copy
+// @ 0x006f5260
+void cScreenFilter::Apply(unsigned __int64 source, unsigned char dest, SP::cViewer** viewers)
+{
+    SP::cViewer* viewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    viewer->Init(false);
+    viewer->Copy(*viewers, false, false);
 
-    int local1c = -1;
-    unsigned local18 = 0xffffffff;
-    unsigned char kind = (unsigned char)a4;
-
-    if (kind == 1) {
-        void* mgr = SP::GraphicsSystem();
-        if (((char (__thiscall*)(void*))Vt(mgr)[0x38 / 4])(mgr) != 0) {
-            void* mgr2 = SP::GraphicsSystem();
-            void* raster;
-            ((void (__thiscall*)(void*, void*))Vt(mgr2)[0xdc / 4])(mgr2, &raster);
-            ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &raster, true);
+    SP::cRenderTargetRectID rect;
+    if (dest == 1) {
+        if (BufferQueries()->CurrentlyCapturingCubemap()) {
+            BufferQueries()->GetCurrentCubemapFaceRectID(rect);
+            viewer->SetRenderTarget(rect, true);
         }
-    } else if ((unsigned char)(kind - 2) < 4) {
-        void* mgr = SP::GraphicsSystem();
-        ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr, kind - 2, &local1c, true);
-        ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &local1c, true);
+    } else if ((unsigned char)(dest - 2) <= 3) {
+        BufferQueries()->GetBufferRectID(dest - 2, rect, true);
+        viewer->SetRenderTarget(rect, true);
     } else {
-        unsigned k = (unsigned)a4 & 0xff;
-        void* it = ((void* (__thiscall*)(void*, unsigned*))0x892970)(self + 0xc, &k);
-        unsigned nodeFirst = *(unsigned*)it;
-        unsigned bucketArr = *(unsigned*)(self + 4);
-        unsigned bucket = *(unsigned*)(self + 8);
-        if (nodeFirst != *(unsigned*)(bucketArr + bucket * 4)) {
-            unsigned row = *(unsigned*)(nodeFirst + 4);
-            int* arr = *(int**)(self + 0x4c);
-            ((void (__thiscall*)(void*, int*, bool))0x7c4be0)(viewer, arr + row * 2, true);
-        }
+        BufferIter it;
+        it = mHash.find(dest);
+        if (it != mHash.end())
+            viewer->SetRenderTarget(mRects[it.mpNode->second], true);
     }
-    ((void (__thiscall*)(void*, unsigned))0x7c3c50)(viewer, 7);   // cViewer::Clear
+    viewer->Clear(SP::cViewer::kClearAll);
 
-    local18 = 0xffffffff;
-    local1c = -1;
-    bool skipSecond = false;
-    if (a2 == 0 && a3 == 0) {
-        if (*(unsigned short*)(self + 8) == 0xffff)
-            skipSecond = true;
-        else
-            ((void (__thiscall*)(void*, int*, bool))0x7c4be0)(viewer, &local1c, true);
+    rect = SP::cRenderTargetRectID();
+    if (source == 0) {
+        if (mSlot != 0xffff)
+            rect = mRects[mSlot];
+    } else if (source - 2 <= 3) {
+        BufferQueries()->GetBufferRectID((unsigned short)source - 2, rect, true);
     } else {
-        if ((a3 - 1 + (unsigned)(a2 > 1) == 0) && (a2 - 2 < 4)) {
-            void* mgr = SP::GraphicsSystem();
-            ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr,
-                (int)((unsigned short)a2) - 2, &local1c, true);
-            skipSecond = true;
-        } else {
-            unsigned k = a2 & 0xffff;
-            void* it = ((void* (__thiscall*)(void*, unsigned*))0x892970)(self + 0xc, &k);
-            unsigned nodeFirst = *(unsigned*)it;
-            unsigned bucketArr = *(unsigned*)(self + 4);
-            unsigned bucket = *(unsigned*)(self + 8);
-            if (nodeFirst == *(unsigned*)(bucketArr + bucket * 4))
-                skipSecond = true;
-            else {
-                unsigned row = *(unsigned*)(nodeFirst + 4);
-                local1c = *(int*)(*(int*)(self + 0x4c) + row * 8);
-                local18 = *(unsigned*)(*(int*)(self + 0x4c) + 4 + row * 8);
-            }
-        }
+        BufferIter it;
+        it = mHash.find((unsigned short)source);
+        if (it != mHash.end())
+            rect = mRects[it.mpNode->second];
     }
-    (void)skipSecond;
-    if (local1c != -1) {
-        ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &local1c, true);
-        ((void (__thiscall*)(void*, unsigned))0x7c3c50)(viewer, 7);
+    if (rect.mPageID != -1) {
+        viewer->SetRenderTarget(rect, true);
+        viewer->Clear(SP::cViewer::kClearAll);
     }
-    ((void (__thiscall*)(void*))0x7c3ba0)(viewer);
-    if (viewer != 0) {
-        ((void (__thiscall*)(void*))0x7c4000)(viewer);
-        ::operator delete[](viewer);
-    }
+    viewer->Shutdown();
+    delete viewer;
 }
 
 // @ 0x006f5f80

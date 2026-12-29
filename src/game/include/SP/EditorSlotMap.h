@@ -15,6 +15,8 @@ struct EditorSlotDequeIterator {
     EditorSlotDequeIterator(const EditorSlotDequeIterator& o);   // 0x00420050
     void Next();                                                 // 0x004253c0
     bool operator!=(const EditorSlotDequeIterator& o) const { return a != o.a; }
+    bool operator==(const EditorSlotDequeIterator& o) const { return a == o.a; }
+    EditorSlotRecord& operator*() const;                         // 0x005658b0
 };
 
 // One slot's list (0x2c bytes, eastl::deque layout).
@@ -39,6 +41,8 @@ struct EditorSlotIterator {
     EditorSlotDeque* last;
     EditorSlotIterator(EditorSlotDeque* c, EditorSlotDeque* beg, EditorSlotDeque* end, uint32_t pos);   // 0x004258b0
     void Normalize();                                                                                    // 0x004258f0
+    EditorSlotRecord& operator*() const { return *sub; }
+    bool operator==(const EditorSlotIterator& o) const { return cur == o.cur && (cur == last || sub == o.sub); }
 };
 struct EditorSlotConstIterator {   // converting copy of EditorSlotIterator
     EditorSlotDeque* cur;
@@ -55,6 +59,7 @@ struct EditorSlotMap {
     EditorSlotIterator IterAtEnd(int idx);     // 0x00420270: past the last record of slot idx
     EditorSlotIterator IterBegin();            // 0x00420200
     EditorSlotConstIterator IterFirst();       // 0x004201a0
+    EditorSlotIterator Erase(EditorSlotIterator it);   // 0x00420390
     void ResetAll();                           // 0x00420440
     int TotalSize();                           // 0x00420480
     void SetA(const EditorSlotRecord& rec, int index);   // 0x004204d0

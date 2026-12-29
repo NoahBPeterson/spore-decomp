@@ -139,3 +139,4 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?WrapCubeFacePoint@@YAHPAHPAM111H@Z  00685200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Finalize@Coder_s0068_e670@@QAEDD@Z  0068ed70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?ReadHeader@Coder_s0068_e670@@QAEDPAH@Z  0068e670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?Flush@FreeQueue@@QAEXXZ  0068c590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

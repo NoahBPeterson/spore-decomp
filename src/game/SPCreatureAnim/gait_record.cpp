@@ -1242,20 +1242,27 @@ struct Block {
     float mCone[7];          // +0x3c .. +0x57
     u8  pad58[0x4c];
 };
+struct GaitRotKeyEval;
 struct Curve3c44 {
+    const GaitPosKey* mpBegin;                                           // +0x00
+    const GaitPosKey* mpEnd;                                             // +0x04
     void __thiscall Find(float t, int* out);                     // 0x009dc860
-    void __thiscall Eval(void* out, float t, int* range);        // 0x009dc930
-    void* __thiscall Sample(void* out, float t);                 // 0x009dcc50
+    GaitPosKey Eval(float t, const int* range) const;            // 0x009dc930
+    GaitPosKey Sample(float t);                                  // 0x009dcc50
 };
 struct Curve1c58 {
+    const GaitRotKeyEval* mpBegin;                                           // +0x00
+    const GaitRotKeyEval* mpEnd;                                             // +0x04
     void __thiscall Find(float t, int* out);                     // 0x009dcc90
-    void __thiscall Eval(void* out, float t, int* range);        // 0x009dcd60
-    void* __thiscall Sample(void* out, float t);                 // 0x009dd0c0
+    GaitRotKeyEval Eval(float t, const int* range) const;            // 0x009dcd60
+    GaitRotKeyEval Sample(float t);                                  // 0x009dd0c0
 };
 struct Curve1c1c {
+    const GaitBndKey* mpBegin;                                           // +0x00
+    const GaitBndKey* mpEnd;                                             // +0x04
     void __thiscall Find(float t, int* out);                     // 0x009dd100
-    void __thiscall Eval(void* out, float t, int* range);        // 0x009dd1d0
-    void* __thiscall Sample(void* out, float t);                 // 0x009dd440
+    GaitBndKey Eval(float t, const int* range) const;            // 0x009dd1d0
+    GaitBndKey Sample(float t);                                  // 0x009dd440
 };
 
 namespace {
@@ -1421,105 +1428,194 @@ void __thiscall Curve3c44::Find(float t, int* out) {
     ((const CurveKeys<0x44>*)this)->Find(t, out);
 }
 
-// @ 0x009dc930
-void __thiscall Curve3c44::Eval(void* out, float t, int* range) {
-    char* rec = (char*)out;
-    int*  o   = (int*)this;
-    int   count = (int)((o[1] - o[0]) / 0x44);
-
-    *(int*)(rec + 4)   = (int)t;
-    *(float*)(rec + 8)  = 0.0f;
-    *(float*)(rec + 0xc) = 0.0f;
-    *(float*)(rec + 0x10) = 0.0f;
-    rec[0x1c] = 0; rec[0x1d] = 0; *(u16*)(rec + 0x1e) = 0;
-    *(float*)(rec + 0x14) = 0.0f;
-    *(float*)(rec + 0x18) = 0.0f;
-    *(float*)(rec + 0x24) = 0.0f;
-    *(float*)(rec + 0x28) = 0.0f;
-    rec[0x2c] = 0; rec[0x2d] = 0; *(u16*)(rec + 0x2e) = 0;
-    *(float*)(rec + 0x34) = 0.0f;
-    *(float*)(rec + 0x38) = 0.0f;
-    rec[0x3c] = 0; rec[0x3d] = 0; *(u16*)(rec + 0x3e) = 0;
-    *(void**)(rec + 0) = &g_vtbl_c0;
-
-    const char* base = (const char*)o[0];
-    int i = range[0];
-    int j = range[1];
-    const char* kLo = base + i * 0x44;
-    const char* kHi = base + j * 0x44;
-    if (i == j) {
-        *(float*)(rec + 8)  = *(const float*)(kLo + 8);
-        *(float*)(rec + 0xc) = *(const float*)(kLo + 0xc);
-        *(float*)(rec + 0x10) = *(const float*)(kLo + 0x10);
-        return;
+// A rotation key as the evaluator builds it: retail stores the first three components, then the vtable, then the fourth.
+struct GaitRotKeyEvalValue : GaitKeyIdBase {
+    struct Rotation {
+        float a, b, c, d;
+        __forceinline Rotation(float pa, float pb, float pc) : a(pa), b(pb), c(pc) {}
+        __forceinline Rotation(const Rotation& o) : a(o.a), b(o.b), c(o.c), d(o.d) {}
+    } rot;                                                           // +0x08
+    __forceinline GaitRotKeyEvalValue(int frame, float pa, float pb, float pc) : GaitKeyIdBase(frame), rot(pa, pb, pc) {}
+};
+struct GaitRotKeyEval : GaitRotKeyEvalValue {
+    virtual void f0();
+    GaitPathSlot s[4];                                               // +0x18
+    __forceinline explicit GaitRotKeyEval(int frame) : GaitRotKeyEvalValue(frame, 1e-6f, 1e-6f, 1e-6f)
+    {
+        rot.d = 0.999999f;
+        for (int k = 0; k < 4; k++)
+            s[k].Reset();
     }
+};
 
-    int im = (i > 0) ? i - 1 : 0;
-    if (j < count - 1) ++j;
-    const char* kPrev = base + im * 0x44;
-    const char* kNext = base + j * 0x44;
+// What the curve evaluators need of a key: how many components it has, and where they are.
+template <typename Key> struct CurveValue;
+template <> struct CurveValue<GaitPosKey> {
+    enum { kCount = 3 };
+    static __forceinline const GaitPathSlot& Slot(const GaitPosKey& key, int i) { return key.s[i]; }
+    static __forceinline float* Of(GaitPosKey& key) { return &key.pos.x; }
+    static __forceinline const float* Of(const GaitPosKey& key) { return &key.pos.x; }
+    static __forceinline void Copy(GaitPosKey& to, const GaitPosKey& from)
+    {
+        to.pos.x = from.pos.x;
+        to.pos.y = from.pos.y;
+        to.pos.z = from.pos.z;
+    }
+};
+template <> struct CurveValue<GaitRotKeyEval> {
+    enum { kCount = 4 };
+    static __forceinline const GaitPathSlot& Slot(const GaitRotKeyEval& key, int i) { return key.s[i]; }
+    static __forceinline float* Of(GaitRotKeyEval& key) { return &key.rot.a; }
+    static __forceinline const float* Of(const GaitRotKeyEval& key) { return &key.rot.a; }
+    static __forceinline void Copy(GaitRotKeyEval& to, const GaitRotKeyEval& from)
+    {
+        to.rot.a = from.rot.a;
+        to.rot.b = from.rot.b;
+        to.rot.c = from.rot.c;
+        to.rot.d = from.rot.d;
+    }
+};
+template <> struct CurveValue<GaitBndKey> {
+    enum { kCount = 1 };
+    static __forceinline float* Of(GaitBndKey& key) { return &key.x.x; }
+    static __forceinline const float* Of(const GaitBndKey& key) { return &key.x.x; }
+    static __forceinline void Copy(GaitBndKey& to, const GaitBndKey& from) { to.x.x = from.x.x; }
+    static __forceinline const GaitPathSlot& Slot(const GaitBndKey& key, int) { return key.s; }
+};
 
-    int tLo = *(const int*)(kLo + 4);
-    int tHi = *(const int*)(kHi + 4);
-    float u  = (t - (float)tLo) / (float)(tHi - tLo);
-    float u2 = u * u;
-    float u3 = u2 * u;
+// How a key's tangent is found: the low two bits of its flag byte.
+enum TangentMode {
+    kTangentSpline = 0,  // from the values on both sides
+    kTangentLinear = 1,  // towards the other key
+    kTangentStored = 3   // the slope stored in the key
+};
+static __forceinline int ModeOf(const bool& flag) { return *(const u8*)&flag & 3; }
 
-    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;
-    float wh1 = (u - u2 * g_2) + u3;
-    float wh2 = (u3 - u2);
-    float wh3 = (u2 * g_f3 - u3 * g_2);
+// Frames between a key and the one before or after it. A gait runs over 100 frames and wraps around.
+static __forceinline u32 FramesSince(int frame, int previous) { return (frame >= previous ? frame : 100) - previous; }
+static __forceinline int FramesUntil(int frame, int next) { return next >= frame ? next - frame : next; }
 
-    for (int c = 0; c < 3; ++c) {
-        const float* v  = (const float*)(kLo + 8 + c * 4);
-        const float* vn = (const float*)(kHi + 8 + c * 4);
-
-        int tPrev = *(const int*)(kPrev + 4);
-        int gapA = (tLo < tPrev) ? 100 : tLo;
-        float dtA = (float)(gapA - tPrev);
-        if (gapA - tPrev < 0) dtA += kTwoPow32;
-        int dA = (tLo <= tHi) ? tHi - tLo : tHi;
-        float mA;
-        u8 modeA = (u8)(*(const u8*)(kLo + 0x1d) & 3);
-        if (modeA == 0) {
-            mA = (*v - *(const float*)(kNext + 8 + c * 4)) / ((float)dA + dtA) * (float)dA;
-        } else if (modeA == 1) {
-            mA = *v - *(const float*)(kPrev + 8 + c * 4);
-        } else if (modeA == 3) {
-            mA = *(const float*)(kLo + 0x18);
-        } else {
-            mA = 0.0f;
-        }
-
-        int gapB = (tHi < tLo) ? 100 : tHi;
-        float dtB = (float)(gapB - tLo);
-        if (gapB - tLo < 0) dtB += kTwoPow32;
-        int dT = *(const int*)(kNext + 4);
-        int dB = (tHi <= dT) ? dT - tHi : dT;
-        float mB;
-        u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
-        if (modeB == 0) {
-            mB = ((*(const float*)(kNext + 8 + c * 4) - *(const float*)(kPrev + 8 + c * 4))
-                  / ((float)dB + dtB)) * dtB;
-        } else if (modeB == 1) {
-            mB = *v - *(const float*)(kPrev + 8 + c * 4);
-        } else if (modeB == 3) {
-            mB = dtB * *(const float*)(kHi + 0xc);
-        } else {
-            mB = 0.0f;
-        }
-
-        *(float*)(rec + 8 + c * 4) = *(const float*)(kPrev + 8 + c * 4) * wh0
-                                   + mB * wh2 + mA * wh1 + *v * wh3;
+// The slope with which the curve leaves the key before time t. The bend key reads its frame once, the others twice.
+template <typename Key>
+static __forceinline float LeaveSlope(const Key& before, const Key& from, const Key& to, int i)
+{
+    const float since = (float)FramesSince(from.id, before.id);
+    const float until = (float)FramesUntil(from.id, to.id);
+    switch (ModeOf(CurveValue<Key>::Slot(from, i).d)) {
+    case kTangentSpline:
+        return (CurveValue<Key>::Of(to)[i] - CurveValue<Key>::Of(before)[i]) / (until + since) * until;
+    case kTangentLinear:
+        return CurveValue<Key>::Of(to)[i] - CurveValue<Key>::Of(from)[i];
+    case kTangentStored:
+        return CurveValue<Key>::Slot(from, i).b * until;
+    default:
+        return 0.0f;
     }
 }
 
+template <>
+__forceinline float LeaveSlope<GaitBndKey>(const GaitBndKey& before, const GaitBndKey& from, const GaitBndKey& to, int i)
+{
+    const int fromFrame = from.id;
+    const float since = (float)FramesSince(fromFrame, before.id);
+    const float until = (float)FramesUntil(fromFrame, to.id);
+    switch (ModeOf(CurveValue<GaitBndKey>::Slot(from, i).d)) {
+    case kTangentSpline:
+        return (CurveValue<GaitBndKey>::Of(to)[i] - CurveValue<GaitBndKey>::Of(before)[i]) / (until + since) * until;
+    case kTangentLinear:
+        return CurveValue<GaitBndKey>::Of(to)[i] - CurveValue<GaitBndKey>::Of(from)[i];
+    case kTangentStored:
+        return CurveValue<GaitBndKey>::Slot(from, i).b * until;
+    default:
+        return 0.0f;
+    }
+}
+
+// The slope with which the curve reaches the key after time t. The position key reads its frame twice, the others once.
+template <typename Key>
+static __forceinline float ArriveSlope(const Key& from, const Key& to, const Key& after, int i)
+{
+    const int toFrame = to.id;
+    const float since = (float)FramesSince(toFrame, from.id);
+    const float until = (float)FramesUntil(toFrame, after.id);
+    switch (ModeOf(CurveValue<Key>::Slot(to, i).c)) {
+    case kTangentSpline:
+        return (CurveValue<Key>::Of(after)[i] - CurveValue<Key>::Of(from)[i]) / (until + since) * since;
+    case kTangentLinear:
+        return CurveValue<Key>::Of(to)[i] - CurveValue<Key>::Of(from)[i];
+    case kTangentStored:
+        return since * CurveValue<Key>::Slot(to, i).a;
+    default:
+        return 0.0f;
+    }
+}
+
+template <>
+__forceinline float ArriveSlope<GaitPosKey>(const GaitPosKey& from, const GaitPosKey& to, const GaitPosKey& after, int i)
+{
+    const float since = (float)FramesSince(to.id, from.id);
+    const float until = (float)FramesUntil(to.id, after.id);
+    switch (ModeOf(CurveValue<GaitPosKey>::Slot(to, i).c)) {
+    case kTangentSpline:
+        return (CurveValue<GaitPosKey>::Of(after)[i] - CurveValue<GaitPosKey>::Of(from)[i]) / (until + since) * since;
+    case kTangentLinear:
+        return CurveValue<GaitPosKey>::Of(to)[i] - CurveValue<GaitPosKey>::Of(from)[i];
+    case kTangentStored:
+        return since * CurveValue<GaitPosKey>::Slot(to, i).a;
+    default:
+        return 0.0f;
+    }
+}
+
+// Hermite blend, at time t, of the two keys around it into result. before and after are their neighbours.
+template <typename Key>
+static __forceinline void BlendKeys(Key& result, const float& t, const Key& before, const Key& from, const Key& to, const Key& after)
+{
+    const float u = (t - (float)from.id) / (float)(to.id - from.id);
+    const float u2 = u * u;
+    const float u3 = u2 * u;
+    const float fromWeight = 1.0f - u2 * 3.0f + u3 * 2.0f;
+    const float toWeight = u2 * 3.0f - u3 * 2.0f;
+    const float leaveWeight = u - u2 * 2.0f + u3;
+    const float arriveWeight = u3 - u2;
+
+    for (int i = 0; i < CurveValue<Key>::kCount; ++i) {
+        const float leave = LeaveSlope(before, from, to, i);
+        const float arrive = ArriveSlope(from, to, after, i);
+        CurveValue<Key>::Of(result)[i] = CurveValue<Key>::Of(from)[i] * fromWeight + arrive * arriveWeight
+            + leave * leaveWeight + CurveValue<Key>::Of(to)[i] * toWeight;
+    }
+}
+
+
+// @ 0x009dc930
+GaitPosKey Curve3c44::Eval(float t, const int* range) const
+{
+    const int count = mpEnd - mpBegin;
+    GaitPosKey result(SseTruncToInt(t), 0.0f, 0.0f, 0.0f);
+    const int first = range[0];
+    const int last = range[1];
+    const GaitPosKey& from = mpBegin[first];
+    const GaitPosKey& to = mpBegin[last];
+    if (first == last) {
+        CurveValue<GaitPosKey>::Copy(result, from);
+        return result;
+    }
+    const int previous = first > 0 ? first - 1 : first;
+    const int next = last < count - 1 ? last + 1 : last;
+    const GaitPosKey& before = mpBegin[previous];
+    const GaitPosKey& after = mpBegin[next];
+
+    BlendKeys(result, t, before, from, to, after);
+    return result;
+}
+
 // @ 0x009dcc50
-void* __thiscall Curve3c44::Sample(void* out, float t) {
-    int key[2];
-    ((Curve3c44*)this)->Find(t, key);
-    ((Curve3c44*)this)->Eval(out, t, key);
-    return out;
+GaitPosKey Curve3c44::Sample(float t)
+{
+    int range[2];
+    Find(t, range);
+    return Eval(t, range);
 }
 
 // @ 0x009dcc90
@@ -1528,110 +1624,33 @@ void __thiscall Curve1c58::Find(float t, int* out) {
 }
 
 // @ 0x009dcd60
-void __thiscall Curve1c58::Eval(void* out, float t, int* range) {
-    char* rec = (char*)out;
-    int*  o   = (int*)this;
-    int   count = (int)((o[1] - o[0]) / 0x58);
-    int   i;
-
-    *(int*)(rec + 4)   = (int)t;
-    *(float*)(rec + 8)  = g_fEps;
-    *(float*)(rec + 0xc) = g_fEps;
-    *(float*)(rec + 0x10) = g_fEps;
-    *(void**)(rec + 0)  = &g_vtbl_c4;
-    *(float*)(rec + 0x14) = g_fAlmost1;
-    *(float*)(rec + 0x18) = 0.0f;
-    *(float*)(rec + 0x1c) = 0.0f;
-    *(float*)(rec + 0x28) = 0.0f;
-    rec[0x20] = 0; rec[0x21] = 0; *(u16*)(rec + 0x22) = 0;
-    *(float*)(rec + 0x2c) = 0.0f;
-    rec[0x30] = 0; rec[0x31] = 0; *(u16*)(rec + 0x32) = 0;
-    *(float*)(rec + 0x38) = 0.0f;
-    *(float*)(rec + 0x3c) = 0.0f;
-    rec[0x40] = 0; rec[0x41] = 0; *(u16*)(rec + 0x42) = 0;
-    *(float*)(rec + 0x48) = 0.0f;
-    *(float*)(rec + 0x4c) = 0.0f;
-    rec[0x50] = 0; rec[0x51] = 0; *(u16*)(rec + 0x52) = 0;
-
-    const char* base = (const char*)o[0];
-    i = range[0];
-    int j = range[1];
-    const char* kLo = base + i * 0x58;
-    const char* kHi = base + j * 0x58;
-    if (i == j) {
-        *(float*)(rec + 8)  = *(const float*)(kLo + 8);
-        *(float*)(rec + 0xc) = *(const float*)(kLo + 0xc);
-        *(float*)(rec + 0x10) = *(const float*)(kLo + 0x10);
-        *(float*)(rec + 0x14) = *(const float*)(kLo + 0x14);
-        return;
+GaitRotKeyEval Curve1c58::Eval(float t, const int* range) const
+{
+    const int count = mpEnd - mpBegin;
+    GaitRotKeyEval result(SseTruncToInt(t));
+    const int first = range[0];
+    const int last = range[1];
+    const GaitRotKeyEval& from = mpBegin[first];
+    const GaitRotKeyEval& to = mpBegin[last];
+    if (first == last) {
+        CurveValue<GaitRotKeyEval>::Copy(result, from);
+        return result;
     }
+    const int previous = first > 0 ? first - 1 : first;
+    const int next = last < count - 1 ? last + 1 : last;
+    const GaitRotKeyEval& before = mpBegin[previous];
+    const GaitRotKeyEval& after = mpBegin[next];
 
-    int im = (i > 0) ? i - 1 : 0;
-    if (j < count - 1) ++j;
-    const char* kPrev = base + im * 0x58;
-    const char* kNext = base + j * 0x58;
-
-    int tLo = *(const int*)(kLo + 4);
-    int tHi = *(const int*)(kHi + 4);
-    float u  = (t - (float)tLo) / (float)(tHi - tLo);
-    float u2 = u * u;
-    float u3 = u2 * u;
-
-    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;   // 1 - 3u^2 + 2u^3
-    float wh1 = (u - u2 * g_2) + u3;             // u - 2u^2 + u^3
-    float wh2 = (u3 - u2);                        // u^3 - u^2
-    float wh3 = (u2 * g_f3 - u3 * g_2);          // 3u^2 - 2u^3
-
-    for (int c = 0; c < 4; ++c) {
-        const float* v = (const float*)(kLo + 8 + c * 4);
-        const float* vn = (const float*)(kHi + 8 + c * 4);
-        const float* vp = (const float*)(kPrev + 8 + c * 4);
-        const float* vx = (const float*)(kNext + 8 + c * 4);
-
-        int tPrev = *(const int*)(kPrev + 4);
-        int gapA  = (tLo < tPrev) ? 100 : tLo;
-        float dtA = (float)(gapA - tPrev);
-        if (gapA - tPrev < 0) dtA += kTwoPow32;
-        int dA = (tLo <= tHi) ? tHi - tLo : tHi;
-        float mA;
-        u8 modeA = (u8)(*(const u8*)(kLo + 0x1d) & 3);
-        if (modeA == 0) {
-            mA = (*v - *vx) / ((float)dA + dtA) * (float)dA;
-        } else if (modeA == 1) {
-            mA = *v - *vp;
-        } else if (modeA == 3) {
-            mA = *(const float*)(kLo + 0x18);
-        } else {
-            mA = 0.0f;
-        }
-
-        int tHi2 = tHi;
-        int gapB = (tHi2 < tLo) ? 100 : tHi2;
-        float dtB = (float)(gapB - tLo);
-        if (gapB - tLo < 0) dtB += kTwoPow32;
-        int dB = (tHi2 <= *(const int*)(kNext + 4)) ? *(const int*)(kNext + 4) - tHi2 : *(const int*)(kNext + 4);
-        float mB;
-        u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
-        if (modeB == 0) {
-            mB = ((*vn - *vp) / ((float)dB + dtB)) * dtB;
-        } else if (modeB == 1) {
-            mB = *v - *vp;
-        } else if (modeB == 3) {
-            mB = dtB * *(const float*)(kHi + 0xc);
-        } else {
-            mB = 0.0f;
-        }
-
-        *(float*)(rec + 8 + c * 4) = *v * wh0 + mB * wh2 + mA * wh1 + *vn * wh3;
-    }
+    BlendKeys(result, t, before, from, to, after);
+    return result;
 }
 
 // @ 0x009dd0c0
-void* __thiscall Curve1c58::Sample(void* out, float t) {
-    int key[2];
-    ((Curve1c58*)this)->Find(t, key);
-    ((Curve1c58*)this)->Eval(out, t, key);
-    return out;
+GaitRotKeyEval Curve1c58::Sample(float t)
+{
+    int range[2];
+    Find(t, range);
+    return Eval(t, range);
 }
 
 // @ 0x009dd100
@@ -1640,92 +1659,33 @@ void __thiscall Curve1c1c::Find(float t, int* out) {
 }
 
 // @ 0x009dd1d0
-void __thiscall Curve1c1c::Eval(void* out, float t, int* range) {
-    char* rec = (char*)out;
-    int*  o   = (int*)this;
-    int   count = (int)((o[1] - o[0]) / 0x1c);
-
-    *(int*)(rec + 4)   = (int)t;
-    *(void**)(rec + 0)  = &g_vtbl_c8;
-    *(float*)(rec + 8)  = g_half;
-    rec[0x14] = 0; rec[0x15] = 0;
-    *(float*)(rec + 0xc) = 0.0f;
-    *(float*)(rec + 0x10) = 0.0f;
-    *(u16*)(rec + 0x16) = 0;
-
-    const char* base = (const char*)o[0];
-    int i = range[0];
-    int j = range[1];
-    const char* kLo = base + i * 0x1c;
-    const char* kHi = base + j * 0x1c;
-    if (i == j) {
-        *(float*)(rec + 8) = *(const float*)(kLo + 8);
-        return;
+GaitBndKey Curve1c1c::Eval(float t, const int* range) const
+{
+    const int count = mpEnd - mpBegin;
+    GaitBndKey result(SseTruncToInt(t), 0.5f);
+    const int first = range[0];
+    const int last = range[1];
+    const GaitBndKey& from = mpBegin[first];
+    const GaitBndKey& to = mpBegin[last];
+    if (first == last) {
+        CurveValue<GaitBndKey>::Copy(result, from);
+        return result;
     }
+    const int previous = first > 0 ? first - 1 : first;
+    const int next = last < count - 1 ? last + 1 : last;
+    const GaitBndKey& before = mpBegin[previous];
+    const GaitBndKey& after = mpBegin[next];
 
-    int im = (i > 0) ? i - 1 : 0;
-    if (j < count - 1) ++j;
-    const char* kPrev = base + im * 0x1c;
-    const char* kNext = base + j * 0x1c;
-
-    int tLo = *(const int*)(kLo + 4);
-    int tHi = *(const int*)(kHi + 4);
-    float u  = (t - (float)tLo) / (float)(tHi - tLo);
-    float u2 = u * u;
-    float u3 = u2 * u;
-
-    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;
-    float wh1 = (u - u2 * g_2) + u3;
-    float wh2 = (u3 - u2);
-    float wh3 = (u2 * g_f3 - u3 * g_2);
-
-    const float* v  = (const float*)(kLo + 8);
-
-    int tPrev = *(const int*)(kPrev + 4);
-    int gapA = (tLo < tPrev) ? 100 : tLo;
-    float dtA = (float)(gapA - tPrev);
-    if (gapA - tPrev < 0) dtA += kTwoPow32;
-    int dA = (tLo <= tHi) ? tHi - tLo : tHi;
-    float mA;
-    u8 modeA = (u8)(*(const u8*)(kLo + 0x15) & 3);
-    if (modeA == 0) {
-        mA = (*v - *(const float*)(kNext + 8)) / ((float)dA + dtA) * (float)dA;
-    } else if (modeA == 1) {
-        mA = *v - *(const float*)(kPrev + 8);
-    } else if (modeA == 3) {
-        mA = *(const float*)(kLo + 0x10);
-    } else {
-        mA = 0.0f;
-    }
-
-    int gapB = (tHi < tLo) ? 100 : tHi;
-    float dtB = (float)(gapB - tLo);
-    if (gapB - tLo < 0) dtB += kTwoPow32;
-    int dT = *(const int*)(kNext + 4);
-    int dB = (tHi <= dT) ? dT - tHi : dT;
-    float mB;
-    u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
-    if (modeB == 0) {
-        mB = ((*(const float*)(kNext + 8) - *(const float*)(kPrev + 8))
-              / ((float)dB + dtB)) * dtB;
-    } else if (modeB == 1) {
-        mB = *v - *(const float*)(kPrev + 8);
-    } else if (modeB == 3) {
-        mB = dtB * *(const float*)(kHi + 0xc);
-    } else {
-        mB = 0.0f;
-    }
-
-    *(float*)(rec + 8) = *(const float*)(kPrev + 8) * wh0
-                       + mB * wh2 + mA * wh1 + *v * wh3;
+    BlendKeys(result, t, before, from, to, after);
+    return result;
 }
 
 // @ 0x009dd440
-void* __thiscall Curve1c1c::Sample(void* out, float t) {
-    int key[2];
-    ((Curve1c1c*)this)->Find(t, key);
-    ((Curve1c1c*)this)->Eval(out, t, key);
-    return out;
+GaitBndKey Curve1c1c::Sample(float t)
+{
+    int range[2];
+    Find(t, range);
+    return Eval(t, range);
 }
 
 // @ 0x009dd6a0
@@ -4187,22 +4147,33 @@ extern void* g_vtbl_c8;  // 0x01447cc8
 
 static inline float SqrtF009dc7a0(float f) { return (float)sqrt((double)f); }
 
+struct Vec2_009dc7a0 { float x, y; };
+static __forceinline float Length_009dc7a0(float x, float y) { return sqrtf(x * x + y * y); }
+static __forceinline float LengthYX_009dc7a0(float x, float y)
+{
+    float sum = y * y;
+    sum += x * x;
+    return sqrtf(sum);
+}
+
 // @ 0x009dc7a0
 float __stdcall FUN_009dc7a0(float* v)
 {
-    float x = v[0];
-    float y = v[1];
-    float len = SqrtF009dc7a0(y * y + x * x);
-    if (len > g_f12) {
-        float l2 = SqrtF009dc7a0(y * y + x * x);
-        if (l2 != 0.0f) {
-            float s = g_f1 / l2;
-            v[0] = x * s;
-            v[1] = y * s;
+    float len = Length_009dc7a0(v[0], v[1]);
+    if (len > 12.0f) {
+        len = 12.0f;
+        const float y = v[1];
+        Vec2_009dc7a0 dir;
+        dir.x = v[0];
+        dir.y = y;
+        const float l = LengthYX_009dc7a0(dir.x, y);
+        if (l != 0.0f) {
+            const float inv = 1.0f / l;
+            dir.x *= inv;
+            dir.y *= inv;
         }
-        v[0] = v[0] * g_f12;
-        v[1] = v[1] * g_f12;
-        len = g_f12;
+        v[0] = dir.x * len;
+        v[1] = dir.y * len;
     }
     return len;
 }

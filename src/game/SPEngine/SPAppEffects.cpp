@@ -7,6 +7,10 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/Accessor.h"
 #include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cBoundingBox.h"
+#include "EA/Swarm/cIMap.h"
+#include "cSPVector3.h"
+#include "sse_helpers.h"
 float * cConfigManagerUnnamedBE0(float *, void *);
 void AbilityRegister();  // 0x007d7f40
 void InitSplitModelDescriptions();  // 0x007e09a0
@@ -28,6 +32,8 @@ extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);
 extern "C" double cConfigManagerUnnamedB90(float* range);                        // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 struct IFilter {
     virtual void a0();
@@ -101,11 +107,10 @@ struct GroundCoverParticle {
     uint32_t mHeader[2];            // 0x00
     float    mAge;                  // 0x08
     float    mLifetime;             // 0x0c
-    float    mPos[3];               // 0x10
+    Vector3  mPosition;             // 0x10
     uint32_t mState[6];             // 0x1c
     float    mAlpha;                // 0x34
-    float    mGroundNormal[2];      // 0x38
-    float    mGroundZ;              // 0x40
+    Vector3  mColor;                // 0x38
 };
 
 struct GroundCoverSystem {
@@ -129,8 +134,6 @@ struct EffectFilterEntry {
     uint32_t          mReserved[2]; // 0x10
 };
 
-typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-
 struct GroundCoverEmitter {
     uint32_t           mHeader[50];            // 0x000
     EA::Swarm::cTransform mXformA;             // 0x0c8
@@ -142,9 +145,8 @@ struct GroundCoverEmitter {
     uint8_t            mHeightInWorldSpace;    // 0x1bd
     uint8_t            mColorInWorldSpace;     // 0x1be
     uint8_t            mAlignByte;             // 0x1bf
-    float              mSpawnParams[2];        // 0x1c0
-    float              mHeightParam;           // 0x1c8
-    float              mSpawnExtra[6];         // 0x1cc
+    EA::Swarm::cBoundingBox mBox;              // 0x1c0
+    uint32_t           mReservedBox[3];        // 0x1d8
     EffectFilterEntry* mFiltersBegin;          // 0x1e4
     EffectFilterEntry* mFiltersEnd;            // 0x1e8
     uint32_t           mReserved2[4];          // 0x1ec
@@ -162,7 +164,7 @@ extern "C" void InitEffectsModule5();           // 0x007efa10
 extern "C" void InitEffectsModule6();           // 0x007edc10
 extern "C" void RegisterVolumeFactory();         // 0x007ee450
 extern "C" void InitEffectsModule8();           // 0x00a99150
-extern "C" void UpdateFloatAnim(void*, void*, float) throw(...);  // 0x007cdff0
+bool GroundCoverBoxPhysics(GroundCoverParticle* particle, float dt, GroundCoverSystem* system, GroundCoverEmitter* emitter);  // 0x007cdff0
 extern "C" void FUN_00aa7fa0(int, void (*)()) throw(...); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
@@ -342,9 +344,167 @@ void GroundCoverTransform::TransformVectorByMatrix(float* p)
     *(float*)((char*)p + 8) = (float)t1042;
 }
 
+// ground-cover particle helpers. Their shape decides the registers and the stack temporaries of GroundCoverBoxPhysics.
+struct FilterMask {
+    uint32_t mBits;
+    FilterMask& operator&=(const FilterMask& other) { mBits &= other.mBits; return *this; }
+    bool any() const { return mBits != 0; }
+};
+static inline FilterMask operator&(const FilterMask& a, const FilterMask& b)
+{
+    FilterMask r(a);
+    r &= b;
+    return r;
+}
+
+static inline bool TestFlag(uint32_t flags, uint32_t bit) { return (flags >> bit) & 1; }
+static inline int FloorToInt(const float f) { return SseFloorToInt(f); }
+static inline float GetX(const Vector3& v) { return v.x; }
+static inline float GetY(const Vector3& v) { return v.y; }
+static inline float GetZ(const Vector3& v) { return v.z; }
+
+static inline Vector3 Subtract(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+static inline Vector3 Add(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+static inline Vector3 Multiply(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x * b.x;
+    r.y = a.y * b.y;
+    r.z = a.z * b.z;
+    return r;
+}
+
+static inline Vector3 Scale(const Vector3& a, const float& s)
+{
+    Vector3 r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+
+// x is written the other way round, as retail adds it
+static inline void AddTo(Vector3& a, const Vector3& b)
+{
+    a.x = b.x + a.x;
+    a.y = a.y + b.y;
+    a.z = a.z + b.z;
+}
+
+// like Subtract, but all three differences are taken before the result is written
+static inline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return cSPVector3(x, y, z);
+}
+
+// a position in the box as a fraction of its size, and back (free functions: as members of cBoundingBox they compile differently)
+static inline Vector3 MapToUnitCube(const EA::Swarm::cBoundingBox& b, const Vector3& p)
+{
+    Vector3 r = Difference(p, b.mMin);
+    const float x = r.x / (b.mMax.x - b.mMin.x);
+    const float y = r.y / (b.mMax.y - b.mMin.y);
+    const float z = r.z / (b.mMax.z - b.mMin.z);
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+
+static inline Vector3 MapFromUnitCube(const EA::Swarm::cBoundingBox& b, const Vector3& p)
+{
+    return Add(Multiply(Subtract(b.mMax, b.mMin), p), b.mMin);
+}
+
 // @ 0x007cdff0
-extern "C" void UpdateFloatAnim(void*, void*, float) throw(...)
-{}
+// ages a ground-cover particle and keeps it in the emitter's box: one that left the box comes back in on the other side
+// and is put on the surfaces and the maps again; false when its life is over
+bool GroundCoverBoxPhysics(GroundCoverParticle* particle, float dt, GroundCoverSystem* system, GroundCoverEmitter* emitter)
+{
+    // written in both arms: the compiler merges the two, but with one addition before the test its registers differ
+    if (particle->mAge + dt >= particle->mLifetime) {
+        particle->mAge += dt;
+        return false;
+    }
+    particle->mAge += dt;
+
+    Vector3& position = particle->mPosition;
+    Vector3 cell = MapToUnitCube(emitter->mBox, Difference(position, emitter->mXformA.mTranslation));
+    const int ix = FloorToInt(GetX(cell));
+    const int iy = FloorToInt(GetY(cell));
+    const int iz = FloorToInt(GetZ(cell));
+    if (ix | iy | iz) {
+        cell.x -= (float)ix;
+        cell.y -= (float)iy;
+        cell.z -= (float)iz;
+        cell = MapFromUnitCube(emitter->mBox, cell);
+        AddTo(cell, emitter->mXformA.mTranslation);
+        particle->mPosition = cell;
+        particle->mAlpha = 1.0f;
+
+        if (emitter->mHasFilters) {
+            const int state = emitter->mFilterParamBase;
+            for (EffectFilterEntry* it = emitter->mFiltersBegin; it != emitter->mFiltersEnd; ++it) {
+                if (((const FilterMask&)it->mDesc->mMask & (const FilterMask&)kGroundCoverFilterMask).any()) {
+                    Vector3 normal;
+                    if (it->mFilter->Test(&position.x, &position.x, &normal.x, 0, it->mHasParam ? state + it->mParamOffset : 0, 0)) {
+                        if (it->mDesc->mWeight != 0.0f)
+                            AddTo(particle->mPosition, Scale(normal, it->mDesc->mWeight));
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (TestFlag(system->mFlags, 5) && emitter->mHeightProvider) {
+            cSPVector3 q(position);
+            if (emitter->mHeightInWorldSpace)
+                ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&q.x);
+            else
+                emitter->mXformA.BackTransformPoint(q);
+            if (((const EA::Swarm::cIMap*)emitter->mHeightProvider)->PointInMap(q)) {
+                q.z = ((const EA::Swarm::cIMap*)emitter->mHeightProvider)->Height(q);
+                float range[2] = { emitter->mBox.mMin.z, emitter->mBox.mMax.z };
+                q.z += (float)cConfigManagerUnnamedB90(range);
+                if (emitter->mHeightInWorldSpace)
+                    emitter->mXformB.BackTransformPoint(q);
+                else
+                    ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&q.x);
+                position = q;
+            }
+        }
+
+        if (emitter->mColorProvider) {
+            cSPVector3 q(position);
+            if (emitter->mColorInWorldSpace)
+                ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&q.x);
+            else
+                emitter->mXformA.BackTransformPoint(q);
+            if (((const EA::Swarm::cIMap*)emitter->mColorProvider)->PointInMap(q)) {
+                const rw::math::fpu::Vector4Template<float, 0>& color = ((const EA::Swarm::cIMap*)emitter->mColorProvider)->ColorAlpha(q);
+                particle->mAlpha = color.w * particle->mAlpha;
+                particle->mColor = (const Vector3&)color;
+            }
+        }
+    }
+    return true;
+}
 
 // @ 0x007ce500
 int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSystem* sys, GroundCoverEmitter* emitter)
@@ -364,7 +524,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         vz = emitter->mXformB.mRotation.xAxis.z * m0 + emitter->mXformB.mRotation.zAxis.z * m2 + emitter->mXformB.mRotation.yAxis.z * m1;
     }
     float k = emitter->mXformB.mScale;
-    float* pos = self->mPos;
+    float* pos = &self->mPosition.x;
     float cx = emitter->mXformB.mTranslation.x + k * vx;
     float sx0 = pos[0];
     float cy = emitter->mXformB.mTranslation.y + k * vy;
@@ -402,13 +562,13 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         } else if (sys->mSpawnRadius < 0.0f) {
             float* v;
             if ((sys->mFlags >> 4 & 1) == 0)
-                v = cConfigManagerUnnamedBE0(&cx, emitter->mSpawnParams);
+                v = cConfigManagerUnnamedBE0(&cx, &emitter->mBox.mMin.x);
             else
                 v = FUN_00a816d0();
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
             ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
         } else {
-            float* v = FUN_00a817c0(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
+            float* v = FUN_00a817c0(&cx, &emitter->mBox.mMin.x, sys->mSpawnRadius);
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
             ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
         }
@@ -437,7 +597,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
-                float e = emitter->mHeightParam;
+                float e = emitter->mBox.mMin.z;
                 c = (float)(cConfigManagerUnnamedB90(&e) + (double)c);
                 if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.BackTransformPoint((Vector3&)a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
@@ -448,10 +608,10 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             if (emitter->mColorInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mColorProvider->Contains(&a)) {
                 emitter->mColorProvider->Sub(&a, &a);
-                self->mGroundNormal[0] = a;
-                self->mGroundNormal[1] = b;
+                self->mColor.x = a;
+                self->mColor.y = b;
                 self->mAlpha = c * self->mAlpha;
-                self->mGroundZ = pos[2];
+                self->mColor.z = pos[2];
             }
         }
         if (emitter->mHeightProvider != 0) {
@@ -478,7 +638,7 @@ void InitAppEffects()
     RegisterVolumeFactory();
     InitEffectsModule8();
     AbilityRegister();
-    FUN_00aa7fa0(3, reinterpret_cast<void (*)()>(UpdateFloatAnim));
+    FUN_00aa7fa0(3, reinterpret_cast<void (*)()>(GroundCoverBoxPhysics));
     FUN_00aa7fa0(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
     IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     sGroundCoverConfig = 0;

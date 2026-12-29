@@ -342,8 +342,6 @@ typedef void* (__cdecl *SAProc)(void*, int, int);
 #define sub_ac8fa0(p, k, d) ((SAProc)&FUN_00ac8fa0)((p), (k), (d))
 void  __cdecl   sub_c6f770(int a, int b, int c);
 extern "C" void __cdecl FUN_00f20620(SpatialObj*, SpatialObj*, float, float) throw(...);  // 0x00f20620
-typedef void (__cdecl *F20620Proc)(int*, int*, void*, float);
-#define sub_f20620(a, b, c, d) ((F20620Proc)&FUN_00f20620)((a), (b), (c), (d))
 bool __cdecl FUN_00f20350(IVObj*, float, void (*)(UIEntry*));  // 0x00f20350
 typedef void* (__cdecl *F20350Proc)(void*);
 #define sub_f20350(p) ((F20350Proc)&FUN_00f20350)((p))
@@ -630,7 +628,7 @@ enum eScenarioGameplayObject {
     kGameplayObjectKey = 12,
     kGameplayObjectGrenade = 13,
     kGameplayObjectOpenGate = 14,           // takes the place of a gate that a key has opened
-    kGameplayObjectExplosiveBarrel = 15,
+    kGameplayObjectDestructible = 15,       // the explosive barrel and the classic crate
     kGameplayObjectTeleporterExit = 16
 };
 extern "C" unsigned int DAT_018c88e4;      // noun type id
@@ -644,7 +642,13 @@ void FUN_00f21d30(Vec3_f21d* pos, Quat_f21d* orient, float scale, unsigned int s
 // function, so the relocation uses its real decorated name with identical ABI.
 typedef rw::math::fpu::Vector3Template<float, 0> PropertyVector3;
 void __cdecl FUN_00f22630(Owner*, unsigned int);
-void __cdecl FUN_00f21080(V0c*, void**, void*, float, float);
+// A list of objects, as the callers' vectors hold it.
+struct SpatialObjSpan
+{
+    SpatialObj** mpBegin;
+    SpatialObj** mpEnd;
+};
+void __cdecl FUN_00f21080(SpatialObj*, const SpatialObjSpan*, float, float, float);
 void __cdecl FUN_00f20a60(float*, float*);
 PropertyVector3 __cdecl FUN_00f20be0(V24*, int, PropertyVector3);
 struct Noun;
@@ -1392,14 +1396,14 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
         if (obj == 0x2399be55) {
             switch (index) {
             case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-            case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 0.2f;
+            case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.2f;
             case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
             case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.3f;
             }
         } else if (obj == 0x24682294 || obj == 0x476a98c7) {
             switch (index) {
             case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-            case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 0.75f;
+            case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.75f;
             case kGameplayObjectMine: return 0.2f;
             case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.5f;
             case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
@@ -1408,7 +1412,7 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
     } else if (obj == 0x3a2511e) {
         switch (index) {
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-        case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 2.5f;
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 2.5f;
         case kGameplayObjectMine: return 1.5f;
         case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 5.0f;
         case kGameplayObjectGate: case kGameplayObjectOpenGate: return 10.0f;
@@ -1416,7 +1420,7 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
     } else if (obj != 0 && (obj == 0x18c88e4 || obj == 0x2a8fb3f)) {
         switch (index) {
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-        case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 1.25f;
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 1.25f;
         case kGameplayObjectMine: return 0.75f;
         case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 2.5f;
         case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.5f;
@@ -1577,59 +1581,76 @@ void __cdecl FUN_00f205d0(UIEntry* e)
     ((CCB_s00c0_ce80*)q)->d0c0(7, false);
 }
 
-// @ 0x00f20620
-extern "C" void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, float param4) throw(...)
+// The vector helpers of 0x00f20620.
+static __forceinline float EffectLengthRef(const rw::math::fpu::Vector3Template<float, 0>& v)
 {
-    float dir[3];
-
-    if (target) {
-        float* p = target->GetPosition();
-        float inv = 1.0f / sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + g_13ec4b8);
-        dir[0] = p[0] * inv;
-        dir[1] = p[1] * inv;
-        dir[2] = p[2] * inv;
+    const float x = v.x;
+    return sqrtf(v.y * v.y + (v.z * v.z + x * x) + g_13ec4b8);
+}
+static __forceinline float EffectLength(cSPVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8); }
+static __forceinline cSPVector3 EffectSum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 EffectDifference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void ScaleInPlace(cSPVector3& v, float scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+static __forceinline cSPVector3 ScaledCopy(cSPVector3 v, float scale)
+{
+    ScaleInPlace(v, scale);
+    return v;
+}
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline cSPVector3 ScaledRef(const cSPVector3& v, float scale)
+{
+    cSPVector3 result(v);
+    ScaleInPlace(result, scale);
+    return result;
+}
+static __forceinline cSPVector3 UnitFromCenter(const cSPVector3& position)
+{
+    const float inverse = 1.0f / EffectLengthRef(position);
+    cSPVector3 result(position);
+    ScaleInPlace(result, inverse);
+    return result;
+}
+static __forceinline cSPVector3 BoxCenter(const cSPBoundingBox& box) { return Scaled(EffectSum(box.mMax, box.mMin), 0.5f); }
+static __forceinline bool IgnoresImpulse(SpatialObj* object)
+{
+    if (object) {
+        C_s00c0_bd70* creature = (C_s00c0_bd70*)object->Cast(0xce9f6639);
+        if (creature)
+            return creature->Flag388();
     }
+    return false;
+}
 
+// @ 0x00f20620
+// Applies an effect to `target`: pushes it away from `parent` (or from the planet's centre) and posts the event.
+extern "C" void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float strength, float scale) throw(...)
+{
+    cSPVector3 direction;
+    if (target)
+        direction = UnitFromCenter(*(const cSPVector3*)target->GetPosition());
     if (parent) {
-        SpatialObj* q = (SpatialObj*)parent->GetInterface(0x1186577);
-        if (q && target) {
-            BoundingBox b1, b2;
-            BoundingBox* pb1 = q->GetBounds(&b1);
-            float c1x = (pb1->mnX + pb1->mxX) * kCtlHalf;
-            float c1y = (pb1->mnY + pb1->mxY) * kCtlHalf;
-            float c1z = (pb1->mnZ + pb1->mxZ) * kCtlHalf;
-            BoundingBox* pb2 = target->GetBounds(&b2);
-            float dx = (pb2->mnX + pb2->mxX) * kCtlHalf - c1x;
-            float dy = (pb2->mnY + pb2->mxY) * kCtlHalf - c1y;
-            float dz = (pb2->mnZ + pb2->mxZ) * kCtlHalf - c1z;
-            float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + g_13ec4b8);
-            dir[0] = dx * inv;
-            dir[1] = dy * inv;
-            dir[2] = dz * inv;
+        SpatialObj* source = (SpatialObj*)parent->GetInterface(0x1186577);
+        if (source && target) {
+            BoundingBox sourceBox, targetBox;
+            const cSPVector3 from(BoxCenter(*(const cSPBoundingBox*)source->GetBounds(&sourceBox)));
+            const cSPVector3 delta(EffectDifference(BoxCenter(*(const cSPBoundingBox*)target->GetBounds(&targetBox)), from));
+            direction = ScaledCopy(delta, 1.0f / EffectLength(delta));
         }
     }
 
-    char flag = 0;
+    const bool ignoresImpulse = IgnoresImpulse(target);
     if (target) {
-        Comp* c = (Comp*)target->Cast(0xce9f6639);
-        if (c)
-            flag = ((C_s00c0_bd70*)c)->Flag388() ? 1 : 0;
-    }
-
-    if (target) {
-        if (!flag) {
-            float s = sqrtf(param3);
-            float v[3];
-            v[0] = dir[0] * s * param4;
-            v[1] = dir[1] * s * param4;
-            v[2] = dir[2] * s * param4;
-            FUN_00b3d310()->ApplyImpulse((SP::cSpatialObject *)target, (const cSPVector3 &)v, 0);
-        }
-        PostTarget* pt = (PostTarget*)target->Cast(0x13f94d4);
-        if (pt) {
-            void* src = parent ? parent->GetInterface(0x13f94d4) : 0;
-            pt->PostAt(param3, 0, 0, dir, src);
-            ChildCfg* child = (ChildCfg*)target->FindChild(0x116dd1b);
+        if (!ignoresImpulse)
+            FUN_00b3d310()->ApplyImpulse((SP::cSpatialObject*)target, ScaledRef(ScaledRef(direction, sqrtf(strength)), scale), 0);
+        PostTarget* receiver = (PostTarget*)target->Cast(0x13f94d4);
+        if (receiver) {
+            receiver->PostAt(strength, 0, 0, &direction, parent ? parent->GetInterface(0x13f94d4) : 0);
+            ChildCfg* child = (ChildCfg*)receiver->FindChild(0x116dd1b);
             if (child) {
                 child->f77 = 0;
                 child->f1F0 = 3;
@@ -1982,36 +2003,52 @@ void __cdecl FUN_00f21040()
     g_pSimCtor = 0;
 }
 
-// @ 0x00f21080
-void __cdecl FUN_00f21080(V0c* self, void** vec, void* arg3, float r, float scale)
+static __forceinline float DistanceBetween(const float* a, const float* b)
 {
-    void* v = 0;
-    if (self) v = self->q(0x01186577);
-    int n = (int)(*(void***)((char*)vec + 4) - *(void***)vec);
-    int i = 0;
-    if (n <= 0) return;
-    do {
-        int e = ((int*)*vec)[i];
-        float t = 0.0f;
-        if (v) {
-            float* a = (float*)((V2cP*)v)->q();
-            float* b = (float*)((V2cP*)e)->q();
-            float d = sqrtf((b[2]-a[2])*(b[2]-a[2]) + (b[1]-a[1])*(b[1]-a[1]) + (b[0]-a[0])*(b[0]-a[0])) / r;
-            d = SseClamp01(d);
-            d = SseClamp01(d);
-            d = (d - 1.0f) * -1.0f;
-            t = (1.0f - (((3.0f - d * 2.0f) * d) * d) * 1.0f) * scale;
+    const float x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2];
+    return sqrtf(x * x + y * y + z * z);
+}
+// Clamps to the range between two bounds given in either order.
+static __forceinline float ClampBetween(const float& x, const float& a, const float& b)
+{
+    if (a < b)
+        return SseClamp(x, a, b);
+    return SseClamp(x, b, a);
+}
+static __forceinline float SmoothCurve(float t) { return (3.0f - t * 2.0f) * t * t; }
+// Runs smoothly from `from` to `to` while x does.
+static __forceinline float SmoothBetween(float x, float from, float to)
+{
+    const float t = (ClampBetween(x, from, to) - from) / (to - from);
+    return from + SmoothCurve(t) * (to - from);
+}
+// @ 0x00f21080
+// Applies an effect of `source` to every object in the list; `scale` falls off smoothly to zero at `radius`.
+void __cdecl FUN_00f21080(SpatialObj* source, const SpatialObjSpan* objects, float strength, float radius, float scale)
+{
+    SpatialObj* origin;
+    if (source)
+        origin = (SpatialObj*)source->GetInterface(0x01186577);
+    else
+        origin = 0;
+    const int count = (int)(objects->mpEnd - objects->mpBegin);
+    for (int i = 0; i < count; i++) {
+        SpatialObj* target = objects->mpBegin[i];
+        float amount = 0.0f;
+        if (origin) {
+            const float* from = origin->GetPosition();
+            const float* to = target->GetPosition();
+            const float distance = SseClamp(DistanceBetween(from, to) / radius, 0.0f, 1.0f);
+            amount = SmoothBetween(distance, 1.0f, 0.0f) * scale;
         }
-        sub_f20620((int*)self, (int*)e, arg3, t);
-        i++;
-    } while (i < n);
+        FUN_00f20620(source, target, strength, amount);
+    }
 }
 
-void __cdecl FUN_00f20940(UIEntry*);      // 0x00f20940
 struct MarkerCtx_00f211f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
     virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
-    virtual bool IsBusy();                                  // +0x2c
+    virtual bool GetIsDestroyed();                          // +0x2c
 };
 struct MarkerDefault_00f211f0 {
     int x, y, z;
@@ -2042,11 +2079,22 @@ struct MarkerEvent_00f211f0 {
     char pad14[4];
     V24* mProp;                                             // +0x18
 };
+// @ 0x00f20940
+// A bomb's countdown has ended: unless it is already gone, it takes damage equal to all the health it has left.
+void __cdecl FUN_00f20940(UIEntry* timer)
+{
+    if (!((MarkerCtx_00f211f0*)timer->obj)->GetIsDestroyed()) {
+        IVObj* object = timer->obj;
+        SP::cCombatant* bomb = object ? (SP::cCombatant*)object->GetInterface(0x13f94d4) : 0;
+        bomb->TakeHit(bomb->mHealthPoints, 0, (SP::cCombatant::eDamageType)19, *(const cSPVector3*)&DAT_016c8328, 0);
+    }
+}
+
 // @ 0x00f211f0
 void __cdecl FUN_00f211f0(int* self)
 {
     MarkerEvent_00f211f0* e = (MarkerEvent_00f211f0*)self;
-    if (!e->GetCtx()->IsBusy()) {
+    if (!e->GetCtx()->GetIsDestroyed()) {
         if (((MarkerState_00f211f0*)((SP::cGameData_s00b1_81d0*)e->GetCtx())->GetDefinition())->mState == 0)
         {
             PropertyVector3 pos;
@@ -2106,12 +2154,12 @@ extern "C" void __cdecl FUN_00f21760(V0c* self) throw(...)
         if (n) {
             RefreshState* p = &n->mRefreshState;
             if (p) {
-                uint32_t state = p->mState;
-                if (state) {
-                    state -= 0xa;
-                    if (state == 0)
+                uint32_t kind = p->mState;
+                if (kind) {
+                    kind -= kGameplayObjectBomb;
+                    if (kind == 0)
                         // The zero offset keeps the decrement live in the retail tail-call form.
-                        FUN_00f211f0((int*)(p + state));
+                        FUN_00f211f0((int*)(p + kind));
                 }
             }
         }
@@ -2251,7 +2299,7 @@ void __cdecl FUN_00f21850(unsigned int* noun, float* minScale, float* maxScale, 
     *maxScale *= factor;
     *baseMinScale = *minScale;
     *baseMaxScale = *maxScale;
-    if (kind == kGameplayObjectTeleporter || kind == kGameplayObjectExplosiveBarrel || kind == kGameplayObjectGate) {
+    if (kind == kGameplayObjectTeleporter || kind == kGameplayObjectDestructible || kind == kGameplayObjectGate) {
         float low, high;
         PropertyPairRead((const ResourceKey*)&noun[10], &low, &high);
         *minScale = MinOf(*minScale, low);
@@ -3268,12 +3316,13 @@ Noun* __cdecl FUN_00f213f0(tProperties_00f213f0* properties, tScenarioObject_00f
                 exit->mGameplay.mKind = kGameplayObjectTeleporterExit;
                 exit->mObjectId = object->mId;
                 exit->mpObject = object;
-                exit->mFlags118 &= ~2u;
+                int index = 0;
+                exit[index].mFlags118 &= ~2u;
                 exit->m117 = true;
                 ((tHeldRef_00f213f0*)((char*)noun + 0x54))->Assign(exit);
                 ((tHeldRef_00f213f0*)((char*)exit + 0x50))->Assign(noun);
             }
-        } else if (kind == kGameplayObjectExplosiveBarrel || kind == kGameplayObjectMine) {
+        } else if (kind == kGameplayObjectDestructible || kind == kGameplayObjectMine) {
             ((SP::cCombatant*)noun->mCombatant)->SetHealthPoints(1.0f);
             noun->m174 = 1.0f;
         }
@@ -3995,117 +4044,66 @@ void FUN_00f24700(int* a, Evt* ev, float c, float d, float e)
     call_f21080(a, &vec, c, d, e);
 }
 
-struct R_s00f248b0 {
-    static int g_016c7aa4;
-    static int g_016c83a4;
-    static int g_016c83ac;
-    static int g_016c83dc;
-    static float __cdecl FUN_004e1c70(unsigned int, unsigned int, float);
-    static int __cdecl FUN_0064f350(...);
-    static int __cdecl FUN_00ac8fa0(...);
-    static int __cdecl FUN_00b3d300(...);
-    static void __cdecl FUN_00f21d30(unsigned int, unsigned int, float, unsigned int);
-    static void __cdecl FUN_00f23220(unsigned int, unsigned int, float, float, float);
+// The settings of one object in the current act (its record in the scenario).
+struct ActSettings_00f248b0 {
+    char pad000[0x498];
+    float mRadiusTuning;                                    // +0x498, radiusTuning
+    float mDamageTuning;                                    // +0x49c, damageTuning
 };
-struct S8_00f248b0;
-struct il2c_vc1_s00f248b0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
-    virtual int s11();
+struct InteractiveOrnament_00f248b0 {
+    char pad000[0x108];
+    ::cSPCreatureBase_s00c1_5310* mpHolder;                 // +0x108
 };
-struct il2c_vc2_s00f248b0 {
-    virtual void s0(); virtual void s1();
-    virtual int s2();
-};
-struct il2c_vc3_s00f248b0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual int s12();
-};
-struct il2c_vc4_s00f248b0 {
-    virtual void s0();
-    virtual int s1();
-};
-struct il2c_vc7_s00f248b0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12();
-    virtual float s13();
-};
-struct S1_00f248b0 {
-    char pad_0[1176];
-    float f_498;
-    float f_49c;
-};
-struct S2_00f248b0 {
-    virtual void v0();
-    virtual int v1();
-    virtual int v2();
-    char pad_4[20];
-    int f_18;
-};
-struct S3_00f248b0 {
-    float f_0;
-    float f_4;
-    float f_8;
-};
-struct S4_00f248b0 {
-    float f_0;
-    float f_4;
-    float f_8;
-    float f_c;
-};
-struct S6_00f248b0 {
-    virtual void v0(); virtual void v1(); virtual void v2();
-    virtual int v3(int);
-};
-struct S7_00f248b0 {
-    char pad_0[264];
-    ::cSPCreatureBase_s00c1_5310* f_108;
+struct GameplayObject_00f248b0 {
+    virtual void v00();
+    virtual Evt* GetNoun();                                 // +0x04
+    virtual Evt* GetSpatialObject();                        // +0x08
+    char pad04[0x18 - 4];
+    SP::cPropertyList* mpProperties;                        // +0x18
+    SP::cPropertyList* GetProperties() { return mpProperties; }
 };
 // @ 0x00f248b0
+// Explodes a gameplay object: plays its effect, damages and pushes what is near it, then removes it.
 void FUN_00f248b0(int* ev, int* target)
 {
-    float buf1[3];
-    float buf2[4];
-    S3_00f248b0* obj1 = (S3_00f248b0*)((il2c_vc1_s00f248b0*)((S2_00f248b0*)ev)->v2())->s11();
-    buf1[0] = obj1->f_0;
-    buf1[1] = obj1->f_4;
-    buf1[2] = obj1->f_8;
-    S4_00f248b0* obj2 = (S4_00f248b0*)((il2c_vc3_s00f248b0*)((il2c_vc2_s00f248b0*)((S2_00f248b0*)ev))->s2())->s12();
-    buf2[0] = obj2->f_0;
-    buf2[1] = obj2->f_4;
-    buf2[2] = obj2->f_8;
-    buf2[3] = obj2->f_c;
-    int r1 = ((il2c_vc4_s00f248b0*)((S2_00f248b0*)ev))->s1();
-    int n1 = ((S2_00f248b0*)ev)->f_18;
-    float f1 = SP::GetPropertyFloat((SP::cPropertyList const *)n1, (unsigned int)(R_s00f248b0::g_016c83ac), 0.0f);
-    int n2 = *(int*)((char*)R_s00f248b0::g_016c7aa4 + 0x74);
-    s00f3ede0::SimGlobals* obj3 = (s00f3ede0::SimGlobals*)*(int*)((char*)R_s00f248b0::g_016c7aa4 + 0x74);
-    S1_00f248b0* obj4 = (S1_00f248b0*)obj3->GetTutorialRowOffset((s00f3ede0::SlotRef*)((S2_00f248b0*)ev)->v1());
-    float f2 = obj4->f_49c;
-    float f3 = obj4->f_498;
-    int n3 = ((S2_00f248b0*)ev)->f_18;
-    float f4 = f3;
-    float f5 = f3 * 0.33333334f;
-    if ((unsigned char)(int)ParseHelper((SP::cPropertyList *)n3, (unsigned int)(R_s00f248b0::g_016c83dc), false) != 0) {
-        f5 = ((il2c_vc7_s00f248b0*)((S2_00f248b0*)ev)->v2())->s13();
+    GameplayObject_00f248b0* object = (GameplayObject_00f248b0*)ev;
+
+    const Vec3_f21d* p = (const Vec3_f21d*)object->GetSpatialObject()->v2c();
+    Vec3_f21d position;
+    position.x = p->x;
+    position.y = p->y;
+    position.z = p->z;
+    const Quat_f21d* q = (const Quat_f21d*)object->GetSpatialObject()->v30();
+    Quat_f21d orientation;
+    orientation.x = q->x;
+    orientation.y = q->y;
+    orientation.z = q->z;
+    orientation.w = q->w;
+    Evt* source = object->GetNoun();
+    float strength = SP::GetPropertyFloat(object->GetProperties(), gPowerupExplodeStrengthId, 0.0f);
+
+    s00f3ede0::SimGlobals* database = (s00f3ede0::SimGlobals*)((UIRoot2*)gpGlobalUI)->database;
+    ActSettings_00f248b0* settings = (ActSettings_00f248b0*)database->GetTutorialRowOffset((s00f3ede0::SlotRef*)object->GetNoun());
+    float damage = settings->mDamageTuning;
+    float radius = settings->mRadiusTuning;
+
+    float effectScale = radius * 0.33333334f;
+    if (ParseHelper(object->GetProperties(), gUsesObjectRadiusForExplosionId, false))
+        effectScale = object->GetSpatialObject()->v34();
+    FUN_00f21d30(&position, &orientation, effectScale, FUN_00ac8fa0((int*)object->GetProperties(), gUseEffectId, 0));
+
+    Evt* noun = object->GetNoun();
+    InteractiveOrnament_00f248b0* ornament = noun ? (InteractiveOrnament_00f248b0*)noun->v0c(0x3a25119) : 0;
+    if (ornament && ornament->mpHolder) {
+        ::cSPCreatureBase_s00c1_5310* holder = ornament->mpHolder;
+        holder->FUN_00c15d50((unsigned int)object->GetSpatialObject(), 1, 0);
+        target = (int*)((char*)holder + 0x5a8);   // its cCombatant part
     }
-    int n4 = ((S2_00f248b0*)ev)->f_18;
-    FUN_00f21d30((Vec3_f21d *)((int)&buf1), (Quat_f21d *)((int)&buf2), f5, (unsigned int)(FUN_00ac8fa0((int*)n4, (int)(R_s00f248b0::g_016c83a4), 0)));
-    S6_00f248b0* obj5 = (S6_00f248b0*)((S2_00f248b0*)ev)->v1();
-    if (obj5 != 0) {
-        S7_00f248b0* obj6 = (S7_00f248b0*)obj5->v3(60969241);
-        if (obj6 != 0) {
-            ::cSPCreatureBase_s00c1_5310* obj7 = obj6->f_108;
-            if (obj7 != 0) {
-                obj7->FUN_00c15d50(((S2_00f248b0*)ev)->v2(), 1, 0);
-                (*(int*)&target) = (int)obj7 + 1448;
-            }
-        }
-    }
-    if ((*(int*)&target) != 0) {
-        FUN_00f24700((int*)r1, *(Evt**)&target, f2, f4, f1);
-    } else {
-        FUN_00f23220((int *)r1, (void *)((int)&buf1), f2, f4, f1);
-    }
-    ((SP::cGameNounManager*)(int)SP::NounManager())->RemoveNoun((SP::cGameData *)(((S2_00f248b0*)ev)->v1()));
+    if (target)
+        FUN_00f24700((int*)source, (Evt*)target, damage, radius, strength);
+    else
+        FUN_00f23220((int*)source, &position, damage, radius, strength);
+    SP::NounManager()->RemoveNoun((SP::cGameData*)object->GetNoun());
 }
 
 // @ 0x00f24ae0
@@ -4127,7 +4125,7 @@ extern "C" void fn24b30(EffectRoot* root, unsigned mode) throw(...)
   if (!comp || comp->mKind == 0) return;
   if (comp->GetInner()->Check()) return;
   switch (comp->mKind) {
-    case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectGrenade: case kGameplayObjectExplosiveBarrel: {
+    case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectGrenade: case kGameplayObjectDestructible: {
       EffectOwner* o = (EffectOwner*)FUN_00ae6740(root);
       void* selected;
       if (mode == 0x13) selected = o->mpSlot28;
@@ -4136,7 +4134,7 @@ extern "C" void fn24b30(EffectRoot* root, unsigned mode) throw(...)
       float scale = 0.0f;
       if (rec) {
         unsigned t = *(unsigned*)((char*)rec + 4);
-        if (t == kGameplayObjectExplosiveBarrel || t == kGameplayObjectMine || t == kGameplayObjectBomb || t == kGameplayObjectGrenade) {
+        if (t == kGameplayObjectDestructible || t == kGameplayObjectMine || t == kGameplayObjectBomb || t == kGameplayObjectGrenade) {
           Vector3 p1 = *(Vector3*)comp->GetPosProvider()->GetPos();
           Vector3* p2 = (Vector3*)o->GetPosProvider()->GetPos();
           Vector3 delta;
@@ -6064,103 +6062,103 @@ bool WriteAssetReference(ContainerWriter::Writer* writer, const char* name, cons
     return true;
 }
 
-extern int FUN_00ec6e70(int);                             // 0x00ec6e70
-struct Rec_s2a490 { int d[8]; };                          // 0x20
-struct RecVec_s2a490 {
-    Rec_s2a490* mpBegin; Rec_s2a490* mpEnd; Rec_s2a490* mpCap;
-    void erase(Rec_s2a490* first, Rec_s2a490* last);      // 0x00899420
-    void push_back(const Rec_s2a490& v);                  // 0x00c072b0
-    Rec_s2a490* insert(Rec_s2a490* pos, const Rec_s2a490* v); // 0x00c06c30
+unsigned char FUN_00ec6e70(int i);                        // SPEditors/_at_00ec0000.cpp
+namespace EA { namespace Text { struct GlyphLayoutInfo; } }
+template<class T> struct ResizableVec { T* erase(T* first, T* last); };   // UTFSpore_Win32/EATextTypesetter.cpp
+struct E32;
+struct V32  { void insert(E32* pos, E32* val); };         // SPGonzago/SPCreatureBase.cpp
+struct V32B { void push_back(E32* val); };                // SPGonzago/SPCreatureBase.cpp
+// One entry of a level's command list. A pair is (kind of thing, which one); -1 means unused.
+struct TutCommand {
+    int mStage, mTarget, mParam, mKind;
+    int mSubject, mSubjectId;
+    int mObject, mObjectId;
 };
-inline void push8_s2a490(RecVec_s2a490* v, Rec_s2a490* rec)
-{
-    if (v->mpEnd < v->mpCap) {
-        Rec_s2a490* q = v->mpEnd;
-        v->mpEnd = q + 1;
-        if (q) *q = *rec;
-    } else {
-        v->insert(v->mpEnd, rec);
+struct TutCommandList {
+    TutCommand* mpBegin; TutCommand* mpEnd; TutCommand* mpCapacity;
+    __forceinline void erase(TutCommand* first, TutCommand* last)
+    {
+        typedef EA::Text::GlyphLayoutInfo Elem;   // the linker folded this erase with the text one: both elements are 0x20 bytes
+        ((ResizableVec<Elem>*)this)->erase((Elem*)first, (Elem*)last);
     }
-}
-struct TutCmds_s2a490 { void Build_00f2a6a0(); TutCmds_s2a490* Build_00f2aac0(); };
+    __forceinline void push_back(TutCommand& value) { ((V32B*)this)->push_back((E32*)&value); }
+    __forceinline void PushInline(TutCommand& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TutCommand(value);
+        else
+            ((V32*)this)->insert((E32*)mpEnd, (E32*)&value);
+    }
+};
+struct TutCmds_s2a490 {                                    // 0x4e0, one per level
+    char pad0[0x4a8];
+    int mTribe;                                            // +0x4a8
+    int mMode;                                             // +0x4ac
+    int mSecondGoal;                                       // +0x4b0
+    int mThirdGoal;                                        // +0x4b4
+    int mFinalGoal;                                        // +0x4b8
+    int mSubjectId, mObjectId, mFinalSubjectId;            // +0x4bc
+    int pad4c8;
+    TutCommandList mCommands;                              // +0x4cc
+    int pad4d8[2];
+    void Build_00f2a6a0(); TutCmds_s2a490* Build_00f2aac0();
+};
 
 // @ 0x00f2a6a0
+// Fill the list of commands that one level of the tutorial goes through.
 void TutCmds_s2a490::Build_00f2a6a0()
 {
-    char* self = (char*)this;
-    RecVec_s2a490* v = (RecVec_s2a490*)(self + 0x4cc);
-    Rec_s2a490 rec;
-    v->erase(v->mpBegin, v->mpEnd);
-    bool flag = *(int*)(self + 0x4b8) == 1;
-    int mode = *(int*)(self + 0x4ac);
-    rec.d[6] = -1; rec.d[7] = -1;
-    if (mode == 1) {
-        rec.d[0] = 2; rec.d[1] = 0; rec.d[2] = -1; rec.d[3] = 9;
-        rec.d[4] = -1; rec.d[5] = -1;
-        v->push_back(rec);
-    } else if (mode == 2 || mode == 4 || mode == 5) {
-        rec.d[0] = 2; rec.d[1] = 0; rec.d[2] = -1; rec.d[3] = 0;
-        rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
-        push8_s2a490(v, &rec);
-        if (mode != 2) {
-            rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1; rec.d[3] = 0;
-            if (flag) rec.d[3] = 5;
-            if (mode == 4) rec.d[3] = 8;
-            int kind = *(int*)(self + 0x4a8);
-            if (kind != 1 && kind != 0) {
-                for (unsigned i = 1; i < 5; ++i) {
-                    if (i != (unsigned)(kind - 1) && FUN_00ec6e70(i)) {
-                        rec.d[4] = 1; rec.d[5] = i;
-                        v->push_back(rec);
-                    }
-                }
-                rec.d[4] = 0; rec.d[5] = -1;
-                v->push_back(rec);
-            } else {
-                rec.d[4] = 0; rec.d[5] = -1;
-                v->push_back(rec);
-            }
+    mCommands.erase(mCommands.mpBegin, mCommands.mpEnd);
+    bool flag = mFinalGoal == 1;
+    TutCommand rec;
+    rec.mObject = -1; rec.mObjectId = -1;
+    switch (mMode) {
+    case 2: case 4: case 5:
+        rec.mStage = 2; rec.mTarget = 0; rec.mParam = -1; rec.mKind = 0; rec.mSubject = 0; rec.mSubjectId = -1; rec.mObject = -1; rec.mObjectId = -1;
+        mCommands.PushInline(rec);
+        if (mMode != 2) {
+            rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 0;
+            if (flag) rec.mKind = 5;
+            if (mMode == 4) rec.mKind = 8;
+            if (mTribe != 1 && mTribe != 0) {
+                const unsigned skip = mTribe - 1;
+                for (unsigned i = 1; i <= 4; ++i)
+                    if (i != skip && FUN_00ec6e70(i)) { rec.mSubject = 1; rec.mSubjectId = i; mCommands.push_back(rec); }
+                rec.mSubject = 0; rec.mSubjectId = -1; mCommands.push_back(rec);
+            } else { rec.mSubject = 0; rec.mSubjectId = -1; mCommands.push_back(rec); }
         }
+        break;
+    case 1:
+        rec.mStage = 2; rec.mTarget = 0; rec.mParam = -1; rec.mKind = 9; rec.mSubject = -1; rec.mSubjectId = -1;
+        mCommands.push_back(rec);
+        break;
     }
-    rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
-    if (mode == 2 || mode == 1) {
-        rec.d[3] = 0xb; rec.d[4] = -1; rec.d[5] = -1;
-        push8_s2a490(v, &rec);
+    rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1;
+    if (mMode == 2 || mMode == 1) { rec.mKind = 11; rec.mSubject = -1; rec.mSubjectId = -1; mCommands.PushInline(rec); }
+    rec.mKind = 12; rec.mSubject = 0; rec.mSubjectId = -1; mCommands.PushInline(rec);
+    if (mSecondGoal == 2) {
+        rec.mSubject = -1; rec.mSubjectId = -1;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 3; mCommands.PushInline(rec);
+    } else if (mSecondGoal == 3) {
+        rec.mSubject = 2; rec.mSubjectId = this->mSubjectId;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 3; mCommands.PushInline(rec);
     }
-    rec.d[3] = 0xc; rec.d[4] = 0; rec.d[5] = -1;
-    push8_s2a490(v, &rec);
-    if (*(int*)(self + 0x4b0) == 2) {
-        rec.d[4] = -1; rec.d[5] = -1;
-        rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-        push8_s2a490(v, &rec);
-    } else if (*(int*)(self + 0x4b0) == 3) {
-        rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
-        rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-        push8_s2a490(v, &rec);
+    if (mThirdGoal == 2) {
+        rec.mSubject = 0; rec.mSubjectId = -1; rec.mObject = 0; rec.mObjectId = -1;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 4; mCommands.PushInline(rec);
+    } else if (mSecondGoal == 3) {
+        rec.mSubject = 2; rec.mSubjectId = this->mSubjectId; rec.mObject = 2; rec.mObjectId = this->mObjectId;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 3; mCommands.PushInline(rec);
     }
-    bool needsTarget = true;
-    if (*(int*)(self + 0x4b4) == 2) {
-        rec.d[3] = 4; rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = 0; rec.d[7] = -1;
-    } else if (*(int*)(self + 0x4b0) == 3) {
-        rec.d[3] = 3; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
-        rec.d[6] = 2; rec.d[7] = *(int*)(self + 0x4c0);
-    } else {
-        needsTarget = false;
+    rec.mSubject = -1; rec.mSubjectId = -1; rec.mObject = -1; rec.mObjectId = -1; rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1;
+    switch (mFinalGoal) {
+    case 1: rec.mKind = 1; break;
+    case 4: rec.mKind = 2; break;
+    case 6: rec.mKind = 10; break;
+    case 5: rec.mKind = 7; rec.mSubject = 2; rec.mSubjectId = mFinalSubjectId; break;
+    default: rec.mKind = 6; rec.mSubject = -1; rec.mSubjectId = -1; break;
     }
-    if (needsTarget) {
-        rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-        push8_s2a490(v, &rec);
-    }
-    rec.d[4] = -1; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
-    rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
-    switch (*(int*)(self + 0x4b8)) {
-    case 1:  rec.d[3] = 1; break;
-    case 4:  rec.d[3] = 2; break;
-    case 5:  rec.d[3] = 7; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4c4); break;
-    case 6:  rec.d[3] = 10; break;
-    default: rec.d[3] = 6; rec.d[4] = -1; rec.d[5] = -1; break;
-    }
-    push8_s2a490(v, &rec);
+    mCommands.PushInline(rec);
 }
 
 extern const float g_16c8418_s2a490;   // 0x016c8418

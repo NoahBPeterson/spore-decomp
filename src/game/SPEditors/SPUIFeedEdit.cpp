@@ -2178,8 +2178,8 @@ bool __cdecl FUN_00ed4970(EA::UTFWin::IWindow*, const EA::UTFWin::Message&);   /
 void* __cdecl SetupTimers(void* p, int a);           // 0x008085d0
 void __cdecl cUIBanningContent_Init();               // 0x00dd12f0
 void __cdecl cUIBanningContent_Shutdown();           // 0x00dd14b0
-struct cAchievements { void AutoTest(uint32_t id, int count); };   // 0x00676e90
-extern "C" cAchievements* __cdecl GetController_00675250() throw(...);  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
+namespace SP { class cAchievementsController { public: void AutoTest(unsigned int id, int count); }; }   // 0x00676e90
+extern "C" SP::cAchievementsController* __cdecl GetController_00675250() throw(...);  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
 struct Panel_s00ed_6720;
 struct PanelBase {                                   // sub-object at Panel+0x10
     virtual void b0();                               // +0x00
@@ -2228,6 +2228,7 @@ struct Panel_s00ed_6720 {                                       // primary objec
     bool Activate2();                                // 0x00ed6a10
     void Deactivate2();                              // 0x00ed6b00
     void BadgeAutoTest();                            // 0x00ed7060
+    bool IsOwnAsset(EA::ResourceMan::Key key);       // 0x00ed5580
     void SelectionChanged(int a);                    // 0x00ed7490
     void Refresh();                                  // 0x00ed5640
     void ShowCallout();                              // 0x00ed5910
@@ -2239,9 +2240,7 @@ struct Panel_s00ed_6720 {                                       // primary objec
     int  GetKey();                                   // 0x00ed4e30
 };
 extern "C" int __cdecl FUN_00ed4f50(void* p);                    // 0x00ed4f50
-int  __cdecl Panel_Match(uint32_t a, uint32_t b, uint32_t c);   // 0x00ed5580
-int* __cdecl FUN_00ed29b0(void* begin, void* end, void* key, char c);   // 0x00ed29b0
-int  __cdecl FUN_00552300(void* p);                  // 0x00552300
+int* __cdecl FUN_00ed29b0(int* first, int* last, int* key);   // 0x00ed29b0
 // ---- items of slice s00ed6720 end
 
 // local views of those objects: each method forwards to the definition
@@ -5730,8 +5729,10 @@ BigElem* BigVector::InsertAt(BigElem* pos, BigElem* value)
 // @ 0x00ed37c0
 ElemB* RecordMap::Find(int* key)
 {
+    // The caller also passes its comparison object. The search uses only the first three arguments.
+    typedef int* (__cdecl *Search)(void*, void*, void*, char);
     ElemB* end = mpEnd;
-    ElemB* pos = (ElemB*)FUN_00ed29b0(mpBegin, end, key, flags);
+    ElemB* pos = (ElemB*)((Search)FUN_00ed29b0)(mpBegin, end, key, flags);
     if (pos != end && *key >= *(int*)pos) {
         // Stock cl merges these return arms after assigning registers.
         if (reinterpret_cast<unsigned int>(end) & 0x100)
@@ -5748,9 +5749,9 @@ ElemB* RecordMap::Find(int* key)
     const volatile int& insertionKey = scratch.tmp.mKey;
     int k = insertionKey;
     if (pos != end && k < *(int*)pos)
-        pos = (ElemB*)FUN_00ed29b0(mpBegin, pos, &scratch.tmp.mKey, flags);
+        pos = (ElemB*)((Search)FUN_00ed29b0)(mpBegin, pos, &scratch.tmp.mKey, flags);
     else
-        pos = (ElemB*)FUN_00ed29b0(pos, end, &scratch.tmp.mKey, flags);
+        pos = (ElemB*)((Search)FUN_00ed29b0)(pos, end, &scratch.tmp.mKey, flags);
 
     if (pos == end || k < *(int*)pos)
         pos = InsertAt(pos, &scratch.tmp.mKey);
@@ -7032,10 +7033,9 @@ struct IAuth_ed5580 {
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual unsigned long long GetUserID();
 };
-bool __stdcall Panel_Match(int a1, int a2, int a3)
+bool Panel_s00ed_6720::IsOwnAsset(EA::ResourceMan::Key key)
 {
-    (void)a2; (void)a3;
-    PanelMatchDesc* desc = (PanelMatchDesc*)&a1;
+    PanelMatchDesc* desc = (PanelMatchDesc*)&key;
     desc->m_typeId = 0x30bdee3;
     ResPtr_ed5580 res;
     if (((IResMgr_ed5580*)EA::ResourceMan::GetManager())->GetResource(desc, res.AsPointer(), 0, 0, 0, 0)) {
@@ -8392,130 +8392,186 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
     return false;
 }
 
+// The scenario's classes (a sorted eastl::vector_map from class id to class) and markers (a slot pool), as the badge test reads them.
+enum ScenarioAssetType { kAssetCreature = 0x2b978c46, kAssetBuilding = 0x2399be55, kAssetVehicle = 0x24682294 };
+enum CreatureAssetSubtype {
+    kSubtypeCreature = (int)0x9ea3031a, kSubtypeTribe = 0x372e2c04, kSubtypeCiv = (int)0xccc35c46, kSubtypeSpace = 0x65672ade
+};
+struct BadgeClassAct {
+    char mPad000[0x4ac];
+    int  mField4ac;
+    char mPad4b0[0x4e0 - 0x4b0];
+};
+struct BadgeClass {
+    EA::ResourceMan::Key mAsset;                     // +0x00
+    char           mPad0c[0x18 - 0x0c];
+    int            mAssetSubtype;                    // +0x18
+    char           mPad1c[0x70 - 0x1c];
+    BadgeClassAct* mpActsBegin;                      // +0x70
+    BadgeClassAct* mpActsEnd;                        // +0x74
+    char           mPad78[0x27e0 - 0x78];
+};
+struct BadgeClassEntry { int first; int mPad4; BadgeClass second; };
+struct BadgeClassCompare {
+    bool operator()(int key, const BadgeClassEntry& entry) const { return key < entry.first; }
+};
+static __forceinline BadgeClassEntry* LowerBound(BadgeClassEntry* first, BadgeClassEntry* last, const int& key, BadgeClassCompare compare)
+{
+    // FUN_00ed29b0 is defined without the comparator that its callers push.
+    typedef int* (__cdecl *Definition)(int*, int*, int*);
+    typedef BadgeClassEntry* (__cdecl *Search)(BadgeClassEntry*, BadgeClassEntry*, const int&, BadgeClassCompare);
+    return ((Search)(Definition)&FUN_00ed29b0)(first, last, key, compare);
+}
+struct BadgeClassRange {
+    BadgeClassEntry* first;
+    BadgeClassEntry* second;
+    BadgeClassRange(BadgeClassEntry* a, BadgeClassEntry* b) : first(a), second(b) {}
+};
+struct BadgeClassMap {
+    BadgeClassEntry*  mpBegin;                       // +0x00
+    BadgeClassEntry*  mpEnd;                         // +0x04
+    char              mPad08[0x14 - 0x08];
+    BadgeClassCompare mCompare;                      // +0x14
+    char              mPad15[0x1c - 0x15];
+    BadgeClassEntry* begin() const { return mpBegin; }
+    BadgeClassEntry* end() const { return mpEnd; }
+    BadgeClassRange equal_range(const int& key) const
+    {
+        BadgeClassEntry* const lower = LowerBound(mpBegin, mpEnd, key, mCompare);
+        if (lower == end() || mCompare(key, *lower))
+            return BadgeClassRange(lower, lower);
+        return BadgeClassRange(lower, lower + 1);
+    }
+};
+struct BadgeMarkerSlot {
+    uint32_t mIndex : 30;
+    uint32_t mbEnd  : 1;                             // last slot of the pool
+    uint32_t mbFree : 1;
+    int      mClassIndex;                            // +0x04
+    char     mPad08[0x238 - 0x08];
+    bool IsEnd() const { return mbEnd; }
+    bool IsFree() const { return mbFree; }
+};
+struct BadgeMarkerPool {
+    enum { kNoSlot = 0x3fffffff };
+    struct iterator {
+        BadgeMarkerSlot* mpSlot;
+        iterator(BadgeMarkerSlot* slot) : mpSlot(slot) {}
+        iterator& operator++()
+        {
+            do {
+                if ((mpSlot++)->IsEnd())
+                    break;
+            } while (mpSlot->IsFree());
+            return *this;
+        }
+        bool operator!=(const iterator& other) const { return other.mpSlot != mpSlot; }
+        BadgeMarkerSlot& operator*() const { return *mpSlot; }
+    };
+    BadgeMarkerSlot* mpBegin;                        // +0x00
+    BadgeMarkerSlot* mpEnd;                          // +0x04
+    uint32_t mCounts[3];
+    uint32_t mFirstUsed;                             // +0x14
+    iterator begin() const { return mFirstUsed < kNoSlot ? mpBegin + mFirstUsed : mpEnd; }
+    iterator end() const { return mpEnd; }
+};
+struct BadgeScenario {
+    virtual void AddRef();
+    virtual void Release();
+    char            mPad0004[0x2bf4 - 0x04];
+    BadgeClassMap   mClasses;                        // +0x2bf4
+    BadgeMarkerPool mMarkers;                        // +0x2c10
+};
+struct BadgeScenarioRef {
+    BadgeScenario* mpScenario;
+    BadgeScenarioRef(BadgeScenario* p) : mpScenario(p) { if (p) p->AddRef(); }
+    ~BadgeScenarioRef() { if (mpScenario) mpScenario->Release(); }
+    BadgeScenario* operator->() const { return mpScenario; }
+};
+
+// Awards the scenario editor's badges: counts the placed markers by the kind of asset their class shows, then looks at every class.
 // @ 0x00ed7060
 void Panel_s00ed_6720::BadgeAutoTest()
 {
-    cAchievements* c;
-    c = GetController_00675250(); c->AutoTest(0x48cdfa34, 1);
-    c = GetController_00675250(); c->AutoTest(0xabc8af1a, 1);
-    c = GetController_00675250(); c->AutoTest(0xec310ad9, 1);
+    GetController_00675250()->AutoTest(0x48cdfa34, 1);
+    GetController_00675250()->AutoTest(0xabc8af1a, 1);
+    GetController_00675250()->AutoTest(0xec310ad9, 1);
 
-    uint32_t* pRecordStore = *(uint32_t**)((char*)reinterpret_cast<cGlobals_s00ed_6720*&>(gpGlobalUI)->sim + 0x10);
-    if (pRecordStore != 0)
-        (*(void(__thiscall**)(uint32_t*))(*(uint32_t**)pRecordStore)[0])(pRecordStore);
+    BadgeScenarioRef scenario((BadgeScenario*)reinterpret_cast<cGlobals_s00ed_6720*&>(gpGlobalUI)->sim->f10);
+    const BadgeMarkerPool& markers = scenario->mMarkers;
+    const BadgeClassMap& classes = scenario->mClasses;
+    int numCreatures = 0, numCreatureStage = 0, numTribe = 0, numCiv = 0, numSpace = 0;
+    int numVehicles = 0, numBuildings = 0;
+    bool noAssetState = true;
+    bool allOwn = true;
+    bool allActsOne = true;
 
-    int numKindA = 0;    // count of 0x2b978c46
-    int numSubKindA  = 0;    // count of 0x9ea3031a
-    int numSubKindB = 0;    // count of 0x372e2c04
-    int numSubKindC = 0;    // count of 0xccc35c46
-    int numSubKindD = 0;    // count of 0x65672ade
-    int numKindB = 0;    // count of 0x24682294
-    int numKindC = 0;    // count of 0x2399be55
-    bool noneFlagged = true;
-    bool allMatch = true;
-    bool allSingleState = true;
-
-    uint32_t* pRecord;
-    if (pRecordStore[0x2c24 / 4] < 0x3fffffff)
-        pRecord = (uint32_t*)(pRecordStore[0x2c24 / 4] * 0x238 + pRecordStore[0x2c10 / 4]);
-    else
-        pRecord = (uint32_t*)pRecordStore[0x2c14 / 4];
-    uint32_t* pRecordEnd = (uint32_t*)pRecordStore[0x2c14 / 4];
-
-    if (pRecordEnd != pRecord) {
-        int* pAssetBegin  = (int*)pRecordStore[0x2bf4 / 4];
-        int* pAssetEnd = (int*)pRecordStore[0x2bf8 / 4];
-        do {
-            int* pFound = (int*)FUN_00ed29b0(pAssetBegin, pAssetEnd, pRecord + 1,
-                                              (char)pRecordStore[0x2c08 / 4]);
-            if (pFound != pAssetEnd && *pFound <= (int)pRecord[1] &&
-                pFound != pFound + 0x9fa) {
-                int subKind = pFound[8];
-                int kind  = pFound[3];
-                if (kind == 0x2399be55) {
-                    numKindC++;
-                }
-                else if (kind == 0x24682294) {
-                    numKindB++;
-                }
-                else if (kind == 0x2b978c46) {
-                    numKindA++;
-                    if (subKind == (int)0x9ea3031a)
-                        numSubKindA++;
-                    else if (subKind == 0x372e2c04)
-                        numSubKindB++;
-                    else if (subKind == (int)0xccc35c46)
-                        numSubKindC++;
-                    else if (subKind == 0x65672ade)
-                        numSubKindD++;
-                }
+    for (BadgeMarkerPool::iterator it = markers.begin(), end = markers.end(); it != end; ++it) {
+        const BadgeClassRange range(classes.equal_range((*it).mClassIndex));
+        const BadgeClassEntry* const pClass = range.first;
+        if (pClass != range.second) {
+            const int subtype = pClass->second.mAssetSubtype;
+            switch (pClass->second.mAsset.mType) {
+            case kAssetCreature:
+                ++numCreatures;
+                if (subtype == kSubtypeCreature)
+                    ++numCreatureStage;
+                else if (subtype == kSubtypeTribe)
+                    ++numTribe;
+                else if (subtype == kSubtypeCiv)
+                    ++numCiv;
+                else if (subtype == kSubtypeSpace)
+                    ++numSpace;
+                break;
+            case kAssetVehicle:
+                ++numVehicles;
+                break;
+            case kAssetBuilding:
+                ++numBuildings;
+                break;
             }
-            do {
-                uint32_t recordFlags = *pRecord;
-                pRecord += 0x8e;
-                if ((recordFlags >> 0x1e & 1) != 0) break;
-            } while ((int)*pRecord < 0);
-        } while (pRecordEnd != pRecord);
-    }
-
-    {
-        int assetAddr = pRecordStore[0x2bf4 / 4];
-        if (assetAddr != (int)pRecordStore[0x2bf8 / 4]) {
-            int* pAssetKey = (int*)(assetAddr + 0xc);
-            do {
-                if (IsBakeableType(*pAssetKey, 0)) {
-                    if (noneFlagged && FUN_00552300(pAssetKey - 1) != 0)
-                        noneFlagged = false;
-                    if (allMatch && Panel_Match(pAssetKey[-1], *pAssetKey, pAssetKey[1]) == 0)
-                        allMatch = false;
-                }
-                {
-                    int pEntry = pAssetKey[0x1b];
-                    if (pEntry != pAssetKey[0x1c]) {
-                        do {
-                            if ((*pAssetKey == 0x2b978c46 || *pAssetKey == 0x24682294) &&
-                                (!allSingleState || *(int*)(pEntry + 0x4ac) != 1))
-                                allSingleState = false;
-                            pEntry += 0x4e0;
-                        } while (pEntry != pAssetKey[0x1c]);
-                    }
-                }
-                assetAddr += 0x27e8;
-                pAssetKey += 0x9fa;
-            } while (assetAddr != (int)pRecordStore[0x2bf8 / 4]);
         }
     }
 
-    if (numKindA == 0) {
-        c = GetController_00675250(); c->AutoTest(0xe55af32f, 1);
-    }
-    if (0 < numSubKindA)  { c = GetController_00675250();  c->AutoTest(0x62d8b529, numSubKindA); }
-    if (0 < numSubKindB) { c = GetController_00675250(); c->AutoTest(0xeec38869, numSubKindB); }
-    if (0 < numSubKindC) { c = GetController_00675250(); c->AutoTest(0xaeda120e, numSubKindC); }
-    if (0 < numSubKindD) { c = GetController_00675250(); c->AutoTest(0x5191a2e3, numSubKindD); }
-    if (0 < numSubKindB && 0 < numSubKindC && 0 < numSubKindD) {
-        c = GetController_00675250(); c->AutoTest(0xa9d241a5, 1);
-    }
-    if (0 < numKindB) { c = GetController_00675250(); c->AutoTest(0x60aec253, numKindB); }
-    if (0 < numKindC) { c = GetController_00675250(); c->AutoTest(0x836a79ce, numKindC); }
-    if (noneFlagged && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = GetController_00675250(); c->AutoTest(0x280d4a31, 1);
-    }
-    if (allMatch && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = GetController_00675250(); c->AutoTest(0x5c324dc2, 1);
-    }
-    if (99 < numKindC + numKindB + numKindA) {
-        c = GetController_00675250(); c->AutoTest(0x88b15773, 1);
-    }
-    if (allSingleState && (0 < numKindB || 0 < numKindA)) {
-        c = GetController_00675250(); c->AutoTest(0x3b23cfa9, 1);
-    }
-    if (reinterpret_cast<cGlobals_s00ed_6720*&>(gpGlobalUI)->sim->f327f0()) {
-        c = GetController_00675250(); c->AutoTest(0xe5e6d992, 1);
+    for (BadgeClassEntry* pEntry = classes.begin(); pEntry != classes.end(); ++pEntry) {
+        const BadgeClass& cls = pEntry->second;
+        const EA::ResourceMan::Key& asset = cls.mAsset;
+        if (IsBakeableType(cls.mAsset.mType, 0)) {
+            noAssetState = noAssetState && SP::Pollen::GetAssetState(asset) == 0;
+            allOwn = allOwn && IsOwnAsset(cls.mAsset);
+        }
+        for (const BadgeClassAct* pAct = cls.mpActsBegin; pAct != cls.mpActsEnd; ++pAct) {
+            if (cls.mAsset.mType == kAssetCreature || cls.mAsset.mType == kAssetVehicle)
+                allActsOne = allActsOne && pAct->mField4ac == 1;
+        }
     }
 
-    if (pRecordStore != 0)
-        (*(void(__thiscall**)(uint32_t*))(*(uint32_t**)pRecordStore)[1])(pRecordStore);
+    if (numCreatures == 0)
+        GetController_00675250()->AutoTest(0xe55af32f, 1);
+    if (numCreatureStage > 0)
+        GetController_00675250()->AutoTest(0x62d8b529, numCreatureStage);
+    if (numTribe > 0)
+        GetController_00675250()->AutoTest(0xeec38869, numTribe);
+    if (numCiv > 0)
+        GetController_00675250()->AutoTest(0xaeda120e, numCiv);
+    if (numSpace > 0)
+        GetController_00675250()->AutoTest(0x5191a2e3, numSpace);
+    if (numTribe > 0 && numCiv > 0 && numSpace > 0)
+        GetController_00675250()->AutoTest(0xa9d241a5, 1);
+    if (numVehicles > 0)
+        GetController_00675250()->AutoTest(0x60aec253, numVehicles);
+    if (numBuildings > 0)
+        GetController_00675250()->AutoTest(0x836a79ce, numBuildings);
+    if (noAssetState && (numBuildings > 0 || numVehicles > 0 || numCreatures > 0))
+        GetController_00675250()->AutoTest(0x280d4a31, 1);
+    if (allOwn && (numBuildings > 0 || numVehicles > 0 || numCreatures > 0))
+        GetController_00675250()->AutoTest(0x5c324dc2, 1);
+    if (numVehicles + numBuildings + numCreatures >= 100)
+        GetController_00675250()->AutoTest(0x88b15773, 1);
+    if (allActsOne && (numVehicles > 0 || numCreatures > 0))
+        GetController_00675250()->AutoTest(0x3b23cfa9, 1);
+    if (((ScrollSource*)reinterpret_cast<cGlobals_s00ed_6720*&>(gpGlobalUI)->f18)->f327f0())
+        GetController_00675250()->AutoTest(0xe5e6d992, 1);
 }
 
 // @ 0x00ed7490
@@ -8905,3 +8961,94 @@ char kPosseDatum[24] = { 86, -46, 88, 27, 91, -87, 16, 5, 0, 65, 70, 64, -126, 1
 
 // Globals this file owns
 extern "C" unsigned char g_016065dc[16] = {0};   // 0x016065dc
+
+// Scenario loading uses the same sorted cast map as the editor.
+#include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "Scenario.h"
+
+extern void* g_15af500;
+bool fn278f0(int*);
+
+inline E27e0_s2e7d0& V27e8_s2e7d0::lookup(int& id)
+{
+    return *(E27e0_s2e7d0*)((RecordMap*)this)->Find(&id);
+}
+
+// @ 0x00f2f830
+bool Scenario::SerializeAll(void* input)
+{
+    SP::cIObjectDatabaseIStream& stream = *(SP::cIObjectDatabaseIStream*)input;
+    SP::cDataSerializerGeneric* desc = (SP::cDataSerializerGeneric*)&g_15af500;
+    SP::cVarListSerializer serializer(this, desc, SP::cVarListSerializer::kSignature);
+    bool ok = serializer.Serialize(stream);
+
+    V27e8_s2e7d0& records = cast;
+    if (records.empty()) {
+        records.set_capacity(legacyCast.size());
+        int i = 0;
+        int n = legacyCast.size();
+        for (; i < n; ++i) {
+            ((ElemB*)&records.lookup(i))->CopyCtor((ElemB*)&legacyCast[i]);
+        }
+        legacyCast.clear();
+    }
+
+    ScenarioOldAssets& oldAssets = legacyAssets;
+    if (assets.empty() && oldAssets.first != oldAssets.last) {
+        assets.resize(legacyAssets.size());
+        // The original clears the old range inside the loop and retains its initial count.
+        const int oldSize = legacyAssets.size();
+        int end = oldSize;
+        for (int i = 0; i < end; ++i) {
+            assets[i].key = legacyAssets[i];
+            legacyAssets.clear();
+        }
+    }
+
+    // Very old saves need both conversions, in order.
+    if (stream.GetGameSerializationVersion() <= 5) {
+        for (int i = 0; i < 5; ++i) {
+            if (acts.size() == i) break;
+            ScenarioAct& act = acts[i];
+            for (int j = 0; j < 3; ++j) {
+                if (act.goals.size() == j) break;
+                ScenarioGoal& goal = act.goals[j];
+                if (goal.kind == 2 && !fn278f0((int*)&records.lookup(goal.id).role(i).messages))
+                    records.lookup(goal.id).role(i).messages = goal.messages;
+            }
+        }
+    }
+
+    if (stream.GetGameSerializationVersion() <= 14) {
+        for (int i = 0; i < 5; ++i) {
+            if (acts.size() == i) break;
+            ScenarioAct& act = acts[i];
+            for (int j = 0; j < 3; ++j) {
+                if (act.goals.size() == j) break;
+                ScenarioGoal& goal = act.goals[j];
+                if (goal.kind == 2 && !fn278f0((int*)&records.lookup(goal.id).role(i).messages)) {
+                    goal.messages = records.lookup(goal.id).role(i).messages;
+                    Vec44_dfcb00& old = records.lookup(goal.id).role(i).messages;
+                    old.erase(old.first, old.last);
+                }
+            }
+        }
+    }
+
+    if (stream.GetGameSerializationVersion() < 14) {
+        for (int n = 0; n < 4; ++n)
+            flags[n] = oldFlag != 0;
+        oldFlag = 0;
+    }
+
+    if (stream.GetGameSerializationVersion() < 15) {
+        key = legacyKey;
+        parts[0] = legacyParts[0];
+        parts[1] = legacyParts[1];
+        legacyKey = ScenarioAssetKey();
+        legacyParts[0] = -1;
+        legacyParts[1] = -1;
+    }
+    return ok;
+}
