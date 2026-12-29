@@ -34,9 +34,11 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "cSPVector3.h"
 #include "SP/cSpatialObject.h"
 #include "hkAabb.h"
+#include "hkBoxShape.h"
 #include "hkCdPointCollector.h"
 #include "hkClosestCdPointCollector.h"
 #include "hkLinearCastInput.h"
+#include "hkMemory.h"
 #include "hkMotion.h"
 #include "hkQuaternion.h"
 #include "hkReferencedObject.h"
@@ -320,12 +322,6 @@ struct TerrainSampler {
 };
 extern "C" Vector3 g_normalBias;                                       // 0x1569b1c
 typedef short s16;
-class hkMemory { public:
-    VP4
-    virtual void* allocateChunk(int size, int type);            // 0x10
-    virtual void  deallocateChunk(void* p, int size, int type); // 0x14
-public: static hkMemory* s_instance;
-};
 class hkReferencedObject_s00b5_09b0 { public:
     virtual ~hkReferencedObject_s00b5_09b0() {}
     u16 memSize;                                                // +4
@@ -767,11 +763,7 @@ int g_1569ca0 = 1;
 extern int* g_arr12;   // 0x1569cbc
 int g_cnt12 = 1;   // 0x1569cc0
 int g_cc4 = 0;     // 0x1569cc4
-extern "C" void*  FUN_010c05d0(const float* v, float f);// 0x010c05d0  hkBoxShape::hkBoxShape
-extern "C" void*  FUN_010bfeb0(void* self, const void* shape, const float* v); // 0x010bfeb0
 extern "C" void*  FUN_01083320(void* world, void* phantom);  // 0x01083320 hkWorld::addPhantom
-extern "C" void   FUN_0109ae60(void* self);             // 0x0109ae60 removeReference
-extern "C" void   FUN_010c2570(void* collector);        // 0x010c2570 hkAllCdPointCollector::sortPoints
 extern "C" char DAT_01569aba = 1;                         // 0x01569aba  symmetry enabled flag
 extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
 float g_convexRadius = 0.05f;                                             // 0x015ba104
@@ -882,7 +874,6 @@ struct S12   { uint key; int b, c; };
 struct HT12  { EIt12 find(const uint& k) const; void** add(const S12* k); };
 void __fastcall FUN_00b4d770(char* self);                            // 0x00b4d770
 extern HT12 g_ht12;    // 0x1569cb8
-extern "C" void*  FUN_0108c750(void* self, void* shape, const void* xform, uint info); // 0x0108c750
 extern "C" void   FUN_0107db10(void* mem, uint size, uint align);  // 0x0107db10 deallocateChunk
 extern "C" void*  TlsGetValue_fn(uint idx);             // [0x13cc2bc] kernel32!TlsGetValue
 struct HkMemory {
@@ -904,36 +895,6 @@ struct EditEntity {
     char  _pad20[0x58 - 0x20];
     void* mBodyTransform; // +0x58  body transform (shape at +0x10)
     int*  Find(int* out, int which);        // 0x00496140
-};
-struct HkPhantomQuery {
-virtual void* q00();
-virtual void* q01();
-virtual void* q02();
-virtual void* q03();
-virtual void* q04();
-virtual void* q05();
-virtual void* q06();
-virtual void* q07();
-virtual void* q08();
-virtual void* q09();
-virtual void* q10();
-virtual void* q11();
-    virtual void  query(const void* a, void* collector, int flag);   // +0x30
-};
-struct HkPointCollector {
-    char  _pad00[0x08];
-    void* mVtable;       // +0x08
-    float mRadius;       // +0x0c
-    void* mPoints;       // +0x10
-    int   mCount;        // +0x14
-    char  _pad18[0x1c - 0x18];
-    int   mCapacity;     // +0x1c
-};
-struct HkCdPoint {
-    float mPos[3];       // +0x00 contact position
-    char  _pad0c[0x28 - 0x0c];
-    void* mBody;         // +0x28
-    char  _pad2c[0x30 - 0x2c];
 };
 struct HkPhantom {
     void*          mVtable;        // +0x00
@@ -2197,21 +2158,6 @@ public:
     }
 };
 
-struct hkVector4_s010c_2890;
-class hkBoxShape_s010c05d0 : public hkShape_s00b5_2690 {
-public:
-    void* operator new(size_t nbytes)
-    {
-        hkReferencedObject_s00b5_2690* b = (hkReferencedObject_s00b5_2690*)hkMemory_s00b5_2690::getInstance().allocateChunk((int)nbytes, 0x24);
-        b->m_memSizeAndFlags = (u16)nbytes;
-        return b;
-    }
-    void operator delete(void*) {}
-    hkBoxShape_s010c05d0(const hkVector4_s010c_2890& halfExtents, float radius);   // 0x010c05d0
-    u32   m_userData;       // +0x08
-    float m_radius;         // +0x0c
-    float m_halfExtents[4]; // +0x10
-};
 struct ContactHit_s00b52e00 {
     u32   mf0;
     u32   mf4;
@@ -3469,7 +3415,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientat
 {
     Vector3 size = Scaled_s00b52e00(*extents, 0.5f);
     hkVector4_s00b5_2690 half(size.x, size.y, size.z, 0.0f);
-    hkShape_s00b5_2690* shape = new hkBoxShape_s010c05d0(*(const hkVector4_s010c_2890*)&half, g_convexRadius);
+    hkShape_s00b5_2690* shape = (hkShape_s00b5_2690*)new hkBoxShape(*(const hkVector4*)&half, g_convexRadius);
 
     hkTransform_s00b5_2690 transform;
     transform.m_translation = hkVector4_s00b5_2690(positions[0].x, positions[0].y, positions[0].z, 0.0f);
@@ -3905,112 +3851,6 @@ extern "C" void FUN_00b53b20(void)
             }
         } while (t1003 != t1007);
     }
-}
-
-// @ 0x00b53bc0
-extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
-{
-    SP::PlanetModel();                                     // SP::PlanetModel()
-    EditEntity* ent = (EditEntity*)FUN_00b53940(p);
-    if (ent == 0)
-        return 0;
-
-    float dir[4];                                       // local_1f0..local_1e4
-    dir[0] = a2[0]; dir[1] = a2[1]; dir[2] = a2[2]; dir[3] = 0.0f;
-    float origin[3];                                    // local_200..local_1f8
-    origin[0] = a3[0]; origin[1] = a3[1]; origin[2] = a3[2];
-
-    void* shape;                                        // local_1e0 result
-    if (DAT_01569aba != 0) {
-        float* bb = (float*)p->m26();                   // body AABB
-        float size[4];                                  // +0x60
-        size[0] = bb[3] - bb[0];
-        size[1] = bb[4] - bb[1];
-        size[2] = bb[5] - bb[2];
-        size[3] = 0.0f;
-
-        void* boxMem = ((HkMemory*)hkMemory::s_instance)->alloc(0x20, 0x24);
-        *(unsigned short*)((char*)boxMem + 4) = 0x20;
-        void* box = FUN_010c05d0(size, DAT_015ba104);   // hkBoxShape
-
-        float offset[4];                                // +0x20
-        offset[0] = 0.0f; offset[1] = 0.0f; offset[2] = 0.0f; offset[3] = 0.0f;
-        int fbuf[1];
-        int* found = ((D961*)ent)->Find(fbuf, 6);
-        if (*found != 0) {
-            float* bb2 = (float*)p->m26();
-            offset[0] = (bb2[3] + bb2[0]) * DAT_01471064;
-            offset[1] = (bb2[4] + bb2[1]) * DAT_01471064;
-            offset[2] = (bb2[5] + bb2[2]) * DAT_01471064;
-            offset[3] = 0.0f;
-        }
-        void* convMem = ((HkMemory*)hkMemory::s_instance)->alloc(0x30, 0x24);
-        *(unsigned short*)((char*)convMem + 4) = 0x30;
-        shape = FUN_010bfeb0(convMem, box, offset);     // hkConvexTranslateShape
-        if (*(unsigned short*)((char*)box + 4) != 0 &&
-            (*(unsigned short*)((char*)box + 6) -= 1) == 0)
-            (**(void (***)(int))box)(1);
-    } else {
-        shape = ent->mShape;                            // +0x1c fallback
-    }
-
-    void* phMem = ((HkMemory*)hkMemory::s_instance)->alloc(0x130, 0x2e);
-    *(unsigned short*)((char*)phMem + 4) = 0x130;
-    void* phantom = FUN_0108c750(phMem, shape, (void*)((char*)ent->mBodyTransform + 0x10),
-                                 a5 != 0 ? 7u : 4u);
-    FUN_01083320(HKWORLD_S_INSTANCE, phantom);
-    FUN_0109ae60(phantom);
-
-    float sweep[4];                                     // hkVector4 at +0x70
-    sweep[0] = origin[0]; sweep[1] = origin[1]; sweep[2] = origin[2]; sweep[3] = 0.0f;
-
-    char collectorMem[0x2c];                            // hkAllCdPointCollector at +0x90
-    HkPointCollector* coll = (HkPointCollector*)collectorMem;
-    coll->mVtable = (void*)0x013ef55c;
-    coll->mRadius = DAT_01461294;
-    coll->mPoints = collectorMem + 0x24;                // local point array
-    coll->mCount = 0;
-    coll->mCapacity = 0x80000008;
-
-    ((HkPhantomQuery*)phantom)->query(dir, sweep, 0);   // virtual slot 12
-
-    char hit = 0;
-    if (coll->mCount > 0) {
-        int other = p != 0 ? p->m46(0x17f243b) : 0;
-        FUN_010c2570(coll);                             // sortPoints
-        for (int i = 0, off = 0; i < coll->mCount; ++i, off += 0x30) {
-            if (hit != 0)
-                break;
-            HkCdPoint* pt = (HkCdPoint*)((char*)coll->mPoints + off);
-            int id = *(int*)((char*)pt->mBody + 0x10);
-            int rbuf[1];
-            int* f = FUN_00496140(rbuf, 0);
-            void* cand = (*f == 3) ? *(void**)((char*)pt->mBody + id + 0xc) : 0;
-            if (cand != (void*)other && (cand == 0 || ((HkBodyKey*)cand)->match((void*)0xce9f6639) == 0)) {
-                if (a4 != 0) {
-                    a4[0] = pt->mPos[0];
-                    a4[1] = pt->mPos[1];
-                    a4[2] = pt->mPos[2];
-                }
-                hit = 1;
-            }
-        }
-    }
-
-    ((hkWorld_s00ae_f610*)HKWORLD_S_INSTANCE)->removePhantom((HkRef*)phantom);
-    if (DAT_01569aba != 0 && *(unsigned short*)((char*)shape + 4) != 0 &&
-        (*(unsigned short*)((char*)shape + 6) -= 1) == 0)
-        (**(void (***)(int))shape)(1);
-
-    ((HkPointCollector*)collectorMem)->mVtable = (void*)0x013ef55c;
-    {
-        uint cap = ((HkPointCollector*)collectorMem)->mCapacity;
-        if ((int)cap >= 0) {
-            TlsGetValue_fn(0);
-            FUN_0107db10(collectorMem + 0x18, (cap & 0x3fffffff) * 0x30, 0x14);
-        }
-    }
-    return hit;
 }
 
 // Pushing what stands in a building's bounds away from it.
