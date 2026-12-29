@@ -16,6 +16,11 @@ extern "C" void Fn_00d3d420() throw(...);
 #include <intrin.h>
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
+#include "SP/cViewer.h"
+#include "SP/cTribe.h"
+#include "SP/MathHelpers.h"
+#include "SPGonzago/CivTickCallees.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include "SP/cPlayerViews.h"
 #include "SP/cCity.h"
 #include "Simulator/cCityDisplayStrategy.h"
@@ -127,6 +132,7 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     char FUN_00c741a0(void*);  // 0x00c741a0
 };
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    float* FUN_00b10200();  // 0x00b10200
     void FUN_00b10340(float, float, float);  // 0x00b10340
     void FUN_00b10540(float, float, float);  // 0x00b10540
 };
@@ -1001,6 +1007,7 @@ struct cMessage {
     float mfParam4;                        // +0x28
 };
 struct cCityInputStrategy {
+    unsigned int FUN_00cf17b0(void*, void*);  // 0x00cf17b0
     uint32_t pad0;
     uint8_t mHandler[4];                   // +0x04 (input handler subobject)
     void FUN_00cf0ed0();  // 0x00cf0ed0
@@ -3970,17 +3977,178 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
 }
 }  // namespace SP
 
-// @ 0x00cfe160
-void __cdecl FUN_00cfe160()
+class cSPUITCCCursorStrategy {
+public:
+    void HideRollovers();                                 // 0x00e35350
+    void HideCityRollover();                              // 0x00e352c0
+};
+namespace CivTick {   // the interfaces the per-frame update calls, by slot
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct GameModeManager { char mPad00[0x28]; bool mbInTransition; };                  // +0x28
+struct TestSystem { char mPad00[0x70]; eastl::ListNodeBase mTests; };                // +0x70
+struct Simulators : Slots<11> {
+    virtual void Update(int milliseconds);                                           // +0x2c
+    virtual void PostUpdate(int milliseconds);                                       // +0x30
+};
+struct Player { char mPad0000[0x128c]; unsigned int mGameTime; };
+struct Display : Slots<1> { virtual void Show(int show); };                          // +0x04
+struct Views : Slots<13> { virtual VObj* GetActiveView(); };                         // +0x34
+struct InputHandler : Slots<1> { virtual void OnEvent(unsigned int id, unsigned int value); };   // +0x04
+struct InputStrategy { char mPad00[0x3c]; InputHandler mHandler; };
+struct Input : Slots<6> { virtual bool IsTriggered(unsigned int control); };         // +0x18
+struct Spatial : Slots<11> { virtual cSPVector3* GetPosition(); };                   // +0x2c
+struct Viewer { __forceinline void GetTransform(Transform* transform) { ((const SP::cViewer*)this)->GetTransform((cSPTransform*)transform); } };
+struct ViewedWindow { char mPad00[0x54]; cSPVector3 mPosition; };
+struct Renderer : Slots<7> {
+    virtual Viewer* GetViewer();                                                     // +0x1c
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual void* GetLayout();                                                       // +0x38
+    virtual unsigned int GetLayoutID();                                              // +0x3c
+};
+struct Application : Slots<20> { virtual Renderer* GetRenderer(); };                         // +0x50
+struct ViewCamera : Slots<3> {
+    virtual void Refresh();                                                          // +0x0c
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void SetTarget(s00fe0f40::Vector3_s00fe0f40* position);                  // +0x30
+    virtual void s34();
+    virtual void SetPositionAndDirection(cSPVector3* position, cSPVector3* direction);   // +0x38
+    virtual void SetCameraPosition(cSPVector3* position);                            // +0x3c
+    virtual void s40(); virtual void s44(); virtual void s48();
+    virtual unsigned int GetCameraType();                                            // +0x4c
+};
+struct Terrain : Slots<4> { virtual cPlanetCenter_s00fe0f40* GetCenter(); };         // +0x10
+struct PlanetModel { char mPad00[0x24]; Terrain* mpTerrain; };                       // +0x24
+__forceinline void Assign(cSPVector3& to, const cSPVector3& from)
 {
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+__forceinline cSPVector3 NormalizedSafe(const cSPVector3& v)
+{
+    cSPVector3 result;
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&result, (const rw::math::fpu::Vector3Template<float, 0>*)&v);
+    return result;
+}
+}
+extern CivTick::TestSystem* sTestSystem;                                             // 0x015fd928
+extern "C" CivTick::ViewedWindow* FUN_00cd4520(void* layout);                              // 0x00cd4520
+
+// @ 0x00cfe160
+// Per-frame update: the loading steps, or the simulators, the interface and the cameras.
+void Simulator::cCivModeStrategy::HandleSimulationUpdate(float elapsed, float realElapsed)
+{
+    using namespace CivTick;
+    if (((GameModeManager*)SP::GameModeManager())->mbInTransition)
+        return;
+    if (mbTutorial && mbTutorialPending) {
+        if (!((cSelf_s00e3_6e00*)SP::Adjectives())->FUN_00e36e00())
+            return;
+        mbTutorialPending = false;
+    }
+
+    int milliseconds = SseRoundToInt(realElapsed * 1000.0f);
+    SseRoundToInt(elapsed * 1000.0f);
+
+    if (mLoadingState.mState != 10) {
+        if (!(((SP::cGameTimeManager*)SP::GameTimeManager())->mCachedPauseState & 1) &&
+            (!sTestSystem || sTestSystem->mTests.mpNext == &sTestSystem->mTests)) {
+            SP::cGameTimeManager* timeManager = (SP::cGameTimeManager*)SP::GameTimeManager();
+            timeManager->IncPauseGate(0x4bf38a7);
+        }
+        ++mLoadingState.mFrames;
+        ContinueLoading(milliseconds);
+        return;
+    }
+    if (DAT_0169d2bc)
+        return;
+
+    int gameMilliseconds = ((SP::cGameTimeManager*)SP::GameTimeManager())->CeilScaledTime(milliseconds);
+    AdvanceBackgroundSim(gameMilliseconds);
+    ((Simulators*)SP::GonzagoSystem())->Update(milliseconds);
+    unsigned int gameTime = ((Player*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->mGameTime;
+    if (gameTime < 0x7fffffff) {
+        gameTime += gameMilliseconds;
+        ((Player*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->mGameTime = gameTime;
+    }
+
+    if (mpDisplayStrategy) {
+        if (mpDisplayStrategy->mpGlobalCivUI)
+            ((cSPUIGlobalUICiv_s00e0_6220*)mpDisplayStrategy->mpGlobalCivUI)->Update(milliseconds);
+        ((Display*)mpDisplayStrategy)->Show(0);
+        mpDisplayStrategy->UpdateUI(milliseconds);
+    }
+    if (!(((SP::cGameTimeManager*)SP::GameTimeManager())->mCachedPauseState & 1))
+        Update(gameMilliseconds);
+    else if (mpDisplayStrategy)
+        mpDisplayStrategy->UpdateMinimap();
+
+    if (mDialogueTime) {
+        mDialogueTime -= milliseconds;
+        if (mDialogueTime <= 0) {
+            mDialogueTime = 0;
+            if (FUN_00cf7d20(((Views*)SP::GameViewManager())->GetActiveView()))
+                ((InputStrategy*)gCivModeStrategy->mpInputStrategy)->mHandler.OnEvent(0x5bac952, mDialogueEvent);
+        }
+    }
+    ((::cCityInputStrategy*)mpInputStrategy)->FUN_00cf17b0(0, 0);
+
+    Input* input = (Input*)SP::GameInputManager();
+    if (input && (input->IsTriggered(1) || input->IsTriggered(2) || input->IsTriggered(3) || input->IsTriggered(4))) {
+        ((SP::cCivModeStrategy*)this)->SetCameraTrackObject(0);
+        mpInputStrategy->mpCursorStrategy->HideCityRollover();
+    }
+    if (mpCameraTrackObject) {
+        cTerrainCameraController_b137d0* camera = (cTerrainCameraController_b137d0*)SP::ActiveGameCamera();
+        if (camera) {
+            cSPVector3* position = ((Spatial*)mpCameraTrackObject)->GetPosition();
+            if (SP::Dot3(*(const rw::math::fpu::Vector3Template<float, 0>*)position) > 0.0f)
+                camera->FUN_00b14520((const Vec3_b137d0*)position, (const Vec3_b137d0*)((Loco_s00d2_0610*)mpCameraTrackObject)->GetVelocity());
+        }
+    }
+    if (mpInputStrategy->mpCommunityEditor)
+        mpInputStrategy->mpCommunityEditor->FUN_00d124e0((void*)milliseconds);
+
+    ViewCamera* camera = (ViewCamera*)TextureManager_0067ddc0();
+    if (camera && camera->GetCameraType() == 0x5e51b92) {
+        cSPVector3 position;
+        void* gameCamera = SP::ActiveGameCamera();
+        if (gameCamera) {
+            Assign(position, *(const cSPVector3*)((cTerrainCameraController_s00b1_0200*)gameCamera)->FUN_00b10200());
+            cSPVector3 direction = NormalizedSafe(position);
+            camera->SetPositionAndDirection(&position, &direction);
+        } else if (((Application*)SP::App())->GetRenderer()->GetLayoutID() == 0x8916f92d) {
+            ViewedWindow* window = FUN_00cd4520(((Application*)SP::App())->GetRenderer()->GetLayout());
+            if (window) {
+                Assign(position, window->mPosition);
+                cSPVector3 direction = NormalizedSafe(position);
+                camera->SetPositionAndDirection(&position, &direction);
+            }
+        }
+        Viewer* viewer = ((Application*)SP::App())->GetRenderer()->GetViewer();
+        if (viewer) {
+            Transform transform;
+            viewer->GetTransform(&transform);
+            camera->SetCameraPosition(&transform.mTranslation);
+        }
+        PlanetModel* model = (PlanetModel*)SP::PlanetModel();
+        s00fe0f40::Vector3_s00fe0f40 center = model->mpTerrain->GetCenter()->GetPosition();
+        camera->SetTarget(&center);
+        camera->Refresh();
+    }
+
+    ((::cCivModeStrategy*)this)->IsEitherDialogueIdle();
+    ((Ns00ae8390::Host*)GetUiCtl())->FUN_00ae8510(milliseconds);
+    ((Simulators*)SP::GonzagoSystem())->PostUpdate(milliseconds);
+    SP::cTribe::HotSpotsUpdate(elapsed);
+    FUN_00b6dbd0(realElapsed);
+    ((void (__thiscall*)(void*, int))&UpdateWorldVisibility)(SP::GonzagoSystem(), milliseconds);
 }
 
 struct cPlanetModelNodes {                                // SP::cPlanetModel
     void AddResourceNodes();                              // 0x00b8bba0
-};
-class cSPUITCCCursorStrategy {
-public:
-    void HideRollovers();                                 // 0x00e35350
 };
 struct cBehaviorAgent {                                   // interface 0x2e19237
     __forceinline void FUN_00dced90() { ((TObj*)this)->FUN_00dced90(); }  // 0x00dced90 drops its nouns and restarts its timer

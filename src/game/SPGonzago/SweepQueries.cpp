@@ -5,6 +5,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 
 #include <math.h>
 #include <string.h>
@@ -1433,54 +1434,89 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
   return found;
 }
 
+// A point on the marched ray. It is copied field by field, as retail does.
+struct RayPoint : Vector3 {
+  RayPoint() {}
+  RayPoint(float px, float py, float pz) { x = px; y = py; z = pz; }
+  RayPoint(const RayPoint& o) { x = o.x; y = o.y; z = o.z; }
+  RayPoint& operator=(const RayPoint& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline RayPoint ScaleRay(const Vector3& dir, float t) { return RayPoint(dir.x * t, dir.y * t, dir.z * t); }
+static __forceinline RayPoint OffsetPoint(const Vector3& origin, const Vector3& offset)
+{
+  const float* from = &origin.x;   // read by index: with named members cl adds y and z the other way round
+  return RayPoint(from[0] + offset.x, from[1] + offset.y, from[2] + offset.z);
+}
+
+// The cell of the height cube map that a direction from the planet's centre points at.
+struct HeightCell { int x, y, face; };
+static __forceinline HeightCell DirectionToHeightCell(const Vector3& dir, int size)
+{
+  const float half = (float)size * 0.5f;
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  HeightCell cell;
+  if (az >= ax && az >= ay) {
+    cell.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    cell.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    cell.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    cell.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    cell.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    cell.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    cell.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    cell.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    cell.face = (dir.x >= 0.0f) ? 2 : 3;
+  }
+  if (cell.x == size)
+    --cell.x;
+  if (cell.y == size)
+    --cell.y;
+  return cell;
+}
+
+// Marches from origin along dir in steps until the terrain rises above the water, then on until it falls below it again,
+// and describes that stretch of land as a sphere in ctx. tMax: in = the length of the ray, out = where the land begins.
 // @ 0x00af4870
 bool FUN_00af4870(const Vector3* origin, const Vector3* dir, float t0, float step, void* ctx, float* tMax)
 {
-  if (1.52587890625e-05f > *tMax) return false;
+  if (1.52587890625e-05f > *tMax)
+    return false;
   bool found = false;
   cPlanetModel* pm = (cPlanetModel *)SP::PlanetModel();
-  float water = pm->GetWaterHeight();
+  const float water = ((const SP::cPlanetModel*)pm)->GetWaterHeight();
   TerrainMap* map = pm->mpISphere->GetMap();
-  uint16_t* heights = map->height->data;
-  int dim = map->color->dim;
-  float hscale = map->heightScale;
-  float radius0 = map->radius;
-  int dimSq = dim * dim;
+  const uint16_t* heights = map->height->data;
+  const int dim = map->color->dim;
+  const float heightScale = map->heightScale;
+  const float radius = map->radius;
+  const int dimSq = dim * dim;
   float t = t0 + step;
-  if (!(*tMax > t)) return found;
-  float half = (float)dim * 0.5f;
-  for (;;) {
-    float px = origin->x + dir->x * t;
-    float py = origin->y + dir->y * t;
-    float pz = origin->z + dir->z * t;
-    int idx = CubeIndex(px, py, pz, dim, dimSq, half);
-    float H = (float)((int)heights[idx] - 0x8000) * hscale * 3.0518509447574615e-05f + radius0;
-    if (H > water) {
+  RayPoint point;
+  while (*tMax > t) {
+    point = OffsetPoint(*origin, ScaleRay(*dir, t));
+    const HeightCell cell = DirectionToHeightCell(point, dim);
+    const float height = (float)((int)heights[cell.face * dimSq + cell.y * dim + cell.x] - 0x8000) * heightScale * 3.0518509447574615e-05f + radius;
+    if (height > water) {
       found = true;
       float s = step;
-      if (*tMax > t + s) {
-        for (;;) {
-          float qx = origin->x + dir->x * (t + s);
-          float qy = origin->y + dir->y * (t + s);
-          float qz = origin->z + dir->z * (t + s);
-          int j = CubeIndex(qx, qy, qz, dim, dimSq, half);
-          float h2 = (float)((int)heights[j] - 0x8000) * hscale * 3.0518509447574615e-05f + radius0;
-          if (water > h2) break;
-          s = s + step;
-          if (!(*tMax > s + t)) break;
-        }
+      while (*tMax > t + s) {
+        const RayPoint probe = OffsetPoint(*origin, ScaleRay(*dir, t + s));
+        const HeightCell probeCell = DirectionToHeightCell(probe, dim);
+        const float probeHeight = (float)((int)heights[probeCell.face * dimSq + probeCell.y * dim + probeCell.x] - 0x8000) * heightScale * 3.0518509447574615e-05f + radius;
+        if (water > probeHeight)
+          break;
+        s += step;
       }
-      float hs = s * 0.5f;
-      Vector3 mid;
-      mid.x = origin->x + dir->x * (hs + t);
-      mid.y = origin->y + dir->y * (hs + t);
-      mid.z = origin->z + dir->z * (hs + t);
-      InitWorld((World*)ctx, (u32)pm, &mid, &mid, hs, 0, 0);
+      const float halfLength = s * 0.5f;
+      point = OffsetPoint(*origin, ScaleRay(*dir, t + halfLength));
+      InitWorld((World*)ctx, (u32)pm, &point, &point, halfLength, 0, 0);
       *tMax = t;
-      return found;
+      break;
     }
-    t = t + step;
-    if (!(*tMax > t)) break;
+    t += step;
   }
   return found;
 }

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e8d880 1159  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) cursor simulation update; the planet, mouse, transform, layout and property services are unresolved so the transform build and the cursor frame creation reduce to calls; equiv UNSUPPORTED (unresolved cursor services)

@@ -19,6 +19,7 @@ public:
 class cActionCircle_s00af_ab70 {         // SPGonzago/SPFormationUtilities.cpp
 public:
     class tSlot;
+    ~cActionCircle_s00af_ab70();                                              // 0x00afbad0
     void RemoveSlotsByReservingId(unsigned int id);                           // 0x00afb020
     tSlot* FindClosestFreeSlotPtr(const cSPVector3_s00af_ab70* position);     // 0x00afad70
 };

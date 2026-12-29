@@ -128,3 +128,5 @@
 ../src/game/SPGonzago/SPMission.cpp  @FUN_00c491c0@16  00c491c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?PickGiveOnAcceptItems@cSPMission_s00c4_a850@@QAEXXZ  00c4a980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ShowStarMapDestinationIndicator@cSPMission@SP@@UAE_N_N@Z  00c498e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?PickPlanet@cSPMission@s00c47e20@@QAEPAUcPlanet@2@PAUtGenerationPreferences@2@@Z  00c47e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?PickStarClue@cSPMission@SP@@UAE_NXZ  00c4a220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

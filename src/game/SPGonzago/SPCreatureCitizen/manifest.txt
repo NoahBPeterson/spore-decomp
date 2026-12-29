@@ -100,3 +100,4 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?TakeHit@CitizenCombatant@@UAEXMIW4eDamageType@cCombatant@SP@@ABUcSPVector3@@PAV34@@Z  00c267e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?CheckAwareness@cSPCreatureCitizen@SP@@QAEXXZ  00c238b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetCurrentToolEffect@cSPCreatureCitizen_s00c2_5a50@@QAEXHI@Z  00c24f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?TakeNewBundle@cSPCreatureCitizen_s00c2_5a50@@QAE_NH@Z  00c25530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

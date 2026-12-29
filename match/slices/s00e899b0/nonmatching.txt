@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e89f80  1135  cCulturalTargetView::HandleSimulationUpdate: state test, sound-map maintenance, crowd-effect creation/teardown, RecordEvent4 pair and the final XformMsg/planet-orientation message all reproduce semantically, but register allocation and basic-block layout differ throughout (1346 vs 1377 B); equiv WEAK (25 valid inputs, 22.3% coverage, no behavioural mismatch)
