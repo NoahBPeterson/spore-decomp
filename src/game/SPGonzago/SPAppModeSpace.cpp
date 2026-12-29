@@ -179,9 +179,9 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
 struct ICiv;
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
-    void CalcMaxTravelDistance();  // 0x00ffc6d0
+    void FindInterstellarDrive();  // 0x00ffc6d0
     __declspec(noinline) void SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d);  // 0x00ffc350
-    bool CanReach(::ICiv* civ);  // 0x00ffc8d0
+    bool CanReachStar(::ICiv* star);  // 0x00ffc8d0
 }; }
 struct Behavior {  // defined in SPGonzago/_at_01030000.cpp
     void FUN_01034b90(void*);  // 0x01034b90
@@ -375,7 +375,7 @@ struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
 }; }
 struct cSPSimulatorPlayerUFO_s00ff_d220 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void InitForPlanet();  // 0x00ffd390
-    bool FUN_00ffdbb0();  // 0x00ffdbb0
+    bool CalcMaxTravelDistance();  // 0x00ffdbb0
 };
 struct cSPSimulatorSpaceGame_s0100_77e0 {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void ChaseFromGalaxyToSolar();  // 0x010077e0
@@ -4351,8 +4351,8 @@ void __thiscall cAppModeSpace::FUN_00fda5e0()
     SP_SomethingAllSaveAreas();
     ((V40p*)FUN_00401010())->X40(mpObj16c);
     ((V40p*)FUN_00401010())->X40((void*)0x609b763);
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
-    ((cSPSimulatorPlayerUFO_s00ff_d220*)FUN_00ffbe50())->FUN_00ffdbb0();
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->FindInterstellarDrive();
+    ((cSPSimulatorPlayerUFO_s00ff_d220*)FUN_00ffbe50())->CalcMaxTravelDistance();
     mpSpaceState->FUN_01009470(1, (void*)1, 0);
     cSPSpaceGameState* state = mpSpaceState;
     state->FUN_010039c0(FUN_01021230());
@@ -5841,7 +5841,7 @@ bool cAppModeSpace_s00fd_bd60::OnMouseDown(int nButton, int nX, int nY, int nFla
                 t1137 = true;
                 return t1137;
             }
-            t1096 = ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)(((int)((int(__cdecl*)(...))&FUN_00ffbe50)())))->CanReach((::ICiv*)t1046);
+            t1096 = ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)(((int)((int(__cdecl*)(...))&FUN_00ffbe50)())))->CanReachStar((::ICiv*)t1046);
             if ((unsigned char)t1096 == (unsigned char)0) {
                 t1137 = true;
                 return (bool)t1137;

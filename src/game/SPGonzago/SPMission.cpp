@@ -71,7 +71,7 @@ struct IStreamB;
 namespace SP {
 class cGonzagoTimer;
 struct cGameData_s00b1_81d0 { void DtorBody(); bool Write(IStreamB* pStream); };
-struct cSPSimulatorPlayerUFO_s00ff_c230 { void CalcMaxTravelDistance(); };
+struct cSPSimulatorPlayerUFO_s00ff_c230 { void FindInterstellarDrive(); };
 struct cSPUICommScreen;
 unsigned int GetActiveStarID();
 void* GetActivePlanet();
@@ -1879,7 +1879,7 @@ struct cMissionAchievements {
     void IncrementAccumulatorValue(uint32_t id, int amount);    // 0x00676e90
 };
 struct cMissionPlayerUFO {
-    void CalcMaxTravelDistance();                               // 0x00ffc6d0
+    void FindInterstellarDrive();                               // 0x00ffc6d0
 };
 struct cMissionCommManager {
     void RemoveEvent(cMissionCommEvent* event);                 // 0x00aea9e0
@@ -1957,7 +1957,7 @@ void cSPMission_s00c4_6ab0::OnComplete()
         GetAchievements()->IncrementAccumulatorValue(0xf5d3b6b4, 1);
     }
 
-    ((cMissionPlayerUFO* (__cdecl *)())&SP::GetUFOSimulator)()->CalcMaxTravelDistance();
+    ((cMissionPlayerUFO* (__cdecl *)())&SP::GetUFOSimulator)()->FindInterstellarDrive();
     if (mpCommEvent != 0) {
         ((cMissionCommManager*)::SP::GetCommManager())->RemoveEvent(mpCommEvent);
         mpCommEvent.Reset();
@@ -5271,8 +5271,8 @@ __forceinline void SP::cSpeciesExportImpl::v0(int a, void* b)
 { reinterpret_cast<cMissionMultiStep*>(this)->FUN_00c59f90(a, reinterpret_cast<unsigned int>(b)); }
 __forceinline void SP::cSpeciesExportImpl::FUN_00c59fd0(uint32_t flags, const void* pPayload)
 { reinterpret_cast<cMissionMultiStep*>(this)->FUN_00c59fd0(flags, pPayload); }
-__forceinline void SP::cMissionPlayerUFO::CalcMaxTravelDistance()
-{ reinterpret_cast<SP::cSPSimulatorPlayerUFO_s00ff_c230*>(this)->CalcMaxTravelDistance(); }
+__forceinline void SP::cMissionPlayerUFO::FindInterstellarDrive()
+{ reinterpret_cast<SP::cSPSimulatorPlayerUFO_s00ff_c230*>(this)->FindInterstellarDrive(); }
 
 namespace SP {
 namespace {
