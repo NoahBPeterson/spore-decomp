@@ -4331,7 +4331,7 @@ public:
     __forceinline Vector3* FUN_00bd9480(Vector3* pOut) { return (Vector3*)((cCity_s00bd_91e0*)this)->GetWallsCenter((rw::math::fpu::Vector3Template<float, 0>*)pOut); }                       // 0x00bd9480 ret 4
     void SetLog(void* r);                                       // 0x00be1150
     void Tick1();                                               // 0x00be11f0
-    int  Activate(cSPPlanetNoun* other, int flag);              // 0x00be1340
+    void Activate(cSPPlanetNoun* other, int flag);              // 0x00be1340
     void OnNoun(int id);                                        // 0x00be1820
     __forceinline void* FUN_00bd92d0(void* noun) { return ((cCity_s00bd_91e0*)this)->FindNearestCity((int32_t)noun); }                             // 0xbd92d0
     void PushVec308(void* r);                                   // 0x00be1e80
@@ -13292,124 +13292,150 @@ void cSPPlanetNoun::Tick1()
     }
 }
 
-// @ 0x00be1340
-int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
+// Helpers of cSPPlanetNoun::Activate.
+// Points a counted reference held as a plain pointer at another object.
+static __forceinline void AssignRef(void*& held, void* object)
 {
+    if (object != held) {
+        void* const old = held;
+        addref(object);
+        held = object;
+        relref(old);
+    }
+}
+static __forceinline void** FindRelation(IntTreeMap& relations, void** iterator, int civilizationId)
+{
+    return (void**)relations.find(iterator, &civilizationId);
+}
+static __forceinline float& RelationSlot(IntTreeMap& relations, int civilizationId)
+{
+    return *(float*)((IntMap*)&relations)->GetOrInsert(&civilizationId);
+}
+// A vector copied component by component.
+struct CityPosition : cSPVector3 {
+    __forceinline CityPosition() {}
+    __forceinline CityPosition(float px, float py, float pz) { x = px; y = py; z = pz; }
+    __forceinline CityPosition(const Vector3& other) { x = other.x; y = other.y; z = other.z; }
+    __forceinline CityPosition(const CityPosition& other) { x = other.x; y = other.y; z = other.z; }
+    __forceinline CityPosition& operator=(const CityPosition& other) { x = other.x; y = other.y; z = other.z; return *this; }
+};
+typedef SP::cPlanetModel_s00b8_7dc0 PlanetCells;
+static __forceinline int ContinentOf(cSPPlanetNoun* city)
+{
+    CityPosition position;
+    return ((PlanetCells*)SP::PlanetModel())->GetCellValue((Vector3*)vt1p(city, 0x58 / 4, &position));
+}
+static __forceinline SP::cGameNounManager* Nouns() { return SP::NounManager(); }
+static __forceinline CityPosition Difference(const Vector3& a, const Vector3& b)
+{
+    CityPosition result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+static __forceinline CityPosition ScaledSum(const Vector3& direction, float length, const Vector3& start)
+{
+    return CityPosition(direction.x * length + start.x, direction.y * length + start.y, direction.z * length + start.z);
+}
+static __forceinline bool SamePosition(const Vector3& a, const Vector3& b)
+{
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+struct ZeroPosition {
+    int x, y, z;
+    __forceinline ZeroPosition() : x(0), y(0), z(0) {}
+};
+struct CivilizationKey {
+    int unk0;
+    int mKey;                           // +0x04
+};
+static __forceinline int KeyOf(SpeciesCiv* civilization)
+{
+    CivilizationKey* const key = (CivilizationKey*)&civilization->pad00[0x3c];
+    return key->mKey;
+}
+struct CivilizationProfile {
+    char pad00[0x504];
+    Vector3 mField504;                  // +0x504
+};
+
+// @ 0x00be1340
+// Connects this city with another one: a road on the same continent, otherwise one of two other kinds of route.
+void cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
+{
+    void* road;
     VGETID(mpLog590);
-    int otherId = VGETID(other->mpLog590);
-    void* iter;
-    void** found = (void**)mTree570.find(&iter, &otherId);
-    if (*found == (void*)&mTree570.mAnchor) {
-        float* slot = ((float*)((IntMap*)&mTree570)->GetOrInsert(&otherId));
-        *slot = 0.0f;
+    const int otherId = VGETID(other->mpLog590);
+    {
+        void* iterator;
+        if (*FindRelation(mTree570, &iterator, otherId) == (void*)&mTree570.mAnchor)
+            RelationSlot(mTree570, otherId) = 0.0f;
     }
     if (SP::PlanetModel() != 0 && flag == 0) {
-        Vector3 pa, pb;
-        Vector3* r = (Vector3*)((void*(__thiscall*)(cSPPlanetNoun*, Vector3*))((void**)*(void***)this)[0x58 / 4])(this, &pa);
-        int ca = PlanetModel()->GetContinent(r);
-        Vector3* r2 = (Vector3*)((void*(__thiscall*)(cSPPlanetNoun*, Vector3*))((void**)*(void***)other)[0x58 / 4])(other, &pb);
-        int cb = PlanetModel()->GetContinent(r2);
-        if (ca != cb) {
-            Vector3 va = mPos32c;                    // a-side position (fStack_30/2c/28)
-            Vector3 vb = other->mPos32c;             // b-side position (fStack_3c/38/34)
-            if ((va.x == gOriginPosition.x && va.y == gOriginPosition.y && va.z == gOriginPosition.z) ||
-                !(vb != gOriginPosition)) {
-                flag = 2;
+        if (ContinentOf(this) != ContinentOf(other)) {
+            CityPosition start(mPos32c);
+            CityPosition goal(other->mPos32c);
+            if (!SamePosition(start, gOriginPosition) && goal != gOriginPosition) {
+                CityPosition outward;
+                {
+                    CityPosition center;
+                    CityPosition unit;
+                    outward = Difference(mPos32c, *FUN_00bd9480(&center));
+                    start = ScaledSum(*Vector3_Normalize(&unit, &outward), 15.0f, start);
+                }
+                {
+                    CityPosition center;
+                    CityPosition unit;
+                    outward = Difference(other->mPos32c, *other->FUN_00bd9480(&center));
+                    goal = ScaledSum(*Vector3_Normalize(&unit, &outward), 15.0f, goal);
+                }
+                flag = (((PlanetCells*)SP::PlanetModel())->GetCellValue(&start) != ((PlanetCells*)SP::PlanetModel())->GetCellValue(&goal)) + 1;
             } else {
-                cSPVector3 na, nb;
-                Vector3* pf = FUN_00bd9480(&na);
-                na.x = mPos32c.x - pf->x;
-                na.y = mPos32c.y - pf->y;
-                na.z = mPos32c.z - pf->z;
-                Vector3* nn = Vector3_Normalize(&na, &nb);
-                va.x = nn->x * 15.0f + va.x;
-                va.y = nn->y * 15.0f + va.y;
-                va.z = nn->z * 15.0f + va.z;
-                Vector3* qf = other->FUN_00bd9480(&nb);
-                na.x = other->mPos32c.x - qf->x;
-                na.y = other->mPos32c.y - qf->y;
-                na.z = other->mPos32c.z - qf->z;
-                Vector3* qn = Vector3_Normalize(&na, &nb);
-                vb.x = qn->x * 15.0f + vb.x;
-                vb.y = qn->y * 15.0f + vb.y;
-                vb.z = qn->z * 15.0f + vb.z;
-                int ia = PlanetModel()->GetContinent(&va);
-                int ib = PlanetModel()->GetContinent(&vb);
-                flag = (ia != ib) + 1;
+                flag = 2;
             }
         }
     }
-    void* obj = 0;
+    road = 0;
     if (flag == 0) {
-        void* n = SP::NounManager()->CreateNoun(EA::COM::ClassId(0x2b8a4e7));
-        if (n != 0) {
-            InterCityRoadStub* x = (InterCityRoadStub*)((void*(__thiscall*)(void*, u32))((void**)*(void***)n)[0x0c / 4])(n, 0x2bca14b);
-            obj = x;
-            if (x != 0)
-                ((cInterCityRoad_s00c4_1360*)x)->SetupCities(this, other, 1);
-        }
+        void* noun = Nouns()->CreateNoun(EA::COM::ClassId(0x2b8a4e7));
+        road = noun ? vt1p(noun, 0x0c / 4, (void*)0x2bca14b) : 0;
+        if (road)
+            ((cInterCityRoad_s00c4_1360*)road)->SetupCities(this, other, 1);
     }
     ((RefVec2_s00bd_fd30*)&mRefVec55c)->AddDefault();
-    RefVec2Elem* endA = mRefVec55c.mpEnd;
-    {
-        RefVec2Elem* slotA = endA - 1;
-        void* old = slotA->p0;
-        if (slotA->p0 != (void*)this) {
-            addref(this);
-            slotA->p0 = this;
-            relref(old);
-        }
-        void* old2 = slotA->p4;
-        if (obj != old2) {
-            addref(obj);
-            slotA->p4 = obj;
-            relref(old2);
-        }
-        slotA->f8 = flag;
-    }
+    RefVec2Elem& link = *(mRefVec55c.mpEnd - 1);
+    AssignRef(link.p0, other);
+    AssignRef(link.p4, road);
+    link.f8 = flag;
     ((RefVec2_s00bd_fd30*)&other->mRefVec55c)->AddDefault();
-    RefVec2Elem* endB = other->mRefVec55c.mpEnd;
     {
-        RefVec2Elem* slotB = endB - 1;
-        void* old = slotB->p0;
-        if (slotB->p0 != (void*)this) {
-            addref(this);
-            slotB->p0 = this;
-            relref(old);
-        }
-        void* old2 = slotB->p4;
-        if (obj != old2) {
-            addref(obj);
-            slotB->p4 = obj;
-            relref(old2);
-        }
-        slotB->f8 = flag;
+        RefVec2Elem& backLink = *(other->mRefVec55c.mpEnd - 1);
+        AssignRef(backLink.p0, this);
+        AssignRef(backLink.p4, road);
+        backLink.f8 = flag;
     }
-    if (SP::PlanetModel() != 0) {
+    if (SP::cPlanetModel* planet = SP::PlanetModel()) {
         if (flag == 0)
-            PlanetModel()->FUN_00b8d420(endA[-1].p4);
+            ((void (__thiscall*)(void*, void*))::FUN_00b8d420)(planet, link.p4);
         else if (flag == 1)
-            PlanetModel()->AddEdgeA(this, other);
+            ((cGraphEditor_s00b86500*)planet)->AddEdgeA((unsigned int)this, (unsigned int)other);
         else if (flag == 2)
-            PlanetModel()->AddEdgeB(this, other);
+            ((cGraphEditor_s00b86500*)planet)->AddEdgeB((unsigned int)this, (unsigned int)other);
     }
-    SpeciesCiv* civA = (SpeciesCiv*)mpLog590;
-    SpeciesCiv* civB = (SpeciesCiv*)other->mpLog590;
-    SpeciesCiv* owner;
-    if (civA->mFlag89) {
-        if (civB->mFlag89)
-            return flag;
-        owner = civB;
-    } else {
-        if (!civB->mFlag89)
-            return flag;
-        owner = civA;
+    SpeciesCiv* own = (SpeciesCiv*)mpLog590;
+    SpeciesCiv* others = (SpeciesCiv*)other->mpLog590;
+    if (own->mFlag89 && !others->mFlag89) {
+        ::FUN_00e3c7c0(0x3f5a88f8,
+                       &((CivilizationProfile*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile())->mField504,
+                       &((CivilizationProfile*)((SP::cCivilization_s00be_eb70*)others)->GetSpeciesProfile())->mField504,
+                       (Vector3*)&ZeroPosition(), KeyOf((SpeciesCiv*)SP::NounManager()->GetPlayerCivilization()), KeyOf(others), 0);
+    } else if (others->mFlag89 && !own->mFlag89) {
+        ::FUN_00e3c7c0(0x3f5a88f8,
+                       &((CivilizationProfile*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile())->mField504,
+                       &((CivilizationProfile*)((SP::cCivilization_s00be_eb70*)own)->GetSpeciesProfile())->mField504,
+                       (Vector3*)&ZeroPosition(), KeyOf((SpeciesCiv*)SP::NounManager()->GetPlayerCivilization()), KeyOf(own), 0);
     }
-    SpeciesCiv* player = (SpeciesCiv*)SP::NounManager()->GetPlayerCivilization();
-    Vector3 zero = { 0.0f, 0.0f, 0.0f };
-    FUN_00e3c7c0(0x3f5a88f8, ((char*)((SP::cCivilization_s00be_eb70*)player)->GetSpeciesProfile()) + 0x504, ((char*)((SP::cCivilization_s00be_eb70*)owner)->GetSpeciesProfile()) + 0x504, &zero,
-                 player->mKey40, owner->mKey40, 0);
-    return flag;
 }
 
 // @ 0x00be1820
@@ -13552,65 +13578,70 @@ struct Obj1 {
 };
 enum { kA = 0x18ea1eb, kB = 0x18eb106, kC = 0x18ea2cc, kD = 0x1a56aba };
 
+struct GridOwner { char pad0[0x274]; bool mLinked[14][14]; bool IsLinked(uint32_t i, uint32_t j) const { return mLinked[i][j]; } };
+static __forceinline bool IsPartStunned(void* p) { int r = CombatantOf(p)->IsStunned(); return (bool&)r; }
 // @ 0x00be2440
 void F_be2440(Obj1* a1, Obj2* a2, Obj3* a3)
 {
     uint32_t D[14], C[14], E[14], F[14], ids[14];
     bool ok[14];
-    int i0;
-    for (i0 = 0; i0 < 14; ++i0) D[i0] = 0;
-    for (i0 = 0; i0 < 14; ++i0) C[i0] = 0;
-    for (i0 = 0; i0 < 14; ++i0) E[i0] = 0;
-    for (i0 = 0; i0 < 14; ++i0) F[i0] = 0;
-    for (i0 = 0; i0 < 14; ++i0) ok[i0] = false;
-    for (i0 = 0; i0 < 14; ++i0) ids[i0] = 0;
+    for (uint32_t i = 0; i < 14; ++i) D[i] = 0;
+    for (uint32_t i = 0; i < 14; ++i) C[i] = 0;
+    for (uint32_t i = 0; i < 14; ++i) E[i] = 0;
+    for (uint32_t i = 0; i < 14; ++i) F[i] = 0;
+    for (uint32_t i = 0; i < 14; ++i) ok[i] = false;
+    for (uint32_t i = 0; i < 14; ++i) ids[i] = 0;
     bool grid[14][14];
     memset(grid, 0, sizeof(grid));
 
     if (a1) {
-        if (!a1->GetGrid()) return;
-        for (uint32_t row = 0, off = 0; off < 0xc4; off += 14, ++row) {
-            Item* it = a1->tbl.F_af9ff0(row);
-            if (!it) continue;
-            Wrap* w = it->F_fcc210();
-            if (!w) continue;
-            Part* p = w->Query(0xe9cb8ba);
-            if (!p) continue;
-            if (p->idx.GetFileCount() == 2) continue;
-            if (p->mCount > 0) continue;
-            if (CombatantOf(&p->idx)->IsStunned()) continue;
-            ids[row] = p->GetId();
+        if (!a1->GetGrid())
+            return;
+        for (uint32_t i = 0; i < 14; ++i) {
+            Item* const item = a1->tbl.F_af9ff0(i);
+            if (!item)
+                continue;
+            Wrap* const wrap = item->F_fcc210();
+            if (!wrap)
+                continue;
+            Part* const part = wrap->Query(0xe9cb8ba);
+            if (!part)
+                continue;
+            if (part->idx.GetFileCount() == 2 || part->mCount > 0 || IsPartStunned(&part->idx))
+                continue;
+            ids[i] = part->GetId();
             for (uint32_t j = 0; j < 14; ++j) {
-                const char* p = a1->GetGrid() + off;
-                if (p[j + 0x274])
-                    ((bool*)grid)[off + j] = true;
+                if (((const GridOwner*)a1->GetGrid())->IsLinked(i, j))
+                    grid[i][j] = true;
             }
         }
     } else {
-        if (!a2) return;
+        if (!a2)
+            return;
         for (uint32_t i = 0; i < 14; ++i) {
-            Slot* s = a2->F_ff07a0(i);
-            if (!s) continue;
-            int k = s->mIndex;
-            if (s->mKind == 2) continue;
-            if (s->mCount <= 0) continue;
-            ids[k] = s->mId;
-            for (uint32_t j = 0; j < 14; ++j) {
-                if (a2->F_ff0330(k, j))
-                    grid[k][j] = true;
-            }
+            Slot* const slot = a2->F_ff07a0(i);
+            if (!slot)
+                continue;
+            const int index = slot->mIndex;
+            if (slot->mKind == 2 || slot->mCount <= 0)
+                continue;
+            ids[index] = slot->mId;
+            for (uint32_t j = 0; j < 14; ++j)
+                if (a2->F_ff0330(index, j))
+                    grid[index][j] = true;
         }
     }
 
-    for (int i = 0; i < 14; ++i)
-        if (ids[i] == kA) ok[i] = true;
-
+    uint32_t i;
+    for (i = 0; i < 14; ++i)
+        if (ids[i] == kA)
+            ok[i] = true;
     bool changed;
     do {
         changed = false;
-        for (int i = 0; i < 14; ++i) {
+        for (i = 0; i < 14; ++i) {
             if (ids[i] != 0 && !ok[i]) {
-                for (int j = 0; j < 14; ++j) {
+                for (uint32_t j = 0; j < 14; ++j) {
                     if (ids[j] != 0 && ok[j] && grid[i][j]) {
                         ok[i] = true;
                         changed = true;
@@ -13620,56 +13651,62 @@ void F_be2440(Obj1* a1, Obj2* a2, Obj3* a3)
         }
     } while (changed);
 
-    int n1 = 0, score = 0, n2 = 0;
-    int i, j;
+    int score = 0, n1 = 0, n2 = 0;
     for (i = 0; i < 14; ++i) {
-        uint32_t id = ids[i];
-        if (id != 0 && ok[i]) {
-            if (id == kD) { C[i] += 1; n1 += 1; }
-            if (id == kC) { D[i] += 1; n2 += 1; }
-            for (j = 0; j < 14; ++j) {
-                uint32_t o = ids[j];
-                if (i != j && o != 0) {
-                    if (id == kC && (o == kA || o == kB) && grid[i][j]) { E[i] += 400; score += 400; }
-                    if (id == kD && (o == kA || o == kB) && grid[i][j]) { C[i]++; n1++; }
-                    if (id == kC && o == kD && grid[i][j]) { D[i]++; n2++; }
-                }
+        if (ids[i] == 0 || !ok[i])
+            continue;
+        if (ids[i] == kD) { C[i] += 1; n1 += 1; }
+        if (ids[i] == kC) { D[i] += 1; n2 += 1; }
+        for (uint32_t j = 0; j < 14; ++j) {
+            if (i == j || ids[j] == 0)
+                continue;
+            if (ids[i] == kC && (ids[j] == kA || ids[j] == kB) && grid[i][j]) { E[i] += 400; score += 400; }
+            if (ids[i] == kD && (ids[j] == kA || ids[j] == kB) && grid[i][j]) { C[i] += 1; n1 += 1; }
+            if (ids[i] == kC && ids[j] == kD && grid[i][j]) { D[i] += 1; n2 += 1; }
+        }
+    }
+    const float happiness = SseClamp((float)(n1 - n2 + 5) * 10.0f, 0.0f, 100.0f);
+
+    if (a1) {
+        for (i = 0; i < 14; ++i) {
+            Item* const item = a1->tbl.F_af9ff0(i);
+            if (!item)
+                continue;
+            Wrap* const wrap = item->F_fcc210();
+            if (!wrap)
+                continue;
+            Part* const part = wrap->Query(0xe9cb8ba);
+            if (!part)
+                continue;
+            part->F_bcc6e0(ok[i]);
+            part->mF = F[i];
+            part->mE = E[i];
+            part->mC = C[i];
+            part->mD = D[i];
+        }
+    }
+    if (a2) {
+        for (i = 0; i < 14; ++i) {
+            if (Slot* const slot = a2->F_ff07a0(i)) {
+                slot->mFlag = ok[slot->mIndex];
+                slot->mVal = F[slot->mIndex];
             }
         }
     }
-
-    float res = (float)(n1 - n2 + 5) * 10.0f;
-    if (res < 0.0f) res = 0.0f;
-    if (res > 100.0f) res = 100.0f;
-
     if (a1) {
-        for (int i = 0; i < 14; ++i) {
-            Item* it = a1->tbl.F_af9ff0(i);
-            if (!it) continue;
-            Wrap* w = it->F_fcc210();
-            if (!w) continue;
-            Part* p = w->Query(0xe9cb8ba);
-            if (!p) continue;
-            p->F_bcc6e0(ok[i]);
-            p->mF = F[i]; p->mE = E[i]; p->mC = C[i]; p->mD = D[i];
-        }
-    }
-    if (a2) {
-        for (int i = 0; i < 14; ++i) {
-            Slot* s = a2->F_ff07a0(i);
-            if (s) { s->mFlag = ok[s->mIndex]; s->mVal = F[s->mIndex]; }
-        }
-    }
-    if (a1) {
-        a1->mResult = res;
-        a1->mScore = score; a1->mN1 = n1; a1->mN2 = n2; a1->mScore2 = score;
+        a1->mResult = happiness;
+        a1->mScore = score;
+        a1->mN1 = n1;
+        a1->mN2 = n2;
+        a1->mScore2 = score;
         a1->F_be0020();
     }
     if (a2) {
-        a2->F_ff08b0(res, a3);
+        a2->F_ff08b0(happiness, a3);
         a2->mScore = score;
     }
 }
+
 
 struct NounMgrX
 {
@@ -14676,11 +14713,14 @@ void cAgentAction::UpdateRepair()
                 ((SP::cCombatant*)&pBuilding->mCombatant)->PartialRepair(kRepairFraction);
                 if (mField7f0 == 0) {
                     Position_be3ad0 position = pBuilding->mSpatial.GetPosition();
-                    const float fHeight = pBuilding->mSpatial.GetBoundingBox().mMax.z * kGrowFraction;
+                    const Box_be3ad0& box = pBuilding->mSpatial.GetBoundingBox();
+                    const Position_be3ad0 top(box.mMax.x, box.mMax.y, box.mMax.z);
+                    const float fHeight = top.z * kGrowFraction;
                     position += Normalized_be3ad0(position) * fHeight;
                     ((Effects_be3ad0*)FUN_00b3d240())->PlayEffect(0x3704925, position, pBuilding->mSpatial.GetModelKey());
                 }
             }
+            ++i;
         } else {
             if (((cTribeTool*)pBuilding)->bcc800() > 30000 && !((cNoun_s00c3_f540*)pBuilding)->IsSpecial()) {
                 if (pBuilding) {
@@ -14689,10 +14729,10 @@ void cAgentAction::UpdateRepair()
                     RemoveAgent(pBuilding);
                     pBuilding->Release();
                 }
-                continue;
+            } else {
+                ++i;
             }
         }
-        ++i;
     }
 
     for (int32_t i = 0; i < CountOf_be3ad0(mAgents354); ) {
@@ -14703,13 +14743,14 @@ void cAgentAction::UpdateRepair()
                 if (mField7f0 == 0)
                     ((Effects_be3ad0*)FUN_00b3d240())->PlayEffect(0x3704925, pVehicle->mSpatial.GetPosition(), pVehicle->mSpatial.GetModelKey());
             }
+            ++i;
         } else {
             if (((cVehicle*)pVehicle)->bcd250() > 120000) {
                 (((::ns00be2070::C2X*)this)->*(void (::ns00be2070::C2X::*)(void*, int))&::ns00be2070::C2X::FUN_00be2070)(pVehicle, 0);
-                continue;
+            } else {
+                ++i;
             }
         }
-        ++i;
     }
 }
 

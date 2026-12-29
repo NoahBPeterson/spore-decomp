@@ -117,6 +117,7 @@ bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t nCount, int e
 // ---- items of slice s00c87be0 end
 
 // ---- items of slice s00c88e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const float kFloatOne;
 extern void*   g_vtable1473758[]; // 0x01473758
 uint32_t g_init1695310 = 0; // 0x01695310
 struct Transform;
@@ -609,23 +610,43 @@ void SpatialObjS_s00b308f0::ScaleToFit(float* minSize, float* maxSize)
 
 // @ 0x00c89630
 SpatialObjS_s00b308f0::SpatialObjS_s00b308f0()
-    : vt(g_vtable1473758), mPosition(g_vec1695248), mOrientation(g_quat157a1c8), mLocalExtents(0.5f, 1.0f), mWorldExtents(0.5f, 1.0f)
+    : vt(g_vtable1473758), mPosition(g_vec1695248), mOrientation(g_quat157a1c8)
 {
+    _ReadWriteBarrier();
+    const float one = kFloatOne;
+    mLocalExtents.mn.x = -0.5f;
+    mLocalExtents.mn.y = -0.5f;
+    _ReadWriteBarrier();
+    mLocalExtents.mn.z = 0.0f;
+    mLocalExtents.mx.z = one;
+    _ReadWriteBarrier();
+    mLocalExtents.mx.x = 0.5f;
+    mLocalExtents.mx.y = 0.5f;
+
+    mWorldExtents.mn.x = -0.5f;
+    mWorldExtents.mn.y = -0.5f;
+    mWorldExtents.mn.z = 0.0f;
+    mWorldExtents.mx.x = 0.5f;
+    mWorldExtents.mx.y = 0.5f;
+    mWorldExtents.mx.z = one;
+    _ReadWriteBarrier();
+
     f80 = 12.0f;
     mFlags = 0;
     m54 = 0;
     m58 = 0;
-    m5c = 1.0f;
-    m60 = 1.0f;
-    f64 = 1.0f;
+    m5c = one;
+    m60 = one;
+    f64 = one;
     f68 = 0.0f;
     b6c = 0; b6d = 0; b6e = 0;
     b72 = 0; b73 = 0;
     b78 = 0;
-    f7c = 1.0f;
+    f7c = one;
     f84 = 5.0f;
     f88 = 0.0f;
-    f8c = 1.0f;
+    f8c = one;
+    _ReadWriteBarrier();
     b6f = 1; b70 = 1; b71 = 1;
     b74 = 1; b75 = 1; b76 = 1; b77 = 1;
     m90 = 0; m94 = 0; m98 = 0;

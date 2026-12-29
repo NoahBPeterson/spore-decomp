@@ -1,4 +1,6 @@
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWinControls/IWinButton.h"
 // Functions near 0x00f30000 moved here from match/slices.  Each slice's helper
 // types live in their own namespace so the different stand-ins do not collide.
 #include "types.h"
@@ -3679,7 +3681,7 @@ struct PropertyValue {
         const uint32_t* p = (mnFlags & 0x30) ? (const uint32_t*)mpData : &mValueUInt32;
         return *p;
     }
-    void SetValueUInt32(uint32_t v) { mValueUInt32 = v; mnFlags = 0; mnType = 10; }
+    void SetValueUInt32(uint32_t v) { mValueUInt32 = v; mnType = 10; mnFlags = 0; }
 };
 
 struct PropertyList {
@@ -3753,7 +3755,7 @@ template <class T> struct PodVector {
     }
     void clear() { erase(mpBegin, mpEnd); }
     void DoInsertValue(T* pos, const T& value);                    // 0x00455660
-    void DoInsertValues(T* pos, unsigned n, const T& value);       // 0x004b0a10
+    __declspec(noalias) void DoInsertValues(T* pos, unsigned n, const T& value);       // 0x004b0a10
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -3780,7 +3782,7 @@ struct InlineKeyVector {
     ResourceKey* mpBegin; ResourceKey* mpEnd; ResourceKey* mpCapacity; sp_vector_allocator_s00f36450 mAllocator;
     __forceinline ResourceKey* erase(ResourceKey* first, ResourceKey* last)
     {
-        CopyRange(last, mpEnd, first);
+        for (ResourceKey* p = CopyRange(last, mpEnd, first); p < mpEnd; ++p) {}
         mpEnd -= (last - first);
         return first;
     }
@@ -3794,7 +3796,15 @@ struct Vector3Vector {
     void push_back(const Vector3_s00f36450& value)
     {
         if (mpEnd < mpCapacity)
-            ::new(mpEnd++) Vector3_s00f36450(value);
+            ::new(mpEnd++) Vector3_s00f36450(&value.x);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void push_back(float x, float y, float z)
+    {
+        const Vector3_s00f36450 value(x, y, z);
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) Vector3_s00f36450(value.x, value.y, value.z);
         else
             DoInsertValue(mpEnd, value);
     }
@@ -3832,7 +3842,7 @@ struct InlineTransformVector {
     cSPTransform2* mpBegin; cSPTransform2* mpEnd; cSPTransform2* mpCapacity; sp_vector_allocator_s00f36450 mAllocator;
     cSPTransform2* erase(cSPTransform2* first, cSPTransform2* last)
     {
-        CopyRange(last, mpEnd, first);
+        for (cSPTransform2* p = CopyRange(last, mpEnd, first); p < mpEnd; ++p) {}
         mpEnd -= (last - first);
         return first;
     }
@@ -4027,7 +4037,7 @@ void cTemplateF368B0::ReadParameters()
             mVec3s.push_back(vecs[i]);
     }
     else {
-        mVec3s.push_back(Vector3_s00f36450(0.4f, 0.4f, 0.4f));
+        mVec3s.push_back(0.4f, 0.4f, 0.4f);
     }
 
     int floatCount = 0;
@@ -4063,8 +4073,13 @@ void cTemplateF368B0::ReadParameters()
         mFloats3C.resize(mKeys.size(), 1.0f);
 
     ReadFloatArray(mpPropList, 0x7a6aa70b, 0xd, &mFloats8C);
-    if (mFloats8C.empty() || mFloats8C.size() != (unsigned)mKeys.size())
+    if (!mFloats8C.empty()) {
+        if (mFloats8C.size() != (unsigned)mKeys.size())
+            mFloats8C.resize(mKeys.size(), mVecC8.x);
+    }
+    else {
         mFloats8C.resize(mKeys.size(), mVecC8.x);
+    }
 
     mKeys2.clear();
     mTransforms2.clear();
@@ -4077,17 +4092,18 @@ void cTemplateF368B0::ReadParameters()
         uint32_t* values = 0;
         GetPropertyAsUInt32Array(mpPropList, 0x40cf84f, n, values);
         if (n > 0) {
-            mUInt160 = values[0];
+            uint32_t value = *values;
+            mUInt160 = value;
+            const uint32_t& storedValue = mUInt160;
             PropertyValue prop;
-            prop.SetValueUInt32(values[0]);
+            prop.SetValueUInt32(storedValue);
             mpPropList->SetProperty(0x56b14f05, &prop);
         }
     }
     ReadUIntInline(mpPropList, 0x56b14f05, mUInt160);
 
-    mKeyF4.instanceID = 0;
-    mKeyF4.typeID = 0;
-    mKeyF4.groupID = 0;
+    const ResourceKey noKey = { 0, 0, 0 };
+    mKeyF4 = noKey;
     GetPropertyAsKey(mpPropList, 0x48c74c5c, mKeyF4);
 }
 
@@ -6053,7 +6069,7 @@ extern "C" bool __cdecl FUN_00f39470(int a4, int a8)
 // ------------------------------------------------------------------ s00f392b0
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cVarListSerializer.h"
-struct IRefCountPtr { IRefCountPtr(EA::COM::IRefCount*); };
+struct IRefCountPtr { __declspec(noalias) IRefCountPtr(EA::COM::IRefCount*); };
 struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };
 namespace SP { class cIObjectDatabaseOStream; namespace W1G2_55 { struct Key; unsigned int FindModelPart(Key*, unsigned int); } }
 extern "C" void* QueryB(const void*);
@@ -6170,6 +6186,7 @@ struct GameA {                    // *(g + 0x74)
   uint32_t pad8;
   uint32_t padc;
   DataRecord* mpRecord;           // +0x10
+  DataRecord* GetRecord() const { return mpRecord; }
   __forceinline uint32_t GetThing() { return ::s00f3c060::GetThing(); }   // 0x00f3c0e0
   uint32_t GetCount();            // 0x00f3be30
 };
@@ -6196,6 +6213,7 @@ struct GameRec {                  // *(A + 0x10): string slots
   uint32_t pad0[0x74 / 4];
   GameA* mpA;                     // +0x74
   GameB* mpB;                     // +0x78
+  GameB* GetB() const { return mpB; }
   uint32_t pad1[(0xcc - 0x7c) / 4];
   int mMode;                      // +0xcc
   void FUN_00ef1930(int p, float time);   // 0x00ef1930
@@ -6237,188 +6255,195 @@ static __forceinline void AssignLocalized(EditorObject* out, uint32_t table, uin
   *out = s.GetText();
 }
 
+struct TokenKey_s00f39580 {                                     // EA::ResourceMan::Key
+  uint32_t mInstance, mType, mGroup;
+  TokenKey_s00f39580() : mInstance(0), mType(0), mGroup(0) {}
+  TokenKey_s00f39580(const TokenKey_s00f39580& o) : mInstance(o.mInstance), mType(o.mType), mGroup(o.mGroup) {}
+};
+struct TokenResource_s00f39580 {                                // EA::AutoRefCount<resource>
+  RefObj* mpObject;
+  TokenResource_s00f39580() : mpObject(0) {}
+  ~TokenResource_s00f39580() { if (mpObject) mpObject->Release(); }
+};
+struct TokenNameSource_s00f39580 {                              // EA::AutoRefCount<...>, built from a query of the resource
+  RefObj* mpObject;
+  __forceinline TokenNameSource_s00f39580(void* p) { ((::IRefCountPtr*)this)->IRefCountPtr::IRefCountPtr((::EA::COM::IRefCount*)p); }   // 0x00572660
+  ~TokenNameSource_s00f39580() { if (mpObject) mpObject->Release(); }
+};
+
 static __forceinline cSim* Game() { return *(cSim**)&gpGlobalUI; }
+#define SCENARIO_SCORES() ((::UI::cScenarioPlayProgressBar_s00f1_8eb0*)Game()->GetB())
+#define SCENARIO_NAMES(type) ((type*)Game()->GetB())
+#define SET_LOCALIZED(table, instance)                   \
+  {                                                      \
+    ::SP::cString text(table, instance, 0);              \
+    *out = text.c_str();                                 \
+  }
+#define SET_NUMBER(value)                                \
+  {                                                      \
+    const uint32_t number = (value);                     \
+    EA::Locale::SetNumberString((uint64_t)number, buf, 64); \
+    *out = buf;                                          \
+  }
 
 // @ 0x00f39580
+// The text for one token of a scenario's strings.
 bool cCivTokenTranslator::TranslateToken(const wchar_t* token, EditorObject* out)
 {
   wchar_t buf[64];
-  const wchar_t* text;
-  ResKey key;
-  RefHolder res;
-  RefLocal ref;
-  uint32_t hash = EA::Hash::FNV1_String16(token, 0x811c9dc5, 1);
-  switch (hash) {
+  switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
   case 0x1204c9cd:
-    text = Game()->mpA->sub.s3();
+    *out = Game()->mpA->sub.s3();
     break;
   case 0x04e6465a:
-    { uint64_t n = (uint64_t)Game()->mpB->f19c60(mIndex);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(SCENARIO_SCORES()->GetDelta(mIndex))
     break;
   case 0x130b98d0:
-    Game()->mpB->f1ba50(mIndex, out);
-    return true;
+    SCENARIO_NAMES(::PB_s00f1_ae10)->GetInfo(mIndex, out);
+    break;
   case 0x18e94bc0: {
-    uint32_t v = mpData->f0c;
-    if (v == 0) {
-      AssignLocalized(out, 0x21851ebe, 0x7b53a1f);
-      return true;
-    }
-    { uint64_t n = (uint64_t)v;
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    const uint32_t limit = mpData->f0c;
+    if (limit)
+      SET_NUMBER(limit)
+    else
+      SET_LOCALIZED(0x21851ebe, 0x7b53a1f)
     break;
   }
   case 0x138ab6cc:
-    return FUN_00eed920(&mSub, out);
+    return ::f00eed920((int)&mSub, (int)out);
   case 0x28b0ccfd:
-    { uint64_t n = (uint64_t)Game()->mpB->f19c20(mIndex);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(SCENARIO_SCORES()->GetField2(mIndex))
     break;
   case 0x30a6b541:
-    text = Game()->mpA->mpRecord->mTextB8.Text();
+    *out = Game()->mpA->GetRecord()->mTextB8.Text();
     break;
-  case 0x29ba9b78:
-    { uint64_t n = (uint64_t)Game()->mpA->GetThing() + 1;
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+  case 0x29ba9b78: {
+    const uint32_t thing = ((int (__thiscall*)(void*))&::s00f3c060::GetThing)(Game()->mpA);
+    EA::Locale::SetNumberString((uint64_t)thing + 1, buf, 64);
+    *out = buf;
     break;
+  }
   case 0x343fa5e1:
     if (Game()->mMode == 2)
-      Game()->mpB->f1bcd0(mIndex, out);
+      SCENARIO_NAMES(::PB)->GetNameD(mIndex, out);
     else
-      Game()->mpB->f1bc00(mpData->f08, out);
-    return true;
-  case 0x485be3a2: {
-    AssignLocalized(out, 0x623d2fc0, 0x7ceb16b);
-    return true;
-  }
+      SCENARIO_NAMES(::FreeName)->Name(mpData->f08, out);
+    break;
+  case 0x485be3a2:
+    SET_LOCALIZED(0x623d2fc0, 0x7ceb16b)
+    break;
   case 0x37f56d0a: {
-    DataRecord* rec = Game()->mpA->mpRecord;
-    const ResKey& src = rec ? *(ResKey*)&rec->key : ResKey();
-    key = src;
-    key.typeId = 0x30bdee3;
-    res.mp = 0;
-    bool ok = false;
-    if (key.instanceId) {
-      ResManager* mgr = GetManager();
-      if (mgr->GetResource(&key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
-        ref.Init(HolderGet(&res));
-        if (ref.mp) {
-          *out = ref.mp->GetName();
-          ref.mp->Release();
-          ok = true;
-        }
+    DataRecord* const record = Game()->mpA->GetRecord();
+    TokenKey_s00f39580 key(record ? *(const TokenKey_s00f39580*)record->key : TokenKey_s00f39580());
+    key.mType = 0x30bdee3;
+    TokenResource_s00f39580 resource;
+    if (key.mInstance && ((ResManager*)::SP::ResourceManager())->GetResource((ResKey*)&key, (RefObj**)((::AutoRefCount*)&resource)->AsPPTypeParam(), 0, 0, 0, 0)) {
+      const TokenNameSource_s00f39580 source(::QueryB(&resource));
+      if (source.mpObject) {
+        *out = source.mpObject->GetName();
+        break;
       }
     }
-    if (!ok) out->clear();
-    if (res.mp) res.mp->Release();
-    return true;
+    out->clear();
+    break;
   }
   case 0x6c012eb6:
     return FUN_00f39470((int)&mSub, (int)out);
   case 0x9b683fc0:
-    { uint64_t n = (uint64_t)Game()->mpB->f19c40(mIndex);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(SCENARIO_SCORES()->GetField3(mIndex))
     break;
   case 0x761e22e9: {
-    int ms = Game()->mpB->f19190();
-    FormatTime(0, (ms / 1000) / 60, (ms / 1000) % 60, buf, 64, g_TimeFormat);
-    text = buf;
+    const int seconds = SCENARIO_NAMES(::cCreatureInfo_s00f1_9190)->ElapsedMs() / 1000;
+    const int& perMinute = 60;
+    FormatTime(0, seconds / perMinute, seconds % perMinute, buf, 64, g_TimeFormat);
+    *out = buf;
     break;
   }
   case 0x9f5ea311:
     if (Game()->mMode == 2)
-      Game()->mpB->f1bcb0(mIndex, out);
+      SCENARIO_NAMES(::PB)->GetNameC(mIndex, out);
     else
-      Game()->mpB->f1bc00(mpData->f04, out);
-    return true;
-  case 0xa88362d5: {
-    *out = Game()->mpA->mpRecord->mText7c.Text();
-    if (out->mpBegin == out->mpEnd) {
-      AssignLocalized(out, 0x21851ebe, 0x71877c1);
-    }
-    return true;
-  }
+      SCENARIO_NAMES(::FreeName)->Name(mpData->f04, out);
+    break;
+  case 0xa88362d5:
+    *out = Game()->mpA->GetRecord()->mText7c.Text();
+    if (out->mpBegin == out->mpEnd)
+      SET_LOCALIZED(0x21851ebe, 0x71877c1)
+    break;
   case 0xa1348ef8:
-    Game()->mpB->f1bcf0(Game()->mpB->mField0d4, out);
-    return true;
+    SCENARIO_NAMES(::cSPEditorVerbTray)->GetName(Game()->GetB()->mField0d4, (::WString_s00f1_bcf0*)out);
+    break;
   case 0xaf0bd59a:
     *out = mStr54;
-    return true;
-  case 0xb6c323fd: {
-    AssignLocalized(out, 0x3dade1bb, 0x7ec9f8a);
-    return true;
-  }
+    break;
+  case 0xb6c323fd:
+    SET_LOCALIZED(0x3dade1bb, 0x7ec9f8a)
+    break;
   case 0xafffb8e5:
-    Game()->mpB->GetNameB(out);
-    return true;
-  case 0xb88af570:
-    EA::Locale::SetNumberString((double)(Game()->mpB->f19d10() * 100.0f), buf, 64, 0);
+    SCENARIO_NAMES(::PB_s00f1_ae10)->GetNameB(out);
+    break;
+  case 0xb88af570: {
+    const float percent = SCENARIO_NAMES(::cScenarioPlayProgressBar_s00f1_9d10)->ScanFrac() * 100.0f;
+    EA::Locale::SetNumberString((double)percent, buf, 64, 0);
     *out = buf;
     *out += g_PercentSign;
-    return true;
+    break;
+  }
   case 0xc145b09a:
-    text = Game()->mpA->mpRecord->mTextF4.Text();
+    *out = Game()->mpA->GetRecord()->mTextF4.Text();
     break;
   case 0xbbf42260:
-    Game()->mpB->GetNameA(out);
-    return true;
+    SCENARIO_NAMES(::PB_s00f1_ae10)->GetNameA(out);
+    break;
   case 0xc5dc967b: {
-    unsigned a = Game()->mpB->f19c60(mIndex);
-    unsigned b = Game()->mpB->f19c40(mIndex);
-    { uint64_t n = (uint64_t)(b - a);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    const int delta = SCENARIO_SCORES()->GetDelta(mIndex);
+    const int total = SCENARIO_SCORES()->GetField3(mIndex);
+    SET_NUMBER(total - delta)
     break;
   }
   case 0xcaba45ad:
-    return FUN_00eeea50(&mSub, out);
-  case 0xca3921ce: {
-    AssignLocalized(out, 0x623d2fc0, 0x7ceb16a);
-    return true;
-  }
+    return ::FUN_00eeea50((AssetRef*)&mSub, out);
+  case 0xca3921ce:
+    SET_LOCALIZED(0x623d2fc0, 0x7ceb16a)
+    break;
   case 0xcc67937a:
     return FUN_00f392b0(*(const ResKey*)&mSub, out, mField20);
   case 0xdc8470cc: {
-    cString_s00f392b0 s;
+    ::SP::cString text;
     if (FUN_00f39130(&mSub))
-      s.Load(0x623d2fc0, 0x7ceb169, 0);
+      text.Load(0x623d2fc0, 0x7ceb169, 0);
     else
-      s.Load(0x623d2fc0, 0x7ceb16a, 0);
-    *out = s.GetText();
-    return true;
+      text.Load(0x623d2fc0, 0x7ceb16a, 0);
+    *out = text.c_str();
+    break;
   }
   case 0xda3ea6ed:
-    text = Game()->mpA->sub.s1();
+    *out = Game()->mpA->sub.s1();
     break;
   case 0xde2f1218:
-    text = Game()->mpA->sub.s1();
+    *out = Game()->mpA->sub.s1();
     break;
   case 0xe3410f82:
-    text = mStr34.mpBegin;
+    *out = mStr34.mpBegin;
     break;
   case 0xe3410f81:
-    text = mStr24.mpBegin;
+    *out = mStr24.mpBegin;
     break;
   case 0xe4e48c5c:
     *out = mStr44;
-    return true;
+    break;
   case 0xf89ca4c4:
-    { uint64_t n = (uint64_t)Game()->mpA->GetCount();
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(Game()->mpA->GetCount())
     break;
   default:
     return BaseTranslate(token, out);
   }
-  *out = text;
   return true;
 }
+#undef SET_NUMBER
+#undef SET_LOCALIZED
+#undef SCENARIO_NAMES
+#undef SCENARIO_SCORES
 
 // ---------------------------------------------------------------------------
 // PropertyValue helpers used by the mission progress/collectable text builders.
@@ -6788,6 +6813,7 @@ typedef void  (__thiscall *PF_Void1u)(void*, unsigned);
 typedef void  (__thiscall *PF_Void1f)(void*, float);
 typedef void  (__thiscall *PF_Void1p)(void*, void*);
 typedef void  (__thiscall *PF_Void2ii)(void*, int, int);
+typedef void  (__thiscall *PF_Void2ib)(void*, int, bool);
 typedef void  (__thiscall *PF_Void2ip)(void*, int, void*);
 typedef char  (__thiscall *PF_Char3uup)(void*, unsigned, unsigned, void**);
 typedef unsigned (__thiscall *PF_U0)(void*);
@@ -6832,10 +6858,10 @@ struct cPlanetModel_s00b8_d190 {
     __forceinline void f33710() { ((::s00f32880::cSphere*)this)->RefreshScenario(); }                 // 0xf33710
     void  f32410();                 // 0xf32410
     __forceinline void f33580(float v) { ((::s00f32880::cSphere*)this)->SetScale(v); }          // 0xf33580
-    __forceinline void f335e0(int b) { ((::s00f32880::cSphere*)this)->SetEnabled(b != 0); }            // 0xf335e0
+    __forceinline void f335e0(bool b) { ((::s00f32880::cSphere*)this)->SetEnabled(b); }            // 0xf335e0
     __forceinline void f31de0(float v) { ((::TerraformState_s00f32240*)this)->setD0(v); }
     __forceinline void f31d80(float v) { ((::TerraformState_s00f32240*)this)->setCC(v); }
-    void  f31ed0(int b);            // 0xf31ed0
+    void  f31ed0(bool b);          // 0xf31ed0
     void  f32240(float v);          // 0xf32240
     __forceinline void bbe0(int a, int b) { ((::cChecklist*)this)->f_efbbe0(a, b); }       // 0xefbbe0 ToggleHint
     void  eb80(int a, void* alloc); // 0x82eb80
@@ -6857,7 +6883,7 @@ __forceinline bool GetPropertyAsVector2(const void* props, unsigned key, float* 
 struct Msg {
     char     pad0[8];
     unsigned id;        // +08
-    float    f0c;       // +0c
+    union { float f0c; unsigned mControl; };   // +0c
     int      i10;       // +10
     int      i14;       // +14
 };
@@ -6875,7 +6901,7 @@ struct CPanel {
     ::EA::UTFWin::IWindow* root;
     void* m00f3a470();                              // 0x00f3a470
     void  m00f3a4e0(int id, int value);             // 0x00f3a4e0
-    void  m00f3a540(int arg);                       // 0x00f3a540
+    void  m00f3a540(bool arg);                     // 0x00f3a540
     char  m00f3a630(void* win);                     // 0x00f3a630
     void  m00f3aa30();                              // 0x00f3aa30
     char  m00f3ac00(void* win, Msg* msg);           // 0x00f3ac00
@@ -6943,7 +6969,7 @@ void CPanel::m00f3a4e0(int id, int value)
 }
 
 // @ 0x00f3a540
-void CPanel::m00f3a540(int arg)
+void CPanel::m00f3a540(bool arg)
 {
     char* s = (char*)this;
     void* wm = *(void**)(s + 0xc);
@@ -6953,13 +6979,13 @@ void CPanel::m00f3a540(int arg)
     void* b = ((PF_P1u)VTOF(a)[0xc / 4])(a, 0x8ed27e7a);
     if (b == 0)
         return;
-    ((PF_Void2ii)VTOF(b)[0x28 / 4])(b, 4, arg);
+    ((PF_Void2ib)VTOF(b)[0x28 / 4])(b, 4, arg);
 
     unsigned ids[4] = { 0x7ab9c60, 0x7ab9c61, 0x7ab9c62, 0x7ab9c63 };
     for (int i = 0; i < 4; i++) {
         void* w2 = ((PF_P2ii)VTOF(*(void**)(s + 0xc))[0xf0 / 4])(*(void**)(s + 0xc), ids[i], 1);
         if (w2)
-            ((PF_Void2ii)VTOF(w2)[0x7c / 4])(w2, 1, arg);
+            ((PF_Void2ib)VTOF(w2)[0x7c / 4])(w2, 1, arg);
     }
 }
 
@@ -7427,147 +7453,170 @@ void CPanel::m00f3aa30()
         f_00f47380(str.begin);
 }
 
-// @ 0x00f3ac00
-char CPanel::m00f3ac00(void* win, Msg* msg)
+struct ClockHandler_s00f3ac00 {                    // the panel from its message handler base (+0x08) on
+    void* mpVtable;
+    ::EA::UTFWin::IWindow* mpRoot;                  // panel +0x0c
+    char pad08[0x24 - 0x08];
+    float mfDragStartX;                             // panel +0x2c
+    float mfDragStartAngle;                         // panel +0x30
+    bool mbDragging;                                // panel +0x34
+    float mfDialWidth;                              // panel +0x38
+    bool mbHoldingTime;                             // panel +0x3c
+    __forceinline bool OnMessage(::EA::UTFWin::IWindow* win, Msg* msg);
+    __forceinline CPanel* Panel() { return (CPanel*)((char*)this - 8); }
+};
+struct ClockUI_s00f3ac00 {
+    char pad00[0x18];
+    ::s00f32880::cSphere* mpSphere;              // +0x18
+    char pad1c[0xd4 - 0x1c];
+    cPlanetModel_s00b8_d190* mpChecklist;           // +0xd4
+};
+enum {                                              // the panel's sliders
+    kSliderSpeed_s00f3ac00 = 0x7183c38, kSliderSize_s00f3ac00 = 0x71842d8, kSliderScenario_s00f3ac00 = 0x72ff8e8
+};
+
+// Messages of the time-of-day panel: dragging the dial, the sliders and the two check buttons.
+__forceinline bool ClockHandler_s00f3ac00::OnMessage(::EA::UTFWin::IWindow* win, Msg* msg)
 {
-    char* b = (char*)this - 8;
-    CPanel* self = (CPanel*)((char*)this - 8);
-    char* game = *(char**)((char*)gpGlobalUI + 0x18);
-    cPlanetModel_s00b8_d190* gm = (cPlanetModel_s00b8_d190*)game;
-    bool result = false;
+    ::s00f32880::cSphere* const sphere = ((ClockUI_s00f3ac00*)gpGlobalUI)->mpSphere;
+    bool handled = false;
 
     switch (msg->id) {
     case 6:
-        if (((PF_U0)VTOF(win)[0x1c / 4])(win) != 0x73bec90)
-            break;
-        {
-            void* wm = f_0067caa0();
-            ((PF_Void2ip)VTOF(wm)[0x58 / 4])(wm, 1, win);
-            ((PF_Void1u)VTOF(win)[0x78 / 4])(win, 0x747d67c);
-            *(char*)(b + 0x34) = 1;
-            *(float*)(b + 0x30) = *(float*)(game + 0xd4);
-            *(float*)(b + 0x2c) = msg->f0c;
-            if (*(char*)(b + 0x3c) != 0)
-                break;
-            gm->f33bf0();
-            *(char*)(b + 0x3c) = 1;
-            return result;
+        if (win->GetId() == 0x73bec90) {
+            ::SP::WindowManager()->SetCaptureTarget(1, win);
+            win->SetCursor(0x747d67c);
+            mbDragging = true;
+            mfDragStartAngle = ((DayCycle*)sphere)->dayFraction;
+            mfDragStartX = msg->f0c;
+            if (!mbHoldingTime) {
+                ((::s00f338c0::cTerrainSphere*)sphere)->ResetCurrent();
+                mbHoldingTime = true;
+            }
         }
+        break;
+
     case 7:
-        if (((PF_U0)VTOF(win)[0x1c / 4])(win) != 0x73bec90)
-            break;
-        if (*(char*)(b + 0x34) == 0)
-            break;
-        {
-            void* wm = f_0067caa0();
-            ((PF_Void2ip)VTOF(wm)[0x5c / 4])(wm, 1, win);
-            ((PF_Void1u)VTOF(win)[0x78 / 4])(win, 0x747d67b);
-            *(char*)(b + 0x34) = 0;
-            ((cPlanetModel_s00b8_d190*)*(void**)((char*)gpGlobalUI + 0xd4))->bbe0(0xa1, 0xa2);
-            if (*(char*)(b + 0x3c) == 0)
-                break;
-            gm->f34560();
-            *(char*)(b + 0x3c) = 0;
-            return result;
+        if (win->GetId() == 0x73bec90 && mbDragging) {
+            ::SP::WindowManager()->ReleaseCapture(1, win);
+            win->SetCursor(0x747d67b);
+            mbDragging = false;
+            ((ClockUI_s00f3ac00*)gpGlobalUI)->mpChecklist->bbe0(0xa1, 0xa2);
+            if (mbHoldingTime) {
+                ((void (__fastcall*)(void*))&::FUN_00f34560)(sphere);
+                mbHoldingTime = false;
+            }
         }
+        break;
+
     case 8:
-        if (((PF_U0)VTOF(win)[0x1c / 4])(win) != 0x73bec90)
-            break;
-        if (*(char*)(b + 0x34) == 0)
-            break;
-        {
-            float v = (msg->f0c - *(float*)(b + 0x2c)) * (-1.0f / *(float*)(b + 0x38)) * g_15b02d8
-                      + *(float*)(b + 0x30);
-            gm->f33580(v - (float)floor(v));
-            self->m00f3aa30();
-            return result;
+        if (win->GetId() == 0x73bec90 && mbDragging) {
+            const float angle = (msg->f0c - mfDragStartX) * (-1.0f / mfDialWidth) * g_15b02d8 + mfDragStartAngle;
+            sphere->SetScale(angle - (float)floor(angle));
+            Panel()->m00f3aa30();
         }
+        break;
+
     case 12:
-        if (((PF_U0)VTOF(win)[0x1c / 4])(win) != 0x7393e58)
-            break;
-        ((PF_Void0)VTOF(win)[0x90 / 4])(win);
-        return result;
+        if (win->GetId() == 0x7393e58)
+            win->Invalidate();
+        break;
+
     case 13:
-        if (((PF_U0)VTOF(win)[0x1c / 4])(win) != 0x7393e58)
+        if (win->GetId() == 0x7393e58)
+            m00f3a1e0(mpRoot->GetChild(0x73a7978, true), win);
+        break;
+
+    case 0x7a44749:                                 // a slider let go
+        switch (msg->mControl) {
+        case kSliderSpeed_s00f3ac00:
+        case kSliderSize_s00f3ac00:
+        case kSliderScenario_s00f3ac00:
+            if (msg->i14 != msg->i10) {
+                if (msg->mControl == kSliderScenario_s00f3ac00)
+                    sphere->RefreshScenario();
+                ((void (__fastcall*)(void*))&::FUN_00f34560)(sphere);
+            }
+            else
+                ((cPlanetModel_s00b8_d190*)sphere)->f32410();
+            handled = true;
+        }
+        break;
+
+    case 0xef00a884:                                // a slider moved
+        switch (msg->mControl) {
+        case kSliderScenario_s00f3ac00: {
+            const int& percent = msg->i14;
+            const float value = percent * 0.01f;
+            ((::TerraformState_s00f32240*)sphere)->fit(value);
+            Panel()->m00f3a4e0(0x73a55a0, percent);
+            f_005ca880(0x2d06b2b4, value);
+            handled = true;
             break;
-        {
-            void* wm = *(void**)(b + 0xc);
-            void* w2 = ((PF_P2ii)VTOF(wm)[0xf0 / 4])(wm, 0x73a7978, 1);
-            m00f3a1e0(w2, win);
         }
-        return result;
-    case 0x7a44749:
-        {
-            int id = msg->i10;
-            if (id != 0x7183c38 && id != 0x71842d8 && id != 0x72ff8e8)
-                break;
-            if (msg->i14 == msg->i10) {
-                gm->f32410();
-                return 1;
-            }
-            if (id == 0x72ff8e8)
-                gm->f33710();
-            gm->f34560();
-            return 1;
+        case kSliderSize_s00f3ac00: {
+            const int& percent = msg->i14;
+            ((::TerraformState_s00f32240*)sphere)->setD0(percent * 0.01f);
+            Panel()->m00f3a4e0(0x73a5550, percent);
+            handled = true;
+            break;
         }
-    case 0x7a4489c:
-        {
-            int id = msg->i10;
-            if (id == 0x7183c38 || id == 0x71842d8 || id == 0x72ff8e8) {
-                gm->f33bf0();
-                result = true;
-            }
+        case kSliderSpeed_s00f3ac00:
+            ((::TerraformState_s00f32240*)sphere)->setCC(::s00f392b0::FUN_00f3a120(msg->i14));
+            Panel()->m00f3a4e0(0x73a5598, msg->i14);
+            handled = true;
+            break;
         }
         break;
-    case 0x287259f6:
-        if (((PF_U0)VTOF(win)[0x1c / 4])(win) == 0x74261f8) {
-            void* child = ((PF_P1u)VTOF(win)[0xc / 4])(win, 0x8ed27e7a);
-            if (child == 0)
-                break;
-            bool bb = ((((PF_U0)VTOF(child)[0x20 / 4])(child) >> 2) & 1) != 0;
-            f_00435ed0(bb ? 0x9316596c : 0x72b10481, f_00435e90());
-            gm->f33bf0();
-            gm->f335e0(bb);
-            gm->f34560();
-            return result;
+
+    case 0x287259f6:                                // a check button
+        switch (win->GetId()) {
+        case 0x899eb157: {
+            ::EA::UTFWinControls::IWinButton* const button = (::EA::UTFWinControls::IWinButton*)FUN_005ca960(win);
+            if (button) {
+                const bool isChecked = (button->GetButtonState() >> 2) & 1;
+                ::RecordEvent2(0xe76c9b4f, ::GetRecorderState());
+                Panel()->m00f3a540(isChecked);
+                ((::s00f338c0::cTerrainSphere*)sphere)->ResetCurrent();
+                ((cPlanetModel_s00b8_d190*)sphere)->f31ed0(isChecked);
+                ((void (__fastcall*)(void*))&::FUN_00f34560)(sphere);
+            }
+            break;
         }
-        if (((PF_U0)VTOF(win)[0x1c / 4])(win) == 0x899eb157) {
-            void* btn = FUN_005ca960(win);
-            if (btn == 0)
-                break;
-            bool bb = ((((PF_U0)VTOF(btn)[0x20 / 4])(btn) >> 2) & 1) != 0;
-            f_00435ed0(0xe76c9b4f, f_00435e90());
-            self->m00f3a540(bb);
-            gm->f33bf0();
-            gm->f31ed0(bb);
-            gm->f34560();
-            return result;
+        case 0x74261f8: {
+            ::EA::UTFWinControls::IWinButton* const button = (::EA::UTFWinControls::IWinButton*)((PF_P1u)VTOF(win)[0xc / 4])(win, 0x8ed27e7a);
+            if (button) {
+                const bool isChecked = (button->GetButtonState() >> 2) & 1;
+                if (isChecked)
+                    ::RecordEvent2(0x9316596c, ::GetRecorderState());
+                else
+                    ::RecordEvent2(0x72b10481, ::GetRecorderState());
+                ((::s00f338c0::cTerrainSphere*)sphere)->ResetCurrent();
+                sphere->SetEnabled(isChecked);
+                ((void (__fastcall*)(void*))&::FUN_00f34560)(sphere);
+            }
+            break;
+        }
         }
         break;
-    case 0xef00a884:
-        {
-            int id = msg->i10;
-            if (id == 0x7183c38) {
-                gm->f31d80(::s00f392b0::FUN_00f3a120(msg->i14));
-                self->m00f3a4e0(0x73a5598, msg->i14);
-                return 1;
-            }
-            if (id == 0x71842d8) {
-                gm->f31de0((float)msg->i14 * *(float*)&kFloatHundredth);
-                self->m00f3a4e0(0x73a5550, msg->i14);
-                return 1;
-            }
-            if (id == 0x72ff8e8) {
-                int v = msg->i14;
-                gm->f32240((float)v * *(float*)&kFloatHundredth);
-                self->m00f3a4e0(0x73a55a0, msg->i14);
-                f_005ca880(0x2d06b2b4, (float)v * *(float*)&kFloatHundredth);
-                return 1;
-            }
+
+    case 0x7a4489c:                                 // a slider taken hold of
+        switch (msg->mControl) {
+        case kSliderSpeed_s00f3ac00:
+        case kSliderSize_s00f3ac00:
+        case kSliderScenario_s00f3ac00:
+            ((::s00f338c0::cTerrainSphere*)sphere)->ResetCurrent();
+            handled = true;
         }
         break;
     }
-    return result;
+    return handled;
+}
+
+// @ 0x00f3ac00
+char CPanel::m00f3ac00(void* win, Msg* msg)
+{
+    return ((ClockHandler_s00f3ac00*)this)->OnMessage((::EA::UTFWin::IWindow*)win, msg);
 }
 
 } // namespace s00f3a1e0
@@ -7785,7 +7834,7 @@ extern "C" void __fastcall FUN_00f3b0c0(char* self)
         ((::s00f3a1e0::CPanel*)(t1104))->m00f3a4e0(121263512, (int)t1086);
     }
     t1110 = (int)(t1005);
-    ((::s00f3a1e0::CPanel*)(t1110))->m00f3a540((int)(*(unsigned char*)((char*)(t1002) + 397)));
+    ((::s00f3a1e0::CPanel*)(t1110))->m00f3a540(*(bool*)((char*)(t1002) + 397));
     t1114 = (int)(t1005);
     ((::s00f3a1e0::CPanel*)(t1114))->m00f3aa30();
     return;
@@ -10216,248 +10265,6 @@ cEditorNameProvider::cEditorNameProvider()
 namespace s00f3ede0 {
 
 
-// Result of the (kind, sub) classification of one handle (filled by Mgr::Classify, 0xF3ECB0).
-struct KindInfo {
-    int kind;                                   // +0x00 hashed kind id
-    int sub;                                    // +0x04 hashed sub id
-    uint8_t flag;                               // +0x08
-    uint32_t mask;                              // +0x0c
-};
-
-// A rule row: rule[0] = kind id to test, rule[1] = sub id, rule[3] = mask of conditions it covers.
-struct Rule {
-    int kind;
-    int sub;
-    int unused;
-    uint32_t mask;
-};
-
-struct Subject {
-    char pad[0x50];
-    uint32_t flags;                             // +0x50
-};
-struct Context {
-    char pad[0x230];
-    int result;                                 // +0x230
-};
-
-enum {
-    kKindA = -0x1cb175a0,                       // 0xE34E8A60
-    kKindB = -0x4ef1ad91,                       // 0xB10E526F
-    kKindC = -0x30a9f666,                       // 0xCF56099A
-    kKindD = -0x2c83efbb,                       // 0xD37C1045
-    kKindE = 0x5b3d1d0d,
-    kKindF = 0x6031c03a,
-    kSub1 = -0x76808753,                        // 0x897F78AD
-    kSub2 = 0x0b7e477a,
-    kSub3 = 0x167b1f54,
-    kOtherX = -0x1ec800f8,                      // 0xE137FF08
-    kOtherY = 0x7998ce71
-};
-
-__forceinline void* SpatialObjectCast(void* handle) { return ::FUN_00b18e00((::VObj*)handle); }       // 0x00B18E00 (cdecl; virtual query of the handle)
-
-struct Mgr {
-    char pad[0x8c];
-    int mNoHandle;                              // +0x8c
-    __forceinline void* FUN_00f3d780(int id) { return ((::s00f3cf10::cSec3*)this)->FUN_00f3d780(id); }   // 0x00F3D780
-    void Classify(int id, void* handleInfo, KindInfo* out);     // 0x00F3ECB0 (thiscall, ret 0xC)
-    bool TryApply(Subject* s, void* handleInfo, float f, int flag);  // 0x00F3C870 (thiscall, ret 0x10)
-    int  Compute(Rule* rule, KindInfo* info, Context* ctx, int id);  // 0x00F3EDE0 (thiscall, ret 0x10)
-    bool Evaluate(Subject* subject, Rule* rule, Context* ctx, int id, char useDebug);   // 0x00F3F110
-};
-
-// @ 0x00F3F110
-bool Mgr::Evaluate(Subject* subject, Rule* rule, Context* ctx, int id, char useDebug)
-{
-    void* h = FUN_00f3d780(id);
-    void* info = SpatialObjectCast(h);
-    KindInfo ki;
-    ki.mask = 0;
-    Classify(id, h, &ki);
-    bool isDE;
-    if (ki.kind == kKindD || (isDE = false, ki.kind == kKindE))
-        isDE = true;
-    if ((rule->mask & ki.mask) == 0)
-        return true;
-    char flag;
-    if (*(char*)&g_015acb40 != 0 && useDebug != 0 && (subject->flags & 0x2000) != 0)
-        flag = 1;
-    else
-        flag = 0;
-    bool r;
-    switch (rule->kind) {
-    case kKindA:
-        if (ki.kind == kKindB) return true;
-        if (ki.kind == kKindF && ki.sub == kSub3) return true;
-        if (isDE) return true;
-        if (ki.kind == kOtherX) return true;
-        if (ki.kind == kOtherY) return true;
-        if (ki.kind == kKindC) return true;
-        if (ki.kind == kKindF) {
-            if (ki.sub == kSub2) return true;
-            if (ki.sub == kSub3) return true;
-        }
-        r = TryApply(subject, info, 0.0f, 0);
-        if (!r) return true;
-        if (ki.kind <= kKindE) {
-            if (ki.kind == kKindE || ki.kind == kKindD) {
-                ctx->result = 1;
-                return false;
-            }
-            if (ki.kind == kKindA) {
-                ctx->result = 3;
-                return false;
-            }
-            return false;
-        }
-        if (ki.kind != kKindF) return false;
-        if (ki.sub == kSub1)
-            ctx->result = Compute(rule, &ki, ctx, id);
-        return false;
-    case kKindB:
-        if (isDE) {
-            r = TryApply(subject, info, 0.0f, 0);
-            if (r) ctx->result = 8;
-            return !r;
-        }
-        if (*(char*)&g_015acb40 == 0) return true;
-        if (useDebug == 0) return true;
-        if (ki.kind != kKindA) {
-            if (ki.kind != kKindF) return true;
-            if (ki.sub != kSub1) {
-                if (ki.sub != kSub2) return true;
-                r = TryApply(subject, info, 0.0f, flag);
-                if (r) ctx->result = 10;
-                return !r;
-            }
-            r = TryApply(subject, info, 0.0f, flag);
-            if (r) ctx->result = 10;
-            return !r;
-        }
-        r = TryApply(subject, info, 0.0f, flag);
-        if (r) ctx->result = 9;
-        return !r;
-    case kKindC:
-        if (!isDE) return true;
-        r = TryApply(subject, info, 0.0f, 0);
-        if (r) ctx->result = 0x1e;
-        return !r;
-    case kKindD:
-    case kKindE:
-        break;
-    case kKindF:
-        if (rule->sub == kSub1) {
-            if (isDE) return true;
-            if (ki.kind == kOtherX) return true;
-            if (ki.kind == kOtherY) return true;
-            if (ki.kind == kKindB) return true;
-            if (ki.kind == kKindC) return true;
-            if (ki.kind == kKindF && ki.sub == kSub3) return true;
-            r = TryApply(subject, info, 0.0f, 0);
-            if (r) {
-                if (ki.kind <= kKindE) {
-                    if (ki.kind != kKindE && ki.kind != kKindD && ki.kind != kKindA)
-                        return !r;
-                } else if (ki.kind != kKindF || (ki.sub != kSub1 && ki.sub != kSub2)) {
-                    return !r;
-                }
-                ctx->result = Compute(rule, &ki, ctx, id);
-            }
-            return !r;
-        }
-        if (rule->sub == kSub2) {
-            if (ki.kind != kKindF) return true;
-            if (ki.sub != kSub2 && ki.sub != kSub1) return true;
-            r = TryApply(subject, info, 0.0f, 0);
-            if (!r || (ki.sub != kSub1 && ki.sub != kSub2))
-                return !r;
-            ctx->result = Compute(rule, &ki, ctx, id);
-            return !r;
-        }
-        if (rule->sub != kSub3) return true;
-        if (!isDE) {
-            if (*(char*)&g_015acb40 == 0) return true;
-            if (useDebug == 0) return true;
-            if (ki.kind == kKindA) {
-                r = TryApply(subject, info, 0.0f, flag);
-                if (r) ctx->result = 0x14;
-                return !r;
-            }
-            if (ki.kind != kKindF) return true;
-            if (ki.sub == kSub1) {
-                r = TryApply(subject, info, 0.0f, flag);
-                if (r) ctx->result = 0;
-                return !r;
-            }
-            if (ki.sub != kSub2) return true;
-            r = TryApply(subject, info, 0.0f, flag);
-            if (r) ctx->result = 0;
-            return !r;
-        }
-        r = TryApply(subject, info, 0.0f, 0);
-        if (!r) return true;
-        if (ki.kind == kKindD || ki.kind == kKindE)
-            ctx->result = Compute(rule, &ki, ctx, id);
-        return false;
-    default:
-        return true;
-    }
-
-    // rule kind D or E
-    if (ki.kind != kOtherX && ki.kind != kOtherY) {
-        bool b;
-        bool atL85e = false;
-        if (ki.kind == kKindF) {
-            if (ki.sub == kSub2) atL85e = true;
-            b = (ki.sub == kSub1);
-        } else {
-            b = (ki.kind == kKindA);
-        }
-        if (!atL85e && !b) {
-            r = TryApply(subject, info, 0.0f, 0);
-            if (r) {
-                if (ki.kind <= kKindD) {
-                    if (ki.kind != kKindD) {
-                        if (ki.kind == kKindB) { ctx->result = 0xc; return !r; }
-                        if (ki.kind == kKindC) { ctx->result = 0x12; return !r; }
-                        return !r;
-                    }
-                } else if (ki.kind != kKindE) {
-                    if (ki.kind == kKindF && ki.sub == kSub3) {
-                        ctx->result = Compute(rule, &ki, ctx, id);
-                        return !r;
-                    }
-                    return !r;
-                }
-                ctx->result = 0xb;
-            }
-            return !r;
-        }
-    }
-    // L85e:
-    if (*(char*)&g_015acb40 != 0 && useDebug != 0) {
-        if (ki.kind == kKindA) {
-            r = TryApply(subject, info, 0.0f, flag);
-            if (r) ctx->result = 0xd;
-            return !r;
-        }
-        if (ki.kind == kKindF) {
-            if (ki.sub == kSub1) {
-                r = TryApply(subject, info, 0.0f, flag);
-                if (r) ctx->result = 0x10;
-                return !r;
-            }
-            if (ki.sub == kSub2) {
-                r = TryApply(subject, info, 0.0f, flag);
-                if (r) ctx->result = 0xf;
-                return !r;
-            }
-        }
-    }
-    return true;
-}
-
 // ---- tutorial/scenario row lookup ------------------------------------------------------------
 struct SimRow {
     char pad[0x70];
@@ -10833,6 +10640,7 @@ struct cX : cB0, cB1, cB2 {
     void  FUN_00f3ecb0(cEntity_s00f3de30* key, cGameData_s00b1_81d0* obj, uint32_t* out);
     void  F3E6B0(void* p);
     int GetMismatchReason(const int* needed, const int* icon, const int* neededId, const int* id);   // 0x00f3ede0
+    bool FUN_00f3f110(const struct PlacedObject_s00f3f110* object, const struct EntityIcon* needed, struct PlacedTrack_s00f3f110* track, const int* key, bool bCheckLocked);
     void* FUN_00f3e900(int* p);
     int   HasComplexityLeft(int arg);
 
@@ -11187,7 +10995,8 @@ float cX::GetComplexity() {
         cGameData_s00b1_81d0* const object = it.mpNode->value;
         if (object) {
             ModelKey key;
-            key = *(const ModelKey*)SpatialObjectCast(object)->GetModelKey();
+            const ModelKey* __restrict source = (const ModelKey*)SpatialObjectCast(object)->GetModelKey();
+            key = *source;
             switch ((int)object->GetType()) {
             case 0x18c6de8:
             case 0x18ebadc: {
@@ -11377,6 +11186,211 @@ int cX::GetMismatchReason(const int* needed, const int* icon, const int* neededI
     }
     return reason;
 }
+
+// ---- types of FUN_00f3f110
+struct PlacedObject_s00f3f110 { char m_pad00[0x50]; uint32_t m_flags; };                     // +0x50
+struct PlacedTrack_s00f3f110 { int m_id; char m_pad04[0x230 - 4]; int m_reason; };           // +0x230
+extern "C" bool g_bCheckLocked_015acb40;                                                     // 0x015acb40
+typedef bool (__thiscall *BlockedFn_s00f3f110)(const void* self, const void* object, const void* model, float distance, bool bLocked);
+#define IS_BLOCKED(bLocked) ((BlockedFn_s00f3f110)&::s00f3c060::FUN_00f3c870)(this, object, pModel, 0.0f, bLocked)   // 0x00f3c870
+#define REFUSE_IF_BLOCKED(bLocked, reason)               \
+    {                                                    \
+        const bool bBlocked = IS_BLOCKED(bLocked);       \
+        if (bBlocked)                                    \
+            track->m_reason = reason;                    \
+        return !bBlocked;                                \
+    }
+#define MISMATCH_REASON() GetMismatchReason((const int*)needed, (const int*)&icon, &track->m_id, key)
+// @ 0x00f3f110
+// ---------------------------------------------------------------------------
+// Whether the object can stand where an icon asks for one.  When it cannot,
+// the track is given the number of the reason to show.
+bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* needed, PlacedTrack_s00f3f110* track, const int* key, bool bCheckLocked)
+{
+    void* const pData = ((::s00f3cf10::cSec3*)this)->FUN_00f3d780((int)key);
+    void* const pModel = ::FUN_00b18e00((::VObj*)pData);
+    EntityIcon icon;
+    icon.m_acts.m_bits = 0;
+    FUN_00f3ecb0((cEntity_s00f3de30*)key, (cGameData_s00b1_81d0*)pData, (uint32_t*)&icon);
+
+    const int kind = icon.m_image;
+    const bool bMoves = kind == kKindBuilding || kind == kKindVehicle;
+    uint32_t common[1];                                      // eastl::bitset's operator& goes over the words in a loop
+    for (int i = 0; i < 1; ++i)
+        common[i] = (&needed->m_acts.m_bits)[i] & (&icon.m_acts.m_bits)[i];
+    if (!common[0])
+        return true;
+    const bool bLocked = g_bCheckLocked_015acb40 && bCheckLocked && (object->m_flags & 0x2000);
+
+    switch ((int)needed->m_image) {
+    case (int)0xcf56099a:
+        if (bMoves)
+            REFUSE_IF_BLOCKED(false, 0x1e)
+        break;
+
+    case (int)0xb10e526f:
+        if (bMoves)
+            REFUSE_IF_BLOCKED(false, 8)
+        if (g_bCheckLocked_015acb40 && bCheckLocked) {
+            switch (kind) {
+            case kKindCreature:
+                REFUSE_IF_BLOCKED(bLocked, 9)
+            case kKindGameplay:
+                switch ((int)icon.m_frame) {
+                case 0x0b7e477a:
+                    REFUSE_IF_BLOCKED(bLocked, 0xa)
+                case (int)0x897f78ad:
+                    REFUSE_IF_BLOCKED(bLocked, 0xa)
+                }
+            }
+        }
+        break;
+
+    case kKindCreature:
+        if (kind == (int)0xb10e526f || (kind == kKindGameplay && icon.m_frame == 0x167b1f54) || bMoves)
+            break;
+        if (kind == (int)0xe137ff08 || kind == 0x7998ce71 || kind == (int)0xcf56099a || (kind == kKindGameplay && (icon.m_frame == 0x0b7e477a || icon.m_frame == 0x167b1f54)))
+            break;
+        {
+            const bool bBlocked = IS_BLOCKED(false);
+            if (bBlocked) {
+                switch (kind) {
+                case kKindCreature:
+                    track->m_reason = 3;
+                    break;
+                case kKindBuilding:
+                case kKindVehicle:
+                    track->m_reason = 1;
+                    break;
+                case kKindGameplay:
+                    if (icon.m_frame == 0x897f78ad)
+                        track->m_reason = MISMATCH_REASON();
+                    break;
+                }
+            }
+            return !bBlocked;
+        }
+
+    case kKindBuilding:
+    case kKindVehicle:
+        if (!(kind == (int)0xe137ff08 || kind == 0x7998ce71 || (kind == kKindGameplay && (icon.m_frame == 0x0b7e477a || icon.m_frame == 0x897f78ad)) || kind == kKindCreature)) {
+            const bool bBlocked = IS_BLOCKED(false);
+            if (bBlocked) {
+                switch (kind) {
+                case (int)0xcf56099a:
+                    track->m_reason = 0x12;
+                    break;
+                case (int)0xb10e526f:
+                    track->m_reason = 0xc;
+                    break;
+                case kKindGameplay:
+                    if (icon.m_frame == 0x167b1f54)
+                        track->m_reason = MISMATCH_REASON();
+                    break;
+                case kKindBuilding:
+                case kKindVehicle:
+                    track->m_reason = 0xb;
+                    break;
+                }
+            }
+            return !bBlocked;
+        }
+        if (g_bCheckLocked_015acb40 && bCheckLocked) {
+            switch (kind) {
+            case kKindCreature:
+                REFUSE_IF_BLOCKED(bLocked, 0xd)
+            case kKindGameplay:
+                switch ((int)icon.m_frame) {
+                case 0x0b7e477a:
+                    REFUSE_IF_BLOCKED(bLocked, 0xf)
+                case (int)0x897f78ad:
+                    REFUSE_IF_BLOCKED(bLocked, 0x10)
+                }
+            }
+        }
+        break;
+    case kKindGameplay:
+        switch ((int)needed->m_frame) {
+        case 0x167b1f54:
+            if (bMoves) {
+                const bool bBlocked = IS_BLOCKED(false);
+                if (bBlocked) {
+                    switch (kind) {
+                    case kKindBuilding:
+                    case kKindVehicle:
+                        track->m_reason = MISMATCH_REASON();
+                        break;
+                    }
+                }
+                return !bBlocked;
+            }
+            if (g_bCheckLocked_015acb40 && bCheckLocked) {
+                switch (kind) {
+                case kKindCreature:
+                    REFUSE_IF_BLOCKED(bLocked, 0x14)
+                case kKindGameplay:
+                    switch ((int)icon.m_frame) {
+                    case 0x0b7e477a:
+                        REFUSE_IF_BLOCKED(bLocked, 0)
+                    case (int)0x897f78ad:
+                        REFUSE_IF_BLOCKED(bLocked, 0)
+                    }
+                }
+            }
+            break;
+
+        case 0x0b7e477a:
+            if (kind == kKindGameplay && (icon.m_frame == 0x0b7e477a || icon.m_frame == 0x897f78ad)) {
+                const bool bBlocked = IS_BLOCKED(false);
+                if (bBlocked) {
+                    switch ((int)icon.m_frame) {
+                    case 0x0b7e477a:
+                    case (int)0x897f78ad:
+                        track->m_reason = MISMATCH_REASON();
+                        break;
+                    }
+                }
+                return !bBlocked;
+            }
+            break;
+
+        case (int)0x897f78ad:
+            if (bMoves || kind == (int)0xe137ff08 || kind == 0x7998ce71 || kind == (int)0xb10e526f || kind == (int)0xcf56099a || (kind == kKindGameplay && icon.m_frame == 0x167b1f54))
+                break;
+            {
+                const bool bBlocked = IS_BLOCKED(false);
+                if (bBlocked) {
+                    switch (kind) {
+                    case kKindCreature:
+                        track->m_reason = MISMATCH_REASON();
+                        break;
+                    case kKindBuilding:
+                    case kKindVehicle:
+                        track->m_reason = MISMATCH_REASON();
+                        break;
+                    case kKindGameplay:
+                        switch ((int)icon.m_frame) {
+                        case 0x0b7e477a:
+                            track->m_reason = MISMATCH_REASON();
+                            break;
+                        case (int)0x897f78ad:
+                            track->m_reason = MISMATCH_REASON();
+                            break;
+                        }
+                        break;
+                    }
+                }
+                return !bBlocked;
+            }
+        }
+        break;
+
+    }
+    return true;
+}
+#undef MISMATCH_REASON
+#undef REFUSE_IF_BLOCKED
+#undef IS_BLOCKED
 
 } // namespace s00f3de30
 namespace s00f3ede0 {

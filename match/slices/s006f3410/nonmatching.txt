@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006f3410  192  regalloc: v0 vertex expansion complete (4x unrolled like retail); ours uses x87 fld/fmul where retail uses SSE movss/mulss, 1691 vs 1883 bytes

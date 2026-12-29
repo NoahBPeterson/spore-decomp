@@ -253,6 +253,8 @@ struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     unsigned char FUN_0104cdb0(cIface* target);  // 0x0104cdb0
     double GetMaxRange();  // 0x0104be30
     void FUN_0104cc00(int);  // 0x0104cc00
+    bool NeedsCharges();  // 0x0104e320
+    bool IsInContext();  // 0x0104cb70
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cRelationshipManager; }
@@ -4505,32 +4507,6 @@ void RegisterStaticRegistrations()
 }
 }  // namespace Simulator_s0105_54c0
 
-// @ 0x01056160
-__declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int nTarget, int* pOut)
-{
-    if (self == nullptr)
-        return false;
-
-    // Must have the UFO simulator and the player inventory.
-    if (GetUFOSimulator() != nullptr) {
-        void* game = GetUFOSimulator();
-        void* inv = game != nullptr ? ((cSPSimulatorSpaceGame_s0105_6160*)game)->GetPlayerInventory() : nullptr;
-        if ((void*)(inv != nullptr ? (char*)inv + 0x34 : nullptr) != nullptr &&
-            (char*)inv + 0x34 == (char*)self->mpTargetItem)
-            ;
-        if ((void*)(inv != nullptr ? (char*)inv + 0x34 : nullptr) == (void*)self->mpTargetItem)
-            ;
-    }
-
-    // Placeholder body: delegate the validity checks to the error-event helpers.
-    if (self->mpTargetItem == nullptr) {
-        SetErrorEvent_527f0(self, 0xbf808149, nTarget);
-        AppendScanResult_52880(pOut, (int*)4);
-        return false;
-    }
-    return true;
-}
-
 struct S1_010568b0;
 struct S2_010568b0;
 struct S3_010568b0;
@@ -5818,7 +5794,10 @@ typedef int (AnmT_s00fdfbc0::*CountFn_s01058b60)();
 typedef int (C_00c8b5b0::*OwnerFn_s01058b60)();
 namespace SP { class cScanValues_1057bd0 { public: void GetTextAt(unsigned int index); }; }   // 0x0104c4f0
 typedef int (SP::cScanValues_1057bd0::*TextFn_s01058b60)(unsigned int);
-struct TerraformingManager { int unlocked_count(int index); };  // 0x00bbe470
+struct TerraformingManager {
+    int unlocked_count(int index);          // 0x00bbe470
+    int PlanetTerraformDist(void* record);  // 0x00bbc670
+};
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }   // 0x010212a0
 extern "C" unsigned char g_016e0d08[];
 // @ 0x01058b60
@@ -7477,6 +7456,176 @@ bool cSPGenesisDeviceToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool
     }
     return false;
 }
+
+// ---- the check all space tools share ----
+#include "SPGonzago/CanUseToolCallees.h"
+extern "C" bool g_015b7433;                                 // 0x015b7433, the cheat that lets monoliths go anywhere
+EA::ResourceMan::Key gToolKeyMonolith;                      // 0x016e1cdc
+EA::ResourceMan::Key gToolKeySummonSeekerDrone;             // 0x016e2090
+namespace SP { class cGameTimeManager; cGameTimeManager* GameTimeManager(); }   // 0x00b3d380
+namespace nCanUseTool {
+struct cOwner { int m0; };
+struct cInventoryBase { char pad00[0x34]; };
+struct cInventory : cInventoryBase, cOwner {};
+struct cShip { cShip* mpNext; cShip* mpPrev; int mEmpireID; };          // node of the list of allied ships
+struct cUFO { char pad00[0x18]; bool mbBusy; };
+struct cTime { char pad00[0x48]; uint32_t mPauseFlags; };
+struct cActiveStar {
+    char pad00[0x48];
+    Noun_s00c8_7040* mpPlayerEmpireFlags;                               // +0x48
+    int CountPlanets() { return (((AnmT_s00fdfbc0*)this)->*reinterpret_cast<CountFn_s01058b60>(&AnmT_s00fdfbc0::FUN_00c8b5a0))(); }
+};
+struct cSites { int* mpBegin; int* mpEnd; bool empty() const { return mpBegin == mpEnd; } };
+struct cRecord {
+    char pad00[0x2c];
+    uint32_t mFlags;                                                    // +0x2c
+    char pad30[0xa0];
+    cSites mSites;                                                      // +0xd0
+};
+struct cActivePlanet {
+    char pad00[0x13c];
+    cRecord* mpRecord;                                                  // +0x13c
+};
+struct cTool {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual const EA::ResourceMan::Key& GetKey();                       // +0x18
+    char pad04[0x110];
+    cOwner* mpOwner;                                                    // +0x114
+    char pad118[0x5c];
+    uint32_t mFlags;                                                    // +0x174
+};
+static __forceinline cUFO* PlayerUFO() { return (cUFO*)::GetUFOSimulator(); }
+static __forceinline cInventory* PlayerInventory() { return (cInventory*)((SP::cSPSimulatorSpaceGame*)::GetUFOSimulator())->GetPlayerInventory(); }
+static __forceinline void SetReason(int id, int* reason)
+{
+    if (reason)
+        *reason = (((SP::cScanValues_1057bd0*)SP::ToolManager())->*reinterpret_cast<TextFn_s01058b60>(&SP::cScanValues_1057bd0::GetTextAt))(id);
+}
+}
+#define REFUSE_TOOL(event, reasonID) { ::FUN_010527f0_s010527f0((int)tool, event, target); ::AppendScanResult(reasonID, reason); return false; }
+
+// @ 0x01056160
+// Whether the tool can be used now. Shows the player why not (`event`) and, if asked, returns the reason's text.
+__declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int target, int* reason)
+{
+    using namespace nCanUseTool;
+    cTool* const tool = (cTool*)self;
+    if (PlayerUFO() && tool->mpOwner == PlayerInventory() && PlayerUFO()->mbBusy)
+        return false;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((C_010052b0*)::SpaceGameGet())->Ne())
+        return false;
+    if (SP::GameTimeManager() && (((cTime*)SP::GameTimeManager())->mPauseFlags & 1))
+        return false;
+
+    cRecord* const record = (cRecord*)SP::GetActivePlanetRecord();
+    if ((char)::FUN_0104ff10((CToolObject*)tool)) {
+        SetReason(3, reason);
+        return false;
+    }
+    if (((SP::cSPSpaceToolData_s0104_bcc0*)tool)->NeedsCharges()) {
+        SetReason(2, reason);
+        return false;
+    }
+    if (!((SP::cSPSpaceToolData_s0104_bcc0*)tool)->IsInContext()) {
+        SetReason(1, reason);
+        return false;
+    }
+
+    // the rest is about the player's own tools
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode || tool->mpOwner != PlayerInventory())
+        return true;
+
+    if (tool->GetKey() == kToolPlanetConversion) {
+        if (record) {
+            if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+                REFUSE_TOOL(0xbf808149, 4)
+            if ((int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar() == SP::GetPlayerEmpireID())
+                REFUSE_TOOL(0x15589a01, 5)
+        }
+    } else if (tool->GetKey() == kToolRaiderRally) {
+        if (record && ((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+            REFUSE_TOOL(0xbf808149, 4)
+    } else if (tool->GetKey() == kToolCallForBackup) {
+        cShip* const ships = (cShip*)((cEmpire_s0108_db30*)PlayerUFO())->GetShipList();
+        int count = 0;
+        for (cShip* ship = ships->mpNext; ship != ships; ship = ship->mpNext)
+            ++count;
+        if (count >= 5)
+            REFUSE_TOOL(0x72cb7f2c, 8)
+        const int empireID = SP::GetPlayerEmpireID();
+        for (cShip* ship = ships->mpNext; ship != ships; ship = ship->mpNext)
+            if (ship->mEmpireID == empireID)
+                REFUSE_TOOL(0x2e775482, 9)
+    } else if (tool->GetKey() == kToolCashInfusion) {
+        if (record) {
+            if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+                REFUSE_TOOL(0xbf808149, 4)
+            if ((int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar() == SP::GetPlayerEmpireID())
+                REFUSE_TOOL(0x15589a01, 5)
+            cSpaceTradeRouteManager* const routes = (cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();
+            if (!routes->IsTradeRouteBetween(((cPlanetModel_s00b8_d190*)record)->FUN_00b8d8f0(), (int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar()))
+                REFUSE_TOOL(0xccbe06f7, 10)
+        }
+    }
+
+    if (tool->GetKey() == gToolKeyMonolith && !g_015b7433) {
+        cActiveStar* const star = (cActiveStar*)SP::GetActiveStarID();
+        cActivePlanet* const planet = (cActivePlanet*)SP::GetActivePlanet();
+        if (star && planet) {
+            if (!(star->mpPlayerEmpireFlags->GetItemInstanceID() & 8) && !(star->mpPlayerEmpireFlags->GetItemInstanceID() & 2)) {
+                if (planet->mpRecord->mSites.empty())
+                    REFUSE_TOOL(0x53cabfb4, 12)
+                if (star->CountPlanets() < 5) {
+                    const int level = ((cPlanet_s00c8_30f0*)planet)->GetTechLevel();
+                    if (star->CountPlanets() != level)
+                        REFUSE_TOOL(0x3e8fadf5, 11)
+                } else
+                    REFUSE_TOOL(0xa32aca4c, 14)
+            } else
+                REFUSE_TOOL(0x2f1f1186, 13)
+        }
+        if (record && (record->mFlags & 0x800))
+            REFUSE_TOOL(0x4ea7991c, 15)
+    } else if (tool->GetKey() == gToolKeyZoo) {
+        if (record && ((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 1)
+            REFUSE_TOOL(0x194e7038, 16)
+        if (((TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(record) <= 0)
+            REFUSE_TOOL(0x7b980ba9, 17)
+        if (record && ((SimGame*)::SpaceGameGet())->f52d0((int)((cStarRecordRef_s00ce_6950*)record)->GetCommContext()))
+            REFUSE_TOOL(0x5f18dd43, 24)
+    } else if (tool->GetKey() == gToolKeySummonSeekerDrone) {
+        cOwner* const owner = tool->mpOwner;
+        if (((MotiveObjectTree*)((int(__cdecl*)(...))&::FUN_00b3d510)())->findEvent(owner))
+            return false;
+    }
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && tool->mpOwner == PlayerInventory()) {
+        cActivePlanet* const planet = (cActivePlanet*)SP::GetActivePlanet();
+        const bool notAtHome = (tool->mFlags >> 6) & 1;
+        if (notAtHome && planet) {
+            cRecord* const current = planet->mpRecord;
+            if (current == ::GetPlayerHomePlanet())
+                REFUSE_TOOL(0xc5e8c5d1, 18)
+        }
+        cActiveStar* const star = (cActiveStar*)::FUN_01021240();
+        SP::cEmpire* const empire = (SP::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)star)->GetAvatar());
+        const bool notAtHomeStars = (tool->mFlags >> 7) & 1;
+        if (notAtHomeStars && (((Noun_s00c8_7040*)star)->GetItemInstanceID() & 2) && empire && empire != SP::GetPlayerEmpire() && (int)star == ::cEmpireFUN_00c30c60(empire))
+            REFUSE_TOOL(0x5f18dd43, 0)
+        const bool notAtProtectedStars = (tool->mFlags >> 17) & 1;
+        if (notAtProtectedStars && (((Noun_s00c8_7040*)star)->GetItemInstanceID() & 0x40000))
+            REFUSE_TOOL(0x5f18dd43, 0)
+    }
+    if (record && (record->mFlags & 0x800) && ((cGameModeState_s0104_bd80*)tool)->Get17c() == 0x293e3f3d)
+        REFUSE_TOOL(0x4ea7991c, 15)
+    return true;
+}
+#undef REFUSE_TOOL
 
 // globals this file uses, with the values the game starts with
 Matrix3Rows_s0105_54c0__tools gDefaultBasis;  // 0x016e20d8

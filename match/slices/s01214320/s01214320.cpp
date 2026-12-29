@@ -143,13 +143,6 @@ static inline void Rel(void* frame, int off) {
   if (p) p->release();
 }
 
-// @ 0x1214320
-void Unwind_01214320(void* frame) {
-  Clean<T_7a9610>(frame, 0x0c);
-  Clean<T_7a9610>(frame, 0x0c);
-  Del(frame, 0x10, "Graphics");
-}
-
 // @ 0x1214420
 void Unwind_01214420(void* frame) {
   eh_vector_destructor_iterator((char*)frame + 0x0c, 4, 0x10, 0);   // 0x7aa660

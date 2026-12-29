@@ -1119,7 +1119,7 @@ class cTerrainEditor_s00fc1d0 { public:
     RasterDesc mRasterDesc[6]; // +0x38: six 8-byte raster descriptors
     u32        mHandle68;      // +0x68
     char       pad6c[0x80 - 0x6c];
-    float      mDirty[24];     // +0x80
+    EA::RectT<float> mDirty[6];  // +0x80
     char       padE0[0x164 - 0xE0];
     float      mF164;          // +0x164
     char       pad168[0x1d0 - 0x168];
@@ -3264,9 +3264,12 @@ void cTerrainEditor_s00fc1d0::Init()
     ((cViewer_s00f6_7e70*)mViewer)->Clear(0);
     Refresh();
 
-    const float zero = 0.0f;
-    for (int i = 0; i < 24; ++i)
-        mDirty[i] = zero;
+    ClearRect(mDirty[0]);
+    ClearRect(mDirty[1]);
+    ClearRect(mDirty[2]);
+    ClearRect(mDirty[3]);
+    ClearRect(mDirty[4]);
+    ClearRect(mDirty[5]);
 }
 }
 

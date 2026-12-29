@@ -35,12 +35,15 @@ extern "C" char g_148be14[];
 #include "SP/cSPPaletteCategoryUI.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
+#include "eastl/fixed_string.h"
 using SP::cString;
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
 #include "SP/cSPPalette.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/RectT.h"
 #include "SP/cSPPaletteCategory.h"
 #include "EA/UTFWin/CustomWindow.h"
 #include "EA/UTFWinControls/IWinButton.h"
@@ -955,27 +958,6 @@ struct cPathFollower {                                      // the object at +0x
 struct cPathStepper {                                       // the object at +0x20
     void Step(int a, int b, int c);                          // 0x00f46cf0
 };
-struct cSPCreatureBase {
-    char                       mPad00[0x10];                // +0x00
-    cCreatureInfo*             mpInfo;                      // +0x10
-    cSPUILayout_s00f1_5890*               mpLayout;                    // +0x18
-    char                       mPad1c[4];                   // +0x1c
-    cPathStepper*              mpStepper;                   // +0x20
-    char                       mPad24[4];                   // +0x24
-    cPathFollower              mFollower;                   // +0x28
-    char                       mPad2c[0x8c];                // +0x2c
-    void*                      mpDataB8;                    // +0xb8  tagged data object (vtable +0x24)
-    float                      mBc;                         // +0xbc
-    float                      mC0;                         // +0xc0
-    float                      mC4;                         // +0xc4
-    float                      mC8;                         // +0xc8
-    float                      mCc;                         // +0xcc
-    int                        mD0;                         // +0xd0
-    AutoRefCount_s00f1_5890<IWindow>      mWndDc;                      // +0xdc
-    AutoRefCount_s00f1_5890<IWindow>      mWndE0;                      // +0xe0
-
-    void OnPathCompleted();                                 // 0x00f15890
-};
 int*   __cdecl EA_Hash_FNV1_String8();                                   // 0x0041e990
 int    __cdecl FUN_00eec540(int key);                                    // 0x00eec540
 unsigned int __cdecl FUN_00eec570();                                           // 0x00eec570
@@ -1095,7 +1077,7 @@ template <unsigned int size, unsigned int alignment>
 struct aligned_buffer { __declspec(align(8)) char buffer[size]; };
 }
 namespace eastl {
-class fixed_vector_allocator
+class fixed_vector_allocator_s00f1_6580
 { public:
     allocator_s00f1_6580 mOverflowAllocator;
     void*     mpPoolBegin;
@@ -1107,7 +1089,7 @@ struct fixed_vector_int64_32
     int64_t*               mpBegin;
     int64_t*               mpEnd;
     int64_t*               mpCapacity;
-    fixed_vector_allocator mAllocator;
+    fixed_vector_allocator_s00f1_6580 mAllocator;
     aligned_buffer<32 * sizeof(int64_t), 8> mBuffer;
 
     fixed_vector_int64_32()
@@ -1520,7 +1502,8 @@ struct IWin_s00f1_70c0 {
 	PV2 PV2 PV                                               // +0x08..+0x18
 	virtual int GetWindowType();                             // +0x1c
 	PV2                                                      // +0x20..+0x24
-	virtual bool IsVisible();                                // +0x28
+	virtual int GetFlags();                                  // +0x28 (bit 0: visible)
+	bool IsVisible() { return (GetFlags() & 1) != 0; }
 	PV2 PV                                                   // +0x2c..+0x34
 	virtual void GetRect(int id);                            // +0x38
 	PV8 PV8                                                  // +0x3c..+0x78
@@ -1534,13 +1517,14 @@ struct IWinContainer {
 	PV2 PV2 PV                                               // +0x08..+0x18
 	virtual int GetWindowType();                             // +0x1c
 	PV2                                                      // +0x20..+0x24
-	virtual bool IsVisible();                                // +0x28
+	virtual int GetFlags();                                  // +0x28 (bit 0: visible)
+	bool IsVisible() { return (GetFlags() & 1) != 0; }
 	PV2 PV                                                   // +0x2c..+0x34
 	virtual void GetRect(int id);                            // +0x38
 	PV8 PV8                                                  // +0x3c..+0x78
 	virtual void SetVisible(int a, bool b);                  // +0x7c
 	PV8 PV8 PV8 PV4                                          // +0x80..+0xec
-	virtual IWin_s00f1_70c0* FindChildWindow(uint id, int a, int b);    // +0xf0
+	virtual IWin_s00f1_70c0* FindChildWindow(uint id, int a);    // +0xf0
 	PV2 PV2 PV                                               // +0xf4..+0x108
 	virtual int GetOwnerId(int a);                           // +0x10c
 };
@@ -1556,7 +1540,7 @@ struct LayoutObj {
 namespace ns_f46560 { struct IObj20 {
 	virtual void v0();                                       // +0x00
 	virtual void Release();                                  // +0x04
-	bool Teardown(); bool FUN_00f46920(void*); void* FUN_00f46b50();   // 0x00f46a40
+	void FUN_00f46cf0(int, int, int, int); bool Teardown(); bool FUN_00f46920(void*); void* FUN_00f46b50();   // 0x00f46a40
 }; } using ::ns_f46560::IObj20;
 struct IObjB4 {
 	virtual void v0();                                       // +0x00
@@ -1610,7 +1594,7 @@ struct WinOwner : WinOwnerBase, IWinContent {                // IWinContent live
 struct IWindowManager_s00f1_70c0 {
 	virtual void v0();                                       // +0x00
 	virtual IWinContent* GetActiveContent();                 // +0x04
-	PV8 PV8 PV2                                              // +0x08..+0x48
+	PV8 PV8 PV                                               // +0x08..+0x48
 	virtual void ContentSet(int a, IWin_s00f1_70c0* w);                 // +0x4c
 };
 struct IGlobalSlots {
@@ -1620,7 +1604,7 @@ struct IGlobalSlots {
 IGlobalSlots* GlobalSlots();                                 // 0x0067ca90
 struct IAudioSystem {
 	virtual void v0();                                       // +0x00
-	PV8 PV8 PV8 PV
+	PV4 PV2 PV
 	virtual int GetSomething();                              // +0x20
 };
 IAudioSystem* EAAudioGetSystemAT();                          // 0x00a206f0
@@ -1629,6 +1613,33 @@ extern "C" void  FUN_00e12f80(void* win, int value);                    // 0x00e
 extern "C" void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
 // 0x00eec570
 extern "C" void* __cdecl FUN_00f14120(void* out, const wchar_t* fmt, ...);  // 0x00f14120
+// the message DoMessage gets (the shared UI window message)
+struct ProgressMessage_s00f1_70c0 {
+	IWin_s00f1_70c0* mpWindow;                               // +0x00
+	uint32_t mPad04;                                         // +0x04
+	uint32_t mType;                                          // +0x08
+	int mControlId;                                          // +0x0c
+	int mKey;                                                // +0x10
+	uint32_t mPad14;                                         // +0x14
+	int mOwnerId;                                            // +0x18
+};
+// eastl::fixed_string<wchar_t, 32>
+struct FixedText_s00f1_70c0 {
+	wchar_t* mpBegin;                                        // +0x00
+	wchar_t* mpEnd;                                          // +0x04
+	wchar_t* mpCapacity;                                     // +0x08
+	void* mpOverflowAllocator;                               // +0x0c
+	wchar_t* mpPoolBegin;                                    // +0x10
+	wchar_t mBuffer[32];                                     // +0x14
+	__forceinline FixedText_s00f1_70c0()
+	{
+		mpPoolBegin = mBuffer;
+		mpBegin = mpEnd = mBuffer;
+		mpCapacity = mBuffer + 32;
+		*mpBegin = 0;
+	}
+	__forceinline ~FixedText_s00f1_70c0() { ((eastl::fixed_string<wchar_t, 16, true>*)this)->~fixed_string(); }   // 0x0057cb80, the same code for every size
+};
 struct cString_s00f1_70c0 {
 	uint32_t mPad00;                                         // +0x00
 	uint32_t mPad04;                                         // +0x04
@@ -1703,9 +1714,9 @@ public:
 	PropertyList_s00f1_70c0* mpPropList;                                // +0xb8
 	float mTimer;                                            // +0xbc
 	float mTimeC0;                                           // +0xc0
-	uint32_t padC4;                                          // +0xc4
+	float mTimeC4;                                           // +0xc4
 	float mTimeC8;                                           // +0xc8
-	uint32_t padCc;                                          // +0xcc
+	float mTimeCc;                                           // +0xcc
 	int mCountD0;                                            // +0xd0
 	int mState;                                              // +0xd4
 	int mState2;                                             // +0xd8
@@ -1725,6 +1736,7 @@ public:
 	bool DoMessage(uint32_t msg, int* data);                 // 0x00f170c0
 	bool FUN_00f135b0(int a);                                // 0x00f135b0
 	void FUN_00f16580(int a);                                // 0x00f16580
+	void ShowResults();                                      // 0x00f15890
 };
 struct SimMessage {
 	void* m_vtbl;                                            // +0x00
@@ -4019,6 +4031,102 @@ struct MinimapOwner {
 };
 // ---- addendum end
 
+struct IconPosition_s00f1_14a0 {
+    float x, y, z;
+    __forceinline IconPosition_s00f1_14a0(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+struct IconObject_s00f1_14a0 { virtual void AddRef(); virtual void Release(); };
+struct IconOwner_s00f1_14a0 {
+    IconObject_s00f1_14a0* mpObject;
+    __forceinline IconOwner_s00f1_14a0() : mpObject(0) {}
+    __forceinline ~IconOwner_s00f1_14a0() { if (mpObject) mpObject->Release(); }
+};
+struct IconSetup_s00f1_14a0 {                        // the layout of cIconInfo
+    u32 mType;
+    IconPosition_s00f1_14a0 mPosition;
+    u32 mFlags;
+    IconOwner_s00f1_14a0 mObject;
+    float mTimeout;
+    u32 mAnimState;
+    u32 mImageID;
+    __forceinline IconSetup_s00f1_14a0(u32 flags, u32 imageID) : mType(0), mPosition(0.0f, 0.0f, -1.0f), mTimeout(0.0f), mAnimState(0), mImageID(imageID) { mFlags = flags; }
+};
+struct IconTarget_s00f1_14a0 {                       // what an icon stands for: an object, and the goal it belongs to
+    u32 mKey; int mGoal;
+    __forceinline IconTarget_s00f1_14a0(u32 key, int goal) : mKey(key), mGoal(goal) {}
+};
+struct SceneSpatial_s00f1_14a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const IconPosition_s00f1_14a0& GetPosition();   // +0x2c
+};
+struct SceneCreature_s00f1_14a0 {
+    char mUnknown0[0xb58];
+    u32 mGeneralFlags;
+    __forceinline bool HasFlag(int bit) const { return (mGeneralFlags >> bit) & 1; }
+};
+struct SceneObject_s00f1_14a0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(u32 type);                           // +0x0c
+    char mUnknown4[0x18];
+    u32 mClassID;                                           // +0x1c
+    int mUnknown20;
+    u32 mKey;                                               // +0x24
+};
+struct SceneActInfo_s00f1_14a0 { bool mbPresent; char mUnknown1[0x4df]; };
+struct SceneClass_s00f1_14a0 { char mUnknown0[0x70]; SceneActInfo_s00f1_14a0* mpActs; };
+struct SceneGoal_s00f1_14a0 {
+    u32 mIcon; u32 mClassID; u32 mOtherClassID; int mUnknownC;
+    bool mbActive;
+    char mUnknown11[0x188 - 0x11];
+};
+struct SceneAct_s00f1_14a0 { char mUnknown0[0x84]; SceneGoal_s00f1_14a0* mpGoals; SceneGoal_s00f1_14a0* mpGoalsEnd; };
+struct SceneMember_s00f1_14a0 {
+    u32 mStatus;
+    int mKey;
+    char mUnknown8[0x230];
+    __forceinline bool HasStatus(int bit) const { return (mStatus >> bit) & 1; }
+};
+struct SceneData_s00f1_14a0 {
+    char mUnknown0[0x150];
+    IconPosition_s00f1_14a0 mAvatarPosition;                // +0x150
+    char mUnknown15c[0x2c10 - 0x15c];
+    SceneMember_s00f1_14a0* mpMembers;                      // +0x2c10
+    SceneMember_s00f1_14a0* mpMembersEnd;
+    int mUnknown2c18[3];
+    u32 mFirstMember;                                       // +0x2c24
+    __forceinline SceneMember_s00f1_14a0* begin() { return mFirstMember < 0x3fffffff ? mpMembers + mFirstMember : mpMembersEnd; }
+    __forceinline SceneMember_s00f1_14a0* end() { return mpMembersEnd; }
+};
+struct SceneIterator_s00f1_14a0 {                    // skips the slots that are free
+    SceneMember_s00f1_14a0* mpMember;
+    __forceinline SceneIterator_s00f1_14a0(SceneMember_s00f1_14a0* member) : mpMember(member) {}
+    __forceinline SceneIterator_s00f1_14a0(const SceneIterator_s00f1_14a0& i) : mpMember(i.mpMember) {}
+    __forceinline void operator++() {
+        do {
+            SceneMember_s00f1_14a0* const member = mpMember;
+            ++mpMember;
+            if (member->HasStatus(30))
+                break;
+        } while (mpMember->HasStatus(31));
+    }
+};
+struct SceneMode_s00f1_14a0 {
+    char mUnknown0[0x10];
+    SceneData_s00f1_14a0* mpData;
+    __forceinline SceneAct_s00f1_14a0* GetAct(int act) { return (SceneAct_s00f1_14a0*)((::cSphere*)this)->F3be60(act); }
+};
+
+static __forceinline void ClearIcons_s00f1_14a0(IconMap_s00f1_14a0& icons)
+{
+    icons.FUN_009a9600(icons.fC);
+    icons.fC = 0;
+    icons.f10 = 0;
+    icons.f14 = 0;
+    icons.f4 = &icons.f4;
+    icons.f8 = &icons.f4;
+}
+
+// Rebuilds the minimap's icons: the avatar, the goals of the current act, and what is left of the cast.
 // @ 0x00f114a0
 __declspec(noinline) void MinimapOwner::FUN_00f114a0()
 {
@@ -4026,130 +4134,73 @@ __declspec(noinline) void MinimapOwner::FUN_00f114a0()
         return;
     mpMinimap->RemoveAllIcons();
     mpMinimap->FUN_00e0ad00(4);
-    mIcons.FUN_009a9600(mIcons.fC);
-    mIcons.fC = 0;
-    mIcons.f10 = 0;
-    mIcons.f14 = 0;
-    mIcons.f4 = &mIcons.f4;
-    mIcons.f8 = &mIcons.f4;
-    Root_s00f1_14a0* g = (Root_s00f1_14a0*)gpGlobalUI;
-    PlayBar_s00f1_14a0* bar = g->mpBar;
-    cTerrainCameraController_b137d0* mgr = g->mpMgr;
-    PlayerEntry_s00f1_14a0* pl = mgr->mpPlayer;
-    cIconInfo_s00f1_14a0 info;
-    info.mType = 0;
-    info.mX = 0.0f;
-    info.mY = 0.0f;
-    info.mZ = g_13eb1bc;
-    info.mFlags = 0x28;
-    info.mpObject = 0;
-    info.mTimeout = 0.0f;
-    info.mAnimState = 0;
-    info.mImageID = 0;
-    info.mX = pl->pos[0];
-    info.mY = pl->pos[1];
-    info.mZ = pl->pos[2];
-    info.mImageID = 0x7f20c30;
-    mpMinimap->AddIcon(0x79965de, &info, 0, 0);
-    u32 iconId = 0x17e00000;
-    MissionEntry_s00f1_14a0* it = (pl->mSize < 0x3fffffff) ? pl->mBegin + pl->mSize : pl->mEnd;
-    MissionEntry_s00f1_14a0* end = pl->mEnd;
-    if (it != end) {
-        do {
-            MissionEntry_s00f1_14a0* cur = it;
-            void* obj = mgr->FUN_00f3d780((int*)((char*)cur + 4));
-            if (obj) {
-                void* def = mgr->FUN_00f3e900(obj);
-                if (def && *(u8*)(bar->mIndex * 0x4e0 + *(int*)((char*)def + 0x70))) {
-                    void* q = (*(void* (__thiscall**)(void*, u32))((char*)*(void**)obj + 0xc))(obj, 0x1186577);
-                    if (q) {
-                        DefList_s00f1_14a0* dl = mgr->F3be60(bar->mIndex);
-                        MissionDef_s00f1_14a0* md = dl->begin;
-                        MissionDef_s00f1_14a0* mde = dl->end;
-                        int count = 0;
-                        while (md != mde) {
-                            if (md->id == 0xfffffffe)
-                                break;
-                            if (!md->active)
-                                break;
-                            if (*(u32*)((char*)obj + 0x1c) == md->id ||
-                                *(u32*)((char*)obj + 0x1c) == md->id2) {
-                                cIconInfo_s00f1_14a0 i2;
-                                i2.mType = 0;
-                                i2.mX = 0.0f;
-                                i2.mY = 0.0f;
-                                i2.mZ = g_13eb1bc;
-                                i2.mFlags = 0x80;
-                                i2.mpObject = 0;
-                                i2.mTimeout = 0.0f;
-                                i2.mAnimState = 0;
-                                i2.mImageID = g_148bce8[md->f0];
-                                float* pp =
-                                    (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)q + 0x2c))(q);
-                                i2.mX = pp[0];
-                                i2.mY = pp[1];
-                                i2.mZ = pp[2];
-                                mpMinimap->AddIcon(iconId, &i2, 0, 0);
-                                IconRef_s00f1_14a0* e = mIcons.FUN_00f0fe60(&iconId);
-                                iconId += 100;
-                                e->a = *(u32*)((char*)obj + 0x24);
-                                e->b = count;
-                                if (i2.mpObject)
-                                    i2.mpObject->Release();
-                            }
-                            count++;
-                            md = (MissionDef_s00f1_14a0*)((char*)md + 0x62);
-                        }
-                        cIconInfo_s00f1_14a0 i3;
-                        i3.mType = 0;
-                        i3.mX = 0.0f;
-                        i3.mY = 0.0f;
-                        i3.mZ = g_13eb1bc;
-                        i3.mFlags = 0x80000;
-                        i3.mpObject = 0;
-                        i3.mTimeout = 0.0f;
-                        i3.mAnimState = 0;
-                        i3.mImageID = 0;
-                        int h = FUN_00eece20((int*)def);
-                        bool build = false;
-                        if (h == (int)0xe34e8a60) {
-                            void* q2 = (*(void* (__thiscall**)(void*, u32))((char*)*(void**)obj + 0xc))(
-                                obj, 0xd0036e08);
-                            if (q2 && !((*(u32*)((char*)q2 + 0xb58) >> 9) & 1)) {
-                                i3.mFlags = 0x40;
-                                build = true;
-                            }
-                        } else if (h == 0x5b3d1d0d) {
-                            i3.mFlags = 0x100;
-                            build = true;
-                        } else {
-                            build = i3.mFlags != 0x80000;
-                        }
-                        if (build) {
-                            float* pp =
-                                (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)q + 0x2c))(q);
-                            i3.mX = pp[0];
-                            i3.mY = pp[1];
-                            i3.mZ = pp[2];
-                            mpMinimap->AddIcon(iconId, &i3, 0, 0);
-                            IconRef_s00f1_14a0* e = mIcons.FUN_00f0fe60(&iconId);
-                            iconId += 100;
-                            e->a = *(u32*)((char*)obj + 0x24);
-                            e->b = 0xffffffff;
-                        }
-                        if (i3.mpObject)
-                            i3.mpObject->Release();
-                    }
-                }
+    ClearIcons_s00f1_14a0(mIcons);
+
+    SceneMode_s00f1_14a0* const mode = (SceneMode_s00f1_14a0*)((Root_s00f1_14a0*)gpGlobalUI)->mpMgr;
+    PlayBar_s00f1_14a0* const play = ((Root_s00f1_14a0*)gpGlobalUI)->mpBar;
+    cTerrainCameraController_b137d0* const cast = (cTerrainCameraController_b137d0*)mode;
+    IconSetup_s00f1_14a0 avatar(0x28, 0);
+    {
+        const SceneData_s00f1_14a0* const data = mode->mpData;
+        *(int*)&avatar.mPosition.x = *(const int*)&data->mAvatarPosition.x;
+        *(int*)&avatar.mPosition.y = *(const int*)&data->mAvatarPosition.y;
+        *(int*)&avatar.mPosition.z = *(const int*)&data->mAvatarPosition.z;
+    }
+    avatar.mImageID = 0x7f20c30;
+    mpMinimap->AddIcon(0x79965de, (const cIconInfo_s00f1_14a0*)&avatar, 0, 0);
+
+    u32 icon = 0x17e00000;
+    SceneData_s00f1_14a0* const data = mode->mpData;
+    for (SceneIterator_s00f1_14a0 it(data->begin()), end(data->end()); end.mpMember != it.mpMember; ++it) {
+        SceneMember_s00f1_14a0* const member = it.mpMember;
+        SceneObject_s00f1_14a0* const object = (SceneObject_s00f1_14a0*)cast->FUN_00f3d780(&member->mKey);
+        if (!object)
+            continue;
+        SceneClass_s00f1_14a0* const type = (SceneClass_s00f1_14a0*)cast->FUN_00f3e900(object);
+        if (!type || !type->mpActs[play->mIndex].mbPresent)
+            continue;
+        SceneSpatial_s00f1_14a0* const spatial = (SceneSpatial_s00f1_14a0*)object->Cast(0x1186577);
+        if (!spatial)
+            continue;
+
+        SceneAct_s00f1_14a0* const act = mode->GetAct(play->mIndex);
+        SceneGoal_s00f1_14a0* goal = act->mpGoals;
+        SceneGoal_s00f1_14a0* const goalsEnd = act->mpGoalsEnd;
+        int index = 0;
+        for (; goal != goalsEnd; ++goal, ++index) {
+            if (goal->mClassID == 0xfffffffe || !goal->mbActive)
+                break;
+            if (object->mClassID == goal->mClassID || object->mClassID == goal->mOtherClassID) {
+                IconSetup_s00f1_14a0 info(0x80, g_148bce8[goal->mIcon]);
+                info.mPosition = spatial->GetPosition();
+                mpMinimap->AddIcon(icon, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
+                const u32 key = object->mKey;
+                IconTarget_s00f1_14a0& target = *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon);
+                icon += 100;
+                target.mKey = key;
+                target.mGoal = index;
             }
-            for (;;) {
-                if ((it->flags >> 30) & 1)
-                    break;
-                it = (MissionEntry_s00f1_14a0*)((char*)it + 0x238);
-                if (!((it->flags >> 31) & 1))
-                    break;
-            }
-        } while (it != end);
+        }
+
+        IconSetup_s00f1_14a0 info(0x80000, 0);
+        switch (FUN_00eece20((int*)type)) {
+        case 0x5b3d1d0d:
+            info.mFlags = 0x100;
+            break;
+        case 0xe34e8a60: {
+            SceneCreature_s00f1_14a0* const creature = (SceneCreature_s00f1_14a0*)object->Cast(0xd0036e08);
+            if (creature && !creature->HasFlag(9))
+                info.mFlags = 0x40;
+            break;
+        }
+        }
+        if (info.mFlags != 0x80000) {
+            info.mPosition = spatial->GetPosition();
+            const u32 current = icon;
+            mpMinimap->AddIcon(current, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
+            *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon) = IconTarget_s00f1_14a0(object->mKey, -1);
+            icon = current + 100;
+        }
     }
     mpMinimap->FUN_00e0ad00(4);
     mpMinimap->FUN_00e0e1a0();
@@ -6491,209 +6542,182 @@ void Owner::Load(const EA::ResourceMan::Key& key)
         list->Release();
 }
 
+namespace s00f3c060 { struct cContentValidationSummarizer { bool FUN_00f3cb60(); }; }
+struct S_005507a0 { void* f(); };
+namespace SP { class cAchievementsController { public: char AwardAchievement(unsigned int); void AutoTest(unsigned int, int); }; }
+int f_00eec580(int level);
+template <class T> static __forceinline const T& SmallerOf(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+typedef EA::UTFWin::IWindow PanelWindow;
+typedef EA::AutoRefCount<PanelWindow> PanelWindowRef;
+static __forceinline void ShowPanel(PanelWindow* pWindow, bool bShow) { if (pWindow) pWindow->SetFlag(1, bShow); }
+static __forceinline void SetPanelText(PanelWindow* pWindow, const wchar_t* pText) { if (pWindow) pWindow->SetText(pText); }
+struct PanelArea : EA::RectT<float> {
+    PanelArea(const EA::RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+};
+// eastl::fixed_string<wchar_t, 32> with its destructor inlined
+struct ResultsText {
+    wchar_t* mpBegin;                                        // +0x00
+    wchar_t* mpEnd;                                          // +0x04
+    wchar_t* mpCapacity;                                     // +0x08
+    void* mpOverflowAllocator;                               // +0x0c
+    wchar_t* mpPoolBegin;                                    // +0x10
+    wchar_t mBuffer[32];                                     // +0x14
+    __forceinline ResultsText()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 32;
+        *mpBegin = 0;
+    }
+    __forceinline ~ResultsText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+// the localized separator between hours, minutes and seconds, built by 0x00f39110
+struct TimeSeparator {
+    char mText[sizeof(SP::cString)];
+    __forceinline TimeSeparator() { FUN_00f39110(this); }
+    __forceinline ~TimeSeparator() { ((SP::cString*)this)->~cString(); }
+};
+struct PanelState { char pad00[0x14]; EA::ResourceMan::Key mKey; int mLevel; };
+struct ScenarioTable { char pad00[0x74]; cScenarioData* mpData; char pad78[4]; PanelState* mpState; };
+struct ScenarioResource { uint32_t pad00[2]; EA::ResourceMan::Key mKey; };
+struct PollinatorDirectory { char pad00[0x58]; SP::Pollen::PollinatorAssetDirectory* mpDirectory; };
+#define SCENARIO_DATA GlobalUIAs<ScenarioTable>()->mpData
+#define SCENARIO_KEY ((ScenarioResource*)SCENARIO_DATA->mpResource)->mKey
+#define PANEL(id) ((cSPUILayout*)mpLayout)->FindWindowByID(id, true)
+
+// Fills the results panel of a finished adventure, with the level progress bar for a player who has a profile,
+// and reports the result to the page, the achievements and the server.
 // @ 0x00f15890
-__declspec(noinline) void cSPCreatureBase::OnPathCompleted()
+void cSPUIProgress::ShowResults()
 {
-    const char bFinished = (char)(mpInfo->mState90 == 5);   // "path completed" flag
-    const int  nTotal = mpInfo->Count();                    // 0x00f191a0
+    ResultsText text;
+    const bool bFinished = ((Simulator::cScenarioPlayMode*)mpWindow)->mCurrentPlayModeState == 5;
+    const int points = ((cCreatureInfo*)mpWindow)->Count();
+    wchar_t number[32];
 
-    if (mpDataB8 == 0) {
-        // no tagged data: just swap the two progress windows
-        mWndDc.Assign(mpLayout->FindWindowByID(0x7c79820));
-        IWindow* wIdle = mpLayout->FindWindowByID(0x7c796d0, 1);
-        if (wIdle)
-            wIdle->SetVisible(1, 0);
+    if (mpPropList != 0) {
+        (PanelWindowRef&)mpWinA = PANEL(0x7c796d0);
+        ShowPanel(PANEL(0x7c79820), false);
+
+        const int oldPoints = GetIntProperty((App::PropertyList*)mpPropList, 0xcf837237);
+        mCountD0 = FindFirstGE(oldPoints);
+        mTimeC4 = (float)f_00eec580(mCountD0);
+        mTimeCc = (float)f_00eec580(mCountD0 + 1);
+        mTimeC0 = (float)oldPoints;
+        mTimeC8 = mTimeC0 + (float)points;
+        if (mCountD0 + 1 >= (int)FUN_00eec570())
+            mTimeC8 = SmallerOf(mTimeC8, mTimeCc);
+        mTimeC4 = SmallerOf(mTimeC4, mTimeCc - 1.0f);
+        if (mTimeC0 != mTimeC8)
+            mTimer = FUN_00eec5b0();
+
+        PanelWindow* const pBar = PANEL(0x7c7a310);
+        PanelWindow* const pRange = PANEL(0x7c7a318);
+        const PanelArea range(pRange->GetPhysicalArea());
+        PanelArea bar(pBar->GetPhysicalArea());
+        bar.mTop = (range.mBottom - range.mTop) * LargerOf(1.0f - (mTimeC0 - mTimeC4) / (mTimeCc - mTimeC4), 0.0f) + range.mTop;
+        pBar->SetPhysicalArea(bar);
+
+        PanelWindow* const pNext = PANEL(0x7c7a088);
+        SetNumberString((long long)mTimeCc, number, 32);
+        SetPanelText(pNext, number);
+        ShowPanel(pNext, bar.mTop != range.mTop);
+        SetNumberString((long long)mTimeC0, number, 32);
+        SetPanelText(PANEL(0x7c79fd8), number);
+        FUN_00f14120(&text, L"%d/%d", mCountD0, FUN_00eec570());
+        SetPanelText(PANEL(0x7c79af8), text.mpBegin);
+        SetWindowImageFromLayout((UIWindowInterface*)PANEL(0x7c55300), (cSPUILayout*)mpLayout, mCountD0 + 0x7d10de0, -1);
+
+        const EA::ResourceMan::Key* const pKey = SCENARIO_DATA->GetKey();
+        PanelState* const pState = GlobalUIAs<ScenarioTable>()->mpState;
+        pState->mKey = *pKey;
+        pState->mLevel = -1;
+
+        SP::cString title(0x623d2fc0, 0x7ceb16a, 0);
+        {
+            cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+            SetPanelText(pLayout->FindWindowByID(0x7c79b20, true), title.c_str());
+        }
+        SP::cString description(0x623d2fc0, 0x7ceb16b, 0);
+        {
+            cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+            SetPanelText(pLayout->FindWindowByID(0x7c79b21, true), description.c_str());
+        }
     } else {
-        mWndDc.Assign(mpLayout->FindWindowByID(0x7c796d0, 1));
-        IWindow* wDone = mpLayout->FindWindowByID(0x7c79820, 1);
-        if (wDone)
-            wDone->SetVisible(1, 0);
-
-        int nKey = 0;
-        if (mpDataB8 != 0) {
-            void* tag = 0;
-            if (((IWindow*)mpDataB8)->GetTag(&tag, 0xcf837237) && *(short*)((char*)tag + 0x12) == 9)
-                nKey = *EA_Hash_FNV1_String8();
-        }
-
-        mD0 = FUN_00eec540(nKey);
-        mC4 = (float)f_00eec580(mD0);
-        mCc = (float)f_00eec580(mD0 + 1);
-        mC0 = (float)nKey;
-        mC8 = (float)nTotal + (float)nKey;
-
-        if ((int)FUN_00eec570() <= mD0 + 1)
-            if (mC8 > mCc)
-                mC8 = mCc;
-        if (mC4 > mCc - 1.0f)
-            mC4 = mCc - 1.0f;
-        if (mC0 != mC8)
-            mBc = FUN_00eec5b0();
-
-        // the progress bar: take the bar rectangle of the two helper windows and move its low edge
-        IWindow* wBar = mpLayout->FindWindowByID(0x7c7a310, 1);
-        IWindow* wRange = mpLayout->FindWindowByID(0x7c7a318, 1);
-        const float* range = wRange->GetVertex();
-        const float lo = range[1];
-        const float hi = range[3];
-        float bar[4];
-        memcpy(bar, wBar->GetVertex(), sizeof(bar));
-        float t = 1.0f - (mC0 - mC4) / (mCc - mC4);
-        if (t < 0.0f)
-            t = 0.0f;
-        bar[1] = lo + (hi - lo) * t;
-        wBar->SetVertex(bar);
-
-        // the progress label
-        wchar_t text[0x10];
-        IWindow* wLabel = mpLayout->FindWindowByID(0x7c7a088, 1);
-        SetNumberString(text, 0x20, (long long)mCc);
-        if (wLabel)
-            wLabel->SetText(text);
-        const char bMoved = (char)(bar[1] != lo);          // NaN counts as moved
-        if (wLabel)
-            wLabel->SetVisible(1, bMoved);
-
-        SetNumberString(text, 0x20, (long long)mC0);
-        IWindow* wLabel2 = mpLayout->FindWindowByID(0x7c79fd8, 1);
-        if (wLabel2)
-            wLabel2->SetText(text);
-
-        cString_s00f1_5890 progress;
-        FUN_00f14120(&progress, L"%d/%d", mD0, FUN_00eec570());
-        IWindow* wProgress = mpLayout->FindWindowByID(0x7c79af8, 1);
-        if (wProgress)
-            wProgress->SetText(progress.Data());
-
-        FUN_00806a60(mpLayout->FindWindowByID(0x7c55300, 1));
-        void* info = FUN_00f3bcb0(gpGlobalUI);
-        int* dest = (int*)((char*)gpGlobalUI + 0x7c);   // the UI state block follows the app object
-        dest[5] = *(int*)info;                          // +0x14
-        dest[6] = ((int*)info)[1];                      // +0x18
-        dest[7] = ((int*)info)[2];                      // +0x1c
-        dest[8] = -1;                                   // +0x20
-
-        cLocalizedText flagA(0x623d2fc0, 0x7ceb16a, 0);   // 0x006b5770
-        IWindow* wFlagA = mpLayout->FindWindowByID(0x7c79b20, 1);
-        if (wFlagA)
-            wFlagA->SetText(flagA.c_str());
-        cLocalizedText flagB(0x623d2fc0, 0x7ceb16b, 0);
-        IWindow* wFlagB = mpLayout->FindWindowByID(0x7c79b21, 1);
-        if (wFlagB)
-            wFlagB->SetText(flagB.c_str());
+        (PanelWindowRef&)mpWinA = PANEL(0x7c79820);
+        ShowPanel(PANEL(0x7c796d0), false);
     }
 
-    if (mWndDc.mpObject)
-        mWndDc.mpObject->SetVisible(1, 1);
-    IWindowManager* wm = (IWindowManager*)SP::WindowManager();
-    wm->ShowWindow(0, mWndDc.mpObject);
+    ShowPanel(((PanelWindow*)mpWinA), true);
+    SP::WindowManager()->SetFocus(0, ((PanelWindow*)mpWinA));
+    ShowPanel(((PanelWindow*)mpWinA)->GetChild(0x7c7aa60, true), bFinished);
+    ShowPanel(((PanelWindow*)mpWinA)->GetChild(0x7c7aa50, true), !bFinished);
+    SetNumberString((long long)points, number, 32);
+    SetPanelText(((PanelWindow*)mpWinA)->GetChild(0x7c79d78, true), number);
+    const int percent = (int)(((cCreatureInfo*)mpWindow)->Ratio() * 100.0f);
+    FormatCurrencyAlt((double)percent, number, 32, 0);
+    SetPanelText(((PanelWindow*)mpWinA)->GetChild(0x7c79e00, true), number);
 
-    if (mWndDc.mpObject) {
-        IWindow* w = mWndDc.mpObject->FindChild(0x7c7aa60, 1);
-        if (w)
-            w->SetVisible(1, bFinished);
-        IWindow* w2 = mWndDc.mpObject->FindChild(0x7c7aa50, 1);
-        if (w2)
-            w2->SetVisible(1, !bFinished);
-    }
+    TimeSeparator separator;
+    const int seconds = ((Simulator::cScenarioPlayMode*)mpWindow)->GetElapsedTimeMS() / 1000;
+    const int minutes = seconds / 60;
+    const int hours = minutes / 60;
+    FUN_00f14120(&text, L"%02d%s%02d%s%02d", hours, ((SP::cString&)separator).c_str(), minutes % 60, ((SP::cString&)separator).c_str(), seconds % 60);
+    SetPanelText(((PanelWindow*)mpWinA)->GetChild(0x7c79d98, true), text.mpBegin);
 
-    wchar_t buf[0x10];
-    SetNumberString(buf, 0x20, (long long)nTotal);
-    if (mWndDc.mpObject) {
-        IWindow* w = mWndDc.mpObject->FindChild(0x7c79d78, 1);
-        if (w)
-            w->SetText(buf);
-    }
+    PanelWindow* const pMessage = ((PanelWindow*)mpWinA)->GetChild(0x7c7c590, true);
+    ShowPanel(pMessage, !bFinished);
+    if (!bFinished)
+        SetPanelText(pMessage, ((cCreatureInfo*)mpWindow)->mpText54);
 
+    (PanelWindowRef&)mpWinB = PANEL(0x7c79918);
+    ShowPanel(((PanelWindow*)mpWinB), false);
+    ShowPanel(((PanelWindow*)mpWinB)->GetChild(0x7c7aa60, true), bFinished);
+    ShowPanel(((PanelWindow*)mpWinB)->GetChild(0x7c7aa50, true), !bFinished);
+
+    const EA::ResourceMan::Key& scenarioKey = SCENARIO_KEY;
+    uint64_t serverId = 0;
+    EA::AutoRefCount<SP::Pollen::PollinatorAssetMetadata> metadata;
+    if (SP::Pollen::GetAssetMetadata(scenarioKey, metadata.AsPPTypeParam()))
+        serverId = *(const uint64_t*)((S_005507a0*)metadata.mpObject)->f();
     {
-        const int nTicks = (int)(mpInfo->Ratio() * *(const float*)0x13ec4d0);
-        FormatCurrencyAlt((double)nTicks, (wchar_t *)0x20, (int)buf, 0);
-        if (mWndDc.mpObject) {
-            IWindow* w = mWndDc.mpObject->FindChild(0x7c79e00, 1);
-            if (w)
-                w->SetText(buf);
-        }
+        cCreatureInfo* const pMode = (cCreatureInfo*)mpWindow;
+        IObj20* const pPage = mpField20;
+        pPage->FUN_00f46cf0((int)serverId, (int)(serverId >> 32), (int)(pMode->Ratio() * 1000.0f), pMode->ElapsedMs());
     }
-
-    {
-        cTimeStrings timeStrings;
-        FUN_00f39110(&timeStrings);
-        const int ms = mpInfo->ElapsedMs();
-        const int minutes = ms / 60000;
-        const int hours = minutes / 60;
-        const int days = hours / 60;
-        cString_s00f1_5890 text;
-        FUN_00f14120(&text, L"%02d%s%02d%s%02d", days, timeStrings.mInner.c_str(),
-                     hours % 60, timeStrings.mOuter.c_str(), minutes % 60);
-        if (mWndDc.mpObject) {
-            IWindow* w = mWndDc.mpObject->FindChild(0x7c79d98, 1);
-            if (w)
-                w->SetText(text.Data());
-        }
-    }
-
-    if (mWndDc.mpObject) {
-        IWindow* w = mWndDc.mpObject->FindChild(0x7c7c590, 1);
-        if (w) {
-            w->SetVisible(1, !bFinished);
-            if (!bFinished)
-                w->SetText(mpInfo->mpText54);
-        }
-    }
-
-    mWndE0.Assign(mpLayout->FindWindowByID(0x7c79918, 1));
-    if (mWndE0.mpObject) {
-        mWndE0.mpObject->SetVisible(1, 0);
-        IWindow* w = mWndE0.mpObject->FindChild(0x7c7aa60, 1);
-        if (w)
-            w->SetVisible(1, bFinished);
-        IWindow* w2 = mWndE0.mpObject->FindChild(0x7c7aa50, 1);
-        if (w2)
-            w2->SetVisible(1, !bFinished);
-    }
-
-    // simulator bookkeeping / achievements
-    void* pair[2] = {0, 0};
-    int  v0 = 0, v1 = 0;
-    void* mgr = *(void**)((char*)gpGlobalUI + 0x74);
-    if (SP::Pollen::GetAssetMetadata(*(*(const EA::ResourceMan::Key**)((char*)mgr + 0x10)), (SP::Pollen::PollinatorAssetMetadata**)pair)) {
-        void* p = FUN_005507a0(pair[0]);
-        v0 = *(int*)p;
-        v1 = ((int*)p)[1];
-    }
-
-    {
-        const int ms = mpInfo->ElapsedMs();
-        const int nTicks = (int)(mpInfo->Ratio() * *(const float*)0x13ec5b4);
-        FUN_00f46cf0(mpStepper, v0, v1, nTicks);
-        FUN_00f14d90(&mFollower, FUN_008dc790(mpInfo));
-    }
+    ((Owner*)&mPair28)->Update(*(const RecV*)((Simulator::cScenarioPlayMode*)mpWindow)->GetSummary());
 
     if (UI::cScenarioPlayProgressBar_IsReady()) {
-        if (!FUN_00f3cb60(*(void**)((char*)gpGlobalUI + 0x74))) {
-            const unsigned int id = bFinished ? 0xf332be69u : 0x23346746u;
-            AchievementsController_s00f1_c690()->Trigger(id, 1);
+        if (!((s00f3c060::cContentValidationSummarizer*)SCENARIO_DATA)->FUN_00f3cb60()) {
+            if (bFinished)
+                ((SP::cAchievementsController*)SP::AchievementsController())->AutoTest(0xf332be69, 1);
+            else
+                ((SP::cAchievementsController*)SP::AchievementsController())->AutoTest(0x23346746, 1);
         }
-        const int key = 0x706ccb27 + (bFinished ? 0xbcecb854 : 0);
-        int dbg[2] = {0, 0};
-        if (mpDataB8 != 0) {
-            void* p = FUN_00f3bcb0(*(void**)((char*)gpGlobalUI + 0x74));
-            void* q = FUN_0067cb30(*(void**)((char*)gpGlobalUI + 0x74));
-            FUN_0054e530(q, p, dbg, 0);
+        const uint32_t messageId = bFinished ? 0x2d59837b : 0x706ccb27;
+        uint64_t playerId = 0;
+        if (mpPropList != 0) {
+            const EA::ResourceMan::Key* const pKey = SCENARIO_DATA->GetKey();
+            PollinatorDirectory* const pPollinator = (PollinatorDirectory*)Pollinator_0067cb30();
+            pPollinator->mpDirectory->GetServerId(*pKey, (uint64_t*)&playerId, false);
         }
-        long long values[4];
-        values[0] = (long long)(int)(mpInfo->Ratio() * *(const float*)0x13ec5b4);
-        values[1] = (long long)mpInfo->ElapsedMs();
-        values[2] = (long long)mpInfo->Count();
-        values[3] = (long long)dbg[0] | ((long long)dbg[1] << 32);
-        void* ctrl = FUN_0067cb30(*(void**)((char*)gpGlobalUI + 0x74));
-        FUN_0060e600(ctrl, values, 4);
-        (void)key;
+        uint64_t values[4];
+        values[0] = (int64_t)(((cCreatureInfo*)mpWindow)->Ratio() * 1000.0f);
+        values[1] = (int64_t)((Simulator::cScenarioPlayMode*)mpWindow)->GetElapsedTimeMS();
+        values[2] = (int64_t)((cCreatureInfo*)mpWindow)->Count();
+        values[3] = playerId;
+        const EA::ResourceMan::Key& key = SCENARIO_KEY;
+        ((SP::cPollinator*)Pollinator_0067cb30())->UpdatePropertyInt(messageId, &key, values, 4);
     }
-
-    if (pair[1])
-        ((IWindow*)pair[1])->Release();
 }
+#undef PANEL
+#undef SCENARIO_KEY
+#undef SCENARIO_DATA
 
 // @ 0x00f16260
 void PartHolder::Cleanup()
@@ -6805,7 +6829,6 @@ __declspec(noinline) void ElementVector::InsertN(Element* position, unsigned int
 
 int AddToIntProperty(App::PropertyList_s005b_eaf0*, unsigned int, int);
 static __forceinline App::PropertyList_s005b_eaf0* AsEditorList(App::PropertyList* p) { return (App::PropertyList_s005b_eaf0*)p; }
-namespace SP { class cAchievementsController { public: char AwardAchievement(unsigned int); void AutoTest(unsigned int, int); }; }
 // @ 0x00f16580
 void cScenarioResultsRecorder::RecordResults(bool finished)
 {
@@ -6922,211 +6945,184 @@ __declspec(noinline) void cScenarioPaletteOwner::Shutdown()
 }
 
 // @ 0x00f170c0
+// The progress panel's message handler: panel start, the scenario buttons, and
+// the steps of the level-up animation, one per control that finishes.
+// a window counts as visible when it exists and its flags say so
+#define WIN_VISIBLE(w) ((w) ? (w)->IsVisible() : false)
+static __forceinline bool IsWindowReady(IWinContainer* pWindow)
+{
+	return mrc_s00f0db40::m00f0e250((mrc_s00f0db40::IFlagObj*)pWindow) != 0;
+}
+#define PANEL_WINDOW(id) ((cSPUILayout*)mpLayout)->FindWindowByID(id, 1)
 bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 {
-	bool ok = false;
-	int news = data[2];
+	const ProgressMessage_s00f1_70c0* const pMessage = (const ProgressMessage_s00f1_70c0*)data;
+	bool bHandled = false;
 
-	if (news == 1) {
-		if (data[4] != 0x1b)
-			return false;
-		if (mState != 0)
-			return false;
-		if (mpWinB != 0 && mpWinB->IsVisible()) {
-			FUN_00e12f80(mpWinB, 0);
-			mState = 9;
-			return true;
-		}
-		if (!mrc_s00f0db40::m00f0e250((mrc_s00f0db40::IFlagObj*)mpWinA))
-			return true;
-		FUN_00e12f80(mpWinA, 0);
-		mpScenario = (void*)1;
-		mState = 10;
-		((cScenarioResultsRecorder*)this)->RecordResults(1);
-		return true;
-	}
-
-	if (news == 0x287259f6) {
-		switch (data[3]) {
+	switch (pMessage->mType) {
+	case 0x287259f6:                                                 // a button was pressed
+		switch (pMessage->mControlId) {
 		case 0x7c79940:
 		case 0x7c79948:
-			if (mpWinA != 0)
-				((IWin_s00f1_70c0*)mpWinA)->SetVisible(1, false);
-			mpScenario = (void*)((data[3] != 0x7c79948) + 1);
+			if (mpWinA)
+				mpWinA->SetVisible(1, false);
+			mpScenario = (void*)((pMessage->mControlId != 0x7c79948) + 1);
 			mState = 10;
-			((cScenarioResultsRecorder*)this)->RecordResults(1);
-			return true;
-
-		case 0x7c79c50:
-			{
-				IAudioSystem* sysA = EAAudioGetSystemAT();
-				RecordEvent2(0x9ef448c0, sysA != 0 ? sysA->GetSomething() : 0);
-			}
-			if (mpWinA != 0)
-				((IWin_s00f1_70c0*)mpWinA)->SetVisible(1, false);
+			((cScenarioResultsRecorder*)this)->RecordResults(true);
+			bHandled = true;
+			break;
+		case 0x7c79c50: {
+			IAudioSystem* const pAudio = EAAudioGetSystemAT();
+			RecordEvent2(0x9ef448c0, pAudio ? pAudio->GetSomething() : 0);
+			if (mpWinA)
+				mpWinA->SetVisible(1, false);
 			mState = 9;
-			return true;
-
-		case 0x7c79c78:
-			{
-				IAudioSystem* sysB = EAAudioGetSystemAT();
-				RecordEvent2(0x9ef448c0, sysB != 0 ? sysB->GetSomething() : 0);
-			}
-			if (mpWinB != 0)
-				((IWin_s00f1_70c0*)mpWinB)->SetVisible(1, false);
+			bHandled = true;
+			break;
+		}
+		case 0x7c79c78: {
+			IAudioSystem* const pAudio = EAAudioGetSystemAT();
+			RecordEvent2(0x9ef448c0, pAudio ? pAudio->GetSomething() : 0);
+			if (mpWinB)
+				mpWinB->SetVisible(1, false);
 			mState = 9;
-			return true;
-
+			bHandled = true;
+			break;
+		}
 		case 0x7e20437:
-			if (!FUN_00f135b0(0))
-				return true;
-			((Host*)mpFieldB4)->FUN_00f12970();
-			return true;
-
-		default:
-			return false;
+			if (FUN_00f135b0(0))
+				((Host*)mpFieldB4)->FUN_00f12970();
+			bHandled = true;
+			break;
 		}
-	}
-
-	if (news != 0x7e1a521)
-		return false;
-
-	IWin_s00f1_70c0* win = (IWin_s00f1_70c0*)data[0];
-	if (win->GetOwnerId(0) != data[6])
-		return false;
-	bool notVis = !(win != 0 && win->IsVisible());
-	bool visA = win != 0 && win->IsVisible();
-	uint type = win->GetWindowType();
-
-	switch (type) {
-	case 0x774b418:
-		if (!notVis)
-			return false;
-		if (mState == 10)
-			mState2 = 3;
-		return false;
-
-	case 0x7c79d78:
-		if (mState != 2)
-			return true;
-		if (!visA)
-			return true;
-		if (mTimer > 0.0f) {
-			mState = 3;
-			return true;
-		}
-		mState = 0;
-		return true;
-
-	case 0x7db8990:
-		if (mState == 6 && visA) {
-			FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e09668, 1)), 0);
-			mState = 7;
-			return true;
-		}
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e09668, 1)), 1);
-		return true;
-
-	case 0x7e098d0:
-		if (mState != 5)
-			return true;
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7db8991, 1)), 0);
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7db8990, 1)), 1);
-		mState = 6;
-		RecordEvent2(0x3c035721, GetRecorderState());
-		{
-			LayoutObj* layout = mpLayout;
-			int arg = mCountD0 + 0x7d10de0;
-			SetWindowImageFromLayout((UIWindowInterface*)((IWin_s00f1_70c0*)((cSPUILayout*)layout)->FindWindowByID(0x7c55300, 1)), (cSPUILayout*)layout, arg, -1);
-			*(uint32_t*)(*(char**)((char*)gpGlobalUI + 0x7c) + 0x20) = mCountD0;
-			cString_s00f1_70c0 a;
-			a.ctor(0x623d2fc0, 0x7ceb16a, 0);
-			FUN_00e12fc0(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c79b20, 1)), (void*)a.GetText());
-			cString_s00f1_70c0 b;
-			b.ctor(0x623d2fc0, 0x7ceb16b, 0);
-			FUN_00e12fc0(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c79b21, 1)), (void*)b.GetText());
-			b.dtor();
-			a.dtor();
-		}
-		return true;
-
-	case 0x7e09668:
-		if (mState != 7)
-			return true;
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7db8990, 1)), 0);
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c66c00, 1)), 1);
-		{
-			cString_s00f1_70c0 out;
-			FUN_00f14120(&out, L"%d/%d", mCountD0, FUN_00eec570());
-			FUN_00e12fc0(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c79af8, 1)), (void*)out.mText);
-			((Host*)mpSubA)->FUN_00f126d0();
-			out.dtor();
-		}
-		mState = 8;
-		return true;
-
-	case 0x7e09670:
-		if (!visA)
-			return true;
-		FUN_00e12f80(win, 0);
-		return true;
-
-	case 0x7eb2740:
-		if (mState == 4 && visA) {
-			FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e098d0, 1)), 0);
-			mState = 5;
-			return true;
-		}
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e098d0, 1)), 1);
-		return true;
-
-	case 0x7c796d0:
-	case 0x7c79820:
-	case 0x7c79918:
 		break;
 
-	default:
-		return false;
-	}
+	case 0x7e1a521:                                                  // a window finished its animation
+		if (pMessage->mpWindow->GetOwnerId(0) == pMessage->mOwnerId) {
+			const bool bVisible = WIN_VISIBLE(pMessage->mpWindow);
+			const bool bHidden = !WIN_VISIBLE(pMessage->mpWindow);
+			switch ((uint32_t)pMessage->mpWindow->GetWindowType()) {
+			case 0x7c79918:
+			case 0x7c79820:
+			case 0x7c796d0:
+				if (mState == 1 && bVisible) {
+					FUN_00e12f80(mpWinA->FindChildWindow(0x7c79d78, 1), 1);
+					if (mpWindow->mMode == 5)
+						FUN_00e12f80(mpWinA->FindChildWindow(0x7e09670, 1), 1);
+					if (mTimeC0 == mTimeC8)
+						mState = 0;
+					else
+						mState = 2;
+				} else if (mState == 10 && bHidden) {
+					if (mpScenario == (void*)1 && FUN_00f135b0(1))
+						((Host*)mpFieldB4)->FUN_00f12970();
+					else
+						mState2 = 3;
+				} else if (mState == 9 && bHidden) {
+					// one of the two panels is gone: show the other one
+					IWinContainer* const& rOther = pMessage->mpWindow == (IWin_s00f1_70c0*)mpWinA ? mpWinB : mpWinA;
+					IWin_s00f1_70c0* const pOther = (IWin_s00f1_70c0*)rOther;
+					FUN_00e12f80(pOther, 1);
+					((IWindowManager_s00f1_70c0*)SP::WindowManager())->ContentSet(0, pOther);
+					mState = 0;
+				}
+				bHandled = true;
+				break;
+			case 0x774b418:
+				if (bHidden && mState == 10)
+					mState2 = 3;
+				break;
+			case 0x7c79d78:
+				if (mState == 2 && bVisible) {
+					if (mTimer > 0.0f)
+						mState = 3;
+					else
+						mState = 0;
+				}
+				bHandled = true;
+				break;
+			case 0x7db8990:
+				if (mState == 6 && bVisible) {
+					FUN_00e12f80(PANEL_WINDOW(0x7e09668), 0);
+					mState = 7;
+				} else if (bHidden) {
+					cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+					FUN_00e12f80(pLayout->FindWindowByID(0x7e09668, 1), 1);
+				}
+				bHandled = true;
+				break;
+			case 0x7e09670:
+				if (bVisible)
+					FUN_00e12f80(pMessage->mpWindow, 0);
+				bHandled = true;
+				break;
+			case 0x7e09668:
+				if (mState == 7 && bHidden) {
+					FUN_00e12f80(PANEL_WINDOW(0x7db8990), 0);
+					FUN_00e12f80(PANEL_WINDOW(0x7c66c00), 1);
+					FixedText_s00f1_70c0 progress;
+					FUN_00f14120(&progress, L"%d/%d", mCountD0, FUN_00eec570());
+					cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+					FUN_00e12fc0(pLayout->FindWindowByID(0x7c79af8, 1), progress.mpBegin);
+					((Host*)mpSubA)->FUN_00f126d0();
+					mState = 8;
+				}
+				bHandled = true;
+				break;
+			case 0x7e098d0:
+				if (mState == 5 && bHidden) {
+					FUN_00e12f80(PANEL_WINDOW(0x7db8991), 0);
+					FUN_00e12f80(PANEL_WINDOW(0x7db8990), 1);
+					mState = 6;
+					RecordEvent2(0x3c035721, GetRecorderState());
+					SetWindowImageFromLayout((UIWindowInterface*)PANEL_WINDOW(0x7c55300), (cSPUILayout*)mpLayout, mCountD0 + 0x7d10de0, -1);
+					*(int*)(*(char**)((char*)gpGlobalUI + 0x7c) + 0x20) = mCountD0;
+					SP::cString title(0x623d2fc0, 0x7ceb16a, 0);
+					{
+						cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+						FUN_00e12fc0(pLayout->FindWindowByID(0x7c79b20, 1), (void*)title.c_str());
+					}
+					SP::cString text(0x623d2fc0, 0x7ceb16b, 0);
+					{
+						cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+						FUN_00e12fc0(pLayout->FindWindowByID(0x7c79b21, 1), (void*)text.c_str());
+					}
+				}
+				bHandled = true;
+				break;
+			case 0x7eb2740:
+				if (mState == 4 && bVisible) {
+					FUN_00e12f80(PANEL_WINDOW(0x7e098d0), 0);
+					mState = 5;
+				} else if (bHidden) {
+					cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+					FUN_00e12f80(pLayout->FindWindowByID(0x7e098d0, 1), 1);
+				}
+				bHandled = true;
+				break;
+			}
+		}
+		break;
 
-	if (mState == 1 && visA) {
-		IWin_s00f1_70c0* w = mpWinA->FindChildWindow(0x7c79d78, 1, 1);
-		FUN_00e12f80(w, 0);
-		if (mpWindow->mMode == 5) {
-			w = mpWinA->FindChildWindow(0x7e09670, 1, 1);
-			FUN_00e12f80(w, 0);
+	case 1:                                                          // a key: escape closes the panel
+		if (pMessage->mKey == 0x1b && mState == 0) {
+			if (WIN_VISIBLE(mpWinB)) {
+				FUN_00e12f80(mpWinB, 0);
+				mState = 9;
+			} else if (IsWindowReady(mpWinA)) {
+				FUN_00e12f80(mpWinA, 0);
+				mpScenario = (void*)1;
+				mState = 10;
+				((cScenarioResultsRecorder*)this)->RecordResults(true);
+			}
+			bHandled = true;
 		}
-		if (mTimeC0 != mTimeC8) {
-			mState = 2;
-			return true;
-		}
-	} else if (mState == 10 && notVis) {
-		if (mpScenario != (void*)1 || !FUN_00f135b0(1)) {
-			mState2 = 3;
-			return true;
-		}
-		((Host*)mpFieldB4)->FUN_00f12970();
-		return true;
-	} else {
-		if (mState != 9)
-			return true;
-		if (!notVis)
-			return true;
-		IWin_s00f1_70c0* w = (void*)data[0] == (void*)mpWinA ? (IWin_s00f1_70c0*)mpWinB : (IWin_s00f1_70c0*)mpWinA;
-		FUN_00e12f80(w, 1);
-		((IWindowManager_s00f1_70c0*)SP::WindowManager())->ContentSet(0, w);
+		break;
 	}
-	mState = 0;
-	return true;
+	return bHandled;
 }
+#undef PANEL_WINDOW
+#undef WIN_VISIBLE
 
 struct R_s00f17870 {
     static unsigned char g_013f09b4[];
@@ -13599,19 +13595,18 @@ struct cSPUISpace {
     void UpdateIcons(float);   // 0x00f0f330
 };
 }
-namespace mrc_s00f0f8f0 { struct cSPUISpace { void CreateMinimap(); }; struct cTree { unsigned int* MapEntry(const unsigned int*); }; }
+namespace mrc_s00f0f8f0 { struct cSPUISpace { void CreateMinimap(); }; struct cTree { __declspec(noalias) unsigned int* MapEntry(const unsigned int*); }; }
 struct CStr { ~CStr(); };
 struct WStr; struct BigObj { bool FinalizeString(WStr*); };
 struct Container188 { Container188(); };
 namespace s00f347e0 { struct CLayoutObj { void Refresh(); }; }
 namespace s00f38330 { struct CString; CString* FUN_00f39110(CString*); }
 namespace s00f3b0c0 { bool __stdcall FUN_00f3b3b0(int*, int*); struct CardLayout { int FUN_00f3be30(); int GetActIndex(int); }; }
-namespace s00f3c060 { bool __stdcall FUN_00f3c870(void*, void*, float, bool); struct cContentValidationSummarizer { bool FUN_00f3cb60(); }; }
+namespace s00f3c060 { bool __stdcall FUN_00f3c870(void*, void*, float, bool); }
 namespace ns_f41dc0 { struct Action; struct ScenarioObj { bool f_41dc0(Action*, int, void*); }; }
 namespace ns_f455e0 { struct Scenario9 { void f45fd0(int, int, char); void f46410(int, int, int); }; }
 
 struct D_00553be0 { void FUN_00553be0(int); };
-struct S_005507a0 { void* f(); };
 extern "C" void* GetController_00675250_x();
 namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...); extern "C" void* StatusDisplay() throw(...); void FUN_00dd1c50(unsigned int, unsigned int); }
 namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }
@@ -13728,7 +13723,7 @@ __forceinline int SubA_s00f1_7f70::GetLevelData() { return (int)((::Host*)this)-
 __forceinline bool cSPUIProgress_s00f1_7f70::CheckFlag(int a0) { return ((::cSPUIProgress*)this)->FUN_00f135b0(a0); }
 __forceinline void s00f0f8f0::RewardUI::Start() { ::FUN_00f13b10(this); }
 __forceinline int cSPUIProgress_s00f1_7f70::FUN_00f13b10() { return ::FUN_00f13b10(this); }
-__forceinline void cSPUIProgress_s00f1_7f70::FUN_00f15890() { ((::cSPCreatureBase*)this)->OnPathCompleted(); }
+__forceinline void cSPUIProgress_s00f1_7f70::FUN_00f15890() { ((::cSPUIProgress*)this)->ShowResults(); }
 __forceinline void cItemVector::Insert(Item70* a0, int a1, Item70* a2) { ((::ElementVector*)this)->InsertN((Element*)a0, a1, (const Element*)a2); }
 __forceinline void SubA::FUN_00f16fd0() { ((::cScenarioPaletteOwner*)this)->Shutdown(); }
 __forceinline void cSPUIProgress_s00f1_7f70::StartNextAnimation() { ((::cSPUIProgress*)this)->StartNextAnimation(); }

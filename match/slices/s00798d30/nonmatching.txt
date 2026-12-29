@@ -1,2 +1,1 @@
 00798d30 168 complete equivalence PASS; SSE identity rebuild / call dispatch schedule differs
-00799b50 163 complete equivalence FAIL-KEPT st0 NaN sign (positive vs negative QNaN) on 5/65 inputs

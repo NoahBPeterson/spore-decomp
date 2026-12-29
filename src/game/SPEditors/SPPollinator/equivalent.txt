@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEditors/SPPollinator.cpp  ?HandleMessage@cPollinator_s0061_1860@SP@@QAE_NIPAX@Z  00611860  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

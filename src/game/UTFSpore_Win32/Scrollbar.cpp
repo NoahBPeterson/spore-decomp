@@ -1045,6 +1045,18 @@ int WinScrollbar::PickComponent(float x, float y)
     return sb.compArea[0].Contains(x, y) ? 0 : -1;
 }
 
+static inline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+struct ScrollbarRect : RectF {
+    float Width() const { return right - left; }
+    float Height() const { return bottom - top; }
+};
+static __forceinline const ScrollbarRect& AsRect(const float& first) { return (const ScrollbarRect&)first; }    // by its first member
+struct ScrollbarSize {
+    float x, y;
+    ScrollbarSize() {}
+    float Width() const { return x; }
+};
+
 // @ 0x00981f80
 void WinScrollbar::Refresh()
 {
@@ -1052,69 +1064,63 @@ void WinScrollbar::Refresh()
     if (sb.refresh == 0 || found == 0) return;
     VSLOT(void(__thiscall*)(void*, int), this, 0x94)(this, 0);
 
-    int t = sb.maxVal - sb.visibleRange;
-    if (sb.current > t) sb.current = t;
+    const int last = sb.maxVal - sb.visibleRange;
+    if (sb.current > last) sb.current = last;
     if (sb.current < sb.minVal) sb.current = sb.minVal;
     sb.pageDelta = sb.visibleRange - sb.pageOverlap;
     if (sb.pageDelta < 1) sb.pageDelta = 1;
 
-    float sz[7][2];
-    float w = 0.0f, h = 0.0f;
-    for (int i = 0; i < 7; i++) {
-        uint32_t flag = (uint32_t)((sb.orientation != 2) - 1) & 0x80;
-        if (!mpDrawable->GetNaturalSize(&w, (int)flag, i)) {
-            float* r = VSLOT(float*(__thiscall*)(void*), (char*)this + 4, 0x38)((char*)this + 4);
-            w = r[2] - r[0];
-            h = r[3] - r[1];
-            if (i == 6 || i == 1) {
-                if (sb.orientation == 1) {
-                    w = (h > w * 0.33333334f) ? w * 0.33333334f : h;
-                } else {
-                    h = (w > h * 0.33333334f) ? h * 0.33333334f : w;
-                }
+    ScrollbarSize sizes[7];
+    ScrollbarSize size;
+    for (unsigned i = 0; i < 7; i++) {
+        const int flags = sb.orientation == 2 ? 0x80 : 0;          // vertical
+        if (!mpDrawable->GetNaturalSize(&size.x, flags, i)) {
+            const ScrollbarRect& area = *VSLOT(const ScrollbarRect*(__thiscall*)(void*), (char*)this + 4, 0x38)((char*)this + 4);
+            size.x = area.Width();
+            size.y = area.Height();
+            if (i == 6 || i == 1) {                                     // the arrows
+                if (sb.orientation == 1)
+                    size.x = Smaller(size.y, area.Width() * (1.0f / 3.0f));
+                else
+                    size.y = Smaller(size.x, area.Height() * (1.0f / 3.0f));
             }
         }
-        sz[i][0] = w;
-        sz[i][1] = h;
+        sizes[i].x = size.x;
+        sizes[i].y = size.y;
     }
-
-    float H = clientBottom - clientTop;
-    float W = clientRight - clientLeft;
 
     if (sb.orientation == 1) {
         for (int i = 0; i < 7; i++) {
-            float top = (H - sz[i][1]) * 0.5f;
-            sb.compArea[i].top = top;
-            sb.compArea[i].bottom = top + sz[i][1];
+            sb.compArea[i].top = (AsRect(clientLeft).Height() - sizes[i].y) * 0.5f;
+            sb.compArea[i].bottom = sb.compArea[i].top + sizes[i].y;
         }
     } else {
         for (int i = 0; i < 7; i++) {
-            float left = (W - sz[i][0]) * 0.5f;
-            sb.compArea[i].left = left;
-            sb.compArea[i].right = left + sz[i][0];
+            sb.compArea[i].left = (AsRect(clientLeft).Width() - sizes[i].Width()) * 0.5f;
+            sb.compArea[i].right = sb.compArea[i].left + sizes[i].Width();
         }
     }
 
     if (sb.orientation == 1) {
-        sb.compArea[6].left = W - sz[6][0];
-        sb.compArea[4].right = W - sz[6][0];
-        sb.compArea[6].right = W;
+        sb.compArea[6].left = AsRect(clientLeft).Width() - sizes[6].x;
+        sb.compArea[6].right = AsRect(clientLeft).Width();
+        sb.compArea[4].right = sb.compArea[6].left;
         sb.compArea[1].left = 0.0f;
-        sb.compArea[1].right = sz[1][0];
-        sb.compArea[4].left = sz[1][0];
+        sb.compArea[1].right = sizes[1].x;
+        sb.compArea[4].left = sizes[1].x;
     } else {
-        sb.compArea[6].top = H - sz[6][1];
-        sb.compArea[4].bottom = H - sz[6][1];
-        sb.compArea[6].bottom = H;
+        sb.compArea[6].top = AsRect(clientLeft).Height() - sizes[6].y;
+        sb.compArea[6].bottom = AsRect(clientLeft).Height();
+        sb.compArea[4].bottom = sb.compArea[6].top;
         sb.compArea[1].top = 0.0f;
-        sb.compArea[1].bottom = sz[1][1];
-        sb.compArea[4].top = sz[1][1];
+        sb.compArea[1].bottom = sizes[1].y;
+        sb.compArea[4].top = sizes[1].y;
     }
 
     sb.compArea[0].left = 0.0f;
-    sb.compArea[0].right = W;
+    sb.compArea[0].right = AsRect(clientLeft).Width();
     sb.compArea[0].top = 0.0f;
-    sb.compArea[0].bottom = H;
+    sb.compArea[0].bottom = AsRect(clientLeft).Height();
 
     int range = sb.maxVal - sb.minVal;
     if (range <= sb.visibleRange || range <= 0) {
@@ -1128,19 +1134,19 @@ void WinScrollbar::Refresh()
     } else {
         int extra = range - sb.visibleRange;
         if (sb.orientation == 1) {
-            float thumb = (sb.compArea[4].right - sb.compArea[4].left) *
+            float thumb = AsRect(sb.compArea[4].left).Width() *
                           (float)sb.visibleRange / (float)range;
             if (thumb < (float)sb.minThumbSize) thumb = (float)sb.minThumbSize;
-            float pos = ((sb.compArea[4].right - sb.compArea[4].left - thumb) *
+            float pos = ((AsRect(sb.compArea[4].left).Width() - thumb) *
                          (float)(sb.current - sb.minVal) + (float)(extra / 2)) /
                         (float)extra + sb.compArea[4].left;
             sb.compArea[3].left = pos;
             sb.compArea[3].right = pos + thumb;
         } else {
-            float thumb = (sb.compArea[4].bottom - sb.compArea[4].top) *
+            float thumb = AsRect(sb.compArea[4].left).Height() *
                           (float)sb.visibleRange / (float)range;
             if (thumb < (float)sb.minThumbSize) thumb = (float)sb.minThumbSize;
-            float pos = ((sb.compArea[4].bottom - sb.compArea[4].top - thumb) *
+            float pos = ((AsRect(sb.compArea[4].left).Height() - thumb) *
                          (float)(sb.current - sb.minVal) + (float)(extra / 2)) /
                         (float)extra + sb.compArea[4].top;
             sb.compArea[3].top = pos;

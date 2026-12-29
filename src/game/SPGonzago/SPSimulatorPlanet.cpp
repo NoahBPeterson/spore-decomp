@@ -4583,7 +4583,7 @@ static inline EA::Messaging::Server* MessageServer_s00ff9800() { return SP::Mess
 struct ShaderMsgHandler;
 void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self);  // 0x01041bc0
 struct cEffectRegistry_s00ff9800 { void RefreshEffects() { ShaderMsgHandler_Init((ShaderMsgHandler*)this); } };                 // 0x01041bc0
-void* EffectRegistry_s00ff9800();                       // 0x010408b0
+void* GetEffectRegistry();                       // 0x010408b0
 struct cPlanetHelper68_s00ff9800 {
     virtual void Dispose(); virtual int AddRef(); virtual int Release();
     uint32_t mData[0x64 / 4];
@@ -4892,7 +4892,7 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
         PlanetModel_s00ff9800()->AddResourceNodes();
 
     if (!mpHelper) {
-        ((cEffectRegistry_s00ff9800*)EffectRegistry_s00ff9800())->RefreshEffects();
+        ((cEffectRegistry_s00ff9800*)GetEffectRegistry())->RefreshEffects();
         cPlanetHelper68_s00ff9800* p = new ("Simulator", 0, 0, 0, 0) cPlanetHelper68_s00ff9800();
         if (p != mpHelper) {
             cPlanetHelper68_s00ff9800* old = mpHelper;

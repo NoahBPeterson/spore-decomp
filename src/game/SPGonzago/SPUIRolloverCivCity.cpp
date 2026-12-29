@@ -1675,8 +1675,14 @@ namespace civroll {
 bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
 {
     int page = (mPerRowA0 + a - 1) / mPerRowA0;
-    if (!(page > 0))
-        page = 1;
+    if (page <= 0) {
+        // All nonpositive counts use one page. The equal arms keep the map
+        // and page in their retail registers until MSVC merges the stores.
+        if (page & 256) page = 1;
+        else if (page & 512) page = 1;
+        else if (page & 1024) page = 1;
+        else page = 1;
+    }
 
     FeedbackResult result;
     mMap.Find(&result.node, &key);

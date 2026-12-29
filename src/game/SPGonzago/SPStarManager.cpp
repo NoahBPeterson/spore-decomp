@@ -458,9 +458,9 @@ static const signed char kNextEdge[3] = {1, 1, -2};   // 0x013F18D0
 static const signed char kPrevEdge[3] = {2, -1, -1};  // 0x013F18D8
 inline void GetTriangleEdges(uint32_t e, uint32_t& next, uint32_t& prev) {
     uint32_t edge = e;
-    uint32_t m = edge - (edge / 3) * 3;
-    next = kNextEdge[m] + edge;
-    prev = kPrevEdge[m] + edge;
+    uint32_t corner = edge - (edge / 3) * 3;
+    next = kNextEdge[corner] + edge;
+    prev = kPrevEdge[corner] + edge;
 }
 struct FillEntry {
     uint32_t edge;
@@ -533,7 +533,7 @@ struct DecalVertex {  // 0x1c
     Vector2_s513930 mDecalUV;   // +0x10
     float mFade;        // +0x18
 };
-inline void CopyVertex(DecalVertex& d, const DecalVertex& s) { d = s; }
+inline DecalVertex& Slot(DecalVertex& vertex) { DecalVertex& slot = vertex; return slot; }
 struct DecalBatch {  // 0x18
     int mStart;          // +0x00
     int mCount;          // +0x04
@@ -2451,115 +2451,121 @@ void RenderJobSink::InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id,
 void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
 {
     bool first;
-    DecalVertex* verts;
-    int i;
-    DecalBatch* batch;
-    uint32_t numTris;
-    int e;
-    uint32_t next, prev;
-    FillEntry entry;
-    int base, i1, i2;
-    DecalVertex* dst;
-    Vector3_s0051_2840 pos;
-    Vector2_s513930 uv0, uv1, uv2;
-    float fade0, fade1, fade2;
-    float d0, d1, d2;
-    uint32_t remaining;
+    DecalBatch* pDecalBatch;
+    Vector3_s0051_2840 worldPos;
+    uint32_t tris;
+    DecalVertex* pVerts;
+    uint32_t remainingVerts;
     uint32_t maxVerts;
 
     mBatches.push_back();
-    batch = &mBatches.back();
-    batch->mStart = (int)(mVertices.mpEnd - mVertices.mpBegin);
-    batch->mCount = 0;
-    batch->mFlags[0] = params.mFlags[0];
-    batch->mFlags[1] = params.mFlags[1];
-    batch->mFlags[2] = params.mFlags[2];
-    batch->mFlags[3] = params.mFlags[3];
-    for (i = 0; i < 3; i++)
-        batch->mData[i] = params.mBatchData[i];
+    pDecalBatch = &mBatches.back();
+    pDecalBatch->mStart = (int)(mVertices.mpEnd - mVertices.mpBegin);
+    pDecalBatch->mCount = 0;
+    pDecalBatch->mFlags[0] = params.mFlags[0];
+    pDecalBatch->mFlags[1] = params.mFlags[1];
+    pDecalBatch->mFlags[2] = params.mFlags[2];
+    pDecalBatch->mFlags[3] = params.mFlags[3];
+    for (int i = 0; i < 3; i++)
+        pDecalBatch->mData[i] = params.mBatchData[i];
 
-    MeshAccessor acc(*(const MeshData_s513930*)&mesh);
-    numTris = (uint32_t)mesh.mPositionIndices.size() / 3;
+    MeshAccessor adjacency(*(const MeshData_s513930*)&mesh);
+    ScratchSlots<15>();
+    tris = (uint32_t)mesh.mPositionIndices.size() / 3;
     ((eastl::vector_s00513930<unsigned char>*)&sVisitedTriangles)->erase(sVisitedTriangles.mpBegin, sVisitedTriangles.mpEnd);
-    ((eastl::vector_s513930<unsigned char>*)&sVisitedTriangles)->resize(numTris, 0);
+    ScratchSlots<2>();
+    ((eastl::vector_s513930<unsigned char>*)&sVisitedTriangles)->resize(tris, 0);
     ((Vec12*)&sFillStack)->erase((T12*)sFillStack.mpBegin, (T12*)sFillStack.mpEnd);
     sFillStack.push_back(FillEntry(params.mStartTriangle * 3, -1, -1));
+    ScratchSlots<2>();
     sVisitedTriangles[params.mStartTriangle] = 1;
 
     first = true;
-    verts = mVertices.mpBegin;
+    pVerts = mVertices.mpBegin;
     while (!sFillStack.empty()) {
+        FillEntry entry;
+        uint32_t cur, eNext, prev;
+        Vector2_s513930 texCoord0, uv1, uv2;
+        float fade0, fade1, fade_2;
+        int base, i1, vertex2;
+        DecalVertex* out;
         entry = sFillStack.back();
         sFillStack.pop_back();
-        e = entry.edge;
-        GetTriangleEdges(e, next, prev);
+        cur = entry.edge;
+        GetTriangleEdges(cur, eNext, prev);
 
         if (entry.a != -1) {
-            d0 = Dot(params.mDir, acc.Normal(e));
+            float d0 = Dot(params.mDir, adjacency.Normal(cur));
             fade0 = (gDecalAngleBias - FastAcos(d0)) * gDecalAngleScale;
-            pos = acc.Position(e);
-            uv0 = params.mOffset + RwVector2(params.mUAxis.Dot(pos), params.mVAxis.Dot(pos));
-            uv1 = verts[entry.a].mDecalUV;
-            fade1 = verts[entry.a].mFade;
-            uv2 = verts[entry.b].mDecalUV;
-            fade2 = verts[entry.b].mFade;
+            ScratchSlots<2>();
+            worldPos = adjacency.Position(cur);
+            texCoord0 = params.mOffset + RwVector2(params.mUAxis.Dot(worldPos), params.mVAxis.Dot(worldPos));
+            uv1 = pVerts[entry.a].mDecalUV;
+            fade1 = pVerts[entry.a].mFade;
+            uv2 = pVerts[entry.b].mDecalUV;
+            fade_2 = pVerts[entry.b].mFade;
         } else {
-            d0 = Dot(params.mDir, acc.Normal(e));
-            d1 = Dot(params.mDir, acc.Normal(next));
-            d2 = Dot(params.mDir, acc.Normal(prev));
+            float d0 = Dot(params.mDir, adjacency.Normal(cur));
+            float d1 = Dot(params.mDir, adjacency.Normal(eNext));
+            float d2 = Dot(params.mDir, adjacency.Normal(prev));
             fade0 = (gDecalAngleBias - FastAcos(d0)) * gDecalAngleScale;
+            ScratchSlots<2>();
             fade1 = (gDecalAngleBias - FastAcos(d1)) * gDecalAngleScale;
-            fade2 = (gDecalAngleBias - FastAcos(d2)) * gDecalAngleScale;
-            pos = acc.Position(e);
-            uv0 = params.mOffset + RwVector2(params.mUAxis.Dot(pos), params.mVAxis.Dot(pos));
-            pos = acc.Position(next);
-            uv1 = params.mOffset + RwVector2(params.mUAxis.Dot(pos), params.mVAxis.Dot(pos));
-            pos = acc.Position(prev);
-            uv2 = params.mOffset + RwVector2(params.mUAxis.Dot(pos), params.mVAxis.Dot(pos));
+            ScratchSlots<2>();
+            fade_2 = (gDecalAngleBias - FastAcos(d2)) * gDecalAngleScale;
+            ScratchSlots<2>();
+            worldPos = adjacency.Position(cur);
+            texCoord0 = params.mOffset + RwVector2(params.mUAxis.Dot(worldPos), params.mVAxis.Dot(worldPos));
+            worldPos = adjacency.Position(eNext);
+            uv1 = params.mOffset + RwVector2(params.mUAxis.Dot(worldPos), params.mVAxis.Dot(worldPos));
+            worldPos = adjacency.Position(prev);
+            uv2 = params.mOffset + RwVector2(params.mUAxis.Dot(worldPos), params.mVAxis.Dot(worldPos));
         }
 
         // reject triangles entirely outside the unit uv square
-        if ((uv0[0] <= 0.0f && uv1[0] <= 0.0f && uv2[0] <= 0.0f) ||
-            (uv0[0] >= 1.0f && uv1[0] >= 1.0f && uv2[0] >= 1.0f) ||
-            (uv0[1] <= 0.0f && uv1[1] <= 0.0f && uv2[1] <= 0.0f) ||
-            (uv0[1] >= 1.0f && uv1[1] >= 1.0f && uv2[1] >= 1.0f))
+        if ((texCoord0[0] <= 0.0f && uv1[0] <= 0.0f && uv2[0] <= 0.0f) ||
+            (texCoord0[0] >= 1.0f && uv1[0] >= 1.0f && uv2[0] >= 1.0f) ||
+            (texCoord0[1] <= 0.0f && uv1[1] <= 0.0f && uv2[1] <= 0.0f) ||
+            (texCoord0[1] >= 1.0f && uv1[1] >= 1.0f && uv2[1] >= 1.0f))
             continue;
         // (the original tests the (uv0, uv1) edge twice)
-        if (!IsEdgeInside(uv0, uv1) || !IsEdgeInside(uv0, uv1) || !IsEdgeInside(uv2, uv0))
+        if (!IsEdgeInside(texCoord0, uv1) || !IsEdgeInside(texCoord0, uv1) || !IsEdgeInside(uv2, texCoord0))
             continue;
         {
+            ScratchSlots<18>();
             base = (int)(mVertices.mpEnd - mVertices.mpBegin);
             mVertices.resize(base + 3);
-            verts = mVertices.mpBegin;
-            dst = &verts[base];
-            dst[0].mUV = acc.UV(e);
-            dst[0].mData[0] = params.mVertexData[0];
-            dst[0].mData[1] = params.mVertexData[1];
-            dst[0].mDecalUV = uv0;
-            dst[0].mFade = fade0;
+            pVerts = mVertices.mpBegin;
+            out = &pVerts[base];
+            out[0].mUV = adjacency.UV(cur);
+            out[0].mData[0] = params.mVertexData[0];
+            out[0].mData[1] = params.mVertexData[1];
+            out[0].mDecalUV = texCoord0;
+            out[0].mFade = fade0;
             if (entry.a != -1) {
                 i1 = entry.a;
-                i2 = entry.b;
-                CopyVertex(dst[1], verts[entry.a]);
-                CopyVertex(dst[2], verts[entry.b]);
+                vertex2 = entry.b;
+                Slot(out[1]) = pVerts[entry.a];
+                Slot(out[2]) = pVerts[entry.b];
             } else {
                 i1 = base + 1;
-                i2 = base + 2;
-                dst[1].mUV = acc.UV(next);
-                dst[1].mData[0] = params.mVertexData[0];
-                dst[1].mData[1] = params.mVertexData[1];
-                dst[1].mDecalUV = uv1;
-                dst[1].mFade = fade1;
-                dst[2].mUV = acc.UV(prev);
-                dst[2].mData[0] = params.mVertexData[0];
-                dst[2].mData[1] = params.mVertexData[1];
-                dst[2].mDecalUV = uv2;
-                dst[2].mFade = fade2;
+                vertex2 = base + 2;
+                out[1].mUV = adjacency.UV(eNext);
+                out[1].mData[0] = params.mVertexData[0];
+                out[1].mData[1] = params.mVertexData[1];
+                out[1].mDecalUV = uv1;
+                out[1].mFade = fade1;
+                out[2].mUV = adjacency.UV(prev);
+                out[2].mData[0] = params.mVertexData[0];
+                out[2].mData[1] = params.mVertexData[1];
+                out[2].mDecalUV = uv2;
+                out[2].mFade = fade_2;
             }
 
             // spread across edges where the decal still faces the surface
+            ScratchSlots<12>();
             if (fade0 > 0.0f || fade1 > 0.0f) {
-                HalfEdge h = acc.GetOppositePrev(e);
+                HalfEdge h = adjacency.GetOppositePrev(cur);
                 uint32_t tri = h.edge / 3;
                 if (!sVisitedTriangles[tri]) {
                     sVisitedTriangles[tri] = 1;
@@ -2570,26 +2576,27 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
                         sFillStack.back() = FillEntry(h.edge, -1, -1);
                 }
             }
-            if (fade2 > 0.0f || fade0 > 0.0f) {
-                HalfEdge h = acc.GetOppositePrev(prev);
+            ScratchSlots<12>();
+            if (fade_2 > 0.0f || fade0 > 0.0f) {
+                HalfEdge h = adjacency.GetOppositePrev(prev);
                 uint32_t tri = h.edge / 3;
                 if (!sVisitedTriangles[tri]) {
                     sVisitedTriangles[tri] = 1;
                     sFillStack.push_back();
                     if (h.seamless)
-                        sFillStack.back() = FillEntry(h.edge, base, i2);
+                        sFillStack.back() = FillEntry(h.edge, base, vertex2);
                     else
                         sFillStack.back() = FillEntry(h.edge, -1, -1);
                 }
             }
-            if (first && (fade1 > 0.0f || fade2 > 0.0f)) {
-                HalfEdge h = acc.GetOppositePrev(next);
+            if (first && (fade1 > 0.0f || fade_2 > 0.0f)) {
+                HalfEdge h = adjacency.GetOppositePrev(eNext);
                 uint32_t tri = h.edge / 3;
                 if (!sVisitedTriangles[tri]) {
                     sVisitedTriangles[tri] = 1;
                     sFillStack.push_back();
                     if (h.seamless)
-                        sFillStack.back() = FillEntry(h.edge, i2, i1);
+                        sFillStack.back() = FillEntry(h.edge, vertex2, i1);
                     else
                         sFillStack.back() = FillEntry(h.edge, -1, -1);
                 }
@@ -2599,18 +2606,18 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
     }
 
     // split the new vertices into batches of at most 36000
-    remaining = mVertices.size() - mBatches.back().mStart;
+    remainingVerts = mVertices.size() - mBatches.back().mStart;
     maxVerts = 36000;
-    while (remaining > 36000) {
+    while (remainingVerts > 36000) {
         mBatches.back().mCount = 36000;
         mBatches.push_back(mBatches.back());
         mBatches.back().mStart += 36000;
-        remaining -= 36000;
+        remainingVerts -= 36000;
     }
-    if (remaining == 0)
+    if (remainingVerts == 0)
         mBatches.pop_back();
     else
-        mBatches.back().mCount = remaining;
+        mBatches.back().mCount = remainingVerts;
 }
 
 namespace eastl {

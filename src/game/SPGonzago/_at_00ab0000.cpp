@@ -3230,7 +3230,8 @@ struct Big_s00ab9220 {
     char* base() { return (char*)this; }
 };
 namespace mig_00ab3370 { class cRibbonEffect; class cIRibbonStream; void cRibbonEffect_StreamQuads(cRibbonEffect*, cIRibbonStream*); }
-namespace mig_00ab7720 { struct TrailData; struct VertexSink; void Trail_FillVertices(TrailData*, VertexSink*); void Trail_FillStrip(TrailData*, VertexSink*); }
+namespace mig_00ab7720 { struct TrailData; struct VertexSink; void Trail_FillStrip(TrailData*, VertexSink*); }
+namespace ribbon_quads { struct TrailData; void Trail_FillVertices(TrailData*, mig_00ab7720::VertexSink*); }
 
 
 // @ 0x00ab9220
@@ -3239,7 +3240,7 @@ void __cdecl FUN_00ab9220(char param_1)
     if (param_1 != 0) {
         operator_new_arr(::SP::EA::Swarm::g_ribbonStreamers, 0, sizeof(::SP::EA::Swarm::g_ribbonStreamers));
         operator_new_arr(::SP::EA::Swarm::g_ribbonStreamersAlt, 0, sizeof(::SP::EA::Swarm::g_ribbonStreamersAlt));
-        ::SP::EA::Swarm::g_ribbonStreamersAlt[0] = (::SP::EA::Swarm::StreamFn)mig_00ab7720::Trail_FillVertices;
+        ::SP::EA::Swarm::g_ribbonStreamersAlt[0] = (::SP::EA::Swarm::StreamFn)ribbon_quads::Trail_FillVertices;
         ::SP::EA::Swarm::g_ribbonStreamersAlt[8] = (::SP::EA::Swarm::StreamFn)mig_00ab7720::Trail_FillStrip;
         ::SP::EA::Swarm::g_ribbonStreamers[0] = (::SP::EA::Swarm::StreamFn)mig_00ab3370::cRibbonEffect_StreamQuads;
     }
@@ -5702,7 +5703,7 @@ struct TrailEmitter {
     float    scale;
     float    m[3][3];
     // 0x007cdee0: in-place point transform
-    void __thiscall TransformVectorByMatrix(float* p);  // 0x007cdee0
+    __declspec(noalias) void __thiscall TransformVectorByMatrix(float* p);  // 0x007cdee0
     __forceinline void TransformPoint(Vec3f* p) { TransformVectorByMatrix((float*)p); }
 }; namespace mig_00ab7720 { using ::GroundCoverTransform;
 
@@ -5794,195 +5795,6 @@ inline uint32_t ToByte(float v)
 inline uint32_t PackArgb(float a, float r, float g, float b)
 {
     return (((ToByte(a) << 8 | ToByte(r)) << 8 | ToByte(g)) << 8) | ToByte(b);
-}
-
-// @ 0x00ab7720
-void Trail_FillVertices(TrailData* self, VertexSink* sink)
-{
-    if (self->pathBeg == self->pathEnd)
-        return;
-    if (!(0 < self->quadCount))
-        return;
-
-    TrailCurves* cv = self->curves;
-    unsigned alphaN = (unsigned)((cv->alphaEnd - cv->alphaBeg) - 1);
-    unsigned colorN = (unsigned)((cv->colorEnd - cv->colorBeg) - 1);
-    unsigned widthN = (unsigned)((cv->widthEnd - cv->widthBeg) - 1);
-    unsigned pathN = (unsigned)((self->pathEnd - self->pathBeg) - 1);
-    Vec3f up = self->emitter->up;
-
-    float dx0 = self->pos.x - self->pathBeg[0].x;
-    float dy0 = self->pos.y - self->pathBeg[0].y;
-    float dz0 = self->pos.z - self->pathBeg[0].z;
-    float segLen = (1.0f / cv->lengthScale) * (float)sqrt(dy0 * dy0 + (dz0 * dz0 + dx0 * dx0));
-
-    float stepA = 0.0f;
-    float invStepA = 0.0f;
-    if (pathN != 0) {
-        stepA = segLen / (float)pathN;
-        invStepA = 1.0f / stepA;
-    }
-
-    Vec3f tint = self->tint;
-    float alphaScale = self->alphaScale;
-    float duStep = cv->uvLength / (float)self->quadCount;
-
-    int pathCount = (int)((self->pathEnd - self->pathBeg) - 1);
-    float invPathSegs = 1.0f / (float)pathCount;
-
-    char* cursor;
-    int stride;
-    int n = sink->Lock((unsigned)pathCount, &cursor, &stride);
-
-    float invN = invPathSegs;
-    if (self->fixedUvStep == 0) {
-        if (n < 2)
-            invN = 1.0f;
-        else
-            invN = 1.0f / (((float)n + segLen) - 1.0f);
-    }
-
-    float halfW = self->xf.scale * 0.5f;
-    float prevAlpha = cv->alphaBeg[0] * alphaScale;
-    float prevCol[3];
-    prevCol[0] = cv->colorBeg[0].x * tint.x;
-    prevCol[1] = cv->colorBeg[0].y * tint.y;
-    prevCol[2] = cv->colorBeg[0].z * tint.z;
-    float prevSize = cv->widthBeg[0] * self->sizeScale;
-    Vec3f prev = self->pos;
-    float prevU = self->uStart;
-    float prevFade = 1.0f;
-    self->xf.TransformPoint(&prev);
-
-    if (0 < n) {
-        Vec3f prevL = { 0.0f, 0.0f, 0.0f };
-        Vec3f prevR = { 0.0f, 0.0f, 0.0f };
-        int i = 0;
-        do {
-            int j = i + 1;
-            float u = (float)j * invPathSegs;
-            float t = Clamp01((float)j * invN);
-
-            float alpha = LerpF(cv->alphaBeg, alphaN, t);
-            Vec3f col;
-            LerpV(cv->colorBeg, colorN, t, &col);
-            alpha = alpha * alphaScale;
-            col.x = col.x * tint.x;
-            col.y = col.y * tint.y;
-            col.z = col.z * tint.z;
-            float size = self->sizeScale * LerpF(cv->widthBeg, widthN, t);
-
-            Vec3f cur;
-            float fade;
-            if (stepA <= u) {
-                float c = Clamp01(u - stepA);
-                LerpV(self->pathBeg, pathN, c, &cur);
-                fade = LerpF(self->fade, pathN, c);
-            } else {
-                float f = t * invStepA;
-                cur.x = self->pos.x + (self->pathBeg[0].x - self->pos.x) * f;
-                cur.z = self->pos.z + (self->pathBeg[0].z - self->pos.z) * f;
-                cur.y = self->pos.y + (self->pathBeg[0].y - self->pos.y) * f;
-                fade = (self->fade[0] - 1.0f) * f + 1.0f;
-            }
-
-            if (self->xf.flags & 2) {
-                float a0 = (self->xf.m[1][0] * cur.y + self->xf.m[2][0] * cur.z) + cur.x * self->xf.m[0][0];
-                float a1 = (self->xf.m[1][1] * cur.y + self->xf.m[2][1] * cur.z) + self->xf.m[0][1] * cur.x;
-                float a2 = (self->xf.m[1][2] * cur.y + self->xf.m[2][2] * cur.z) + self->xf.m[0][2] * cur.x;
-                cur.x = a0;
-                cur.y = a1;
-                cur.z = a2;
-            }
-            float s = self->xf.scale;
-            cur.z = self->xf.offset.z + s * cur.z;
-            cur.x = self->xf.offset.x + s * cur.x;
-            cur.y = self->xf.offset.y + s * cur.y;
-
-            float curHalf = size * halfW;
-            float prevAlphaF = prevFade * prevAlpha;
-            float prevHalf = prevSize * halfW;
-            uint32_t colPrev = PackArgb(prevAlphaF, prevCol[0], prevCol[1], prevCol[2]);
-            float curAlphaF = fade * alpha;
-            uint32_t colCur = PackArgb(curAlphaF, col.x, col.y, col.z);
-
-            float dx = cur.x - prev.x;
-            float dy = cur.y - prev.y;
-            float dz = cur.z - prev.z;
-            float nA = dz * up.y - dy * up.z;
-            float nC = dy * up.x - dx * up.y;
-            float nB = dx * up.z - dz * up.x;
-            float inv = 1.0f / (float)sqrt((nA * nA + (nB * nB + nC * nC)) + 1e-08f);
-
-            if (i == 0) {
-                float ox = (inv * nA) * prevHalf;
-                float oy = (nB * inv) * prevHalf;
-                float oz = (nC * inv) * prevHalf;
-                prevL.x = prev.x - ox;
-                prevL.y = prev.y - oy;
-                prevL.z = prev.z - oz;
-                prevR.x = ox + prev.x;
-                prevR.y = oy + prev.y;
-                prevR.z = oz + prev.z;
-            }
-
-            char* p = cursor + self->posOff;
-            ((Vec3f*)p)[0] = prevL;
-            p += stride;
-            *(Vec3f*)p = prevR;
-            p += stride;
-            float cx = (inv * nA) * curHalf;
-            float cy = (nB * inv) * curHalf;
-            float cz = (nC * inv) * curHalf;
-            Vec3f curL, curR;
-            curL.x = cur.x - cx;
-            curL.y = cur.y - cy;
-            curL.z = cur.z - cz;
-            curR.x = cx + cur.x;
-            curR.y = cy + cur.y;
-            curR.z = cz + cur.z;
-            *(Vec3f*)p = curR;
-            p += stride;
-            *(Vec3f*)p = curL;
-
-            float* uv = (float*)(cursor + self->uvOff);
-            uv[0] = prevU;
-            uv[1] = 0.0f;
-            uv = (float*)((char*)uv + stride);
-            uv[0] = prevU;
-            uv[1] = 1.0f;
-            prevU = prevU + duStep;
-            uv = (float*)((char*)uv + stride);
-            uv[0] = prevU;
-            uv[1] = 1.0f;
-            uv = (float*)((char*)uv + stride);
-            uv[0] = prevU;
-            uv[1] = 0.0f;
-
-            uint32_t* cp = (uint32_t*)(cursor + self->colOff);
-            *cp = colPrev;
-            cp = (uint32_t*)((char*)cp + stride);
-            *cp = colPrev;
-            cp = (uint32_t*)((char*)cp + stride);
-            *cp = colCur;
-            cp = (uint32_t*)((char*)cp + stride);
-            *cp = colCur;
-
-            cursor += stride * 4;
-
-            prevSize = size;
-            prevAlpha = alpha;
-            prevFade = fade;
-            prevCol[0] = col.x;
-            prevCol[1] = col.y;
-            prevCol[2] = col.z;
-            prev = cur;
-            prevL = curL;
-            prevR = curR;
-            i = j;
-        } while (i < n);
-    }
-    sink->Unlock();
 }
 
 // @ 0x00ab86d0
@@ -6120,6 +5932,343 @@ void Trail_FillStrip(TrailData* self, VertexSink* sink)
 }
 } // namespace mig_00ab7720
 
+// Quad version of the ribbon builder: locks the vertex sink for one quad per path step. Every step samples the
+// alpha, color and width curves, moves along the path, builds the side vector from cross(up, step) and writes
+// position, uv and color of the quad's four vertices at the sink's stride.
+namespace ribbon_quads {
+struct Vec3f {
+    float x, y, z;
+    Vec3f() {}
+    Vec3f(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vec3f(const Vec3f& v) : x(v.x), y(v.y), z(v.z) {}
+};
+inline Vec3f operator+(const Vec3f& a, const Vec3f& b) { return Vec3f(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec3f operator-(const Vec3f& a, const Vec3f& b) { return Vec3f(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3f operator*(const Vec3f& a, const Vec3f& b) { return Vec3f(a.x * b.x, a.y * b.y, a.z * b.z); }
+inline Vec3f operator*(const Vec3f& a, float s) { return Vec3f(a.x * s, a.y * s, a.z * s); }
+inline Vec3f& operator*=(Vec3f& a, float s) { a.x *= s; a.y *= s; a.z *= s; return a; }
+inline Vec3f& operator+=(Vec3f& a, const Vec3f& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+inline Vec3f operator*(float s, const Vec3f& a) { return Vec3f(s * a.x, s * a.y, s * a.z); }
+inline float Det(float a, float b, float c, float d) { return a * d - b * c; }
+inline float Dot(float ax, float ay, float az, float bx, float by, float bz) { return ax * bx + ay * by + az * bz; }
+inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    return Vec3f(Det(a.y, a.z, b.y, b.z), Det(a.z, a.x, b.z, b.x), Det(a.x, a.y, b.x, b.y));
+}
+inline float LengthSquared(const Vec3f& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float Reciprocal(float s)
+{
+    float r = 1.0f / s;
+    return r;
+}
+inline float Length(const Vec3f& v, float epsilon)
+{
+    float lengthSquared = LengthSquared(v) + epsilon;
+    float length = sqrtf(lengthSquared);
+    return length;
+}
+inline Vec3f Normalize(const Vec3f& v)
+{
+    float length = Length(v, 1e-8f);
+    return Reciprocal(length) * v;
+}
+
+template <class T> struct Array {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    const T& operator[](unsigned i) const { return mpBegin[i]; }
+};
+
+struct TrailCurves {
+    uint32_t pad0[10];           // 0x00
+    Array<float> widthCurve;     // 0x28
+    uint32_t pad1[(0x70 - 0x34) / 4];
+    Array<Vec3f> colorCurve;     // 0x70
+    uint32_t pad2[(0x84 - 0x7c) / 4];
+    Array<float> alphaCurve;     // 0x84
+    uint32_t pad3[(0xec - 0x90) / 4];
+    float    lengthScale;        // 0xec
+    uint32_t pad4[(0x11c - 0xf0) / 4];
+    float    uvLength;           // 0x11c
+};
+
+struct TrailEmitter {
+    uint32_t pad[0x68 / 4];
+    Vec3f    up;                 // 0x68
+};
+
+struct Matrix3 {
+    float m[3][3];
+};
+inline Vec3f operator*(const Vec3f& v, const Matrix3& r)
+{
+    return Vec3f(Dot(v.x, v.y, v.z, r.m[0][0], r.m[1][0], r.m[2][0]),
+                 Dot(v.x, v.y, v.z, r.m[0][1], r.m[1][1], r.m[2][1]),
+                 Dot(v.x, v.y, v.z, r.m[0][2], r.m[1][2], r.m[2][2]));
+}
+
+struct RibbonXform {
+    uint32_t flags;              // 0xb4: bit 1 = has rotation
+    Vec3f    offset;             // 0xb8
+    float    scale;              // 0xc4
+    Matrix3  rotation;           // 0xc8
+    __forceinline void Apply(Vec3f& p) const
+    {
+        if (flags & 2)
+            p = p * rotation;
+        Vec3f q(p.x * scale, p.y * scale, p.z * scale);
+        p.x = offset.x + q.x;
+        p.y = offset.y + q.y;
+        p.z = offset.z + q.z;
+    }
+    __forceinline void TransformPoint(Vec3f* p) { reinterpret_cast<GroundCoverTransform*>(this)->TransformVectorByMatrix(&p->x); }
+};
+
+struct TrailData {
+    uint8_t       pad0[0x12];
+    uint8_t       fixedUvStep;   // 0x12 (nonzero: use path step for the uv/curve parameter)
+    uint8_t       pad1;
+    TrailCurves*  curves;        // 0x14
+    uint32_t      pad2;
+    TrailEmitter* emitter;       // 0x1c
+    uint32_t      pad3[(0x38 - 0x20) / 4];
+    int           quadCount;     // 0x38
+    uint32_t      pad4;
+    float         uStart;        // 0x40
+    uint32_t      pad5[(0x64 - 0x44) / 4];
+    Vec3f         pos;           // 0x64
+    uint32_t      pad6[(0xb4 - 0x70) / 4];
+    RibbonXform   xf;            // 0xb4
+    uint32_t      pad7[(0xfc - 0xec) / 4];
+    float         alphaScale;    // 0xfc
+    float         sizeScale;     // 0x100
+    uint32_t      pad8[(0x11c - 0x104) / 4];
+    Vec3f         tint;          // 0x11c
+    uint32_t      pad9[(0x12c - 0x128) / 4];
+    uint8_t       posOff;        // 0x12c
+    uint8_t       colOff;        // 0x12d
+    uint8_t       uvOff;         // 0x12e
+    uint8_t       pad10;
+    uint32_t      pad11;
+    Array<Vec3f>  path;          // 0x134
+    uint32_t      pad12[(0x570 - 0x140) / 4];
+    Array<float>  fade;          // 0x570
+};
+
+using mig_00ab7720::VertexSink;
+
+namespace {
+
+template <class T> __forceinline T Lerp(const T& a, const T& b, float t) { return a + (b - a) * t; }
+
+template <class T> __forceinline T SampleAt(const T* data, float f)
+{
+    int i = SseTruncToInt(f);
+    float frac = f - (float)i;
+    if (frac > 0.0f) {
+        T d = data[i + 1] - data[i];
+        d *= frac;
+        return data[i] + d;
+    }
+    return data[i];
+}
+
+template <class T> __forceinline T EvalCurve(const Array<T>& data, unsigned last, float t)
+{
+    if (last == 0)
+        return data[0];
+    float f = (float)last * t;
+    int i = SseTruncToInt(f);
+    float frac = f - (float)i;
+    if (frac > 0.0f) {
+        T d = data[i + 1] - data[i];
+        d *= frac;
+        return data[i] + d;
+    }
+    return data[i];
+}
+
+struct ColorArgb {
+    uint8_t b, g, r, a;
+    ColorArgb(uint8_t a_, uint8_t r_, uint8_t g_, uint8_t b_) : b(b_), g(g_), r(r_), a(a_) {}
+    uint32_t Value() const { return ((((uint32_t)a << 8 | r) << 8 | g) << 8) | b; }
+};
+__forceinline uint32_t ToByte(float value)
+{
+    const float component = value;
+    uint32_t byte = SseSaturate255ToByte(component);
+    uint32_t result = byte;
+    return result;
+}
+__forceinline uint32_t ToByteInPlace(float value)
+{
+    uint32_t byte = SseSaturate255ToByteInPlace(value);
+    uint32_t result = byte;
+    return result;
+}
+__forceinline void NextQuad(char*& cursor, int stride)
+{
+    int quadBytes = stride * 4;
+    cursor += quadBytes;
+}
+__forceinline uint32_t PackColor(float r, float g, float b, float a)
+{
+    uint32_t red = ToByte(r);
+    uint32_t green = ToByte(g);
+    uint32_t blue = ToByte(b);
+    uint32_t alpha = ToByteInPlace(a);
+    return ColorArgb((uint8_t)alpha, (uint8_t)red, (uint8_t)green, (uint8_t)blue).Value();
+}
+__forceinline uint32_t PackColor(const Vec3f& c, float a) { return PackColor(c.x, c.y, c.z, a); }
+
+}
+
+// @ 0x00ab7720
+void Trail_FillVertices(TrailData* self, VertexSink* sink)
+{
+    if (self->path.empty())
+        return;
+    int quads = self->quadCount;
+    if (quads < 1)
+        return;
+
+    TrailCurves* cv = self->curves;
+    unsigned alphaN = cv->alphaCurve.size() - 1;
+    unsigned colorN = cv->colorCurve.size() - 1;
+    unsigned widthN = cv->widthCurve.size() - 1;
+    unsigned pathN = self->path.size() - 1;
+    unsigned posOff = self->posOff;
+    unsigned colOff = self->colOff;
+    unsigned uvOff = self->uvOff;
+    Vec3f up = self->emitter->up;
+
+    float segLen = sqrtf(LengthSquared(self->pos - self->path[0])) * (1.0f / cv->lengthScale);
+    float stepA = 0.0f;
+    float invStepA = 0.0f;
+    if (pathN > 0) {
+        stepA = segLen / (float)pathN;
+        invStepA = 1.0f / stepA;
+    }
+
+    Vec3f tint = self->tint;
+    float alphaScale = self->alphaScale;
+    float duStep = cv->uvLength / (float)quads;
+
+    char* cursor;
+    int stride;
+    int pathCount = (int)self->path.size() - 1;
+    float invPath = 1.0f / (float)pathCount;
+    int n = sink->Lock(pathCount, &cursor, &stride);
+
+    float invN;
+    if (!self->fixedUvStep) {
+        if (n > 1)
+            invN = 1.0f / ((float)n + segLen - 1.0f);
+        else
+            invN = 1.0f;
+    } else {
+        invN = invPath;
+    }
+
+    float halfScale = self->xf.scale * 0.5f;
+    float prevAlpha = cv->alphaCurve[0] * alphaScale;
+    Vec3f prevColor;
+    prevColor = cv->colorCurve[0] * tint;
+    float prevSize = cv->widthCurve[0] * self->sizeScale;
+    Vec3f prev;
+    prev = self->pos;
+    float prevFade = 1.0f;
+    float u = self->uStart;
+    self->xf.TransformPoint(&prev);
+
+    Vec3f prevL, prevR;
+    for (int i = 0; i < n; ++i) {
+        float along = (float)(i + 1) * invPath;
+        float t = SseClamp01((float)(i + 1) * invN);
+
+        float alpha = EvalCurve(cv->alphaCurve, alphaN, t);
+        Vec3f color = EvalCurve(cv->colorCurve, colorN, t);
+        alpha *= alphaScale;
+        color = color * tint;
+        float size = self->sizeScale * EvalCurve(cv->widthCurve, widthN, t);
+
+        Vec3f cur;
+        float fade;
+        if (along < stepA) {
+            float f = t * invStepA;
+            cur = Lerp(self->pos, self->path[0], f);
+            fade = (self->fade[0] - 1.0f) * f + 1.0f;
+        } else {
+            float c = SseClamp01(along - stepA);
+            const Vec3f* path = self->path.mpBegin;
+            cur = SampleAt(path, (float)pathN * c);
+            fade = SampleAt(self->fade.mpBegin, (float)pathN * c);
+        }
+        self->xf.Apply(cur);
+
+        float halfWidth = size * halfScale;
+        float prevHalfWidth = prevSize * halfScale;
+        uint32_t prevPacked = PackColor(prevColor, prevFade * prevAlpha);
+        uint32_t packed = PackColor(color, fade * alpha);
+
+        Vec3f normal = Normalize(Cross(up, cur - prev));
+        if (i == 0) {
+            prevL = prev - normal * prevHalfWidth;
+            prevR = normal * prevHalfWidth + prev;
+        }
+        Vec3f curL = cur - normal * halfWidth;
+        Vec3f curR = normal * halfWidth + cur;
+
+        float nextU = u + duStep;
+        char* p = cursor + posOff;
+        *(Vec3f*)p = prevL;
+        p += stride;
+        *(Vec3f*)p = prevR;
+        p += stride;
+        *(Vec3f*)p = curR;
+        p += stride;
+        *(Vec3f*)p = curL;
+
+        p = cursor + uvOff;
+        ((float*)p)[0] = u;
+        ((float*)p)[1] = 0.0f;
+        p += stride;
+        ((float*)p)[0] = u;
+        ((float*)p)[1] = 1.0f;
+        p += stride;
+        ((float*)p)[0] = nextU;
+        ((float*)p)[1] = 1.0f;
+        p += stride;
+        ((float*)p)[0] = nextU;
+        ((float*)p)[1] = 0.0f;
+
+        p = cursor + colOff;
+        *(uint32_t*)p = prevPacked;
+        p += stride;
+        *(uint32_t*)p = prevPacked;
+        p += stride;
+        *(uint32_t*)p = packed;
+        p += stride;
+        *(uint32_t*)p = packed;
+
+        NextQuad(cursor, stride);
+        prevColor = color;
+        prevAlpha = alpha;
+        prevSize = size;
+        prevFade = fade;
+        prev = cur;
+        prevR = curR;
+        prevL = curL;
+        u = nextU;
+    }
+
+    sink->Unlock();
+}
+} // namespace ribbon_quads
+
 #include "EA/Swarm/cGlobalParams.h"
 #include "EA/Swarm/cDistributeEffect.h"
 struct S5 {
@@ -6168,6 +6317,39 @@ static __forceinline void RemoveParticle(cParticlesEffect* e, cParticle* p)
 {
     --e->mParticleCount;
     e->DestroyParticle(p);
+}
+
+// Scales a global force direction by the description's strength.
+static __forceinline Vector3_s00ab0590 Scaled(const Vector3_s00ab0590& v, float s) { return Vector3_s00ab0590(v.x * s, v.y * s, v.z * s); }
+// Vector arithmetic of ApplyEffect's inlined ballistic step; views the project's Vector3_s00ab0590 fields.
+struct ForceVector {
+    float x, y, z;
+    __forceinline ForceVector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ForceVector& operator=(const ForceVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ForceVector operator*(const float& s) const { return ForceVector(x * s, y * s, z * s); }
+    __forceinline ForceVector operator+(const ForceVector& v) const { return ForceVector(x + v.x, y + v.y, z + v.z); }
+    __forceinline ForceVector& operator+=(const ForceVector& v) { Set(v.x + x, v.y + y, v.z + z); return *this; }
+    __forceinline ForceVector& operator*=(float s) { *this = *this * s; return *this; }
+};
+static __forceinline bool StepLiveParticle(cParticle* p, const float dt, cParticlesDescription* d, const Vector3_s00ab0590& force)
+{
+    const float age = dt + p->mAge;
+    p->mAge = age;
+    if (p->mAge >= p->mLife)
+        return false;
+    ForceVector* const motion = (ForceVector*)&p->mPosition;     // mPosition, then mVelocity
+    ForceVector& position = motion[0];
+    ForceVector& velocity = motion[1];
+    const ForceVector old(p->mVelocity.x, p->mVelocity.y, p->mVelocity.z);
+    const ForceVector next((const ForceVector&)force * dt + velocity);
+    velocity.Set(next.x, next.y, next.z);
+    const float drag = d->mDrag * dt;
+    velocity *= 1.0f - drag;
+    const float half = 0.5f * dt;
+    const ForceVector move((velocity + old) * half);
+    position = move + position;
+    return true;
 }
 
 // @ 0x00ab18d0
@@ -6234,10 +6416,16 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
 
     mOverallTime += fDeltaTime;
 
-    mDirectionalForcesSum = (const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mGravityDirection * mDesc->mGravityStrength;
-    AddTo(mDirectionalForcesSum, (const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mWindDirection * mDesc->mWindStrength);
+    {
+        const float gravity = mDesc->mGravityStrength;
+        mDirectionalForcesSum = Scaled((const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mGravityDirection, gravity);
+    }
+    {
+        const float wind = mDesc->mWindStrength;
+        AddTo(mDirectionalForcesSum, Scaled((const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mWindDirection, wind));
+    }
     ((const cTransform&)mRigidTransform).BackTransformDirection((::rw::math::fpu::Vector3Template<float, 0>&)mDirectionalForcesSum);
-    AddTo(mDirectionalForcesSum, mDesc->mDirectionalForcesSum);
+    (ForceVector&)mDirectionalForcesSum += (const ForceVector&)mDesc->mDirectionalForcesSum;
     if (mDesc->Flag(19))
         ((cRWState&)mRandomWalkState).AccumulateForce((::rw::math::fpu::Vector3Template<float, 0>*)&mDirectionalForcesSum);
 
@@ -6277,8 +6465,11 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
     } else {
         while (it != (cParticle*)&mParticles) {
             cParticle* const p = it;
-            if (StepBallistic(p, fDeltaTime, mDesc, this)) {
-                mBoundingBox.Expand(p->mPosition);
+            cParticlesDescription* const desc = mDesc;
+            const bool alive = StepLiveParticle(p, fDeltaTime, desc, mDirectionalForcesSum);
+            if (alive) {
+                const Vector3_s00ab0590& position = p->mPosition;
+                mBoundingBox.Expand(position);
                 it = it->mpNext;
             } else {
                 it = UnlinkParticle(it);
@@ -6290,7 +6481,9 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
     if (!mDelayedStopActive && !m22c)
         ((cParticlesEffect_s00ab1400*)this)->GenerateNewParticles(fDeltaTime);
 
-    const float maxSize = mRigidTransform.mScale * mMaxParticleSize * m198 * m194;
+    float maxSize = mRigidTransform.mScale * mMaxParticleSize;
+    maxSize *= m198;
+    maxSize *= m194;
     ((::S5&)mBoundingBox).m95a0((unsigned char*)&mRigidTransform);
     if (mSoundIndex >= 0)
         mpAudioSource->GetHandle()->UpdateFirst(mSoundIndex, mBoundingBox, maxSize);

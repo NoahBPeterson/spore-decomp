@@ -11,6 +11,7 @@
 #include <float.h>
 #include "hkFpuVector4.h"
 #include "sse_helpers.h"
+#include "x87_helpers.h"
 extern "C" void* const kRefCountBaseVtbl[];
 class hkConvexShape_s0110_e510;
 class hkTransform_s0110_e510;
@@ -149,7 +150,7 @@ struct __declspec(align(16)) hkMoppObbState {
 };
 static __forceinline int ToInt(float f)
 {
-    return (int)X87RoundToInt64(f);
+    return X87RoundToInt(f);
 }
 struct hkMoppObbVirtualMachine {
     hkArray<hkMoppPrimitiveInfo>* m_primitives;  // 0x00  output array
@@ -1677,8 +1678,8 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
         hkSetMul_s0110(halfX, transform.m_col0, ex);
         hkSetMul_s0110(halfY, transform.m_col1, ey);
         hkSetMul_s0110(halfZ, transform.m_col2, ez);
-        hkSetAbs_s0110(halfX, halfX);
         hkSetAbs_s0110(halfY, halfY);
+        hkSetAbs_s0110(halfX, halfX);
         hkSetAbs_s0110(halfZ, halfZ);
         maximum.x = halfY.x + halfX.x;
         maximum.y = halfY.y + halfX.y;
