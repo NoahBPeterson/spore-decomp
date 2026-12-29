@@ -73,7 +73,7 @@ void* __cdecl operator new(unsigned int, const char*, int, int, int, int);      
 void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
-void __cdecl operator delete[](void* p);                                            // 0x00f47380
+void __cdecl operator delete[](void* p) throw();                                            // 0x00f47380
 void __cdecl operator delete(void* p, const char*, int, int, const char*, int);
 void __cdecl operator_delete__(void* p) throw();                                    // 0x00f47380
 
@@ -566,11 +566,11 @@ struct cFixedVec64 : IntVec {
         if (mpBegin && mpBegin != mpPool)
             operator delete[](mpBegin);
     }
-    void push_back(const int& v) {
+    __forceinline void push_back(const int* v) {
         if (mpEnd < mpCap)
-            ::new (mpEnd++) int(v);
+            ::new (mpEnd++) int(*v);
         else
-            DoPushBackAux((uint32_t*)mpEnd, (const uint32_t&)v);
+            DoPushBackAux((uint32_t*)mpEnd, *(const uint32_t*)v);
     }
 };
 
@@ -4559,25 +4559,27 @@ cRefPtr* cRefPairMap::GetOrAdd(const int* key)
 int SP::cModelAnimData::GetBoneParents(int* out)
 {
     if (mSkinBegin != mSkinEnd) {
-        cSkinBinding* m = &mSkinBegin[0];
-        if (m && m->mInfo && m->mInfo->mBoneInfo) {
+        cSkinBinding* m = mSkinBegin;
+        if (m->mInfo && m->mInfo->mBoneInfo) {
             cBoneInfo* info = m->mInfo->mBoneInfo;
             cFixedVec64 stack(1, -1);
-            int cur = -1;
-            for (int i = 0; i < info->mCount; i++) {
-                out[i] = cur;
-                switch (info->mFlags[i] & 3) {
-                case 0:
-                    cur = i;
-                    break;
-                case 1:
-                    cur = stack.mpEnd[-1];
-                    stack.mpEnd -= 1;
-                    break;
-                case 2:
-                    stack.push_back(cur);
-                    cur = i;
-                    break;
+            {
+                int cur = -1;
+                for (int i = 0; i < (int)info->mCount; i++) {
+                    out[i] = cur;
+                    switch (info->mFlags[i] & 3) {
+                    case 0:
+                        cur = i;
+                        break;
+                    case 1:
+                        cur = stack.mpEnd[-1];
+                        stack.mpEnd -= 1;
+                        break;
+                    case 2:
+                        stack.push_back(&cur);
+                        cur = i;
+                        break;
+                    }
                 }
             }
             return info->mCount;
