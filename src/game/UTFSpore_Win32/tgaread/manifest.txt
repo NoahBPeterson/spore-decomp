@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/tgaread.cpp  ?TGAflipline@@YAXPAEHH@Z  0084f170  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/tgaread.cpp  ?TGA_read@@YGIPAX0PAEH@Z  0084f900  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/tgaread.cpp  ?TGAreadline@@YAIPAEPAX10@Z  0084ebe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/tgaread.cpp  ?TGA_info@@YGPAXPAXH@Z  0084f440  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
