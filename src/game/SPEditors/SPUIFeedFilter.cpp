@@ -1301,9 +1301,9 @@ Key* __cdecl KeyLowerBound(Key* first, Key* last, const Key* key)
             int t1019 = *(int*)t1020;
             if (t1019 == t1014) {
                 int t1022 = *(int*)((char*)t1020 + 8);
-                int t1023 = *(int*)((char*)key + 8);
+                int t1023 = key->mGroup;
                 if (t1022 == t1023) {
-                    t1026 = (unsigned char)((unsigned int)(((int)(*(int*)((char*)t1020 + 4)))) < (unsigned int)(*(int*)((char*)key + 4)));
+                    t1026 = (unsigned char)((unsigned int)(((int)(*(int*)((char*)t1020 + 4)))) < (unsigned int)(key->mType));
                 } else {
                     t1026 = (unsigned char)((unsigned int)t1022 < t1023);
                 }

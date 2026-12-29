@@ -1169,7 +1169,7 @@ __declspec(noinline) void cCreatureCameraBase::CalculateCameraToWorldMatrix()
   }
   PostTranslateBy(t, (cSPVector3&)((Depends*)&mDepends)->mActualCameraPositionOffset);
   *(cTransform*)mCameraToWorld = t;
-  *(uint8_t*)((char*)this + 0x1cc) = 0;
+  mTransformNeedsUpdating = false;
 }
 
 // @ 0x00626b50
@@ -1213,7 +1213,7 @@ void cCreatureCameraBase::SetInitialCameraValues(uint32_t a, uint32_t b, uint32_
   t.mFlags |= 4;
   t.mModificationCount += 1;
   *(cTransform*)mCameraToWorld = t;
-  *(uint8_t*)((char*)this + 0x1cc) = 0;
+  mTransformNeedsUpdating = false;
   mCameraData.bTransitioning = true;
 }
 

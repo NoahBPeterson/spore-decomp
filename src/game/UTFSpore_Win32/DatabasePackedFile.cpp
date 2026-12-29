@@ -1095,11 +1095,11 @@ bool EA::ResourceMan::DatabasePackedFile::FreeSpace(long pos, unsigned int size,
             }
             if (il2c_f1 == 0) {
                 ((HoleSet_s008d_aff0*)((int)this + 828))->Release((unsigned int)pos, (int)size);
-                *(unsigned char*)((char*)this + 892) = (unsigned char)true;
+                mbHolesHaveChanged = true;
                 return true;
             }
             ((HoleSet_s008d_aff0*)((int)this + 860))->Release((unsigned int)pos, (int)size);
-            *(unsigned char*)((char*)this + 892) = (unsigned char)true;
+            mbHolesHaveChanged = true;
             return true;
         }
     }
@@ -1239,11 +1239,11 @@ bool EA::ResourceMan::DatabasePackedFile::Verify()
     ((EA::Thread::Mutex*)t1005)->Lock(*(unsigned int const*)g_01436788);
     bool t1010 = false;
     if (*(int*)((char*)this + 764) == 0) {
-        if (*(int*)((char*)this + 20) != 0) {
+        if (mnAccessFlags != 0) {
             int t1011 = (int)this + 828;
             int t1013 = *(int*)t1011;
             float t1018 = ((int)((HoleSet_s008d_a140*)t1011)->GetTotalSize());
-            if ((t1018 / t1013) > *(float*)((char*)this + 824)) {
+            if ((t1018 / t1013) > mfHoleCompactionMinimumRatio) {
                 t1010 = true;
             }
         }
