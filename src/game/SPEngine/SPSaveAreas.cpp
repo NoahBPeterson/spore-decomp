@@ -371,9 +371,9 @@ void __cdecl operator delete(void*, const char*, int, int, int, int);   // place
 
 // ---- items of slice s006b37d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
     void CreateDirectorySave(...); // 0x006b2620
-char g_editorMode6 = 0;         // 0x16046d8
-char g_serverMode6 = 1;         // 0x152fbcc
-char g_gfxMode6 = 1;            // 0x152fbcd
+bool g_editorMode6 = false;         // 0x16046d8
+bool g_serverMode6 = true;         // 0x152fbcc
+bool g_gfxMode6 = true;            // 0x152fbcd
 extern const wchar_t kEmptyString16[];
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 void operator delete[](void* p);   // 0x00f47380
@@ -382,10 +382,23 @@ struct IRef6_s006b_37d0 {
     virtual void Release();
 };
 struct SaveObj6 { uint32_t pad0; IRef6_s006b_37d0 ref; };   // refcounted through the +4 subobject
-struct SaveRef6 { SaveObj6* p; SaveRef6() : p(0) {} ~SaveRef6() { if (p) p->ref.Release(); } };
-struct Ref6b { IRef6_s006b_37d0* p; Ref6b() : p(0) {} ~Ref6b() { if (p) p->Release(); } };
+struct SaveRef6 {
+  SaveObj6* p;
+  SaveRef6() : p(0) {}
+  ~SaveRef6() { if (p) p->ref.Release(); }
+  SaveObj6** AsOutParam() { if (p) { SaveObj6* const old = p; p = 0; old->ref.Release(); } return &p; }
+};
+struct Ref6b {
+  IRef6_s006b_37d0* p;
+  Ref6b() : p(0) {}
+  ~Ref6b() { if (p) p->Release(); }
+  IRef6_s006b_37d0** AsOutParam() { if (p) { IRef6_s006b_37d0* const old = p; p = 0; old->Release(); } return &p; }
+};
 bool CreateDirectorySave(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key);   // 0x006b2620
 extern "C" bool SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package) throw(...);   // 0x006b3430
+static inline bool CreateSaveFolder(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key) { return CreateDirectorySave(root, name, out, key); }
+void __cdecl SP_RegisterSaveArea(uint32_t key, void* a, void* b);
+static inline bool AddSaveFolder(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key) { const bool created = CreateDirectorySave(root, name, out, key); if (created) SP_RegisterSaveArea(key, *out, 0); return created; }
 extern "C" bool SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...);   // 0x006b3240
 extern "C" bool cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...);   // 0x006b3050
 extern "C" bool SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup) throw(...);   // 0x006b27f0
@@ -437,9 +450,6 @@ struct Fmt6 {
   virtual bool Write(void* key, IStream6* strm, int z, uint32_t type);   // 0x28
 };
 bool SPKeyFromNameW(EA::ResourceMan::Key* k, const wchar_t* name, uint32_t type, uint32_t group);   // 0x0068d840
-#define REL6(s) do { if (s) { out.p = 0; (s)->ref.Release(); } } while (0)
-#define SAVE_DIR6(root, nm, key) \
-  ok = CreateDirectorySave(root, nm, &out.p, key); s = out.p; if (ok) SP_RegisterSaveArea(key, s, 0)
 // ---- items of slice s006b37d0 end
 
 // @ 0x006b1d50
@@ -1002,117 +1012,82 @@ void __cdecl SP_RegisterSaveArea(uint32_t key, void* a, void* b)
 // @ 0x006b37d0
 void SP_CreateDefaultSaveAreas()
 {
-  SP::cString str;
-  SaveRef6 out;
-  Ref6b out2;
-  SaveObj6* s;
-  bool ok;
+  SP::cString title;
+  SaveRef6 area;
+  Ref6b cache;
 
-  str.Load(0x19f76d11, 0x5ca8d99, L"Pictures");
-  ok = CreateDirectorySave(0xa0214b, str.c_str(), &out.p, 0x11ac196);
-  s = out.p;
-  if (ok) SP_RegisterSaveArea(0x11ac196, s, 0);
-  str.Load(0x19f76d11, 0x5ca8d98, L"Movies");
-  REL6(s);
-  ok = CreateDirectorySave(0xa0214b, str.c_str(), &out.p, 0x11ac197);
-  s = out.p;
-  if (ok) SP_RegisterSaveArea(0x11ac197, s, 0);
-  str.Load(0x19f76d11, 0x5ca8d9a, L"Animations");
-  REL6(s);
-  ok = CreateDirectorySave(0xa0214b, str.c_str(), &out.p, 0x11ac198);
-  s = out.p;
-  if (ok) SP_RegisterSaveArea(0x11ac198, s, 0);
-  REL6(s);
-  ok = CreateDirectorySave(0xa02151, L"Games/Game0", &out.p, 0x4729a47);
-  s = out.p;
-  if (ok) SP_RegisterSaveArea(0x4729a47, s, 0);
-  REL6(s);
-  ok = CreateDirectorySave(0xa02151, L"Preferences", &out.p, 0x11ac192);
-  s = out.p;
-  if (ok) SP_RegisterSaveArea(0x11ac192, s, 0);
+  title.Load(0x19f76d11, 0x5ca8d99, L"Pictures");
+  AddSaveFolder(0xa0214b, title.c_str(), area.AsOutParam(), 0x11ac196);
+  title.Load(0x19f76d11, 0x5ca8d98, L"Movies");
+  AddSaveFolder(0xa0214b, title.c_str(), area.AsOutParam(), 0x11ac197);
+  title.Load(0x19f76d11, 0x5ca8d9a, L"Animations");
+  AddSaveFolder(0xa0214b, title.c_str(), area.AsOutParam(), 0x11ac198);
+  AddSaveFolder(0xa02151, L"Games/Game0", area.AsOutParam(), 0x4729a47);
+  AddSaveFolder(0xa02151, L"Preferences", area.AsOutParam(), 0x11ac192);
 
-  if (g_editorMode6 == 0) {
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Creatures", 0x11ac199);
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Buildings", 0x11ac19a);
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Vehicles", 0x11ac19b);
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Cells", 0x90368ea3);
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"UFOs", 0x90368ea2);
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Plants", 0x90368ea0);
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Adventures", 0x86ca01c9);
-  } else {
-    REL6(s);
-    ok = SP_CreateLocationSave(0xa02151, L"EditorSaves", (IRef6**)&out.p, (void*)0x11ac199, true);
-    s = out.p;
-    if (ok) {
-      SP_RegisterSaveArea(0x11ac199, s, 0);
-      SP_RegisterSaveArea(0x11ac19a, s, 0);
-      SP_RegisterSaveArea(0x11ac19b, s, 0);
-      SP_RegisterSaveArea(0x90368ea3, s, 0);
-      SP_RegisterSaveArea(0x90368ea2, s, 0);
-      SP_RegisterSaveArea(0x90368ea0, s, 0);
-      SP_RegisterSaveArea(0x86ca01c9, s, 0);
+  if (g_editorMode6) {
+    if (SP_CreateLocationSave(0xa02151, L"EditorSaves", (IRef6**)area.AsOutParam(), (void*)0x11ac199, true)) {
+      SP_RegisterSaveArea(0x11ac199, area.p, 0);
+      SP_RegisterSaveArea(0x11ac19a, area.p, 0);
+      SP_RegisterSaveArea(0x11ac19b, area.p, 0);
+      SP_RegisterSaveArea(0x90368ea3, area.p, 0);
+      SP_RegisterSaveArea(0x90368ea2, area.p, 0);
+      SP_RegisterSaveArea(0x90368ea0, area.p, 0);
+      SP_RegisterSaveArea(0x86ca01c9, area.p, 0);
     }
+  } else {
+    AddSaveFolder(0xa02151, L"Creatures", area.AsOutParam(), 0x11ac199);
+    AddSaveFolder(0xa02151, L"Buildings", area.AsOutParam(), 0x11ac19a);
+    AddSaveFolder(0xa02151, L"Vehicles", area.AsOutParam(), 0x11ac19b);
+    AddSaveFolder(0xa02151, L"Cells", area.AsOutParam(), 0x90368ea3);
+    AddSaveFolder(0xa02151, L"UFOs", area.AsOutParam(), 0x90368ea2);
+    AddSaveFolder(0xa02151, L"Plants", area.AsOutParam(), 0x90368ea0);
+    AddSaveFolder(0xa02151, L"Adventures", area.AsOutParam(), 0x86ca01c9);
   }
 
   if (g_appProps6->desc->flag118 == 0) {
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"CityMusic", 0x500efc6);
+    AddSaveFolder(0xa02151, L"CityMusic", area.AsOutParam(), 0x500efc6);
   }
 
-  if (g_serverMode6 == 0) {
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Cache", 0x11ac19c);
-    REL6(s);
-    SAVE_DIR6(0xa02151, L"Server", 0x11ac19d);
+  if (g_serverMode6) {
+    if (g_appProps6->desc->flag118 != 0) {
+      if (cDirectoriesCheat_Execute(0xa02151, kEmptyString16, L"ServerCache.package", (IRef6**)area.AsOutParam())) {
+        SP_RegisterSaveArea(0x11ac19c, area.p, 0);
+        SP_RegisterSaveArea(0x11ac19d, area.p, 0);
+      }
+    } else if (SP_CreatePackageSave(0xa02151, kEmptyString16, L"Pollination.package", (IRef6**)area.AsOutParam())) {
+      SP_RegisterSaveArea(0x11ac19c, area.p, 0);
+      SP_RegisterSaveArea(0x11ac19d, area.p, 0);
+    }
   } else {
-    if (g_appProps6->desc->flag118 == 0) {
-      REL6(s);
-      ok = SP_CreatePackageSave(0xa02151, kEmptyString16, L"Pollination.package", (IRef6**)&out.p);
-    } else {
-      REL6(s);
-      ok = cDirectoriesCheat_Execute(0xa02151, kEmptyString16, L"ServerCache.package", (IRef6**)&out.p);
-    }
-    s = out.p;
-    if (ok) {
-      SP_RegisterSaveArea(0x11ac19c, s, 0);
-      SP_RegisterSaveArea(0x11ac19d, s, 0);
-    }
+    AddSaveFolder(0xa02151, L"Cache", area.AsOutParam(), 0x11ac19c);
+    AddSaveFolder(0xa02151, L"Server", area.AsOutParam(), 0x11ac19d);
   }
 
   if (g_appProps6->desc->flag118 == 0) {
-    REL6(s);
-    ok = SP_CreateLocationSave(0xa02151, L"Planets", (IRef6**)&out.p, (void*)0x31389b5, g_serverMode6 != 0);
-    s = out.p;
-    if (ok) SP_RegisterSaveArea(0x31389b5, s, 0);
+    if (SP_CreateLocationSave(0xa02151, L"Planets", (IRef6**)area.AsOutParam(), (void*)0x31389b5, g_serverMode6))
+      SP_RegisterSaveArea(0x31389b5, area.p, 0);
   }
-  REL6(s);
-  ok = SP_CreateLocationSave(0xa02151, L"RigblockInfo", (IRef6**)&out.p, (void*)0x49a3d83, g_serverMode6 != 0);
-  s = out.p;
-  if (ok) SP_RegisterSaveArea(0x49a3d83, s, 0);
+  if (SP_CreateLocationSave(0xa02151, L"RigblockInfo", (IRef6**)area.AsOutParam(), (void*)0x49a3d83, g_serverMode6))
+    SP_RegisterSaveArea(0x49a3d83, area.p, 0);
 
-  if (g_gfxMode6 == 0) {
-    REL6(s);
-    ok = SP_CreateLocationSave(0xa02151, L"GraphicsCache", (IRef6**)&out.p, (void*)0x11ac1ac, g_serverMode6 != 0);
-  } else {
-    if (g_serverMode6 == 0) {
-      REL6(s);
-      ok = SP_cAppSystem_CreateHTTPServer(0xa02151, L"GraphicsCache", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3, 0x11ac1ac);
-    } else if (((SP::cDirectPropertyList*)g_appProps6)->BoolProp(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
-      REL6(s);
-      ok = SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)kEmptyString16, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
+  if (g_gfxMode6) {
+    if (g_serverMode6) {
+      if (((SP::cDirectPropertyList*)g_appProps6)->BoolProp(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
+        if (SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)kEmptyString16, L"GraphicsCache.package", (IRef6**)area.AsOutParam(), (IRef6**)cache.AsOutParam(), 0xb1e36ca3))
+          SP_RegisterSaveArea(0x11ac1ac, area.p, cache.p);
+      } else {
+        if (OpenPreCommitFile(0xa02151, kEmptyString16, L"GraphicsCache.package", (IRef6**)area.AsOutParam(), (IRef6**)cache.AsOutParam(), 0xb1e36ca3))
+          SP_RegisterSaveArea(0x11ac1ac, area.p, cache.p);
+      }
     } else {
-      REL6(s);
-      ok = OpenPreCommitFile(0xa02151, kEmptyString16, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
+      if (SP_cAppSystem_CreateHTTPServer(0xa02151, L"GraphicsCache", (IRef6**)area.AsOutParam(), (IRef6**)cache.AsOutParam(), 0xb1e36ca3, 0x11ac1ac))
+        SP_RegisterSaveArea(0x11ac1ac, area.p, cache.p);
     }
+  } else {
+    if (SP_CreateLocationSave(0xa02151, L"GraphicsCache", (IRef6**)area.AsOutParam(), (void*)0x11ac1ac, g_serverMode6))
+      SP_RegisterSaveArea(0x11ac1ac, area.p, 0);
   }
-  if (ok) SP_RegisterSaveArea(0x11ac1ac, out.p, out2.p);
 }
 
 // @ 0x006b4010

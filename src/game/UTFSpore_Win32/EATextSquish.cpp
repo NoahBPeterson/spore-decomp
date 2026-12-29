@@ -8,7 +8,6 @@ extern "C" char g_1432218[];
 #include "game/types.h"
 #include <float.h>
 #include <math.h>
-#include <intrin.h>
 #include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -87,6 +86,46 @@ private:
 };
 // ---- items of slice s008a5700 end
 struct Pixel_s008a_5700 { unsigned char b, g, r, a; };
+
+unsigned __fastcall FUN_008a4900(const float* rgb);   // 0x008A4900 (squish FloatTo565)
+
+// squish's colourblock.cpp: the two end points and four rows of indices, packed.
+// @ 0x008a4990
+static void WriteColourBlock(int a, int b, unsigned char* indices, void* block)
+{
+    unsigned char* bytes = (unsigned char*)block;
+    bytes[0] = (unsigned char)(a & 0xff);
+    bytes[1] = (unsigned char)(a >> 8);
+    bytes[2] = (unsigned char)(b & 0xff);
+    bytes[3] = (unsigned char)(b >> 8);
+    for (int i = 0; i < 4; ++i) {
+        unsigned char const* ind = indices + 4 * i;
+        bytes[4 + i] = (unsigned char)(ind[0] | (ind[1] << 2) | (ind[2] << 4) | (ind[3] << 6));
+    }
+}
+
+// squish::WriteColourBlock4: the end points are swapped, with their indices, so that the block reads as four colours.
+// @ 0x008a5880
+void FUN_008a5880(Vec3_s008a_5700 const* start, Vec3_s008a_5700 const* end, unsigned char const* indices, void* block)
+{
+    int a = FUN_008a4900(reinterpret_cast<const float*>(start));
+    int b = FUN_008a4900(reinterpret_cast<const float*>(end));
+    unsigned char remapped[16];
+    if (a < b) {
+        int swapped = a;
+        a = b;
+        b = swapped;
+        for (int i = 0; i < 16; ++i)
+            remapped[i] = (indices[i] ^ 0x1) & 0x3;
+    } else if (a == b) {
+        for (int i = 0; i < 16; ++i)
+            remapped[i] = 0;
+    } else {
+        for (int i = 0; i < 16; ++i)
+            remapped[i] = indices[i];
+    }
+    WriteColourBlock(a, b, remapped, block);
+}
 
 // @ 0x008a5a40
 ColourSet::ColourSet(unsigned char const* source, int pitch, int count)

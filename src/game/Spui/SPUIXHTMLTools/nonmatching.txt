@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00837360 735 cSPUIXHTMLDataURIHandler::PackDataIntoURIString - complete; percent/base64 encoder implemented, SSO/temp shape differs; equiv: WEAK 287 valid, 12.9% cov flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

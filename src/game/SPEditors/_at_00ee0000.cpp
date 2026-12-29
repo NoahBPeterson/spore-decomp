@@ -6573,133 +6573,7 @@ bool __fastcall FUN_00ee70e0(Pane* this_, int, void* ev, void* arg)
     return (bool)(t1093);
 }
 
-// @ 0x00ee7240
-u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
-{
-    void* ctx = *(void**)((char*)gpGlobalUI + 0x18);
-    u32* pp = (u32*)param;
-
-    if (code <= 0x7e1ea71) {
-        if (code == 0x7e1ea71) {
-            void* w = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, 0xd68f3fd2, 0, 1);
-            if (w != 0)
-                (*(void(__thiscall**)(void*, int, int))(*((void**)((char*)w + 0x7c))))(w, 1, 0);
-            return 0;
-        }
-        if (code == 0x7e19b84) {
-            void* p = (void*)pp[2];
-            if (p == 0)
-                return 0;
-            if (!((View*)this_->mp1c)->HasWin(p))
-                return 0;
-            if (this_->mpLayout == 0)
-                return 0;
-            FUN_00b5f950((char*)this_ + 0x24, 0, p);
-
-            static const u32 kCtl[4] = { 0x7e07cc0, 0x7e07cc1, 0x7e07cc2, 0x7e07cc3 };
-            for (int i = 0; i < 4; i++) {
-                void* w = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, kCtl[i], 0, 1);
-                FUN_00ed1350(w, 0);
-            }
-            if (this_->mp20 != 0) {
-                void* dlg = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, 0xd68f3fd2, 0, 1);
-                FUN_00e12f80(dlg, 1);
-                float col[3];
-                ((View*)this_->mp1c)->GetEntryColor((float*)p, col);
-                FUN_005a4e20(this_->mp20, 0, col);
-            }
-            return 0;
-        }
-        return 0;
-    }
-
-    if (code == 0x90e08f60) {
-        u32 raw = pp[4];
-        if (raw == 0 || ctx == 0)
-            return 0;
-        if ((void*)(raw - 8) != this_->mp20)
-            return 0;
-        u32 c = pp[2];
-        cSPVector3 rgb;
-        ColorToVector3(&rgb, c);
-        if (this_->mp24 != 0) {
-            void* mo = this_->mp24;
-            u32 id = (*(u32(__thiscall**)(void*, int))(*((void**)((char*)mo + 0x1c))))(mo, 1);
-            void* w = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, id - 0x410, 0, 1);
-            if (w != 0) {
-                void* w2 = CALL_CSPUILAYOUT_FindWindowByID(this_->mpLayout, id - 0x410, 0, 1);
-                (*(void(__thiscall**)(void*, u32))(*((void**)((char*)w2 + 0x5c))))(w2, c);
-            }
-        }
-        u32 cls = (*(u32(__thiscall**)(void*, int))(*((void**)((char*)this_->mp24 + 0x1c))))(this_->mp24, 1);
-        if (cls <= 0x7e099a3) {
-            switch (cls - 0x7e07cc0) {
-            case 0:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f32150(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x7b1794db, rgb.z + rgb.y + rgb.x);
-                return 0;
-            case 1:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f321a0(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x7b1794db, rgb.z + rgb.y + rgb.x);
-                return 0;
-            case 2:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f321f0(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
-                return 0;
-            case 3:
-                FUN_00f33bf0(ctx);
-                {
-                    float v[3] = { rgb.x, rgb.y, rgb.z };
-                    FUN_00f32100(ctx, v);
-                }
-                FUN_00f34560(ctx);
-                SetGlobalProperty(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
-                return 0;
-            default:
-                break;
-            }
-        }
-        else if (cls == 0x7e099a3) {
-            if (((View*)this_->mp1c)->HasWin(this_->mp24))
-                FUN_00eea910(this_->mp1c, this_->mp24, rgb.x, rgb.y, rgb.z);
-        }
-        return 0;
-    }
-
-    if (code == 0xd69290d7) {
-        FUN_00f33bf0(ctx);
-        FloatVec a = { 0, 0, 0 };
-        Vec3Vec b = { 0, 0, 0 };
-        f_00eeb920((CCList*)this_->mp1c, 0, &a, &b);
-        FUN_00f344e0(ctx, &a, &b);
-        FUN_00f34560(ctx);
-        FUN_00f31ea0(ctx);
-        return 0;
-    }
-    if (code == 0xd69290d8) {
-        FloatVec a = { 0, 0, 0 };
-        Vec3Vec b = { 0, 0, 0 };
-        f_00eeb920((CCList*)this_->mp1c, 0, &a, &b);
-        FUN_00f344e0(ctx, &a, &b);
-        return 0;
-    }
-    return 0;
-}
+// 0x00ee7240 is in _at_00ee7240.cpp.
 
 // @ 0x00ee7790
 const char* __stdcall FUN_00ee7790(int) { return "cSPScenarioBrushItemUI"; }
@@ -9915,7 +9789,7 @@ struct IntrusivePtr_s00eec5c0 {
 };
 bool __cdecl GetPropertyAsKey_s00eec5c0(SP::cPropertyList* list, uint32_t hash, ResourceKey* out);
 bool __cdecl GetBoolProperty_s00eec5c0(SP::cPropertyList* list, uint32_t hash, void* out);
-extern uint32_t g_16c78bc, g_16c78c0;
+extern uint32_t sPowerupTypeId, sPowerupTypeIdGuard;
 struct cGameData_s00b1_81d0 { int* GetDefinition(); };
 struct B20_s00eec5c0      { char pad[0x56c]; float mF56c; };
 struct ObjB20_s00eec5c0   { char pad[0xb20]; B20_s00eec5c0* mB20;  };
@@ -10138,15 +10012,15 @@ __declspec(noinline) void* __cdecl FUN_00eeca60(void* outv, void* inv)
         IntrusivePtr_s00eec5c0<SP::cPropertyList> ptr;
         PropMgr_s00eec5c0* pm = (PropMgr_s00eec5c0*)(PropMgr*)(SP::PropertyManager());
         if (pm->GetPropertyList(k.instanceID, k.groupID, &ptr)) {
-            uint32_t* once = &g_16c78c0;
+            uint32_t* once = &sPowerupTypeIdGuard;
             if ((*once & 1) == 0) {
                 *once |= 1;
-                g_16c78bc = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1);
+                sPowerupTypeId = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1);
             }
-            void* prop;
-            uint32_t key = g_16c78bc;
-            if (ptr && ((SP::cPropertyList*)ptr)->GetProperty(key, (const EA::Variant **)&prop) &&
-                *(uint16_t*)((char*)prop + 0x12) == 10) {
+            const EA::Variant* prop;
+            uint32_t key = sPowerupTypeId;
+            // Gameplay objects have a powerupType (a number: type 10), and use an empty key of their own.
+            if (ptr && ((SP::cPropertyList*)ptr)->GetProperty(key, &prop) && prop->mTypeId == 10) {
                 out->instanceID = 0;
                 out->typeID = 0xf0000001;
                 out->groupID = 0;
@@ -12041,8 +11915,8 @@ const double kInitTime_s00ee_a7c0 = 1000.0;   // 0x0148ad68
 float g_15ac964_s00ee_ebd0;   // 0x015ac964
 float g_15ac968_s00ee_ebd0;   // 0x015ac968
 float g_15ac96c_s00ee_ebd0 = 1.0f;   // 0x015ac96c
-uint32_t g_16c78bc;   // 0x016c78bc
-uint32_t g_16c78c0;   // 0x016c78c0
+uint32_t sPowerupTypeId;   // 0x016c78bc
+uint32_t sPowerupTypeIdGuard;   // 0x016c78c0
 float g_16c78d0_s00ee_ebd0;   // 0x016c78d0
 float g_16c78d4_s00ee_ebd0;   // 0x016c78d4
 float gDefaultPatrolDistance;   // 0x016c79f4

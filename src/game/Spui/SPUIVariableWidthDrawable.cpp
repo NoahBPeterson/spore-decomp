@@ -17,6 +17,8 @@ extern "C" char g_154877c[];
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/ISerializable.h"
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/Draw2D.h"
+#include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/MultiHeapObject.h"
 using EA::UTFWin::RenderContext;
@@ -31,93 +33,86 @@ extern "C" void __cdecl VisitWindowTreeDepthFirst(void *, void *, void *); // 0x
 extern "C" void __cdecl VisitCallback_30020();                             // 0x830020
 
 // ---- items of slice s008356e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static inline void** Vtbl(void* o) { return *(void***)o; }
-template <class F> static F VFn(void* o, int byteOff) {
-    return (F)(*(void**)((char*)Vtbl(o) + byteOff));
-}
 struct IDrawable { virtual void d0() = 0; };
 struct ISerializable2 { virtual void s0() = 0; };
 struct CustomDrawable : IDrawable, ISerializable2, MultiHeapObject {
     int mRefCount;
     CustomDrawable() : mRefCount(0) {}
 };
-struct DrawableImage {
-    uint32_t pad0[7];   // +0x00
-    int32_t  mWidth;    // +0x1c
-};
 class cSPUIVariableWidthDrawable : public CustomDrawable { public:
-    void* mpImage;       // +0xc
+    EA::UTFWin::Image* mpImage;  // +0xc
     uint32_t mFillColor; // +0x10
     cSPUIVariableWidthDrawable();
-    void Draw(RenderContext* ctx, float* rect, int unused);
+    void Draw(RenderContext* ctx, const EA::RectT<float>& area, int unused);
 };
 // ---- items of slice s008356e0 end
 
-// @ 0x00835fe0
-void cSPUIVariableWidthDrawable::Draw(RenderContext* ctx, float* rect, int)
+typedef EA::RectT<float> RectF;
+static __forceinline float Width(const RectF& rect) { return rect.mRight - rect.mLeft; }
+static __forceinline float Width(const EA::UTFWin::Image* image) { return (float)*(const int*)image->mSize; }
+static __forceinline void SetRect(RectF& rect, float left, float top, float right, float bottom)
 {
-    void* painter = ((RenderCtx*)ctx)->Begin2D(0);
-    if (mpImage == 0) {
-        VFn<void(__thiscall*)(void*, uint32_t)>(painter, 4)(painter, mFillColor);
-        VFn<void(__thiscall*)(void*, float, float, float, float)>(painter, 0x38)(
-            painter, rect[0], rect[1], rect[2], rect[3]);
-    } else {
+    rect.mLeft = left;
+    rect.mTop = top;
+    rect.mRight = right;
+    rect.mBottom = bottom;
+}
+
+// Draws the image at its own scale for any width: the ends stay as they are and the middle is cut or tiled.
+// @ 0x00835fe0
+void cSPUIVariableWidthDrawable::Draw(RenderContext* ctx, const EA::RectT<float>& area, int)
+{
+    EA::UTFWin::Draw2D* const draw = (EA::UTFWin::Draw2D*)((RenderCtx*)ctx)->Begin2D(0);
+    if (mpImage) {
         if (mFillColor)
-            VFn<void(__thiscall*)(void*, uint32_t)>(painter, 4)(painter, mFillColor);
-        const float x0 = rect[0];
-        const float y0 = rect[1];
-        const float x1 = rect[2];
-        const float y1 = rect[3];
-        const float iw = (float)((DrawableImage*)mpImage)->mWidth;
-        const float w = x1 - x0;
-        if (iw > w) {
-            // narrower than the image: draw the left and right slices, cropping the centre
-            const float crop = (iw - w) * 0.5f;
-            float uv1[4] = { 0.0f, 0.0f, (iw * 0.5f - crop) / iw, 1.0f };
-            float d1[4] = { x0, y0, x1 - w * 0.5f, y1 };
-            VFn<void(__thiscall*)(void*, float*, void*, float*)>(painter, 0x58)(
-                painter, d1, mpImage, uv1);
-            float uv2[4] = { (crop + iw * 0.5f) / iw, 0.0f, 1.0f, 1.0f };
-            float d2[4] = { x0 + w * 0.5f, y0, x1, y1 };
-            VFn<void(__thiscall*)(void*, float*, void*, float*)>(painter, 0x58)(
-                painter, d2, mpImage, uv2);
-        } else if (w == iw) {
-            float uv[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
-            VFn<void(__thiscall*)(void*, float*, void*, float*)>(painter, 0x58)(
-                painter, rect, mpImage, uv);
+            draw->SetColor(mFillColor);
+        RectF uv, dest;
+        const float half = Width(mpImage) * 0.5f;
+        if (Width(mpImage) > Width(area)) {
+            // narrower than the image: the outer parts of both halves
+            const float crop = (Width(mpImage) - Width(area)) * 0.5f;
+            SetRect(uv, 0.0f, 0.0f, (half - crop) / Width(mpImage), 1.0f);
+            SetRect(dest, area.mLeft, area.mTop, area.mRight, area.mBottom);
+            dest.mRight = dest.mRight - Width(dest) * 0.5f;
+            draw->Blt(dest, mpImage, uv);
+            SetRect(uv, (half + crop) / Width(mpImage), 0.0f, 1.0f, 1.0f);
+            SetRect(dest, area.mLeft, area.mTop, area.mRight, area.mBottom);
+            dest.mLeft = dest.mLeft + Width(dest) * 0.5f;
+            draw->Blt(dest, mpImage, uv);
+        } else if (Width(area) == Width(mpImage)) {
+            RectF whole;
+            SetRect(whole, 0.0f, 0.0f, 1.0f, 1.0f);
+            draw->Blt(area, mpImage, whole);
         } else {
-            // wider than the image: draw the left/right slices and tile the centre strip
-            const float half = iw * 0.5f;
-            const float quarter = iw * 0.25f;
-            float uvL[4] = { 0.0f, 0.0f, 0.5f, 1.0f };
-            float dL[4] = { x0, y0, half, y1 };
-            VFn<void(__thiscall*)(void*, float*, void*, float*)>(painter, 0x58)(
-                painter, dL, mpImage, uvL);
-            float uvR[4] = { 0.5f, 0.0f, 1.0f, 1.0f };
-            float dR[4] = { x1 - half, y0, x1, y1 };
-            VFn<void(__thiscall*)(void*, float*, void*, float*)>(painter, 0x58)(
-                painter, dR, mpImage, uvR);
-            float left = x0 + half;
-            const float right = x1 - half;
-            float uvM[4] = { 0.375f, 0.0f, 0.625f, 1.0f };
-            float dM[4] = { left, y0, right, y1 };
-            if (left < right) {
-                do {
-                    const float span = right - left;
-                    dM[0] = left;
-                    if (span > quarter) {
-                        dM[2] = left + quarter;
-                        uvM[2] = 0.625f;
-                    } else {
-                        dM[2] = right;
-                        uvM[2] = 0.375f + span / iw;
-                    }
-                    VFn<void(__thiscall*)(void*, float*, void*, float*)>(painter, 0x58)(
-                        painter, dM, mpImage, uvM);
-                    left += quarter;
-                } while (right > left);
+            // wider than the image: both halves, then the middle quarter tiled between them
+            const float quarter = Width(mpImage) * 0.25f;
+            SetRect(uv, 0.0f, 0.0f, 0.5f, 1.0f);
+            SetRect(dest, area.mLeft, area.mTop, area.mRight, area.mBottom);
+            dest.mRight = half;  // retail does not add the left edge here
+            draw->Blt(dest, mpImage, uv);
+            SetRect(uv, 0.5f, 0.0f, 1.0f, 1.0f);
+            SetRect(dest, area.mLeft, area.mTop, area.mRight, area.mBottom);
+            dest.mLeft = dest.mRight - half;
+            draw->Blt(dest, mpImage, uv);
+            SetRect(dest, area.mLeft, area.mTop, area.mRight, area.mBottom);
+            dest.mLeft += half;
+            dest.mRight -= half;
+            while (dest.mLeft < dest.mRight) {
+                RectF tile;
+                SetRect(tile, dest.mLeft, dest.mTop, dest.mRight, dest.mBottom);
+                if (Width(dest) > quarter) {
+                    tile.mRight = dest.mLeft + quarter;
+                    SetRect(uv, 0.375f, 0.0f, 0.625f, 1.0f);
+                } else {
+                    SetRect(uv, 0.375f, 0.0f, 0.375f + Width(dest) / Width(mpImage), 1.0f);
+                }
+                draw->Blt(tile, mpImage, uv);
+                dest.mLeft += quarter;
             }
         }
+    } else {
+        draw->SetColor(mFillColor);
+        draw->Fill(area.mLeft, area.mTop, area.mRight, area.mBottom);
     }
     ((RenderCtx*)ctx)->End2D();
 }

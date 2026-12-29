@@ -3705,19 +3705,8 @@ float kSlotRadius0 = 0.5f;                     // 0x01582f70
 float kSlotRadius1 = 0.5f;                     // 0x01582f74
 float kChanceNear = 1.0f;                      // 0x01582f78
 float kChanceFar = 0.3f;                       // 0x01582f7c
-extern "C" const float g_13f9428;                        // 0x013f9428 (0.001f)
 float kTimerLimit = 20.0f;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
-struct ItemPair { uint32_t a, b; };
-struct ItemVector
-{
-    ItemPair* mpBegin;
-    ItemPair* mpEnd;
-    ItemPair* mpCapacity;
-    ItemPair* mpBuffer;
-    ItemPair mBuffer[8];
-    ItemVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 8), mpBuffer(mBuffer) {}
-};
 class cItemTracker   // object at terrain sphere +0x10e8
 {
 public:
@@ -3756,12 +3745,18 @@ public:
     CreatureCounters* mpCounters;       // +0xb20
     uint32_t padb24;
     char mPadStats[0x2c];               // +0xb28 (passed by address)
-    uint32_t padb54[1];
     CreatureBrain* mpBrain;             // +0xb54
     uint32_t mFlags;                    // +0xb58
     char padb5c[0xfe0 - 0xb5c];
     cTimerRef mTimer;                   // +0xfe0
-    // at +0xc0: sub-object with virtual slot 0x58 (IsInPosse)
+    // virtual slot 0xd8: the level whose item slots the creature collects from
+    __forceinline int GetItemLevel() { return ((int (__thiscall*)(void*))(*(void***)this)[0xd8 / 4])(this); }
+    // virtual slot 0x58 of the base class at +0xc0
+    __forceinline bool IsInPosse()
+    {
+        void* const pMember = (char*)this + 0xc0;
+        return ((bool (__thiscall*)(void*))(*(void***)pMember)[0x58 / 4])(pMember);
+    }
     __forceinline void* GetTargetKey() { return (void*)::FUN_00c0bc00((::CB*)this); }  // 0x00c0bc00 (returns a pointer to the key to search for)
     __forceinline bool IsFollower() { return ((const ::SP::cSPCreatureBase*)this)->IsAdult(); }  // 0x00c0b770
     __forceinline struct TuningData* GetTuning() { return (struct TuningData*)((const ::SP::cSPCreatureBase*)this)->GetArchetype(); }  // 0x00c0c1a0
@@ -3793,18 +3788,10 @@ class cCreatureCollectableItemsScenario
 public:
     bool EvaluateEvent(uint32_t eventID, ScenarioEvent* ev);                                       // 0x00d48010
 
-    bool FindItems(cItemTracker* t, void* key, float r0, float r1, ItemVector* out, int a, int b);   // 0x00d47ea0 (ret 0x1c)
     void NotifyUnlockedItem(unsigned __int64 nItemKey, cSporeCreature* pCreature, cItemTracker* pItems, bool bFirst);  // 0x00d3d4f0 (ret 0x14)
-    typedef void (cCreatureCollectableItemsScenario::*NotifyPair)(uint32_t, uint32_t, cSporeCreature*, cItemTracker*, bool);
-    __forceinline void NotifyUnlockedPair(uint32_t a, uint32_t b, cSporeCreature* who, cItemTracker* t, bool first) { (this->*(NotifyPair)&cCreatureCollectableItemsScenario::NotifyUnlockedItem)(a, b, who, t, first); }
     void Finish();                                                                                  // 0x00d40930
     void ReportMood(cItemTracker* t, int code);                                                     // 0x00d3b690 (ret 8)
 };
-static inline void FreeVector(ItemVector& v)
-{
-    if (v.mpBegin != 0 && v.mpBegin != v.mpBuffer)
-        operator delete[](v.mpBegin);
-}
 void operator delete(void* p);                                    // 0x00f47380
 
 extern "C" cSPUILayout* FUN_00d39000() throw(...);      // 0x00d39000
@@ -5672,7 +5659,7 @@ struct cNoun_s00d3a0d0 {
     virtual void v1c();
     virtual uint32_t GetType(); // +0x20
 };
-enum { kOrnamentNoun = 0x2a8fb3f, kFoodNoun = 0x2c9cc91, kInteractiveOrnamentNoun = 0x3a2511e };
+enum { kRockNoun = 0x2a8fb3f, kFoodNoun = 0x2c9cc91, kInteractiveOrnamentNoun = 0x3a2511e };
 struct cCollidingLocomotion {                       // the cLocomotiveObject base, retail's slots
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
@@ -5749,7 +5736,7 @@ struct cCreatureBody_s00d3a0d0 {
 static uint32_t NounType_s00d3a0d0(void* p) { return ((cNoun_s00d3a0d0*)p)->GetType(); }
 
 // @ 0x00d3a0d0
-// Something (pNoun) hit a creature: heavy blows from an ornament hurt it, lighter ones stun or startle it, and a creature
+// Something (pNoun) hit a creature: heavy blows from a rock hurt it, lighter ones stun or startle it, and a creature
 // whose body is under physics control is pushed at the part that was hit.
 void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*, const Vector3& normal,
                                          const Vector3& contact, void*, const Vector3& velocity, float fMass)
@@ -5764,7 +5751,7 @@ void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*
     if (!pCreature->mbDead) {
         const uint32_t nType = NounType_s00d3a0d0(pNoun);
         bool bReact = false;
-        if (nType == kOrnamentNoun) {
+        if (nType == kRockNoun) {
             if (fMass > g_01582f40) {
                 if (fSpeed > g_01582f44) {
                     SP::cCombatant* __restrict pCombatant = &((cCollidingCreature*)pCreature)->mCombatant;
@@ -5783,7 +5770,7 @@ void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*
                 bAlreadyHit = pStimulus->pad0c[0] == 3;
             if (!bAlreadyHit) {
                 bool bStun = false;
-                if (nType == kOrnamentNoun)
+                if (nType == kRockNoun)
                     bStun = true;
                 else if (nType == kInteractiveOrnamentNoun) {
                     void* pOrnament = FUN_00ac80d0(pNoun, nType);
@@ -12856,124 +12843,179 @@ void* __cdecl FUN_00d46a90(void* a, void* b, void* out)
   return out;
 }
 
-// @ 0x00d46c30
-bool cCreatureTriggerSystem::EvaluateTrigger(cTriggerRec* t, void* strat, void* creature)
+// What a trigger of the creature stage works with: the creature, the scenarios it tells, and the effect it shows.
+struct tSpatial_00d46c30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();                                             // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation();         // +0x30
+};
+struct tEffect_00d46c30 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Start(int);                        // +0x08
+    virtual void Stop(int);                         // +0x0c
+    virtual void v10(); virtual void v14();
+    virtual void SetTransform(const void*);   // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetParameters(int, const void*, int);         // +0x44
+};
+struct tEffects_00d46c30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateEffect(uint64_t key, tEffect_00d46c30**);   // +0x2c
+};
+struct tPlacement_00d46c30 {                        // EA::Swarm::cTransform, built out of line
+    unsigned short mFlags, mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    tPlacement_00d46c30();                          // 0x00434040
+    __forceinline void SetTranslation(const cSPVector3& p) { mTranslation = p; mFlags |= 4; ++mModificationCount; }
+    __forceinline void SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& r) { mRotation = r; mFlags |= 2; ++mModificationCount; }
+};
+struct tScenarioMessage_00d46c30 { void* mpCreature; int m04; int mAmount; int m0c[3]; };
+struct tScenarioView_00d46c30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual bool EvaluateEvent(uint32_t eventID, void* message);   // +0x18
+};
+struct tScenarios_00d46c30 { char mPad00[0xbc]; tScenarioView_00d46c30** mpBegin; tScenarioView_00d46c30** mpEnd; };   // +0xbc
+struct tModeState_00d46c30 { char mPad00[0x2c]; float mAmount; };                    // +0x2c
+extern tModeState_00d46c30* g_0169e3e8;                                              // 0x0169e3e8
+struct tHealth_00d46c30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54();
+    virtual float GetMaxHealthPoints();             // +0x58
+    char mPad04[0x38 - 4];
+    float mHealthPoints;                            // +0x38
+};
+struct tCreatureHead_00d46c30 { virtual void v00(); char mPad004[0xc0 - 4]; };
+struct tCreatureSpatial_00d46c30 : tCreatureHead_00d46c30, tSpatial_00d46c30 {       // +0x0c0
+    char mPad0c4[0x5a8 - 0xc4];
+    tHealth_00d46c30 mHealth;                       // +0x5a8
+};
+struct tSource_00d46c30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool v2c();                             // +0x2c
+};
+struct tTrigger_00d46c30 {
+    void* mpProperties;                             // +0x00
+    uint32_t mAction;                               // +0x04
+    char mPad08[0x10 - 8];
+    int mUsesLeft;                                  // +0x10
+    float mAmount;                                  // +0x14
+    float m18;
+    uint32_t mEffectID;                             // +0x1c
+    uint32_t mMessageID;                            // +0x20
+    bool mbDone;                                    // +0x24
+    EA::AutoRefCount<tEffect_00d46c30> mpEffect;    // +0x28
+};
+// An eastl::fixed_string<wchar_t, 32> that stays empty.
+struct tName_00d46c30 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocatorName;
+    wchar_t* mpPoolBegin;
+    wchar_t mBuffer[32];
+    tName_00d46c30()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 32;
+        *mpBegin = 0;
+    }
+    ~tName_00d46c30()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+static __forceinline void SendToScenarios_00d46c30(uint32_t eventID, void* message)
 {
-  TrigInfo* info = (TrigInfo*)t;
-  if (info->mField24 != 0) return 0;
-  if (((TFb)(*(void***)strat)[0x2c / 4])(strat)) return 0;
+    tScenarios_00d46c30* const mode = PointerAs<tScenarios_00d46c30>(::SP::g_CreatureModeStrategy);
+    for (tScenarioView_00d46c30** it = mode->mpBegin, ** const end = mode->mpEnd; it != end; ++it)
+        (*it)->EvaluateEvent(eventID, message);
+}
 
-  switch (info->mField4) {
-    case 0: {
-      float f = ((char*)creature ? *(float*)((char*)creature + 0x5e0) : 0.0f) + info->mField14;
-      void* c = (char*)creature + 0x5a8;
-      float hi = ((TFf)(*(void***)c)[0x58 / 4])(c);
-      f = (f > 0.0f) ? f : 0.0f;
-      f = (f < hi) ? f : hi;
-      ((cCombatantStub*)c)->FUN_00f924e0(f);
-      *(float*)(*(u32*)0x169e3e8 + 0x2c) = (float)fabs(info->mField14);
-      break;
-    }
+// @ 0x00d46c30
+// Carries out a trigger: changes the health or the DNA of the creature or tells the scenarios, then shows the trigger's effect
+// at its source and posts its message. False if the trigger is used up, the source's slot 0x2c says so, or the action is unknown.
+bool cCreatureTriggerSystem::EvaluateTrigger(cTriggerRec* record, void* source, void* target)
+{
+    tTrigger_00d46c30* const trigger = (tTrigger_00d46c30*)record;
+    if (trigger->mbDone || ((tSource_00d46c30*)source)->v2c())
+        return false;
+
+    tName_00d46c30 name;
+    tCreatureSpatial_00d46c30* const creature = (tCreatureSpatial_00d46c30*)target;
+    switch (trigger->mAction) {
+    case 0:
+        ((cCombatantStub*)&creature->mHealth)->FUN_00f924e0(SseClamp(creature->mHealth.mHealthPoints + trigger->mAmount, 0.0f, creature->mHealth.GetMaxHealthPoints()));
+        g_0169e3e8->mAmount = fabsf(trigger->mAmount);
+        break;
     case 2:
-      cCreatureModeStrategy::NotifyEvent(info->mField14);
-      *(float*)(*(u32*)0x169e3e8 + 0x2c) = info->mField14;
-      break;
-    case 3: {
-      int local[3];
-      local[0] = (int)creature;
-      local[1] = 0;
-      local[2] = (int)info->mField14;
-      GlobInstC* gi = *(GlobInstC**)0x169e294;
-      for (void** p = gi->mBegin; p != gi->mEnd; p++) {
-        void* obj = *p;
-        ((TFbmsg)(*(void***)obj)[0x18 / 4])(obj, 0xd3353635, local);
-      }
-      *(float*)(*(u32*)0x169e3e8 + 0x2c) = info->mField14;
-      break;
-    }
+        cCreatureModeStrategy::NotifyEvent(trigger->mAmount);
+        g_0169e3e8->mAmount = trigger->mAmount;
+        break;
+    case 3:
+        tScenarioMessage_00d46c30 message1;
+        message1.mAmount = SseRoundToInt(trigger->mAmount);
+        message1.mpCreature = creature;
+        message1.m04 = 0;
+        SendToScenarios_00d46c30(0xd3353635, &message1);
+        g_0169e3e8->mAmount = trigger->mAmount;
+        break;
     case 4:
-      ((cCombatantStub*)((char*)creature + 0x5a8))->FUN_00f924e0(0.0f);
-      break;
-    case 5: {
-      int local[3];
-      local[0] = (int)creature;
-      local[1] = 0;
-      local[2] = 0;
-      GlobInstC* gi = *(GlobInstC**)0x169e294;
-      for (void** p = gi->mBegin; p != gi->mEnd; p++) {
-        void* obj = *p;
-        ((TFbmsg)(*(void***)obj)[0x18 / 4])(obj, 0xd335363a, local);
-      }
-      break;
-    }
-    case 6: {
-      s32 local[3];
-      local[0] = (s32)creature;
-      local[1] = 0;
-      local[2] = (s32)info->mField14;
-      GlobInstC* gi = *(GlobInstC**)0x169e294;
-      for (void** p = gi->mBegin; p != gi->mEnd; p++) {
-        void* obj = *p;
-        ((TFbmsg)(*(void***)obj)[0x18 / 4])(obj, 0x5371f11, local);
-      }
-      break;
-    }
+        ((cCombatantStub*)&creature->mHealth)->FUN_00f924e0(0.0f);
+        break;
+    case 5:
+        tScenarioMessage_00d46c30 message2;
+        message2.m04 = 0;
+        message2.mAmount = 0;
+        message2.mpCreature = creature;
+        SendToScenarios_00d46c30(0xd335363a, &message2);
+        break;
+    case 6:
+        tScenarioMessage_00d46c30 message3;
+        message3.mpCreature = creature;
+        message3.m04 = 0;
+        message3.mAmount = (uint32_t)trigger->mAmount;
+        SendToScenarios_00d46c30(0x5371f11, &message3);
+        break;
     default:
-      return 0;
-  }
-
-  if (info->mField1C != 0) {
-    void* ref = 0;
-    void* em = FUN_00d67dd0();
-    if (ref != 0) {
-      void* o = ref;
-      ref = 0;
-      ((TFv)(*(void***)o)[4 / 4])(o);
+        return false;
     }
-    u8 ok = ((TFbeff)(*(void***)em)[0x2c / 4])(em, (void*)info->mField1C, 0, &ref);
-    if (ok) {
-      if (info->mRef28 != 0)
-        ((TFv1)(*(void***)info->mRef28)[0xc / 4])(info->mRef28, 0);
-      ((RefPtrStub*)&info->mRef28)->FUN_00ac9480(&ref);
-      void* obj = FUN_00b18e00_00b18e00(strat);
-      if (obj == 0) obj = (creature != 0) ? (void*)((char*)creature + 0xc0) : 0;
-      XformMsgC msg;
-      msg.FUN_00434040();
-      u32 q1 = ((TFu)(*(void***)obj)[0x2c / 4])(obj);
-      ((DirtyState*)&msg)->SetKey(*(const DirtyStateKey*)q1);
-      u32 q2 = ((TFu)(*(void***)obj)[0x30 / 4])(obj);
-      u32 mat[9];
-      ::SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)mat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q2);
-      for (s32 i = 0; i < 9; i++) msg.mMatrix[i] = mat[i];
-      msg.mFlags |= 2;
-      msg.mCount++;
-      ((TFmsg)(*(void***)ref)[0x18 / 4])(ref, &msg);
-      ((TFmsgv)(*(void***)ref)[8 / 4])(ref, 0);
+
+    if (trigger->mEffectID) {
+        EA::AutoRefCount<tEffect_00d46c30> effect;
+        if (((tEffects_00d46c30*)::SP::EffectsManager())->CreateEffect(trigger->mEffectID, effect.AsPPTypeParam())) {
+            if (trigger->mpEffect)
+                trigger->mpEffect->Stop(0);
+            ((RefPtrStub*)&trigger->mpEffect)->FUN_00ac9480((void**)&effect);
+            tSpatial_00d46c30* place = (tSpatial_00d46c30*)FUN_00b18e00_00b18e00(source);
+            if (!place)
+                place = creature;
+            tPlacement_00d46c30 placement;
+            ((DirtyState*)&placement)->SetKey(*(const DirtyStateKey*)&place->GetPosition());
+            rw::math::fpu::Matrix33Template<float, 0> rotation;
+            ::SP::Matrix3FromQuaternion(&rotation, place->GetOrientation());
+            placement.SetRotation(rotation);
+            effect->SetTransform(&placement);
+            effect->Start(0);
+        }
     }
-    if (ref != 0) ((TFv)(*(void***)ref)[4 / 4])(ref);
-  }
 
-  if (info->mField20 != 0) {
-    EventLogC* log = (EventLogC*)FUN_00b3d3e0();
-    log->PostFeedbackEvent(info->mField20, 0x68dd6929, 0, 0, 1, 0);
-  }
+    if (trigger->mMessageID)
+        ((EventLogC*)FUN_00b3d3e0())->PostFeedbackEvent(trigger->mMessageID, 0x68dd6929, 0, 0, 1, 0);
 
-  s32 v = (s32)info->mField10;
-  if (v > 0) {
-    info->mField10 = (u32)(v - 1);
-    if (v == 1) info->mField24 = 1;
-  }
-
-  {
-    u16 strbuf[8];
-    u16* sBegin = strbuf;
-    u16* sEnd = strbuf;
-    u16* sCap = strbuf;
-    sBegin[0] = 0;
-    if ((((u32)sEnd - (u32)sBegin) & 0xfffffffe) > 2 && sBegin != 0 && sBegin != sCap)
-      operator delete[](sBegin);
-  }
-  return 1;
+    if (trigger->mUsesLeft > 0 && trigger->mUsesLeft-- == 1)
+        trigger->mbDone = true;
+    return true;
 }
 
 // eastl::vector<TrigInfo> (0x2c-byte elements) operator= as a view over TrigVec.
@@ -13458,198 +13500,165 @@ bool cCreatureModeStrategy_s00d4_7630::UnlockItem(cItemSource_s00d4_7630* items,
     return result;
 }
 
+// Unlocks body parts for the creature: from the bones it digs up, from the slots a level leaves empty, and from the
+// creatures it kills or befriends.
 // @ 0x00d48010
 bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, ScenarioEvent* ev)
 {
-    if (ev->actor == 0)
-        return false;
-    if (ev->actor != NounManager_s00d4_8010()->GetAvatar() && eventID != 0xd335362c)
-        return false;
-
-    switch (eventID)
+    if (ev->actor != 0 && (ev->actor == (cSporeCreature*)::SP::NounManager()->GetAvatar() || eventID == 0xd335362c))
     {
-    case 0x5371f11:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
-        if (sphere == 0 || sphere->mpTracker == 0 || avatar == 0)
-            return true;
-        int value = ev->value;
-        ItemVector vec;
-        if (FindItems(sphere->mpTracker, avatar->GetTargetKey(), kSearchRadius0, kSearchRadius1, &vec, value, -1))
+        switch (eventID)
         {
-            bool first = true;
-            for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
-            {
-                NotifyUnlockedPair(p->a, p->b, ev->actor, sphere->mpTracker, first);
-                first = false;
-            }
-        }
-        Finish();
-        FreeVector(vec);
-        return true;
-    }
-
-    case 0x49b56d7:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
-        if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0)
+        case 0x60b4123:
+        case 0xd335362c:
+        case 0xd335363a:
         {
-            int slot = ((int (__thiscall*)(void*))(*(void***)avatar)[0xd8 / 4])(avatar);
-            int n = sphere->mpTracker->GetNumSlots(slot);
-            int i = 0;
-            if (n > 0)
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            cSporeCreature* avatar = (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0 && ev->actor != 0)
             {
-                do
+                bool eligible = true;
+                int set = -1;
+                int count = 1;
+                if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+                    eligible = false;
+
+                cSporeCreature* target = ev->other != 0 ? (cSporeCreature*)FUN_00ac80d0_00ac80d0(ev->other, 0x18eb45e) : 0;
+                if (target != 0)
                 {
-                    cItemTracker* t = sphere->mpTracker;
-                    ItemVector vec;
-                    if (FindItems(t, avatar->GetTargetKey(), kSlotRadius0, kSlotRadius1, &vec, -1, n - i))
+                    // a kill by another creature only counts for the posse, or soon after the avatar's own attack
+                    if (eventID == 0xd335362c && eligible)
+                        eligible = ev->actor->IsInPosse() ||
+                                   (((::Goal*)::SP::SpeciesRelationshipManager())->Resolve(ev->actor->mPadStats, 0, 0) == 6 && ((const ::SP::cSPTimer*)&target->mTimer)->IsRunning() &&
+                                    ((const ::SP::cSPTimer*)&target->mTimer)->GetElapsedTime() * 0.001f < kTimerLimit);
+
+                    if (target->mpBrain == 0 || target->mpBrain->mState == 0 || (target->mFlags & 2) != 0 ||
+                        avatar->mpCounters == target->mpCounters || !target->IsFollower() || !eligible)
+                        return true;
+                    set = target->GetTuning()->mItemSlot;
+                    if (set != -1)
+                        count = -1;
+
+                    const float roll = (float)::SP::sMathRandom.RandomDoubleUniform();
+                    eligible = (target->mFlags & 1) ? kChanceNear >= roll : kChanceFar >= roll;
+                }
+                if (!eligible)
+                    return true;
+
+                cItemTracker* const tracker = sphere->mpTracker;
+                port_00d3bfa0::PageList unlocked;
+                if (((cCreatureModeStrategy_s00d4_7630*)this)->UnlockItem((cItemSource_s00d4_7630*)tracker, ::FUN_00c0bc00((::CB*)avatar), kSearchRadius0, kSearchRadius1, &unlocked, set, count))
+                {
+                    bool first = true;
+                    for (unsigned __int64* it = unlocked.mpBegin; it != unlocked.mpEnd; ++it)
+                    {
+                        const unsigned __int64 key = *it;
+                        NotifyUnlockedItem(key, ev->other != 0 ? ev->other : avatar, sphere->mpTracker, first);
+                        first = false;
+                    }
+                    if (target != 0)
+                        target->mFlags |= 2;                 // its parts are taken
+                }
+                Finish();
+            }
+            return true;
+        }
+
+        case 0x5371f11:
+        {
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            cSporeCreature* avatar = (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0)
+            {
+                cItemTracker* const tracker = sphere->mpTracker;
+                const int set = ev->value;
+                port_00d3bfa0::PageList unlocked;
+                if (((cCreatureModeStrategy_s00d4_7630*)this)->UnlockItem((cItemSource_s00d4_7630*)tracker, ::FUN_00c0bc00((::CB*)avatar), kSearchRadius0, kSearchRadius1, &unlocked, set, -1))
+                {
+                    bool first = true;
+                    for (unsigned __int64* key = unlocked.mpBegin; key != unlocked.mpEnd; ++key)
+                    {
+                        NotifyUnlockedItem(*key, ev->actor, sphere->mpTracker, first);
+                        first = false;
+                    }
+                }
+                Finish();
+            }
+            return true;
+        }
+
+        case 0x49b56d7:
+        {
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            cSporeCreature* avatar = (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0)
+            {
+                cItemTracker* const levelItems = sphere->mpTracker;
+                const int numSlots = levelItems->GetNumSlots(avatar->GetItemLevel());
+                for (int numUnlocked = 0; numUnlocked < numSlots;)
+                {
+                    cItemTracker* const tracker = sphere->mpTracker;
+                    port_00d3bfa0::PageList unlocked;
+                    if (((cCreatureModeStrategy_s00d4_7630*)this)->UnlockItem((cItemSource_s00d4_7630*)tracker, ::FUN_00c0bc00((::CB*)avatar), kSlotRadius0, kSlotRadius1, &unlocked, -1, numSlots - numUnlocked))
                     {
                         bool first = true;
-                        for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
+                        for (unsigned __int64* key = unlocked.mpBegin; key != unlocked.mpEnd; ++key)
                         {
-                            ++i;
-                            NotifyUnlockedPair(p->a, p->b, ev->actor, sphere->mpTracker, first);
+                            ++numUnlocked;
+                            NotifyUnlockedItem(*key, ev->actor, sphere->mpTracker, first);
                             first = false;
                         }
                     }
                     else
-                        ++i;
-                    FreeVector(vec);
-                } while (i < n);
-            }
-            Finish();
-        }
-        return true;
-    }
-
-    case 0x61b1320:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        NounManager_s00d4_8010()->GetAvatar();
-        if (sphere != 0 && sphere->mpTracker != 0 && ev->actor != 0)
-        {
-            cItemTracker* t = sphere->mpTracker;
-            uint32_t kind = sphere->mKind;
-            int code;
-            if (kind == 0xa8ec6f99)
-                code = 6;
-            else if (kind == 0xcfb01b93)
-                code = 3;
-            else if (kind == 0x5ece4770)
-                code = 5;
-            else
-            {
-                CreatureCounters* c = ev->actor->mpCounters;
-                float a = (float)c->count0;
-                code = 6;
-                if (a > 0.0f)
-                {
-                    float b = (float)c->count1;
-                    if (b > 0.0f)
-                        code = 5;
-                    else
-                        code = 3;
+                        ++numUnlocked;
                 }
+                Finish();
             }
-            ((cPropertyMaskStrategy*)this)->RemoveByMask((cPropertyMap*)t, code);
-        }
-        return true;
-    }
-
-    case 0xd3353635:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        if (sphere != 0 && sphere->mpTracker != 0)
-            sphere->mpTracker->AddTotal(ev->value);
-        return true;
-    }
-
-    case 0x60b4123:
-    case 0xd335362c:
-    case 0xd335363a:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
-        if (sphere == 0 || sphere->mpTracker == 0 || avatar == 0 || ev->actor == 0)
             return true;
+        }
 
-        bool eligible = true;
-        int a = -1;
-        uint32_t b = 1;
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-            eligible = false;
-
-        cSporeCreature* target = 0;
-        bool skipSearch = false;
-        if (ev->other != 0)
+        case 0x61b1320:
         {
-            target = (cSporeCreature*)FUN_00ac80d0_00ac80d0(ev->other, 0x18eb45e);
-            if (target != 0)
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && ev->actor != 0)
             {
-                if (eventID == 0xd335362c && eligible)
+                int mask;
+                switch ((int)sphere->mKind)
                 {
-                    void* stats = (char*)ev->actor + 0xc0;
-                    bool inPosse = ((bool (__thiscall*)(void*))(*(void***)stats)[0x58 / 4])(stats);
-                    if (inPosse)
-                        eligible = true;
+                case (int)0xa8ec6f99:
+                    mask = 6;
+                    break;
+                case (int)0xcfb01b93:
+                    mask = 3;
+                    break;
+                case 0x5ece4770:
+                    mask = 5;
+                    break;
+                default:
+                    if ((float)ev->actor->mpCounters->count0 > 0.0f && (float)ev->actor->mpCounters->count1 > 0.0f)
+                        mask = 5;
+                    else if ((float)ev->actor->mpCounters->count0 > 0.0f)
+                        mask = 3;
                     else
-                    {
-                        int mood = GetGlobalMood()->Query((char*)ev->actor + 0xb28, 0, 0);
-                        bool recent = false;
-                        if (mood == 6 && target->mTimer.IsRunning())
-                        {
-                            double ms = (double)target->mTimer.GetElapsedTime();
-                            if (ms * g_13f9428 < kTimerLimit)
-                                recent = true;
-                        }
-                        eligible = recent;
-                    }
+                        mask = 6;
+                    break;
                 }
-                // eligibility gates on the other creature
-                if (target->mpBrain == 0 || target->mpBrain->mState == 0 || (target->mFlags & 2) != 0 ||
-                    avatar->mpCounters == target->mpCounters || !target->IsFollower() || !eligible)
-                    return true;
-                a = target->GetTuning()->mItemSlot;
-                if (a != -1)
-                    b = 0xffffffff;
-                float roll = (float)::SP::sMathRandom.RandomDoubleUniform();
-                float limit = (target->mFlags & 1) ? kChanceNear : kChanceFar;
-                if (!(limit >= roll))
-                    return true;
+                ((cPropertyMaskStrategy*)this)->RemoveByMask((cPropertyMap*)sphere->mpTracker, mask);
             }
-            else if (!eligible)
-                return true;
-        }
-        else if (!eligible)
             return true;
-
-        cItemTracker* t = sphere->mpTracker;
-        ItemVector vec;
-        if (FindItems(t, avatar->GetTargetKey(), kSearchRadius0, kSearchRadius1, &vec, a, b))
-        {
-            bool first = true;
-            for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
-            {
-                cSporeCreature* who = ev->other;
-                if (who == 0)
-                    who = avatar;
-                NotifyUnlockedPair(p->a, p->b, who, sphere->mpTracker, first);
-                first = false;
-            }
-            if (target != 0)
-                target->mFlags |= 2;
         }
-        Finish();
-        FreeVector(vec);
-        return true;
-    }
 
-    default:
-        return false;
+        case 0xd3353635:
+        {
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            if (sphere != 0 && sphere->mpTracker != 0)
+                sphere->mpTracker->AddTotal(ev->value);
+            return true;
+        }
+        }
     }
+    return false;
 }
 
 // @ 0x00d48b50

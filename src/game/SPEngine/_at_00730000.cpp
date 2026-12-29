@@ -228,6 +228,23 @@ struct EltArrayRet
         RefAddRef(mRC);
     }
     ~EltArrayRet() { RefRelease(mRC); }
+    static __forceinline void ReplaceOwner(void** place, void* owner)
+    {
+        if (owner != *place) {
+            void* const old = *place;
+            RefAddRef(owner);
+            *place = owner;
+            RefRelease(old);
+        }
+    }
+    __forceinline void AssignInline(const EltArrayRet& other)
+    {
+        mNumElts = other.mNumElts;
+        mData = other.mData;
+        mEltSize = other.mEltSize;
+        mEltStride = other.mEltStride;
+        ReplaceOwner(&mRC, other.mRC);
+    }
     // The body is here as well: with it in view cl knows that it leaves the other array alone.
     __declspec(noinline) EltArrayRet& operator=(const EltArrayRet& other)   // 0x00424f70
     {
@@ -255,6 +272,15 @@ struct StreamSlot
 
     StreamSlot(int usage, int field04, int format, int field0c, const EltArrayRet& elements)
         : mUsage(usage), mField04(field04), mFormat(format), mField0c(field0c), mElements(elements) {}
+    // The assignment with the array's operator= expanded in place.
+    __forceinline void Assign(const StreamSlot& other)
+    {
+        mUsage = other.mUsage;
+        mField04 = other.mField04;
+        mFormat = other.mFormat;
+        mField0c = other.mField0c;
+        mElements.AssignInline(other.mElements);
+    }
 };
 
 void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
@@ -383,124 +409,57 @@ inline bool operator!=(const E9Iter& a, const E9Iter& b) { return a.mIterator !=
 struct E9NotTrivialTag {};
 
 // @ 0x00733f20
+// Replaces the model's weights (stream 10) by four packed bytes that add up to 255, and its bone indices (stream 9), stored
+// as shorts, by bytes.
 void FUN_00733f20(void* pm)
 {
-    StreamVec* model = (StreamVec*)pm;
-    int gatherCount = 4;    // component count of the index-10 stream (defaults to 4)
+    enum { kBoneIndices = 9, kWeights = 10, kPackedIndices = 7, kPackedWeights = 10 };
 
-    int idx10 = FUN_0071ddc0(pm, 10, -1, 0, 0xe);
-    if (idx10 >= 0)
-    {
-        StreamEntry* e = (StreamEntry*)((char*)model->mBegin + idx10 * 0x20);
-        if (e->mFormat > 0 && e->mFormat < 5)
-        {
-            uint32_t count = (uint32_t)e->mSrc.mNumElts;
-            CtorObj* res = (CtorObj*)operator new[](0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                new (res) ResObj760((int)count);
-            else
-                res = 0;
-            if (res)
-                RefAddRef(res);
+    StreamVec* const streams = reinterpret_cast<StreamVec*>(pm);
+    unsigned components = 4;
 
-            gatherCount = e->mFormat;
-            float ftmp[4];
-            EltArray_s0073_3400* tmp = (EltArray_s0073_3400*)ftmp;
-            ftmp[1] = 0.0f;
-            ftmp[2] = 0.0f;
-            ftmp[3] = 0.0f;
-            for (uint32_t v = 0; v < count; ++v)
-            {
-                if (gatherCount != 0)
-                {
-                    float* src = (float*)((char*)e->mSrc.mData + e->mSrc.mEltStride * v);
-                    for (int k = 0; k < gatherCount; ++k)
-                        ftmp[k] = src[k];
-                }
-                float g = ftmp[1] * 255.0f;
-                float b = ftmp[2] * 255.0f;
-                float a = ftmp[3] * 255.0f;
-                *(uint32_t*)(res->mArr + 4 * (int)v) =
-                    ((((int)a << 8 | (int)b) << 8 | (int)g) << 8) |
-                    ((0xff - (int)a) - (int)b) - (int)g;
+    const int weights = FUN_0071ddc0(reinterpret_cast<int>(pm), kWeights, -1, 0, 0xe);
+    if (weights >= 0) {
+        StreamSlot& slot = reinterpret_cast<StreamSlot*>(streams->mBegin)[weights];
+        if (slot.mFormat >= 1 && slot.mFormat <= 4) {
+            const uint32_t count = slot.mElements.mNumElts;
+            StreamOwner owner(new ("Graphics", 0, 0, 0, 0) ResObj760(count));
+            components = slot.mFormat;
+            float weight[4];
+            weight[1] = 0.0f;
+            weight[2] = 0.0f;
+            weight[3] = 0.0f;
+            for (uint32_t i = 0; i < count; ++i) {
+                const float* const source = reinterpret_cast<const float*>(slot.mElements.mData + i * slot.mElements.mEltStride);
+                for (unsigned j = 0; j < components; ++j)
+                    weight[j] = source[j];
+                int& packed = owner.value->mArr.mBegin[i];
+                const int y = SseTruncToInt(weight[1] * 255.0f);
+                const int z = SseTruncToInt(weight[2] * 255.0f);
+                const int w = SseTruncToInt(weight[3] * 255.0f);
+                const int x = 0xff - w - z - y;
+                packed = ((((w << 8) | z) << 8 | y) << 8) | x;
             }
-
-            EltArray_s0073_3400* h = res->Make4(tmp);
-            int f04 = e->mField04;
-            int f0c = e->mField0c;
-            EltArray_s0073_3400 localSrc = *h;
-            if (localSrc.mRC)
-                RefAddRef(localSrc.mRC);
-
-            e->mIndexFmt = 10;
-            e->mField04 = f04;
-            e->mFormat = 10;
-            e->mField0c = f0c;
-            ((Handle*)&e->mSrc)->Assign((Handle const*)&localSrc);
-
-            if (localSrc.mRC)
-                RefRelease(localSrc.mRC);
-            if (tmp->mRC)
-                RefRelease(tmp->mRC);
-            if (res)
-                RefRelease(res);
+            reinterpret_cast<StreamSlot*>(streams->mBegin)[weights] =
+                StreamSlot(kWeights, slot.mField04, kPackedWeights, slot.mField0c, reinterpret_cast<ContV*>(owner.value)->Make4());
         }
     }
 
-    int idx9 = FUN_0071ddc0(pm, 9, -1, 0, 0xe);
-    if (idx9 >= 0)
-    {
-        StreamEntry* e = (StreamEntry*)((char*)model->mBegin + idx9 * 0x20);
-        if (e->mFormat == 8 || e->mFormat == 9)
-        {
-            uint32_t count = (uint32_t)e->mSrc.mNumElts;
-            CtorObj* res = (CtorObj*)operator new[](0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                new (res) ResObj760((int)count);
-            else
-                res = 0;
-            if (res)
-                RefAddRef(res);
-
-            for (uint32_t v = 0; v < count; ++v)
-            {
-                uint32_t stride = e->mSrc.mEltStride;
-                int data = (int)e->mSrc.mData;
-                uint32_t acc = 0;
-                for (uint32_t k = 0; k < (uint32_t)gatherCount; ++k)
-                    ((uint8_t*)&acc)[k] = *(uint8_t*)(stride * v + data + k * 2);
-                *(uint32_t*)(res->mArr + 4 * (int)v) = acc;
+    const int indices = FUN_0071ddc0(reinterpret_cast<int>(pm), kBoneIndices, -1, 0, 0xe);
+    if (indices >= 0) {
+        StreamSlot& slot = reinterpret_cast<StreamSlot*>(streams->mBegin)[indices];
+        if (slot.mFormat == 8 || slot.mFormat == 9) {
+            const uint32_t count = slot.mElements.mNumElts;
+            StreamOwner owner(new ("Graphics", 0, 0, 0, 0) ResObj760(count));
+            uint8_t bones[4] = { 0, 0, 0, 0 };
+            for (uint32_t i = 0; i < count; ++i) {
+                const uint16_t* const source = reinterpret_cast<const uint16_t*>(slot.mElements.mData + i * slot.mElements.mEltStride);
+                for (unsigned j = 0; j < components; ++j)
+                    bones[j] = (uint8_t)source[j];
+                owner.value->mArr.mBegin[i] = *reinterpret_cast<const int*>(bones);
             }
-
-            float ftmp[4];
-            EltArray_s0073_3400* tmp = (EltArray_s0073_3400*)ftmp;
-            EltArray_s0073_3400* h = res->Make4(tmp);
-            int f04 = e->mField04;
-            int f0c = e->mField0c;
-            e->mIndexFmt = 9;
-            e->mField04 = f04;
-            e->mFormat = 7;
-            e->mField0c = f0c;
-            e->mSrc.mNumElts = h->mNumElts;
-            e->mSrc.mData = h->mData;
-            e->mSrc.mEltSize = h->mEltSize;
-            e->mSrc.mEltStride = h->mEltStride;
-            void* newRC = h->mRC;
-            void* oldRC = e->mSrc.mRC;
-            if (newRC != oldRC)
-            {
-                if (newRC)
-                    RefAddRef(newRC);
-                e->mSrc.mRC = newRC;
-                if (oldRC)
-                    RefRelease(oldRC);
-            }
-            if (newRC)
-                RefRelease(newRC);
-            if (tmp->mRC)
-                RefRelease(tmp->mRC);
-            if (res)
-                RefRelease(res);
+            reinterpret_cast<StreamSlot*>(streams->mBegin)[indices].Assign(
+                StreamSlot(kBoneIndices, slot.mField04, kPackedIndices, slot.mField0c, reinterpret_cast<ContV*>(owner.value)->Make4()));
         }
     }
 }

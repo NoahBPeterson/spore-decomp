@@ -1,2 +1,1 @@
 00b6e3d0 95 other: 2026-12-19: 41 differing lines left with the eastl map walk: retail subtracts in SSE registers and stores the difference in a larger frame, ours subtracts in x87. Earlier: FindNearestColorKey: original copies the Vec3 and distance through stack temps; x87 sqrt path not reproduced
-00b6e4b0 274 AdjustColor: gray-nudge + HSL clamp; min/max helper spills and float op order differ; difftest PASS after fixing HSLToRGB output (original converts into a stack temp, then copies to out)

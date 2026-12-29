@@ -2,3 +2,4 @@
 ../src/game/Havok/_at_010b0000_vc71.cpp  _hkPoweredChain_UpdateLuDecomposition  010b17a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010b0000_vc71.cpp  ?hkSimpleConstraintUtil_applyImpulse@@YAXPBXPBMPAM2@Z  010bf620  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010b0000_vc71.cpp  ?hkSimpleConstraintUtil_getPointVelocity@@YAXABUhkSimpleConstraintInfo_s010bee60@@PBVhkVector4@@1AAV2@@Z  010bf800  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010b0000_vc71.cpp  ?hkSimpleConstraintUtil_Collide@@YAMPBMAAUhkSimpleConstraintWork_s010bee60@@PAM2@Z  010bf980  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

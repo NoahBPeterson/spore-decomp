@@ -387,169 +387,194 @@ const void* rw::graphics::EmbeddedState::D3D9GetShaderData(unsigned short key) c
 
 // 0x011edd80  rw::graphics::CompiledState::D3D9SoftStateDispatch
 // ===========================================================================
+
+// A colour as the state stream holds it: four floats, or three without alpha.
+struct StreamColor
+{
+    float r, g, b, a;
+    bool operator!=(const StreamColor& o) const { return r != o.r || g != o.g || b != o.b || a != o.a; }
+};
+struct StreamColorRGB { float r, g, b; };
+
+// Makes m the active transform. The cached inverse is stale after that.
+static __forceinline void SetActiveTransform(AlignedMatrix* m)
+{
+    rw::graphics::ActiveState::m_transform = (rw::graphics::Matrix44Affine*)m;
+    g_inverseTransform = 0;
+}
+
+static __forceinline AlignedMatrix* ActiveTransform()
+{
+    return (AlignedMatrix*)rw::graphics::ActiveState::m_transform;
+}
+
+// Reads the soft state values that m_softStateDirty names from the stream into the active state, and
+// returns the end of what it read. Each group ends the walk when no later group is present.
 // @ 0x011edd80
 const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const unsigned char* stream) const
 {
-    float* param_2 = (float*)stream;
-    u32 uVar8 = m_softStateDirty;
-    u32 local = uVar8 & 0x1fffff;
-    float* p = param_2;
+    uint dirty = m_softStateDirty & 0x1fffff;
 
-    if ((uVar8 & 0x4000) != 0) {
+    if (dirty & 0x4000) {
         g_softStateUpdated |= 0x4000;
-        local = uVar8 & 0x1fbfff;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~0x4000;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 1) != 0) {
-        g_transformType = m_softStateDirty >> 0x1c;
-        M44* m;
-        if ((local & 2) == 0) {
-            m = (M44*)p;
-            p += 0x10;
+
+    // The transform, by pointer or in the stream itself.
+    if (dirty & 1) {
+        g_transformType = m_softStateDirty >> 28;
+        if (dirty & 2) {
+            SetActiveTransform(*(AlignedMatrix**)stream);
+            stream += 4;
         } else {
-            m = (M44*)*(void**)p;
-            p += 1;
+            SetActiveTransform((AlignedMatrix*)stream);
+            stream += sizeof(AlignedMatrix);
         }
-        rw::graphics::ActiveState::m_transform = (rw::graphics::Matrix44Affine*)m;
-        g_inverseTransform = 0;
-        V4 t;
-        t.v = m->r[0]; t.w = 0.0f; m->r[0] = t.v;
-        t.v = m->r[1]; t.w = 0.0f; m->r[1] = t.v;
-        t.v = m->r[2]; t.w = 0.0f; m->r[2] = t.v;
-        t.v = m->r[3]; t.w = 1.0f; m->r[3] = t.v;
-        g_softStateUpdated |= 1;
-        local &= ~3u;
+        SetW(ActiveTransform()->mRows[0], 0.0f);
+        SetW(ActiveTransform()->mRows[1], 0.0f);
+        SetW(ActiveTransform()->mRows[2], 0.0f);
+        SetW(ActiveTransform()->mRows[3], 1.0f);
         g_transposedTransform = 0;
         g_inverseNormalizedTransform = 0;
-        if (local == 0)
-            return (const unsigned char*)p;
+        g_softStateUpdated |= 1;
+        dirty &= ~3;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 0x100000) != 0) {
-        u32 cnt = *(u16*)((char*)p + 0xc);
-        p += (cnt + 2) * 3;
-        if (g_vertexDescriptor != p - (cnt + 2) * 3)
-            SetActiveVertexDescriptor((rw::graphics::VertexDescriptor *)(p - (cnt + 2) * 3));
-        if ((g_softStateUpdated & 0x100000) != 0)
+
+    if (dirty & 0x100000) {
+        const EmbeddedVertexDescriptor_s011ecf70* const descriptor = (const EmbeddedVertexDescriptor_s011ecf70*)stream;
+        stream += (descriptor->m_numElements + 2) * 12;
+        if (g_vertexDescriptor != descriptor)
+            SetActiveVertexDescriptor((rw::graphics::VertexDescriptor*)descriptor);
+        if (g_softStateUpdated & 0x100000)
             g_softStateUpdated |= 4;
-        local &= ~0x100000u;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~0x100000;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 4) != 0) {
+
+    if (dirty & 4) {
         if (g_16f6568 != (void*)m_shader)
             D3D9VertexShaderChange((void*)m_shader);
-        local &= ~4u;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~4;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 8) != 0) {
-        u8* base = (u8*)p;
-        u16 id = *(u16*)base;
-        p = (float*)(base + 8);
-        while (id != 0) {
-            rw::graphics::ActiveState::m_shaderDataDirty[id >> 5] |= 1u << (id & 0x1f);
-            if (*(u16*)(base + 4) != 0) {
-                p = (float*)((u8*)p + *(u16*)(base + 2));
-                g_shaderData[id] = (void*)p;
-                p = (float*)((u8*)p + *(u16*)(base + 4));
+
+    // The shader constant blocks, up to the one with handle 0.
+    if (dirty & 8) {
+        const ShaderBlock* block = (const ShaderBlock*)stream;
+        stream += sizeof(ShaderBlock);
+        while (block->m_handle != 0) {
+            rw::graphics::ActiveState::m_shaderDataDirty[block->m_handle >> 5] |= 1 << (block->m_handle & 31);
+            if (block->m_size > 0) {
+                stream += block->m_offset;
+                g_shaderData[block->m_handle] = (void*)stream;
+                stream += block->m_size;
             } else {
-                g_shaderData[id] = *(void**)p;
-                p += 1;
+                g_shaderData[block->m_handle] = *(void**)stream;
+                stream += 4;
             }
-            base = (u8*)p;
-            id = *(u16*)base;
-            p = (float*)(base + 8);
+            block = (const ShaderBlock*)stream;
+            stream += sizeof(ShaderBlock);
         }
         g_softStateUpdated |= 8;
-        local &= ~8u;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~8;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 0x10) != 0) {
-        float f0 = p[0], f1 = p[1], f2 = p[2], f3 = p[3];
-        p += 4;
-        if (g_colorActive[0] != f0 || g_colorActive[1] != f1 || g_colorActive[2] != f2 || g_colorActive[3] != f3) {
+
+    if (dirty & 0x10) {
+        const StreamColor color = *(const StreamColor*)stream;
+        stream += sizeof(StreamColor);
+        if (*(StreamColor*)g_colorActive != color) {
             g_softStateUpdated |= 0x10;
-            g_colorActive[0] = f0; g_colorActive[1] = f1; g_colorActive[2] = f2; g_colorActive[3] = f3;
-            g_colorIsWhite = (f0 == 1.0f && f1 == 1.0f && f2 == 1.0f && f3 == 1.0f) ? 1 : 0;
+            *(StreamColor*)g_colorActive = color;
+            g_colorIsWhite = 1.0f == color.r && 1.0f == color.g && 1.0f == color.b && 1.0f == color.a;
         }
-        local &= ~0x10u;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~0x10;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 0x20) != 0) {
-        float f0 = p[0], f1 = p[1], f2 = p[2];
-        p += 3;
-        if (g_ambient[0] != f0 || g_ambient[1] != f1 || g_ambient[2] != f2) {
+
+    if (dirty & 0x20) {
+        const StreamColorRGB ambient = *(const StreamColorRGB*)stream;
+        stream += sizeof(StreamColorRGB);
+        if (g_ambient[0] != ambient.r || g_ambient[1] != ambient.g || g_ambient[2] != ambient.b) {
             g_softStateUpdated |= 0x20;
-            g_ambient[0] = f0; g_ambient[1] = f1; g_ambient[2] = f2;
-            g_ambientIsBlack = (f0 == 0.0f && f1 == 0.0f && f2 == 0.0f) ? 1 : 0;
+            g_ambient[0] = ambient.r;
+            g_ambient[1] = ambient.g;
+            g_ambient[2] = ambient.b;
+            g_ambientIsBlack = 0.0f == ambient.r && 0.0f == ambient.g && 0.0f == ambient.b;
         }
-        local &= ~0x20u;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~0x20;
+        if (!dirty)
+            return stream;
     }
-    uVar8 = local & 0x3fc0;
-    if (uVar8 != 0) {
-        g_softStateUpdated |= uVar8;
-        u32* lp = g_light;
+
+    // The eight lights, one bit each.
+    uint lights = dirty & 0x3fc0;
+    if (lights) {
+        g_softStateUpdated |= lights;
+        u32* light = g_light;
         do {
-            if ((uVar8 & 0x40) != 0) {
-                *lp = *(u32*)p;
-                p += 1;
+            if (lights & 0x40) {
+                *light = *(const u32*)stream;
+                stream += 4;
             }
-            uVar8 >>= 1;
-            lp++;
-        } while (0x3f < uVar8);
+            lights >>= 1;
+            ++light;
+        } while (lights >= 0x40);
         rw::graphics::ActiveState::FindLights();
-        local &= 0xffffc03f;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~0x3fc0;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 0x8000) != 0) {
-        u32 i = 0;
-        do {
-            if (g_uvMapping[i] != ((u8*)p)[i]) {
-                g_uvMapping[i] = ((u8*)p)[i];
+
+    if (dirty & 0x8000) {
+        for (uint i = 0; i < 0x11; ++i) {
+            if (g_uvMapping[i] != stream[i]) {
+                g_uvMapping[i] = stream[i];
                 g_softStateUpdated |= 0x8000;
             }
-            i++;
-        } while (i < 0x11);
-        p = (float*)((u8*)p + 0x11);
-        if ((g_softStateUpdated & 0x8000) != 0)
+        }
+        stream += 0x11;
+        if (g_softStateUpdated & 0x8000)
             rw::graphics::ActiveState::CheckUVMapping();
-        local &= 0xffff7fff;
-        if (local == 0)
-            return (const unsigned char*)p;
+        dirty &= ~0x8000;
+        if (!dirty)
+            return stream;
     }
-    if ((local & 0xf0000) != 0) {
-        if ((local & 0x10000) != 0) {
-            g_fogType = *(u32*)p;
-            p += 1;
+
+    // The fog values.
+    if (dirty & 0xf0000) {
+        if (dirty & 0x10000) {
+            g_fogType = *(const u32*)stream;
+            stream += 4;
             g_softStateUpdated |= 0x10000;
         }
-        if ((local & 0xe0000) != 0) {
-            if ((local & 0x20000) != 0) {
-                g_fogColor[0] = p[0];
-                g_fogColor[1] = p[1];
-                g_fogColor[2] = p[2];
-                p += 1;
+        if (dirty & 0xe0000) {
+            if (dirty & 0x20000) {
+                *(U3*)g_fogColor = *(const U3*)stream;
+                stream += 4;    // retail steps over one float only
                 g_softStateUpdated |= 0x20000;
             }
-            if ((local & 0x40000) != 0) {
-                g_fogStartDensity = p[0];
-                p += 1;
+            if (dirty & 0x40000) {
+                g_fogStartDensity = *(const float*)stream;
+                stream += 4;
                 g_softStateUpdated |= 0x40000;
             }
-            if ((local & 0x80000) != 0) {
-                g_fogEnd = p[0];
-                p += 1;
+            if (dirty & 0x80000) {
+                g_fogEnd = *(const float*)stream;
+                stream += 4;
                 g_softStateUpdated |= 0x80000;
             }
         }
     }
-    return (const unsigned char*)p;
+    return stream;
 }
 
 // ===========================================================================

@@ -1,0 +1,12 @@
+{
+  "EA::Swarm::cTransform": {
+    "decl_overrides": [
+      {
+        "decl": "void BackTransformPoint(rw::math::fpu::Vector3Template<float, 0> &) const",
+        "replace": "__declspec(noalias) void BackTransformPoint(rw::math::fpu::Vector3Template<float, 0> &) const",
+        "evidence": "0x004ff6d0 reads only its transform and changes only the point it is given; retail's 0x00f73c10 (TerrainHeightSampler::SampleNormal) keeps the point in the same stack slots across the call, which cl does only when it knows that the point's address does not escape"
+      }
+    ],
+    "evidence": "declaration override only; layout is the PDB layout"
+  }
+}

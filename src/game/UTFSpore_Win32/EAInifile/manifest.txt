@@ -33,3 +33,4 @@
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?WriteEntryFormatted@IniFileImpl@@QAA_NHHPB_WZZ  009333f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?EnumerateSections@IniFileImpl@@QAEHP6A_NPB_WPAIPAX@Z2@Z  00934d00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?ReadEntryString@IniFileImpl@@QAEHPB_W0PAUWideStr@@@Z  00933ef0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?WriteEntry@IniFileImpl@@QAE_NPB_W00@Z  009344b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -124,7 +124,7 @@ struct PlayModeCreature : RefCountObj {
   void BlockOthers();                                                      // 0x62ca80
   void AddPathTarget(PathT* p, bool replace);                              // 0x62ce00
 
-  bool MoveTo(int unused, int unused2, bool go, bool follow);  // @ 0x0062d0f0
+  bool HandleCollision(const Vec3* position, float radius, bool go, bool follow);  // @ 0x0062d0f0
   void UpdateMovement(unsigned int milliseconds);              // @ 0x0062cef0
 };
 static inline bool Empty(const PathVec& v) { return ((((char*)v.mpEnd - (char*)v.mpBegin) >> 2) == 0); }
@@ -483,7 +483,7 @@ void PlayModeCreature::UpdateMovement(unsigned int milliseconds)
 }
 
 // @ 0x0062d0f0
-bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
+bool PlayModeCreature::HandleCollision(const Vec3*, float, bool go, bool follow)
 {
   if (!go) {
     if (Empty(mPathList)) return false;

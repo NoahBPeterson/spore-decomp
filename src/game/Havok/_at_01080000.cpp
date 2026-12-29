@@ -316,8 +316,8 @@ class hkArray_s0108_8960 { public:
             getThreadMemory()->deallocateChunk(m_data, (m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
     }
     // hkArray::clearAndDeallocate (size must be 0)
-    void clearAndDeallocate(int elemSize) {
-        freeBuffer(elemSize);
+    __forceinline void clearAndDeallocate(int elemSize) {
+        freeBufferFlag(elemSize);
         m_data = 0;
         m_size = 0;
         m_capacityAndFlags = (int)(((unsigned)m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
@@ -6049,6 +6049,17 @@ hkEntity_s0108_8960::~hkEntity_s0108_8960()
     m_constraintsMaster.freeBufferFlag(0x1c);
 }
 
+// Frees an array of listeners or actions once every slot in it is empty.
+template <class A>
+static __forceinline void freeIfEmpty_01088f70(A& array)
+{
+    const int size = array.m_size;
+    for (int i = 0; i < size; ++i)
+        if (array.m_data[i] != 0)
+            return;
+    array.clearAndDeallocate(4);
+}
+
 // @ 0x01088f70
 void hkEntity_s0108_8960::deallocateInternalArrays()
 {
@@ -6061,27 +6072,10 @@ void hkEntity_s0108_8960::deallocateInternalArrays()
     if (m_constraintRuntime.m_size == 0)
         m_constraintRuntime.clearAndDeallocate(1);
 
-    // listener arrays: only released when every slot is empty
-    int i = 0;
-    for (; i < m_collisionListeners.m_size; ++i)
-        if (m_collisionListeners.m_data[i] != 0)
-            break;
-    if (i == m_collisionListeners.m_size)
-        m_collisionListeners.clearAndDeallocate(4);
-    for (i = 0; i < m_activationListeners.m_size; ++i)
-        if (m_activationListeners.m_data[i] != 0)
-            break;
-    if (i == m_activationListeners.m_size)
-        m_activationListeners.clearAndDeallocate(4);
-    for (i = 0; i < m_entityListeners.m_size; ++i)
-        if (m_entityListeners.m_data[i] != 0)
-            break;
-    if (i == m_entityListeners.m_size)
-        m_entityListeners.clearAndDeallocate(4);
-    for (i = 0; i < m_actions.m_size; ++i)
-        if (m_actions.m_data[i] != 0)
-            return;
-    m_actions.clearAndDeallocate(4);
+    freeIfEmpty_01088f70(m_collisionListeners);
+    freeIfEmpty_01088f70(m_activationListeners);
+    freeIfEmpty_01088f70(m_entityListeners);
+    freeIfEmpty_01088f70(m_actions);
 }
 
 // @ 0x01089280

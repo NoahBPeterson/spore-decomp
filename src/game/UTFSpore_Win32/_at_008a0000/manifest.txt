@@ -8,3 +8,4 @@
 ../src/game/UTFSpore_Win32/_at_008a0000.cpp  ?Fit@ColorFit@@QAEMPAVVec3_s008a_6430@@0@Z  008a6430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008a0000.cpp  ?Select@AxisFit@@QAEXHPBUColorRows@@@Z  008a5700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008a0000.cpp  ?FitGlyph@ColorFit_s008a7400@@QAEXPAX@Z  008a7400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008a0000.cpp  _WeightedCovariance  008a4a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

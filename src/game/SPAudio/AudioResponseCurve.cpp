@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <math.h>
 #include <string.h>
 #include <new>
 #include "EA/Audio/ResponseCurve.h"
@@ -332,43 +333,35 @@ void RcdVec::resize(unsigned n)
 // @ 0x00a1a590
 bool EA::Audio::ResponseCurve::SetResponseCurveData(float const * pts, int n)
 {
-    // clear() then resize(): the end pointer is rewound to begin and the vector re-grown
-    // to n entries.
-    mResponseCurveDataArray.mpEnd = mResponseCurveDataArray.mpBegin;
+    // clear(): erase every entry, then grow to one entry per point.
+    ResponseCurveData* const last = mResponseCurveDataArray.mpEnd;
+    ResponseCurveData* const first = mResponseCurveDataArray.mpBegin;
+    copy_Rec20((Rec20 const*)last, (Rec20 const*)last, (Rec20*)first);
+    mResponseCurveDataArray.mpEnd -= last - first;
     ((RcdVec*)this)->resize((unsigned)n);
-
-    // The retail body fills four entries per iteration with an identical block; the shape
-    // below is the same computation for one entry at a time.
-    for (int32_t i = 0; i < n; ++i) {
-        float in = pts[i * 2];
-        float out = pts[i * 2 + 1];
-        float prevIn, prevOut;
+    const tPoint* const points = (const tPoint*)pts;
+    for (int i = 0; i < n; ++i) {
+        ResponseCurveData data;
+        data.mfInputValue = points[i].mX;
+        data.mfOutputValue = points[i].mY;
         if (i == 0) {
-            prevIn = in - 0.0000000001f;
-            prevOut = out;
+            data.mfPreviousInputValue = data.mfInputValue - 0.0000000001f;
+            data.mfPreviousOutputValue = data.mfOutputValue;
         } else {
-            prevIn = pts[i * 2 - 2];
-            prevOut = pts[i * 2 - 1];
+            data.mfPreviousInputValue = points[i - 1].mX;
+            data.mfPreviousOutputValue = points[i - 1].mY;
         }
-        float delta = out - prevOut;
-        float ratio;
-        if (delta != 0.0f) {
-            if (delta * 0.0000000001f < (in - prevIn))
-                ratio = delta / (in - prevIn);
-            else
-                ratio = delta;
-        } else {
-            ratio = 0.0f;
-        }
-        ResponseCurveData* e = mResponseCurveDataArray.mpBegin + i;
-        e->mfInputValue = in;
-        e->mfOutputValue = out;
-        e->mfPreviousInputValue = prevIn;
-        e->mfPreviousOutputValue = prevOut;
-        e->mfDeltaRatio = ratio;
+        const float deltaOut = data.mfOutputValue - data.mfPreviousOutputValue;
+        const float deltaIn = data.mfInputValue - data.mfPreviousInputValue;
+        if (fabs(deltaOut) < 0.0000000001)
+            data.mfDeltaRatio = 0.0f;
+        else if (deltaIn > deltaOut * 0.0000000001)
+            data.mfDeltaRatio = deltaOut / deltaIn;
+        else
+            continue;   // the inputs coincide: the entry keeps what resize() put there
+        mResponseCurveDataArray.mpBegin[i] = data;
     }
-
-    mnResponseCurveDataArraySize = (uint32_t)(((char*)mResponseCurveDataArray.mpEnd - (char*)mResponseCurveDataArray.mpBegin) / 0x14);
+    mnResponseCurveDataArraySize = mResponseCurveDataArray.mpEnd - mResponseCurveDataArray.mpBegin;
     return mResponseCurveDataArray.mpBegin != mResponseCurveDataArray.mpEnd;
 }
 

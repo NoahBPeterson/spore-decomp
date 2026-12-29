@@ -848,7 +848,7 @@ struct TextStyle_s00896800
     float    mfWordSpacing;
 };
 
-inline void ClearText(MatchString_s00895770& text)
+__forceinline void ClearText(MatchString_s00895770& text)
 {
     if (text.mpBegin != text.mpEnd) {
         *text.mpBegin = 0;
@@ -883,142 +883,6 @@ bool TextStyleReader_s00895630::MatchString(char quote)
     }
 }
 
-// @ 0x00895810  EA::Text::TextStyleReader::Advance
-bool TextStyleReader_s00895630::Advance()
-{
-    mMatchText.mpEnd = mMatchText.mpBegin;
-    *mMatchText.mpBegin = 0;
-
-    mTokenPos       = mScanPos;
-    mTokenLine      = mCurrentLine;
-    mTokenLineStart = mLineBegin;
-
-    while (!AtEoF())
-    {
-        if (SkipWS())
-            continue;
-
-        if (Skip("//"))
-        {
-            SkipToEoL();
-            continue;
-        }
-
-        if (Skip("/*"))
-        {
-            SkipUntil("*/");
-            continue;
-        }
-
-        if (MatchIdentStart())
-        {
-            while (MatchIdentContinue())
-            {
-            }
-            mToken = TokenIdent;
-            return true;
-        }
-
-        if (MatchSign())
-            mToken = TokenError;
-
-        if (MatchDigit())
-        {
-            mToken = TokenInteger;
-
-            if (*mMatchText.mpBegin == '0' && MatchHexPrefix())
-            {
-                ClearMatch();
-                while (MatchHexDigit())
-                {
-                }
-                if (MatchLengthInChars() != 0)
-                {
-                    mToken = TokenHexInteger;
-                    return true;
-                }
-                mToken = TokenError;
-                return true;
-            }
-
-            MatchWhileDigits();
-
-            if (MatchChar2('.'))
-            {
-                MatchWhileDigits();
-                mToken = TokenFloat;
-            }
-            return true;
-        }
-
-        if (Skip('"'))
-        {
-            if (MatchString('"'))
-            {
-                mToken = TokenString;
-                return true;
-            }
-            EndToken((const void*)0x02600003);
-            mToken = TokenError;
-        }
-
-        if (Skip('\''))
-        {
-            if (MatchString('\''))
-            {
-                mToken = TokenString;
-                return true;
-            }
-            EndToken((const void*)0x02600003);
-            mToken = TokenError;
-        }
-
-        char c = StreamRead();
-        if ((unsigned char)(c - 0x20) < 0x5f)
-        {
-            switch (c)
-            {
-                case '#': mToken = TokenPound;      mTokenValue.push_back(c); return true;
-                case '%': mToken = TokenPercent;    mTokenValue.push_back(c); return true;
-                case '(': mToken = TokenOpenParen;  mTokenValue.push_back(c); return true;
-                case ')': mToken = TokenCloseParen; mTokenValue.push_back(c); return true;
-                case '+': mToken = TokenPlus;       mTokenValue.push_back(c); return true;
-                case ',': mToken = TokenComma;      mTokenValue.push_back(c); return true;
-                case ':': mToken = TokenColon;      mTokenValue.push_back(c); return true;
-                case ';': mToken = TokenSemicolon;  mTokenValue.push_back(c); return true;
-                case '@': mToken = TokenAt;         mTokenValue.push_back(c); return true;
-                case '{': mToken = TokenOpenBrace;  mTokenValue.push_back(c); return true;
-                case '}': mToken = TokenCloseBrace; mTokenValue.push_back(c); return true;
-                default:
-                    EndToken((const void*)0x02600001);
-                    mTokenValue.push_back(c);
-                    return true;
-            }
-        }
-
-        EndToken((const void*)0x02600001);
-        mToken = TokenError;
-        return false;
-    }
-
-    mToken = TokenNone;
-    return false;
-}
-
-// @ 0x00895d40  EA::Text::TextStyleReader::MatchSymbol(const char*)
-bool TextStyleReader_s00895630::MatchSymbol(const char* symbol)
-{
-    if (mToken == TokenIdent)
-    {
-        if (strcmp(symbol, mMatchText.mpBegin) == 0)
-        {
-            Advance();
-            return true;
-        }
-    }
-    return false;
-}
-
 struct TextStyleReaderCommandState_s00895630 : MatchExpression_s00895770
 {
     int mState[4];
@@ -1039,6 +903,157 @@ bool TextStyleReader_s00895630::SkipCommand()
     }
 
     return Advance();
+}
+
+// The lexer's own members this function calls (EAText's Lexer::TokenReader), and its expression objects: empty classes
+// with constructors, so the function-local statics below cost one guard bit each.
+namespace EA { namespace Text { namespace Lexer {
+template <typename Char> struct CharStream { Char Read(); };                               // 0x00894d80
+template <typename T> struct MatchExpression;
+template <int First, int Last> struct Range;
+template <int Value> struct Character;
+template <typename First, typename Second> struct Alternative;
+template <typename Char, typename Stream> struct TokenReader {
+    template <typename T> bool Skip(T* text);                                              // 0x00894e30
+    bool Skip(unsigned int c);                                                             // 0x00894da0
+    template <typename T> bool SkipUntil(T* text);                                         // 0x008951c0
+    void SkipToEoL();                                                                      // 0x008950b0
+    bool Match(unsigned int c);                                                            // 0x008955c0
+    template <typename T> bool Match(const MatchExpression<T>& test);                      // 0x008955f0 (identifier start)
+};
+}}}
+typedef EA::Text::Lexer::TokenReader<char, EA::Text::Lexer::CharStream<char> > StyleLexer;
+typedef EA::Text::Lexer::Alternative<EA::Text::Lexer::Alternative<EA::Text::Lexer::Range<97, 122>, EA::Text::Lexer::Range<65, 90> >,
+                                     EA::Text::Lexer::Character<95> > IdentStart;
+struct LexerExpression : MatchExpression_s00895770 { __forceinline LexerExpression() {} };
+struct ComposedExpression : MatchExpression_s00895770 {
+    __forceinline ComposedExpression(const LexerExpression&, const LexerExpression&, const LexerExpression&) {}
+};
+// Skips one run of white space or one comment; false if there is none.
+static __forceinline bool SkipOne(StyleLexer* lexer)
+{
+    if (((Lexer_008952f0*)lexer)->Match_008952f0())
+        return true;
+    if (lexer->Skip((char*)"//")) {
+        lexer->SkipToEoL();
+        return true;
+    }
+    if (lexer->Skip((char*)"/*")) {
+        lexer->SkipUntil((const char*)"*/");
+        return true;
+    }
+    return false;
+}
+static __forceinline int LengthOf(const MatchString_s00895770& text) { return (int)(text.mpEnd - text.mpBegin); }
+
+// @ 0x00895810  EA::Text::TextStyleReader::Advance
+bool TextStyleReader_s00895630::Advance()
+{
+    static const LexerExpression sLower;
+    static const LexerExpression sUpper;
+    static const LexerExpression sUnderscore;
+    static const LexerExpression sDigit;
+    static const LexerExpression sSign;
+    static const LexerExpression sLetterX;
+    StyleLexer* const lexer = (StyleLexer*)this;
+
+    ClearText(mMatchText);
+    mTokenPos = mScanPos;
+    mTokenLine = mCurrentLine;
+    mTokenLineStart = mLineBegin;
+
+    while (mScanPos < mScanEnd) {
+        if (SkipOne(lexer)) {
+            while (SkipOne(lexer)) {
+            }
+            continue;
+        }
+
+        if (lexer->Match((const EA::Text::Lexer::MatchExpression<IdentStart>&)ComposedExpression(sLower, sUpper, sUnderscore))) {
+            while (Match<IdentExpr_s00895630>(ComposedExpression(sLower, sUpper, sDigit))) {
+            }
+            mToken = TokenIdent;
+            return true;
+        }
+
+        const bool bSign = Match<SignExpr_s00895630>(sSign);
+        if (Match<Range_s00895770<48, 57> >(sDigit)) {
+            mToken = TokenInteger;
+            if (*mMatchText.mpBegin == '0' && Match<HexPrefixExpr_s00895630>(sLetterX)) {
+                ClearText(mMatchText);
+                while (Match<HexDigitExpr_s00895630>(ComposedExpression(sLower, sUpper, sDigit))) {
+                }
+                mToken = LengthOf(mMatchText) != 0 ? TokenHexInteger : (mToken = TokenError);
+                return true;
+            }
+            MatchWhile(sDigit);
+            if (lexer->Match('.')) {
+                MatchWhile(sDigit);
+                mToken = TokenFloat;
+            }
+            return true;
+        }
+        if (bSign)
+            mToken = TokenError;
+
+        if (lexer->Skip('"')) {
+            if (MatchString('"')) {
+                mToken = TokenString;
+                return true;
+            }
+            EndToken((const void*)0x02600003);
+            mToken = TokenError;
+        }
+        if (lexer->Skip('\'')) {
+            if (MatchString('\'')) {
+                mToken = TokenString;
+                return true;
+            }
+            EndToken((const void*)0x02600003);
+            mToken = TokenError;
+        }
+
+        const char c = ((EA::Text::Lexer::CharStream<char>*)this)->Read();
+        if (isprint((unsigned char)c)) {
+            switch (c) {
+            case '#': mToken = TokenPound; break;
+            case '@': mToken = TokenAt; break;
+            case ':': mToken = TokenColon; break;
+            case ';': mToken = TokenSemicolon; break;
+            case '(': mToken = TokenOpenParen; break;
+            case ')': mToken = TokenCloseParen; break;
+            case '{': mToken = TokenOpenBrace; break;
+            case '}': mToken = TokenCloseBrace; break;
+            case ',': mToken = TokenComma; break;
+            case '+': mToken = TokenPlus; break;
+            case '%': mToken = TokenPercent; break;
+            default:
+                EndToken((const void*)0x02600001);
+                break;
+            }
+            mMatchText.push_back(c);
+            return true;
+        }
+        EndToken((const void*)0x02600001);
+        mToken = TokenError;
+        return false;
+    }
+    mToken = TokenNone;
+    return false;
+}
+
+// @ 0x00895d40  EA::Text::TextStyleReader::MatchSymbol(const char*)
+bool TextStyleReader_s00895630::MatchSymbol(const char* symbol)
+{
+    if (mToken == TokenIdent)
+    {
+        if (strcmp(symbol, mMatchText.mpBegin) == 0)
+        {
+            Advance();
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00895d00  EA::Text::TextStyleReader::MatchToken

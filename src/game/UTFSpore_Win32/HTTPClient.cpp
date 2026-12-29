@@ -3038,87 +3038,124 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 }
 #undef hdr
 
+// A header field while its lines come in: eastl::fixed_string<char, 64>.
+struct HeaderText : eastl::FixedString<0x40> {
+    HeaderText() : eastl::FixedString<0x40>(mBuffer) {}
+    ~HeaderText() { Destroy(); }
+    void AppendN(const char* p, unsigned n) { assignRange(p, p + n); }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
+    static const unsigned& MinSize(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+    char* erase(char* pFirst, char* pLast) {
+        if (pFirst != pLast) {
+            memmove(pFirst, pLast, static_cast<unsigned>(mpEnd - pLast) + 1);
+            mpEnd -= (pLast - pFirst);
+        }
+        return pFirst;
+    }
+    void erase(unsigned position, unsigned n) {
+        erase(mpBegin + position, mpBegin + position + MinSize(n, size() - position));
+    }
+};
+static __forceinline void AddHeader(HeaderVector& headers, const char* pName, const char* pValue)
+{
+    if (pName && *pName) {
+        headers.AddNode();
+        (headers.mpEnd - 1)->first.assign(pName);
+        if (pValue)
+            (headers.mpEnd - 1)->second.assign(pValue);
+    }
+}
+
+static __forceinline void AddHeaderInline(HeaderVector& headers, const char* pName, const char* pValue)
+{
+    if (pName && *pName) {
+        headers.AddNode();
+        (headers.mpEnd - 1)->first.assignInline(pName);
+        if (pValue)
+            (headers.mpEnd - 1)->second.assignInline(pValue);
+    }
+}
+
 // @ 0x009453f0
 bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
 {
-    RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(wti->mpCurrentJob->mpResponse.mpObject);
+    RetailHTTPResponse* const response = reinterpret_cast<RetailHTTPResponse*>(wti->mpCurrentJob->mpResponse.mpObject);
     if (!ParseResponseStatus(wti))
         return false;
 
-    eastl::RawString8 name = {0, 0, 0, 0};
-    eastl::RawString8 value = {0, 0, 0, 0};
-    bool firstField = true;
-    bool haveName = false;
-    int consumed = 0;
-
-    for (;;) {
-        if (consumed != 0) {
+    int extra = 0;                  // bytes already read of the next line
+    HeaderText name;
+    HeaderText value;
+    bool atLineStart = true;        // the last read ended a line
+    bool readingName = true;
+    int length;
+    do {
+        if (extra) {
             mpReadBuffer[0] = mpReadBuffer[mnReadBufferSize - 2];
             mpReadBuffer[1] = mpReadBuffer[mnReadBufferSize - 1];
         }
-        int n = ReadResponseLine(wti, mpReadBuffer + consumed, static_cast<int>(mnReadBufferSize) - consumed - 2, 0);
-        if (n < 0) {
-            if (name.mpBegin) operator delete[](name.mpBegin);
-            if (value.mpBegin) operator delete[](value.mpBegin);
+        length = ReadResponseLine(wti, mpReadBuffer + extra, mnReadBufferSize - extra - 2, 0);
+        if (length < 0)
             return false;
-        }
-        n += consumed;
-        if (n == static_cast<int>(mnReadBufferSize) - 2 && mpReadBuffer[n - 1] != '\n') {
-            consumed = ReadResponseLine(wti, mpReadBuffer + n, 2, 0);
-            if (consumed < 0) {
-                if (name.mpBegin) operator delete[](name.mpBegin);
-                if (value.mpBegin) operator delete[](value.mpBegin);
-                return false;
+        length += extra;
+        extra = 0;
+        if (length == static_cast<int>(mnReadBufferSize - 2)) {
+            char* const end = mpReadBuffer + length;
+            if (end[-1] != '\n') {
+                extra = ReadResponseLine(wti, end, 2, 0);
+                if (extra < 0)
+                    return false;
             }
-            n += consumed;
-        } else {
-            consumed = 0;
         }
 
-        int lineLen = n;
-        while (lineLen > 0 && (mpReadBuffer[lineLen - 1] == '\n' || mpReadBuffer[lineLen - 1] == '\r'))
-            --lineLen;
+        bool lineEnded = false;
+        for (int i = length + extra - 1; i >= length - 1; --i) {
+            if (mpReadBuffer[i] == '\n') {
+                extra = extra + (length - i) - 1;
+                length = i;
+                if (length > 0 && mpReadBuffer[length - 1] == '\r')
+                    --length;
+                lineEnded = true;
+                break;
+            }
+        }
 
-        if (lineLen == 0) {
-            if (haveName) {
-                HeaderVector* list = &resp->mResponseHeaders;
-                list->AddNode();
-                ::Job* node = list->mpEnd - 1;
-                node->first.assignRange(name.mpBegin, CharStrEnd(name.mpBegin));
-                node->second.assignRange(value.mpBegin, CharStrEnd(value.mpBegin));
-                haveName = false;
-            }
-        } else if (firstField && mpReadBuffer[0] != ' ' && mpReadBuffer[0] != '\t') {
-            if (haveName) {
-                HeaderVector* list = &resp->mResponseHeaders;
-                list->AddNode();
-                ::Job* node = list->mpEnd - 1;
-                node->first.assignRange(name.mpBegin, CharStrEnd(name.mpBegin));
-                node->second.assignRange(value.mpBegin, CharStrEnd(value.mpBegin));
-                haveName = false;
-            }
-            name.Clear();
-            value.Clear();
+        if (length) {
             int i = 0;
-            while (i < lineLen && mpReadBuffer[i] != ':')
-                ++i;
-            name.assignRange(mpReadBuffer, mpReadBuffer + i);
-            haveName = true;
-            if (i < lineLen)
-                value.assignRange(mpReadBuffer + i + 1, mpReadBuffer + lineLen);
+            if (atLineStart && mpReadBuffer[0] != ' ' && mpReadBuffer[0] != '\t') {
+                readingName = true;
+                if (!name.empty()) {
+                    AddHeader(response->mResponseHeaders, name.mpBegin, value.mpBegin);
+                    name.erase(0, 0xffffffff);
+                    value.erase(0, 0xffffffff);
+                }
+            }
+            if (readingName) {
+                while (i < length) {
+                    if (mpReadBuffer[i++] == ':') {
+                        name.AppendN(mpReadBuffer, i - 1);
+                        readingName = false;
+                        break;
+                    }
+                }
+                if (readingName)
+                    name.assignRange(mpReadBuffer, mpReadBuffer + i);
+            }
+            if (!readingName) {
+                if (value.empty() || atLineStart) {
+                    while (i < length && (mpReadBuffer[i] == ' ' || mpReadBuffer[i] == '\t'))
+                        ++i;
+                }
+                value.AppendN(mpReadBuffer + i, length - i);
+            }
         } else {
-            int i = 0;
-            while (i < lineLen && (mpReadBuffer[i] == ' ' || mpReadBuffer[i] == '\t'))
-                ++i;
-            value.append(mpReadBuffer + i, mpReadBuffer + lineLen);
+            if (!name.empty())   // retail inlines the two assignments here and calls them above
+                AddHeaderInline(response->mResponseHeaders, name.mpBegin, value.mpBegin);
         }
-        firstField = false;
-        if (lineLen == 0 || wti->mbCancelCurrent || wti->mbShouldQuit) {
-            if (name.mpBegin) operator delete[](name.mpBegin);
-            if (value.mpBegin) operator delete[](value.mpBegin);
-            return true;
-        }
-    }
+        atLineStart = lineEnded;
+    } while (length && !wti->mbCancelCurrent && !wti->mbShouldQuit);
+    return true;
 }
 
 struct RedirURLString {

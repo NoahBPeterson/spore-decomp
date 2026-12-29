@@ -9,7 +9,11 @@
 
 // Writes (r, g, b) nudged off grey and with its HSL saturation and lightness raised to at least
 // minS / minL into *out; returns out.
-cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL);  // 0x00b6e4b0
+cSPColorRGB AdjustColor(cSPColorRGB color, float minS, float minL);  // 0x00b6e4b0
+inline cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL)
+{
+    return ((cSPColorRGB* (__cdecl*)(cSPColorRGB*, float, float, float, float, float))(cSPColorRGB (__cdecl*)(cSPColorRGB, float, float))&AdjustColor)(out, r, g, b, minS, minL);
+}
 // Sets the player's colour (cSPIdentity::kColorPlayer) once the colour table is set up.
 void SetBaseColor(cSPColorRGB col);                                                          // 0x00b6f140
 // Marks the two assignable colours nearest the player's colour as taken.
