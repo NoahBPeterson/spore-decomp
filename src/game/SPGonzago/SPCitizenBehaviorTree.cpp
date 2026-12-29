@@ -4968,6 +4968,35 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
 }
 }}  // namespace SP::CitizenTree
 
+// Vector arithmetic of 0x00d96da0.
+struct RouteVec : Vector3 {
+    RouteVec() {}
+    RouteVec(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+static __forceinline RouteVec RouteDelta(const Vector3& a, const Vector3& b) { return RouteVec(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline RouteVec RouteSum(const Vector3& a, const Vector3& b) { return RouteVec(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RouteVec RouteScaled(const Vector3& a, float s) { return RouteVec(a.x * s, a.y * s, a.z * s); }
+static __forceinline float RouteSquare(float v) { return v * v; }
+// Scales through a copy: that keeps retail's register use for the x component.
+static __forceinline RouteVec RouteScaledCopy(const Vector3& a, float s)
+{
+    struct { float x, y, z; } v = { a.x, a.y, a.z };
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return RouteVec(v.x, v.y, v.z);
+}
+static __forceinline RouteVec RouteUnit(const RouteVec& d)
+{
+    return RouteScaledCopy(d, 1.0f / sqrtf(RouteSquare(d.x) + RouteSquare(d.z) + RouteSquare(d.y) + 1e-8f));
+}
+// Waypoint three units past a point, along a direction.
+static __forceinline Waypoint Beyond(const Vector3& direction, const Vector3& point)
+{
+    const RouteVec v = RouteSum(RouteScaled(direction, 3.0f), point);
+    return Waypoint(v.x, v.y, v.z);
+}
+
 // @ 0x00d96da0
 namespace SP { namespace CitizenTree {
 bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int a5, RouteChoice* out)
@@ -4980,17 +5009,8 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
 
     Vector3 S, E, dS, dE;
     float p1, p2, p3;
-    if (0.5f <= SP::sMathRandom.RandomDoubleUniform())
-    {
-        S = seg->pointV;
-        dS = seg->dirV;
-        E = seg->pointU;
-        dE = seg->dirU;
-        p1 = seg->probsB[0];
-        p2 = seg->probsB[1];
-        p3 = seg->probsB[2];
-    }
-    else
+    const float pick = (float)SP::sMathRandom.RandomDoubleUniform();
+    if (0.5f > pick)
     {
         S = seg->pointU;
         dS = seg->dirU;
@@ -4999,6 +5019,16 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
         p1 = seg->probsA[0];
         p2 = seg->probsA[1];
         p3 = seg->probsA[2];
+    }
+    else
+    {
+        S = seg->pointV;
+        dS = seg->dirV;
+        E = seg->pointU;
+        dE = seg->dirU;
+        p1 = seg->probsB[0];
+        p2 = seg->probsB[1];
+        p3 = seg->probsB[2];
     }
 
     float r = (float)SP::sMathRandom.RandomDoubleUniform();
@@ -5030,39 +5060,31 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     out->end = E;
 
     WaypointVector path;
-    RouteLocomotion* loco = &c->mLoco;
     if (flags & 1)
     {
         float t = (float)SP::sMathRandom.RandomDoubleUniform();
-        Vector3 P;
-        P.x = (E.x - S.x) * t + S.x;
-        P.y = (E.y - S.y) * t + S.y;
-        P.z = (E.z - S.z) * t + S.z;
-        loco->SetPosition(&P);
-        Vector3 d;
-        d.x = E.x - S.x;
-        d.y = E.y - S.y;
-        d.z = E.z - S.z;
-        float inv = 1.0f / sqrtf(((d.x * d.x + d.z * d.z) + d.y * d.y) + 1e-8f);
-        Vector3 u;
-        u.x = inv * d.x;
-        u.y = d.y * inv;
-        u.z = d.z * inv;
-        Quaternion q;
-        loco->SetOrientation(PolicePlanet()->BuildSurfaceOrientation(&q, &S, &u));
-        path.push_back(Waypoint(dE.x * 3.0f + E.x, dE.y * 3.0f + E.y, dE.z * 3.0f + E.z));
+        {
+            RouteVec P = RouteSum(RouteScaled(RouteDelta(E, S), t), S);
+            c->mLoco.SetPosition(&P);
+        }
+        {
+            const RouteVec d = RouteUnit(RouteDelta(E, S));
+            Quaternion q;
+            c->mLoco.SetOrientation(((PlanetModel_s00d9_64a0*)::SP::PlanetModel())->BuildSurfaceOrientation(&q, &S, &d));
+        }
+        path.push_back(Beyond(dE, E));
         path.push_back(Waypoint(E.x, E.y, E.z));
     }
     else
     {
-        loco->SetPosition(&S);
+        c->mLoco.SetPosition(&S);
         Quaternion q;
-        loco->SetOrientation(PolicePlanet()->BuildSurfaceOrientation(&q, &S, &dS));
-        path.push_back(Waypoint(dS.x * 3.0f + S.x, dS.y * 3.0f + S.y, dS.z * 3.0f + S.z));
-        path.push_back(Waypoint(dE.x * 3.0f + E.x, dE.y * 3.0f + E.y, dE.z * 3.0f + E.z));
+        c->mLoco.SetOrientation(((PlanetModel_s00d9_64a0*)::SP::PlanetModel())->BuildSurfaceOrientation(&q, &S, &dS));
+        path.push_back(Beyond(dS, S));
+        path.push_back(Beyond(dE, E));
         path.push_back(Waypoint(E.x, E.y, E.z));
     }
-    loco->SetPath(PathRequest(path));
+    c->mLoco.SetPath(PathRequest(path));
     c->SetMoveState(2);
     c->mField330 = 0;
     c->mpOwner->mCounter++;
