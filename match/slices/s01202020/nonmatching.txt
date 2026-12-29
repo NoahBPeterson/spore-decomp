@@ -6,7 +6,6 @@
 # /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE and were checked with tools/difftest/equiv.py
 # (verdicts at the end of this file).
 # Diff counts are chk.py's, over the original symbol extent, for the final /vc71 build.
-012023f0 1292  FUN_012023f0 (grid plane-record builder): complete and structurally faithful; the |d|>0.95 two-case plane-record emission, the three-row |dot|<0.05 scan, the `!found` 3-way max fall-through, the common tail (`*(out+0x110)=p1+4`, `*(int*)(out+0x130)=3`, the thiscall ApplyAll call with ecx=param_4) and the never-written zero row are all reproduced.  Largest diff in the slice: cl 13.10 schedules the SSE min/max/abs chains and the plane-record stores in different registers and order than the LTCG original (1292 bytes; 215/376 original instructions reached by the 11 generated inputs, all of them in the covered region).
 #
 # ---- tools/difftest/equiv.py verdicts (flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE) ----
 # PASS (4): 01202260 (400 in, 100% cov), 012022b0 (400, 100%), 01202960 (400, 100%),
