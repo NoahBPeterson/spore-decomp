@@ -324,42 +324,77 @@ static __forceinline Vector3 Rotate(const Vector3& v, const Matrix33& m)
     r.z = m.m[0][2] * v.x + m.m[1][2] * v.y + m.m[2][2] * v.z;
     return r;
 }
-static __forceinline float SampleCurve(const float* curve, unsigned int last, float t)
-{
-    if (last == 0)
-        return curve[0];
-    float f = (float)last * t;
-    int i = (int)f;
-    float frac = f - (float)i;
-    if (frac > 0.0f)
-        return (curve[i + 1] - curve[i]) * frac + curve[i];
-    return curve[i];
-}
-static __forceinline Vector3 SampleCurve(const Vector3* curve, unsigned int last, float t)
-{
-    if (last == 0)
-        return curve[0];
-    float f = (float)last * t;
-    int i = (int)f;
-    float frac = f - (float)i;
-    const Vector3& a = curve[i];
-    if (frac > 0.0f) {
-        const Vector3& b = curve[i + 1];
-        Vector3 r;
-        r.x = a.x + (b.x - a.x) * frac;
-        r.y = a.y + (b.y - a.y) * frac;
-        r.z = a.z + (b.z - a.z) * frac;
-        return r;
-    }
-    return a;
-}
 static const float k255 = 255.0f;
-static __forceinline u32_s00a9_4b90 ToByte(float x)
+// zero the colour sampler compares against
+extern const float g_zero;                       // 0x01485378
+struct cStreamVector : Vector3 {
+    cStreamVector() {}
+    cStreamVector(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
+    cStreamVector(const cStreamVector& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct cPlainVector : Vector3 {
+    cPlainVector() {}
+    cPlainVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+static __forceinline float SampleFloat(const sp_vector<float>& curve, unsigned int last, float t)
 {
-    __m128 v = _mm_max_ss(_mm_setzero_ps(), _mm_load_ss(&x));
-    v = _mm_mul_ss(v, _mm_load_ss(&k255));
-    v = _mm_min_ss(v, _mm_load_ss(&k255));
-    return (u8_s00a9_4b90)_mm_cvtss_si32(v);
+    if (last == 0)
+        return curve.mpBegin[0];
+    const float f = (float)last * t;
+    const int i = SseTruncToInt(f);
+    const float frac = f - (float)i;
+    if (frac > 0.0f) {
+        const float& a = curve.mpBegin[i];
+        const float& b = curve.mpBegin[i + 1];
+        return (b - a) * frac + a;
+    }
+    return curve.mpBegin[i];
+}
+static __forceinline cPlainVector SampleColour(const sp_vector<Vector3>& curve, unsigned int last, float t)
+{
+    cPlainVector result;
+    if (last == 0) {
+        const Vector3& first = curve.mpBegin[0];
+        result.z = first.z;
+        result.y = first.y;
+        result.x = first.x;
+        return result;
+    }
+    const float f = (float)last * t;
+    const int i = SseTruncToInt(f);
+    const float frac = f - (float)i;
+    if (frac > g_zero) {
+        Vector3 delta;
+        delta.x = curve.mpBegin[i + 1].x - curve.mpBegin[i].x;
+        delta.y = curve.mpBegin[i + 1].y - curve.mpBegin[i].y;
+        delta.z = curve.mpBegin[i + 1].z - curve.mpBegin[i].z;
+        const Vector3& a = curve.mpBegin[i];
+        const cPlainVector step(delta.x * frac, delta.y * frac, delta.z * frac);
+        result.x = step.x + a.x;
+        result.y = a.y + step.y;
+        result.z = a.z + step.z;
+        return result;
+    }
+    const Vector3& a = curve.mpBegin[i];
+    result.x = a.x;
+    result.y = a.y;
+    result.z = a.z;
+    return result;
+}
+static __forceinline cStreamVector RotateStream(cStreamVector v, const Matrix33& m)
+{
+    cStreamVector r;
+    r.x = v.z * m.m[2][0] + v.y * m.m[1][0] + v.x * m.m[0][0];
+    r.y = v.z * m.m[2][1] + v.y * m.m[1][1] + v.x * m.m[0][1];
+    r.z = v.z * m.m[2][2] + v.y * m.m[1][2] + v.x * m.m[0][2];
+    return r;
+}
+static __forceinline void ScaleStream(Vector3& v, const float& s)
+{
+    const float x = v.x * s, y = v.y * s, z = v.z * s;
+    v.x = x;
+    v.y = y;
+    v.z = z;
 }
 // ---- items of slice s00a94b90 end
 
@@ -2579,49 +2614,51 @@ void __cdecl StreamTrail(cParticlesEffect* effect, cITextureParticleRenderer* re
     cCurves* desc = effect->mpDesc;
     cParticle* particle = effect->mpParticlesFirst;
     int remaining = effect->mParticleCount;
-    unsigned int lastColor = desc->mColorCurve.size() - 1;
-    unsigned int lastAlpha = desc->mAlphaCurve.size() - 1;
-    unsigned int lastSize = desc->mSizeCurve.size() - 1;
+    const unsigned int lastColor = desc->mColorCurve.size() - 1;
+    const unsigned int lastAlpha = desc->mAlphaCurve.size() - 1;
+    const unsigned int lastSize = desc->mSizeCurve.size() - 1;
 
     while (remaining > 0) {
         char* buffer;
         int stride;
-        int count = renderer->GetBuffer(remaining, &buffer, &stride);
+        const int count = renderer->GetBuffer(remaining, &buffer, &stride);
         if (count == 0)
             return;
         remaining -= count;
-        if (count > 0) {
-            do {
-                float t = particle->mAge / particle->mLife;
-                float width = effect->mSizeScale * SampleCurve(desc->mSizeCurve.mpBegin, lastSize, t);
-                Vector3 colour = SampleCurve(desc->mColorCurve.mpBegin, lastColor, t);
-                Vector3 c;
-                c.x = effect->mColorScale.x * colour.x;
-                c.y = colour.y * effect->mColorScale.y;
-                c.z = colour.z * effect->mColorScale.z;
-                float alpha = effect->mAlphaScale * SampleCurve(desc->mAlphaCurve.mpBegin, lastAlpha, t);
+        for (int i = 0; i < count; i++) {
+            const float t = particle->mAge / particle->mLife;
+            const float width = SampleFloat(desc->mSizeCurve, lastSize, t) * effect->mSizeScale;
+            const cPlainVector sample = SampleColour(desc->mColorCurve, lastColor, t);
+            const Vector3& colour = sample;
+            const float tintX = colour.x * effect->mColorScale.x;
+            const float tintY = colour.y * effect->mColorScale.y;
+            const float tintZ = colour.z * effect->mColorScale.z;
+            const float r = tintX, g = tintY, b = tintZ;
+            const float alpha = effect->mAlphaScale * SampleFloat(desc->mAlphaCurve, lastAlpha, t);
 
-                Vector3 pos = particle->mPosition;
-                if (effect->mTransform.mFlags & 2)
-                    pos = Rotate(pos, effect->mTransform.mRotation);
-                const float scale = effect->mTransform.mScale;
-                pos.x = effect->mTransform.mTranslation.x + pos.x * scale;
-                pos.y = effect->mTransform.mTranslation.y + pos.y * scale;
-                pos.z = effect->mTransform.mTranslation.z + pos.z * scale;
+            cStreamVector pos;
+            pos.x = particle->mPosition.x;
+            pos.y = particle->mPosition.y;
+            pos.z = particle->mPosition.z;
+            if (effect->mTransform.mFlags & 2) {
+                const float x = pos.x;
+                const Vector3 local = { x, pos.y, pos.z };
+                pos = RotateStream(local, effect->mTransform.mRotation);
+            }
+            ScaleStream(pos, effect->mTransform.mScale);
+            AddTo(pos, effect->mTransform.mTranslation);
+            const float scale = effect->mTransform.mScale;
+            *(Vector3*)(buffer + offsets[0]) = pos;
 
-                u32_s00a9_4b90 r = ToByte(c.x);
-                u32_s00a9_4b90 g = ToByte(c.y);
-                u32_s00a9_4b90 b = ToByte(c.z);
-                u32_s00a9_4b90 a = ToByte(alpha);
-                u32_s00a9_4b90 packed = (((a << 8) | r) << 8 | g) << 8 | b;
+            const u8_s00a9_4b90 red = SseSaturate255ToByte(r);
+            const u8_s00a9_4b90 green = SseSaturate255ToByte(g);
+            const u8_s00a9_4b90 blue = SseSaturate255ToByte(b);
+            const u8_s00a9_4b90 opacity = SseSaturate255ToByteInPlace(alpha);
+            *(u32_s00a9_4b90*)(buffer + offsets[1]) = ((((u32_s00a9_4b90)opacity << 8 | red) << 8 | green) << 8) | blue;
+            *(float*)(buffer + offsets[2]) = scale * width;
 
-                *(Vector3*)(buffer + offsets[0]) = pos;
-                *(u32_s00a9_4b90*)(buffer + offsets[1]) = packed;
-                *(float*)(buffer + offsets[2]) = effect->mTransform.mScale * width;
-
-                buffer += stride;
-                particle = particle->mpNext;
-            } while (--count);
+            buffer += stride;
+            particle = particle->mpNext;
         }
         renderer->ReleaseAndDrawBuffer();
     }
