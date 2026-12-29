@@ -1155,6 +1155,13 @@ inline void EASTLFree(void* p)
     if (p && ((int*)p)[-1] != 0)
         operator delete[](p);
 }
+// eastl::copy of cells, inlined into erase below.
+__forceinline CubeCell* CopyCells(CubeCell* first, CubeCell* last, CubeCell* dest)
+{
+    for (; first != last; ++first, ++dest)
+        *dest = *first;
+    return dest;
+}
 struct CubeCellVector {
     CubeCell* mpBegin;
     CubeCell* mpEnd;
@@ -1167,6 +1174,7 @@ struct CubeCellVector {
     CubeCellVector& operator=(const CubeCellVector& x);                // 0x00b375f0
     void swap(CubeCellVector& x);                                      // 0x00b85190
     void reserve(uint32_t n);                                          // 0x00b84a60
+    __declspec(noalias)                                                // it writes only the vector's own cells
     void DoInsertValue(CubeCell* position, const CubeCell& value);     // 0x00b535d0
     void DoInsertFromIterator(CubeCell* position, CubeCell* first, CubeCell* last,
                               random_access_iterator_tag);             // 0x00b84cb0
@@ -1180,16 +1188,16 @@ struct CubeCellVector {
     }
     void insert(CubeCell* position, CubeCell* first, CubeCell* last)
     {
-        DoInsertFromIterator(position, first, last, random_access_iterator_tag());
+        random_access_iterator_tag tag;
+        DoInsertFromIterator(position, first, last, tag);
     }
     CubeCell* erase(CubeCell* first, CubeCell* last)
     {
-        CubeCell* const position = first;
-        CubeCell* d = first;
-        for (CubeCell* s = last; s != mpEnd; ++s, ++d)
-            *d = *s;
+        CubeCell* position = CopyCells(last, mpEnd, first);
+        for (CubeCell* const end = mpEnd; position != end; ++position)
+            position->~CubeCell();
         mpEnd -= (last - first);
-        return position;
+        return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
 };
@@ -1198,6 +1206,7 @@ struct CubeCellVectorVector {
     CubeCellVector* mpEnd;
     CubeCellVector* mpCapacity;
     uint32_t mAllocator[2];
+    __declspec(noalias)                                                // it writes only the new vector
     CubeCellVectorVector(uint32_t n, const char& allocator);           // 0x00b85e10
     ~CubeCellVectorVector()
     {
@@ -1215,12 +1224,12 @@ struct FixedIDVector {
     uint32_t* mpPoolBegin;
     uint32_t pad;
     uint32_t mBuffer[64];
-    FixedIDVector()
+    __forceinline FixedIDVector()
     {
         mpPoolBegin = mBuffer;
         mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 64;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 64;
     }
     ~FixedIDVector()
     {
@@ -1244,13 +1253,13 @@ struct FixedVector3Vector {
     uint32_t mOverflowAllocator;
     cSPVector3* mpPoolBegin;
     uint32_t pad;
-    __declspec(align(16)) float mBuffer[64 * 3];
-    FixedVector3Vector()
+    float mBuffer[64 * 3];
+    __forceinline FixedVector3Vector()
     {
         mpPoolBegin = (cSPVector3*)mBuffer;
         mpBegin = (cSPVector3*)mBuffer;
-        mpEnd = (cSPVector3*)mBuffer;
-        mpCapacity = (cSPVector3*)mBuffer + 64;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 64;
     }
     ~FixedVector3Vector()
     {
@@ -1261,7 +1270,7 @@ struct FixedVector3Vector {
     void push_back(const cSPVector3& value)
     {
         if (mpEnd < mpCapacity) {
-            ::new (mpEnd++) cSPVector3(value);
+            ::new (mpEnd++) cSPVector3(value.x, value.y, value.z);
         } else {
             DoInsertValue(mpEnd, value);
         }
@@ -1272,6 +1281,7 @@ struct MaskVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
+    uint32_t mAllocator[2];
     MaskVector()
     {
         mpBegin = (uint32_t*)new ("Simulator", 0, 0, kAllocatorFile, 0xd1) char[n * sizeof(uint32_t)];
@@ -1290,14 +1300,14 @@ __forceinline void CubeTexelDirection(int face, float fx, float fy, float* v)
 {
     const unsigned char* axes = &g_cubeFaceAxes[(face >> 1) * 4];
     float inv = 1.0f / sqrtf(fx * fx + fy * fy + 1.0f);
-    float s = inv;
-    if (face & 1)
-        s = -s;
+    float s = (face & 1) ? -inv : inv;
     v[axes[0]] = s * fx;
     v[axes[1]] = inv * fy;
     v[axes[2]] = s;
 }
 inline float TexelCoord(int i) { return ((float)i + 0.5f) * 0.03125f - 1.0f; }
+__forceinline float DotTexel(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+extern float g_0156b5e8;      // 0x0156b5e8  pi
 namespace SP {
 struct cPoliticalZone_s00b8_aea0 {
     uint32_t mPoliticalID;      // 0x00
@@ -1308,12 +1318,18 @@ struct cPoliticalZone_s00b8_aea0 {
 };
 }
 namespace SP {
+struct ContinentAreaVector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
+};
 class cPlanetModel_s00b8_aea0 {
 public:
     uint32_t pad00[0x50 / 4];
-    uint32_t* mContinentAreasBegin;     // 0x50
-    uint32_t* mContinentAreasEnd;       // 0x54
-    uint32_t pad58[(0x64 - 0x58) / 4];
+    ContinentAreaVector mContinentAreas;   // 0x50
+    uint32_t pad5c[(0x64 - 0x5c) / 4];
     bool* mContinentFlags;              // 0x64
     uint32_t pad68[(0x80 - 0x68) / 4];
     cPoliticalZone_s00b8_aea0* mPoliticalZonesBegin;   // 0x80
@@ -1321,6 +1337,12 @@ public:
     uint32_t pad88[(0x94 - 0x88) / 4];
     uint8_t* mPoliticalZoneIdxMap;      // 0x94
 
+    uint32_t GetContinentArea(int continent)
+    {
+        if (continent >= 0 && continent < mContinentAreas.size())
+            return mContinentAreas[continent];
+        return 0;
+    }
     int GetContinent(const cSPVector3* pos);   // 0x00b88590
     void RebuildPoliticalZones();           // 0x00b8a760
     void BuildPoliticalZoneMap();
@@ -5156,42 +5178,50 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
         return;
     }
 
+    // Entry 0 stands for "no zone".
     FixedIDVector continents;
     FixedVector3Vector directions;
+    continents.push_back(0);
+    directions.push_back(cSPVector3(0.0f, 0.0f, 0.0f));
     uint8_t* zoneMap = mPoliticalZoneIdxMap;
     int numZones = mPoliticalZonesEnd - mPoliticalZonesBegin;
     g_PoliticalZoneUpdatePending = 0;
     g_PoliticalZoneUpdateBusy = 1;
-    continents.push_back(0);
-    directions.push_back(cSPVector3(0.0f, 0.0f, 0.0f));
 
     for (int i = 1; i < numZones; i++) {
-        continents.push_back(GetContinent(&mPoliticalZonesBegin[i].mCenter));
-        cSPVector3 c = mPoliticalZonesBegin[i].mCenter;
-        float inv = 1.0f / sqrtf(c.z * c.z + c.y * c.y + c.x * c.x + 1e-8f);
-        cSPVector3 dir(inv * c.x, inv * c.y, inv * c.z);
-        directions.push_back(dir);
+        cPoliticalZone_s00b8_aea0& zone = mPoliticalZonesBegin[i];
+        const int zoneContinent = GetContinent(&zone.mCenter);
+        continents.push_back(zoneContinent);
+        const cSPVector3& center = mPoliticalZonesBegin[i].mCenter;
+        const float cz = center.z;
+        const float cy = center.y;
+        const float cx = center.x;
+        float lengthSquared = cx * cx;
+        lengthSquared += cy * cy;
+        lengthSquared += cz * cz;
+        lengthSquared += 1e-8f;
+        const float scale = 1.0f / sqrtf(lengthSquared);
+        cSPVector3 direction(scale * cx, scale * cy, scale * cz);
+        directions.push_back(direction);
     }
 
     // 1 = texel on a land continent big enough to hold a zone; zone bits are or'ed in later.
     MaskVector<6 * 64 * 64> mask;
-    uint32_t* p = mask.mpBegin;
     for (int face = 0; face < 6; face++) {
         for (int y = 0; y < 64; y++) {
-            float fy = TexelCoord(y);
             for (int x = 0; x < 64; x++) {
                 float v[3];
-                CubeTexelDirection(face, TexelCoord(x), fy, v);
+                CubeTexelDirection(face, TexelCoord(x), TexelCoord(y), v);
                 int continent = GetContinent((const cSPVector3*)v);
                 bool land = mContinentFlags[continent] == 0;
-                uint32_t area = (continent >= 0 && continent < (int)(mContinentAreasEnd - mContinentAreasBegin))
-                                    ? mContinentAreasBegin[continent] : 0;
-                *p++ = (land && area >= 40) ? 1 : 0;
+                const uint32_t area = GetContinentArea(continent);
+                mask.mpBegin[(face * 64 + y) * 64 + x] = (land && area >= 40) ? 1 : 0;
             }
         }
     }
 
     {
+        // frontier[0] collects the cells of the next step.
         char allocator;
         CubeCellVectorVector frontier(numZones, allocator);
         CubeCellVectorVector pending(numZones, allocator);
@@ -5205,16 +5235,22 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
             float az = fabs(d.z);
             CubeCell cell;
             if (az >= ax && az >= ay) {
-                cell.x = (int)((d.x / d.z + 1.0f) * 32.0f);
-                cell.y = (int)((d.y / az + 1.0f) * 32.0f);
+                const int cellX = SseTruncToInt((d.x / d.z + 1.0f) * 32.0f);
+                cell.x = cellX;
+                const int cellY = SseTruncToInt((d.y / az + 1.0f) * 32.0f);
+                cell.y = cellY;
                 cell.face = (d.z >= 0.0f) ? 0 : 1;
             } else if (ay >= ax) {
-                cell.x = (int)((d.z / d.y + 1.0f) * 32.0f);
-                cell.y = (int)((d.x / ay + 1.0f) * 32.0f);
+                const int cellX = SseTruncToInt((d.z / d.y + 1.0f) * 32.0f);
+                cell.x = cellX;
+                const int cellY = SseTruncToInt((d.x / ay + 1.0f) * 32.0f);
+                cell.y = cellY;
                 cell.face = (d.y >= 0.0f) ? 4 : 5;
             } else {
-                cell.x = (int)((d.y / d.x + 1.0f) * 32.0f);
-                cell.y = (int)((d.z / ax + 1.0f) * 32.0f);
+                const int cellX = SseTruncToInt((d.y / d.x + 1.0f) * 32.0f);
+                cell.x = cellX;
+                const int cellY = SseTruncToInt((d.z / ax + 1.0f) * 32.0f);
+                cell.y = cellY;
                 cell.face = (d.x >= 0.0f) ? 2 : 3;
             }
             if (cell.x == 64)
@@ -5224,8 +5260,9 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
             pending[i].push_back(cell);
         }
 
-        for (int iter = 3; iter <= 16; iter++) {
-            float cosLimit = cosf(3.14159274f * 0.0625f * iter);
+        // Grow every zone one cell ring at a time; the angle limit widens in steps of pi / 16.
+        for (int step = 3; step <= 16; step++) {
+            float cosLimit = cosf(step * (g_0156b5e8 * 0.0625f));
             for (int i = 1; i < numZones; i++) {
                 frontier[i] = pending[i];
                 pending[i].clear();
@@ -5240,38 +5277,50 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
                     for (int j = 0; j < count; j++) {
                         CubeCell& c = cells[j];
                         int x = c.x;
+                        const float fx = TexelCoord(x);
                         int y = c.y;
+                        const float fy = TexelCoord(y);
                         int face = c.face;
                         float v[3];
-                        CubeTexelDirection(face, TexelCoord(x), TexelCoord(y), v);
+                        CubeTexelDirection(face, fx, fy, v);
                         const cSPVector3& d = directions.mpBegin[i];
-                        if (cosLimit > d.y * v[1] + d.z * v[2] + v[0] * d.x) {
+                        const float dot = d.x * v[0] + d.z * v[2] + d.y * v[1];
+                        if (cosLimit > dot) {
                             pending[i].push_back(c);
-                        } else {
-                            uint32_t& m = mask.mpBegin[(face * 64 + y) * 64 + x];
-                            uint32_t old = m;
-                            m = old | bit;
-                            if (old == 0) {
-                                CubeCell neighbors[4];
-                                neighbors[0].x = c.x - 1;
-                                neighbors[0].y = c.y;
-                                neighbors[0].face = c.face;
-                                neighbors[1].x = c.x + 1;
-                                neighbors[1].y = c.y;
-                                neighbors[1].face = c.face;
-                                neighbors[2].x = c.x;
-                                neighbors[2].y = c.y - 1;
-                                neighbors[2].face = c.face;
-                                neighbors[3].x = c.x;
-                                neighbors[3].y = c.y + 1;
-                                neighbors[3].face = c.face;
-                                for (int k = 0; k < 4; k++) {
-                                    CubeCell& n = neighbors[k];
-                                    if ((n.x | n.y) & ~63)
-                                        WrapCubeFace(64, &n.face, &n.x, &n.y, 0, 0);
-                                }
-                                frontier[0].insert(frontier[0].mpEnd, neighbors, neighbors + 4);
+                            continue;
+                        }
+                        const int texel = (face * 64 + y) * 64 + x;
+                        uint32_t old = mask.mpBegin[texel];
+                        mask.mpBegin[texel] = old | bit;
+                        if (old == 0) {
+                            CubeCell neighbors[4];
+                            const int cx = c.x;
+                            neighbors[0].x = cx - 1;
+                            const int cy = c.y;
+                            const int cellFace = c.face;
+                            neighbors[0].y = cy;
+                            neighbors[0].face = cellFace;
+                            CubeCell right;
+                            right.x = cx + 1;
+                            right.y = cy;
+                            right.face = cellFace;
+                            neighbors[1] = right;
+                            CubeCell below;
+                            below.x = cx;
+                            below.y = cy - 1;
+                            below.face = cellFace;
+                            neighbors[2] = below;
+                            CubeCell above;
+                            above.x = cx;
+                            above.y = cy + 1;
+                            above.face = cellFace;
+                            neighbors[3] = above;
+                            for (int k = 0; k < 4; k++) {
+                                CubeCell& n = neighbors[k];
+                                if ((n.x | n.y) & ~63)
+                                    WrapCubeFace(64, &n.face, &n.x, &n.y, 0, 0);
                             }
+                            frontier[0].insert(frontier[0].mpEnd, neighbors, neighbors + 4);
                         }
                     }
                     if (!frontier[0].empty())
@@ -5283,13 +5332,13 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
         }
     }
 
-    uint32_t* bits = mask.mpBegin;
-    uint8_t* out = zoneMap;
+    // Every texel goes to the nearest of the zones that reached it.
     for (int face = 0; face < 6; face++) {
         for (int y = 0; y < 64; y++) {
             float fy = TexelCoord(y);
+            const int row = (face * 64 + y) * 64;
             for (int x = 0; x < 64; x++) {
-                uint32_t zoneBits = *bits;
+                uint32_t zoneBits = mask.mpBegin[(face * 64 + y) * 64 + x];
                 float v[3];
                 CubeTexelDirection(face, TexelCoord(x), fy, v);
                 int best = 0;
@@ -5298,17 +5347,15 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
                 for (int k = 1; k < numZones; k++, bit <<= 1) {
                     if (zoneBits & bit) {
                         const cSPVector3& d = directions.mpBegin[k];
-                        float dot = d.y * v[1] + d.x * v[0] + d.z * v[2];
+                        float dot = DotTexel(d, *(const cSPVector3*)v);
                         if (dot > bestDot) {
                             bestDot = dot;
                             best = k;
                         }
                     }
                 }
-                out[x] = (uint8_t)best;
-                bits++;
+                zoneMap[row + x] = (uint8_t)best;
             }
-            out += 64;
         }
     }
 
