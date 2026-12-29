@@ -2218,6 +2218,7 @@ void AdjustHeap(EmpireRef* first, int topPosition, int heapSize, int position, E
 // ---- the color an empire shows on the map
 typedef cSPColorRGB_s00c3_2980 EmpireColor;
 typedef EmpireColor* (__cdecl* AdjustColorFn)(EmpireColor* result, EmpireColor color, float minSaturation, float minLightness);
+typedef cSPColorRGB (__cdecl* AdjustColorByValueFn)(cSPColorRGB color, float minSaturation, float minLightness);   // the overload at 0x00b6e4b0
 enum {
     kPlayerColorID = 0x53dbcf1,
     kFirstEmpireColorID = 0x53dbcf3,
@@ -2312,7 +2313,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         if (mIdentity.GetColorID() != kPlayerColorID) {
             EmpireColor speciesColor(HomeSpecies((cEmpire_s00c3_2980*)SP::GetPlayerEmpire())->mColor);
             EmpireColor color;
-            ((AdjustColorFn)AdjustColor)(&color, speciesColor, 0.5f, 0.5f);
+            ((AdjustColorFn)(AdjustColorByValueFn)AdjustColor)(&color, speciesColor, 0.5f, 0.5f);
             SetBaseColor((const cSPColorRGB&)color);
             MarkNearestColors();
             mIdentity.mIDColorID = kPlayerColorID;
@@ -2329,7 +2330,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         EmpireColor color(mIdentity.mColor);
         if (rw::math::fpu::operator==((const rw::math::fpu::Vector3Template<float, 0>&)color, (const rw::math::fpu::Vector3Template<float, 0>&)g_168de78)) {
             EmpireColor adjusted;
-            color = *((AdjustColorFn)AdjustColor)(&adjusted, ((const SpeciesColor_00c32cd0*)cEmpireFUN_00c30c80((::cEmpire*)this))->mColor, 0.5f, 0.5f);
+            color = *((AdjustColorFn)(AdjustColorByValueFn)AdjustColor)(&adjusted, ((const SpeciesColor_00c32cd0*)cEmpireFUN_00c30c80((::cEmpire*)this))->mColor, 0.5f, 0.5f);
             mIdentity.mColor = EmpireColor(color);
         }
         return color;
