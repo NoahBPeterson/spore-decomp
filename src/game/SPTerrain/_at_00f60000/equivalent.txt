@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPTerrain/_at_00f60000.cpp  ?SetParameter@cSwarmParamView_s00f600a0@@QAE_NHPBMH@Z  00f600a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
