@@ -12,9 +12,7 @@
 #include "types.h"
 #include <math.h>
 
-// float -> int with the current MXCSR rounding (asm helper in the original).
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
-#pragma warning(disable: 4035)
+#include "sse_helpers.h"
 
 struct Vector2
 {
@@ -23,10 +21,25 @@ struct Vector2
     __forceinline Vector2(float a, float b) : x(a), y(b) {}
     __forceinline Vector2(const Vector2& o) : x(o.x), y(o.y) {}
 };
-struct Vector3 { float x, y, z; };
+struct Vector3
+{
+    float x, y, z;
+    Vector3() {}
+    Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline Vector3 operator*(const Vector3& a, float s);
+inline Vector3 Normalized(const Vector3& v) { float r = 1.0f / sqrtf(Dot(v, v) + 1e-08f); return Vector3(v * r); }
+inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
 struct Vector4 { float x, y, z, w; };
-struct ResourceKey { uint32_t instanceID, typeID, groupID; };
-struct BoundingBox { Vector3 min, max; };
+struct ResourceKey
+{
+    uint32_t instanceID, typeID, groupID;
+
+};
+struct BoundingBox { Vector3 min, max; Vector3 GetCenter() const { return (max + min) * 0.5f; } };
 
 class cPropertyList;
 
@@ -37,14 +50,14 @@ public:
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
     virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
     virtual void s08(); virtual void s09(); virtual void s10();
-    virtual int  GetTerrainRegion(float x, float y);          // +0x2c
+    virtual int  GetTerrainRegion();          // +0x2c
     virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
     virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
     virtual void s20(); virtual void s21();
     virtual bool IsInPosse();                                  // +0x58
     virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26();
     virtual BoundingBox GetBoundingBox();                      // +0x6c
-    virtual float GetRadius(int a, int b, int c);              // +0x70
+    virtual float GetRadius();              // +0x70
     virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32();
     virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36();
     virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40();
@@ -241,7 +254,9 @@ struct Stopwatch
     uint32_t mUnits;                   // +0x10
     float    mfStopwatchCyclesToUnitsCoefficient;   // +0x14
     int64_t  GetElapsedCycles();       // 0x0093a3a0
-    __forceinline void Reset() { mnStartTime = 0; mnTotalElapsedTime = 0; }
+    bool IsRunning() const { return mnStartTime != 0; }
+    float GetElapsedTimeFloat() { return (float)GetElapsedCycles() * mfStopwatchCyclesToUnitsCoefficient; }
+    void Reset() { mnStartTime = 0; mnTotalElapsedTime = 0; }
 };
 
 // --- camera -------------------------------------------------------------------------------
@@ -252,18 +267,19 @@ struct LightParams
     Vector4  mColor;                   // +0x04
     Vector3  mRows[3];                 // +0x14
 };
-struct Matrix3 { Vector3 r[3]; __forceinline Vector3 Row(int i) const { return r[i]; } };
+struct Matrix3 { float m[3][3]; __forceinline Vector3 Row(int i) const { Vector3 r; r.x = m[i][0]; r.y = m[i][1]; r.z = m[i][2]; return r; } };
 extern Vector3 g_SunColor;             // 0x0169e298
 extern Matrix3 g_SunOrientation;       // 0x0169e3c0
 
-struct PlanetTransform { uint32_t d[5]; void Finalize(PlanetTransform* pOut); };   // 0x00fb8db0 (ret 4)
+namespace s00fe0f40 { struct Vector3_s00fe0f40 { float x, y, z; }; }
+struct cPlanetCenter_s00fe0f40 { s00fe0f40::Vector3_s00fe0f40 GetPosition(); };   // 0x00fb8db0 (ret 4)
 class cPlanetCamera
 {
 public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual PlanetTransform GetTransform();                    // +0x10
+    virtual cPlanetCenter_s00fe0f40* GetCenter();                    // +0x10
 };
-struct cPlanetModel { char pad[0x24]; cPlanetCamera* mpCamera; };
+struct cPlanetModel { char pad[0x24]; cPlanetCamera* mpCamera; cPlanetCamera* GetCamera() const { return mpCamera; } };
 cPlanetModel* PlanetModel();           // 0x00b3d350
 
 class cLightingObj { public: void Fill(LightParams* p); };   // 0x007c40f0
@@ -275,7 +291,7 @@ public:
     virtual void Commit();                                     // +0x0c
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void SetPlanetTransform(const PlanetTransform* t);   // +0x30
+    virtual void SetPlanetCenter(const s00fe0f40::Vector3_s00fe0f40* center);   // +0x30
     virtual void v13();
     virtual void SetTarget(const Vector3* vel, const Vector3* dir);   // +0x38
     virtual void SetSunColor(const Vector4* c);                // +0x3c
@@ -342,9 +358,9 @@ template<class T, int N> struct FixedVector
     int      mBufferHeader;
     T        mBuffer[N];
 
-    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + N), mBufferHeader(0) {}
+    __forceinline FixedVector() { mBufferHeader = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + N; }
     __forceinline ~FixedVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(T* pos, const T& value);   // 0x00b96600
+    __declspec(noalias) void DoInsertValue(T* pos, const T& value);   // 0x00b96600
     __forceinline void push_back(const T& value)
     {
         if (mpEnd < mpCapacity) {
@@ -378,10 +394,12 @@ struct ProfileMap
         __forceinline iterator(ProfileNode** b) : mpNode(*b), mpBucket(b) {}
         __forceinline iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
         __forceinline bool operator==(const iterator& x) const { return mpNode == x.mpNode; }
+        __forceinline bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
         __forceinline ProfileNode* operator->() const { return mpNode; }
     };
 
-    ProfileNode**       mpBucketArray;
+    uint32_t            mEmptyBases;
+    ProfileNode**       mpBucketArray;                          // +0x4
     uint32_t            mnBucketCount;
     uint32_t            mnElementCount;
     prime_rehash_policy mRehashPolicy;
@@ -397,7 +415,7 @@ struct ProfileMap
         DoFreeBuckets(mpBucketArray, mnBucketCount);
     }
     void DoFreeNodes(ProfileNode** buckets, uint32_t n);         // 0x00693230 (folded)
-    cSpeciesProfile*& operator[](cSpeciesProfile* const& key);   // 0x00b474c0
+    __declspec(noalias) cSpeciesProfile*& operator[](cSpeciesProfile* const& key);   // 0x00b474c0
     __forceinline void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
     __forceinline void DoFreeBuckets(ProfileNode** buckets, uint32_t n)
     {
@@ -441,6 +459,7 @@ public:
     uint32_t mFrames;                              // +0xac
     int      mGameMode;                            // +0xb0
     cPropertyList* mpCreaturePropList;             // +0xb4
+    cPropertyList* GetCreaturePropList() const { return mpCreaturePropList; }
     cPropertyList* mpCreatureVerbPropList;         // +0xb8
     cCreatureModeScenario** mScenariosBegin;       // +0xbc
     cCreatureModeScenario** mScenariosEnd;         // +0xc0
@@ -456,6 +475,7 @@ public:
 
 enum { kMODE_ENDING = 1, kLoadingDone = 0xd };
 
+// @ 0x00d45790
 void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDelta)
 {
     if (FUN_00b3d320()->mbSuspended) {
@@ -463,8 +483,8 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
         return;
     }
 
-    uint32_t deltaMS = RoundToInt(realDelta * 1000.0f);
-    RoundToInt(gameDelta * 1000.0f);
+    uint32_t deltaMS = SseRoundToInt(realDelta * 1000.0f);
+    SseRoundToInt(gameDelta * 1000.0f);
 
     if (mbShowTutorial && mbWaitForLoadGate) {
         if (!FUN_00b3d410()->IsReady())
@@ -491,8 +511,8 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
 
         int state = FUN_00b3d4d0()->mState;
         if (state == 1 || state == 2) {
-            Vector2 pos = FUN_00ac8f00(mpCreaturePropList, 0x509beb7, Vector2(100.0f, 150.0f));
-            FUN_00b3d480()->SetRegion(avatar->mStats.GetTerrainRegion(pos.x, pos.y), pos.x, pos.y);
+            Vector2 pos = FUN_00ac8f00(GetCreaturePropList(), 0x509beb7, Vector2(100.0f, 150.0f));
+            FUN_00b3d480()->SetRegion(avatar->mStats.GetTerrainRegion(), pos.x, pos.y);
         }
 
         if (mEnterEditorSafetyTimer.IsRunning() && mEnterEditorSafetyTimer.GetElapsedTime() > 1) {
@@ -500,23 +520,23 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
             mEnterEditorSafetyTimer.Stop();
         }
 
-        mpInputStrategy->Update(scaledMS);
+        mpInputStrategy->Update(deltaMS);
         anon::SetGlobalAudioProperties(avatar);
 
-        GameDataVector<cInteractiveOrnament>* ornaments = (GameDataVector<cInteractiveOrnament>*)
-            nounMgr->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00d3d440, FUN_00b1e500, 0x3a2511e);
-        uint32_t n = ornaments->mData.size();
+        PtrVector<cInteractiveOrnament>& ornaments = ((GameDataVector<cInteractiveOrnament>*)
+            nounMgr->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00d3d440, FUN_00b1e500, 0x3a2511e))->mData;
+        uint32_t n = ornaments.size();
         for (uint32_t i = 0; i < n; i++) {
-            cInteractiveOrnament* o = ornaments->mData[i];
+            cInteractiveOrnament* o = ornaments[i];
             if (o)
                 o->Update(scaledMS);
         }
 
-        GameDataVector<cPosseMember>* posse = (GameDataVector<cPosseMember>*)
-            nounMgr->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ace0f0, FUN_00b1e500, 0x18eb45e);
-        n = posse->mData.size();
+        PtrVector<cPosseMember>& posse = ((GameDataVector<cPosseMember>*)
+            nounMgr->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ace0f0, FUN_00b1e500, 0x18eb45e))->mData;
+        n = posse.size();
         for (uint32_t i = 0; i < n; i++) {
-            cPosseMember* m = posse->mData[i];
+            cPosseMember* m = posse[i];
             if (m && m->mbIsInPosse)
                 m->Update(scaledMS);
         }
@@ -527,19 +547,19 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
         else
             g_HealthAudioValue = 0.0f;
 
-        cSpeciesManager* speciesMgr = SpeciesManager();
-        bool bHerdsEvolve = g_bHerdsEvolve;
-        float seconds = (float)scaledMS * 0.001f;
         {
+            cSpeciesManager* speciesMgr = SpeciesManager();
+            bool bHerdsEvolve = g_bHerdsEvolve;
+            float seconds = (float)scaledMS * 0.001f;
             FixedVector<cHerd*, 16> evolvingHerds;
             cSpeciesProfile* avatarProfile = speciesMgr->GetAvatarProfile();
             float maxEvolveDistance = FUN_00d2e360();
 
-            GameDataVector<cHerd>* herds = (GameDataVector<cHerd>*)
-                nounMgr->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00accc30, FUN_00b1e500, 0x1be418e);
-            int herdCount = (int)herds->mData.size();
+            PtrVector<cHerd>& herds = ((GameDataVector<cHerd>*)
+                nounMgr->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00accc30, FUN_00b1e500, 0x1be418e))->mData;
+            int herdCount = (int)herds.size();
             for (int i = 0; i < herdCount; i++) {
-                cHerd* herd = herds->mData[i];
+                cHerd* herd = herds[i];
                 if (herd->IsActive())
                     herd->Update(scaledMS);
                 if (mbGainedEvoPoints && herd->mbEvolves && herd->mpProfile != avatarProfile && bHerdsEvolve &&
@@ -569,22 +589,26 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
 
                     cSpeciesProfile* newProfile;
                     ProfileMap::iterator found = replaced.find(profile);
-                    if (found == replaced.end()) {
-                        newProfile = profile;
-                        if (planet->SetSpeciesAsScanned(&profile->mKey)) {
-                            bool bCreated = false;
-                            FUN_00b97600(herd->mSpeciesGroup, herd->mSpeciesType, gen, profile);
-                            newProfile = FUN_00b9a750(herd->mSpeciesGroup, herd->mSpeciesType, gen, oldProfile, &bCreated);
-                            if (!newProfile)
-                                continue;
-                            if (planet->SetSpeciesAsScanned(&newProfile->mKey))
-                                continue;
-                            replaced[profile] = newProfile;
-                            herd->mEvolvedSpeciesProfileKeys.mpBegin[gen] = newProfile->mKey;
-                        }
-                    } else {
+                    if (found != replaced.end()) {
                         newProfile = found->second;
+                        {
+                            ResourceKey& k = herd->mEvolvedSpeciesProfileKeys.mpBegin[gen];
+                            k.instanceID = newProfile->mKey.instanceID;
+                            k.typeID = newProfile->mKey.typeID;
+                            k.groupID = newProfile->mKey.groupID;
+                        }
+                    } else if (planet->SetSpeciesAsScanned(&profile->mKey)) {
+                        bool bCreated = false;
+                        FUN_00b97600(herd->mSpeciesGroup, herd->mSpeciesType, gen, profile);
+                        newProfile = FUN_00b9a750(herd->mSpeciesGroup, herd->mSpeciesType, gen, oldProfile, &bCreated);
+                        if (!newProfile)
+                            continue;
+                        if (planet->SetSpeciesAsScanned(&newProfile->mKey))
+                            continue;
+                        replaced[profile] = newProfile;
                         herd->mEvolvedSpeciesProfileKeys.mpBegin[gen] = newProfile->mKey;
+                    } else {
+                        newProfile = profile;
                     }
 
                     herd->mGeneration = gen;
@@ -600,7 +624,7 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
                 }
             }
 
-            for (cCreatureModeScenario** s = mScenariosBegin; s != mScenariosEnd; ++s)
+            for (cCreatureModeScenario** s = mScenariosBegin, **sEnd = mScenariosEnd; s != sEnd; ++s)
                 (*s)->Update(seconds);
 
             if (avatar && avatar->mbReachedEnd && mGameMode != kMODE_ENDING) {
@@ -609,9 +633,8 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
             }
         }
 
-        if (mReloadStopwatch.mnStartTime) {
-            int64_t cycles = mReloadStopwatch.GetElapsedCycles();
-            if ((float)cycles * mReloadStopwatch.mfStopwatchCyclesToUnitsCoefficient > 2.0f)
+        if (mReloadStopwatch.IsRunning()) {
+            if (mReloadStopwatch.GetElapsedTimeFloat() > 2.0f)
                 mReloadStopwatch.Reset();
         }
         FUN_00d425f0(gameDelta);
@@ -623,13 +646,8 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
     if (avatar && FUN_00b3d3c0()) {
         int state = FUN_00b3d4d0()->mState;
         if (state != 1 && state != 2) {
-            BoundingBox box = avatar->mStats.GetBoundingBox();
-            Vector3 center;
-            center.x = (box.max.x + box.min.x) * 0.5f;
-            center.y = (box.max.y + box.min.y) * 0.5f;
-            center.z = (box.max.z + box.min.z) * 0.5f;
-            float radius = avatar->mStats.GetRadius(7, 1, 0);
-            FUN_00b3d3c0()->SetPosition(&center, radius, 7, 1, 0);
+            Vector3 center = avatar->mStats.GetBoundingBox().GetCenter();
+            FUN_00b3d3c0()->SetPosition(&center, avatar->mStats.GetRadius(), 7, 1, 0);
         }
     }
 
@@ -645,11 +663,7 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
             cLocomotiveObject* obj = finder->Find(0x2a7ecd2);
             if (obj) {
                 Vector3 vel = *obj->GetVelocity();
-                float invLen = 1.0f / sqrtf(vel.x * vel.x + (vel.y * vel.y + vel.z * vel.z) + 1e-08f);
-                Vector3 dir;
-                dir.x = invLen * vel.x;
-                dir.y = vel.y * invLen;
-                dir.z = vel.z * invLen;
+                Vector3 dir = Normalized(vel);
                 camera->SetTarget(&vel, &dir);
             }
         }
@@ -668,9 +682,8 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
             lighting->Fill(&params);
             camera->SetSunColor(&params.mColor);
         }
-        PlanetTransform xf = PlanetModel()->mpCamera->GetTransform();
-        xf.Finalize(&xf);
-        camera->SetPlanetTransform(&xf);
+        s00fe0f40::Vector3_s00fe0f40 center = PlanetModel()->GetCamera()->GetCenter()->GetPosition();
+        camera->SetPlanetCenter(&center);
         camera->Commit();
     }
 
