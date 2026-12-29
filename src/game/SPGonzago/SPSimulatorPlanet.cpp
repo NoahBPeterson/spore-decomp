@@ -1893,7 +1893,8 @@ struct string16 {
     char16* mpCapacity;
     uint32_t mAllocator;
     string16() {
-        mpBegin = mpEnd = (char16*)gEmptyString16;
+        mpBegin = (char16*)gEmptyString16;
+        mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
     ~string16() {
@@ -4599,9 +4600,12 @@ struct cSimSingleton_s00ff9800 {
     static cSimSingleton_s00ff9800* Get()
     {
         cSimSingleton_s00ff9800*& sInstance = *(cSimSingleton_s00ff9800**)&SP::gSim_1699ab8;   // 0x01699ab8
-        if (!sInstance)
-            sInstance = new ("Simulator/SimSingleton", 0, 0, 0, 0) cSimSingleton_s00ff9800();
-        return sInstance;
+        cSimSingleton_s00ff9800* s = sInstance;
+        if (!s) {
+            s = new ("Simulator/SimSingleton", 0, 0, 0, 0) cSimSingleton_s00ff9800();
+            sInstance = s;
+        }
+        return s;
     }
 };
 struct cSimTicker_s00ff9800 {
@@ -4702,6 +4706,23 @@ __declspec(noinline) void FUN_00ff95a0()
     }
 }
 
+static __forceinline bool IsExpired_s00ff9800(const cToolData_s00ff9800* data)
+{
+    const uint32_t seconds = (uint32_t)(GameTimeManager_s00ff9800()->GetGameTime() / 1000);
+    return (data->mFlags & 8) && data->mKind == 7 && data->mTime < seconds && seconds - data->mTime > 300;
+}
+static __forceinline cToolData_s00ff9800* EraseEntry_s00ff9800(PtrVector_s00ff9800<cToolEntry_s00ff9800>& v, cToolData_s00ff9800* data)
+{
+    cToolEntry_s00ff9800* next = (cToolEntry_s00ff9800*)((uint32_t*)data + 10);
+    if (next < v.mpEnd) {
+        cToolEntry_s00ff9800* last = v.mpEnd;
+        cToolEntry_s00ff9800* d = (cToolEntry_s00ff9800*)((uint32_t*)data - 1);
+        while (next != last)
+            *d++ = *next++;
+    }
+    --v.mpEnd;
+    return data;
+}
 // @ 0x00ff9800
 void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
 {
@@ -4740,7 +4761,7 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
     }
 
     cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
-    nouns->GetPlayerEmpireOrMinus1();
+    ((SP::cGameNounManager*)nouns)->GetPlayerPoliticalID();
     cSpeciesProfile_s00ff9800* species = planet->GetSpecies();
 
     if (owner) {
@@ -4789,7 +4810,7 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
                     GetFloat_s00ff9800(GetSpaceCombatTuning_s00ff9800()->mpPropList, 0x5c2cbd6, delay);
                     if (now - rec->mInterceptTime > delay) {
                         rec->mInterceptTime = -rec->mInterceptTime;
-                        UpdateInterceptorUFO();
+                        ((void (__thiscall*)(void*))FUN_00ff8ad0)(this);
                     }
                 }
             }
@@ -4799,7 +4820,7 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
                 CreateUFO_s00ff9800(6, &star, key);
             }
         }
-        SpawnUFOs();
+        ((void (__thiscall*)(void*))FUN_00ff9070)(this);
     } else {
         planet->SetEmpty(1);
     }
@@ -4807,78 +4828,87 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
     MarkerManager_s00ff9800()->RefreshAll();
 
     cPlanetRecordData_s00ff9800* rec = planet->mpRecord;
-    for (cToolEntry_s00ff9800* it = rec->mToolEntries.mpBegin; it != rec->mToolEntries.mpEnd;) {
+    cToolEntry_s00ff9800* it = rec->mToolEntries.mpBegin;
+    if (it != rec->mToolEntries.mpEnd) {
         cToolData_s00ff9800* data = &it->mData;
-        if (data->mFlags & 1) {
-            if (it->mType == k_placeuberturret_s00ff9800)
-                CreateUberTurret_s00ff9800(it->mType, data);
-            else
-                CreateToolObject_s00ff9800(it->mType, data, data->mScale);
-        } else if (data->mFlags & 4) {
-            ResourceKey_s00ff9800* last = rec->mSavedKeys.mpEnd;
-            if (find_s00ff9800(rec->mSavedKeys.mpBegin, last, data->mKey) != last)
-                MarkerManager_s00ff9800()->AddMarker(&data->mKey, data);
-        } else if (data->mFlags & 0x40) {
-            SetZooMarker_s00ff9800(rec, &data->mKey, data, 0);
-        } else if (data->mFlags & 0x80) {
-            cSpatialNoun_s00ff9800* noun = (cSpatialNoun_s00ff9800*)NounManager_s00ff9390()->CreateNoun(0x18c88e4);
-            if (noun) {
-                noun->SetModel(0x345bd5d, -1, 0x1a4f418e);
-                ILocatable_s00ff9800* loc = &noun->mLocatable;
-                loc->SetPosition(data);
-                loc->SetOrientation(PlanetModel_s00ff9800()->BuildSurfaceOrientation(data->mPos));
+        do {
+            bool erased = false;
+            if (data->mFlags & 1) {
+                const uint32_t type = it->mType;
+                if (type != k_placeuberturret_s00ff9800)
+                    FUN_00ff8560((int)type, (float*)data, data->mScale);
+                else
+                    FUN_0102b780((void*)type, (float*)data);
+            } else if (data->mFlags & 4) {
+                const ResourceKey_s00ff9800* key = &data->mKey;
+                ResourceKey_s00ff9800* last = rec->mSavedKeys.mpEnd;
+                if (find_s00ff9800(rec->mSavedKeys.mpBegin, rec->mSavedKeys.mpEnd, *key) != last)
+                    ((cMarkerManager_s00ff9800*)SP::CastingManager())->AddMarker(key, data);
+            } else if (data->mFlags & 0x40) {
+                SP::SetZooMarker((cZooMarkerMgr*)rec, (const ResourceKey*)&data->mKey, (const rw::math::fpu::Vector3Template<float, 0>*)data, 0);
+            } else if (data->mFlags & 0x80) {
+                cSpatialNoun_s00ff9800* noun = (cSpatialNoun_s00ff9800*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c88e4);
+                if (noun) {
+                    ((SimOrnament*)noun)->SetStyleModel(0x345bd5d, (void*)-1, 0x1a4f418e);
+                    ILocatable_s00ff9800* loc = &noun->mLocatable;
+                    loc->SetPosition(data);
+                    loc->SetOrientation(((cPlanetModel_s00ff9800*)SP::PlanetModel())->BuildSurfaceOrientation(data->mPos));
+                }
+            } else if (!IsExpired_s00ff9800(data)) {
+                ((cSPSimPlanetHighLOD_s00ff_5d20*)this)->SpawnArtifact((cArtifactParams*)it);
+            } else {
+                data = EraseEntry_s00ff9800(rec->mToolEntries, data);
+                erased = true;
             }
-        } else {
-            uint32_t seconds = (uint32_t)(GameTimeManager_s00ff9800()->GetGameTime() / 1000);
-            if ((data->mFlags & 8) && data->mKind == 7 && data->mTime < seconds && seconds - data->mTime > 300) {
-                it = rec->mToolEntries.erase(it);
-                continue;
+            if (!erased) {
+                ++it;
+                data = (cToolData_s00ff9800*)((char*)data + sizeof(cToolEntry_s00ff9800));
             }
-            SpawnArtifact(it);
-        }
-        ++it;
+        } while (it != rec->mToolEntries.mpEnd);
     }
 
-    if (((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() < 0.02f && rec->mSavedKeys.mpBegin != rec->mSavedKeys.mpEnd) {
+    if ((float)((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() < 0.02f && rec->mSavedKeys.mpBegin != rec->mSavedKeys.mpEnd) {
         uint32_t index = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomUint32Uniform(rec->mSavedKeys.size());
         Vector3 pos;
-        PlanetModel_s00ff9800()->GetRandomPosition(&pos);
-        if (pos != kZeroVector)
-            MarkerManager_s00ff9800()->AddMarker(&rec->mSavedKeys[index], &pos);
+        ((cPlanetModel_s00b8_4270__g8*)SP::PlanetModel())->FindSurfacePosition((RwVector3*)&pos);
+        if (pos != *(const Vector3*)g_defaultVector)
+            ((cMarkerManager_s00ff9800*)SP::CastingManager())->AddMarker(&rec->mSavedKeys[index], &pos);
     }
 
     cRelationshipManager_s00ff9800* relations = RelationshipManager_s00ff9800();
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& cities = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420, GameData_acdff0,
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& cities = nouns->GetGameDataVector((GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCity>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCity>::Clear, GameData_acdff0,
                                                                 GameData_b1e500, 0x18c43e8)->mData;
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& tribes = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420, GameData_accbb0,
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& tribes = nouns->GetGameDataVector((GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cTribe>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cTribe>::Clear, GameData_accbb0,
                                                                 GameData_b1e500, 0x18c6d19)->mData;
     int tribeCount = tribes.size();
     for (int i = 0; i < tribeCount; i++) {
-        cGameNoun_s00ff9390* tribe = tribes[i];
-        relations->ApplyRelationship(tribe->GetPoliticalID(), nouns->GetPlayerEmpireOrMinus1(), 0);
-        cRelationshipTarget_s00ff9800* target = (cRelationshipTarget_s00ff9800*)CityOf_s00ff9800((cGameNoun_s00ff9800*)tribe);
+        cGameNoun_s00ff9800* tribe = (cGameNoun_s00ff9800*)tribes[i];
+        ((RelBook*)relations)->GetRel(tribe->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), 0);
+        cRelationshipTarget_s00ff9800* target = (cRelationshipTarget_s00ff9800*)CityOf_s00ff9800((cGameNoun_s00ff9800*)tribes[i]);
         if (target)
-            target->UpdateTarget(0);
+            ((CReactionTarget*)target)->f01062e60(0);
     }
     PtrVector_s00ff9390<cGameNoun_s00ff9390*>& others = nouns->GetGameDataVector(GameData_b21080, GameData_d3d420, GameData_b236c0,
                                                                 GameData_b1e500, 0x18c816a)->mData;
     int otherCount = others.size();
     for (int i = 0; i < otherCount; i++) {
-        cGameNoun_s00ff9390* noun = others[i];
-        relations->ApplyRelationship(noun->GetPoliticalID(), nouns->GetPlayerEmpireOrMinus1(), 0);
-        cRelationshipTarget_s00ff9800* target = (cRelationshipTarget_s00ff9800*)noun->GetTribe();
-        if (target)
-            target->UpdateTarget(0);
+        cGameNoun_s00ff9800* noun = (cGameNoun_s00ff9800*)others[i];
+        if (noun->GetPoliticalID() != ((SP::cGameNounManager*)nouns)->GetPlayerPoliticalID()) {
+            ((RelBook*)relations)->GetRel(noun->GetPoliticalID(), ((SP::cGameNounManager*)nouns)->GetPlayerPoliticalID(), 0);
+            CReactionTarget* target = (CReactionTarget*)noun->GetTribe();
+            if (target)
+                target->f01062e60(0);
+        }
     }
 
-    UpdatePopulation();
+    ((void (__thiscall*)(void*))FUN_00ff9390)(this);
     if (firstVisit) {
         planet->mPopulation = 0;
         int cityCount = cities.size();
         for (int i = 0; i < cityCount; i++) {
             uint32_t* c = (uint32_t*)cities[i];
-            PtrVector_s00ff9800<void*>& a = *(PtrVector_s00ff9800<void*>*)(c + 0x340 / 4);
             PtrVector_s00ff9800<void*>& b = *(PtrVector_s00ff9800<void*>*)(c + 0x354 / 4);
+            PtrVector_s00ff9800<void*>& a = *(PtrVector_s00ff9800<void*>*)(c + 0x340 / 4);
             planet->mPopulation += a.size() + b.size();
         }
     }

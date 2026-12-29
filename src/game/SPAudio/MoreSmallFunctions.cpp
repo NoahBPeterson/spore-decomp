@@ -62,8 +62,16 @@ struct SoundOrd_s00a1_af70 { char pad[0x70]; float field; float Key1(); };
 float SoundOrd_s00a1_af70::Key1() { return field; }
 
 // @ 0x00a274d0
-struct T00a274d0 { void* FUN_00a274d0(void* o, int a); void m2(void* o, int a, B); };
-void* T00a274d0::FUN_00a274d0(void* o, int a) { m2(o, a, B()); return o; }
+namespace effect {
+struct MixableNode;
+struct MixableValue { unsigned first; int second; };
+struct MixableInsertResult { MixableNode* mpNode; MixableNode** mpBucket; bool mbInserted; };
+struct MixableTable {  // eastl::hash_map<unsigned, int>
+  MixableInsertResult insert(const MixableValue& value);
+  MixableInsertResult DoInsertValue(const MixableValue& value, B);  // 0x00a26ce0
+};
+MixableInsertResult MixableTable::insert(const MixableValue& value) { return DoInsertValue(value, B()); }
+}
 
 // @ 0x00a27500
 struct T00a27500 { void* FUN_00a27500(void* o, int a); void m2(void* o, int a, B); };

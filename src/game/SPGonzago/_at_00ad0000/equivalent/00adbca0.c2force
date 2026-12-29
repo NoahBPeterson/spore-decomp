@@ -1,0 +1,10 @@
+# 0x00adbca0: c2's choices that make cl 15.00 build retail's bytes from _at_00ad0000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+spill ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z local1444#2
+spill ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z local1445#2
+spill ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z local1446#2
+scratch ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z t1366 eax
+scratch ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z t1367 eax
+scratch ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z t1321 eax
+reg ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z local609 edx
+reg ?GetPose@Placer@s00adbca0@@QAEXPAUVector3_s00adbca0@2@PAUQuat@2@PAM22@Z local610 edx

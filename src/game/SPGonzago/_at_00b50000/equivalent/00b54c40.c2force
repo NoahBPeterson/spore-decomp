@@ -1,0 +1,27 @@
+# 0x00b54c40: c2's choices that make cl 15.00 build retail's bytes from _at_00b50000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t494 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t495 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t467 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t468 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t466 edx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t465 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t463 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t464 edx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t452 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t451 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t450 edx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t446 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t445 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t444 edx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t438 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t439 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t442 edx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t434 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t437 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t431 edx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t429 eax
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t430 ecx
+scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t422 edx
+cjoin ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z _cube$47886 _it$61550
+cjoin ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z _cube$47886 _it$61594

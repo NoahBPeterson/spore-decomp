@@ -201,6 +201,12 @@ public:
 	static void registerAgent(hkCollisionDispatcher_s010e0000* dispatcher);                           // 0x010E1C70
 	static void registerPredictiveAgent(hkCollisionDispatcher_s010e0000* dispatcher);                 // 0x010E1720
 
+protected:
+	void prepareCollisionPartners(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input);   // 0x010E2270
+	void prepareCollisionPartnersLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input);   // 0x010E2BE0
+	void updatePartners(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input,
+	                    const hkShapeCollection* collection, class hkShapeKeyHitList& hitList);
+public:
 	hkArray<hkBvAgentEntryInfo> m_collisionPartners;        // +0xc
 	hkAabb_s010e0000 m_cachedAabb;                                    // +0x20 (16-byte aligned through hkVector4)
 };

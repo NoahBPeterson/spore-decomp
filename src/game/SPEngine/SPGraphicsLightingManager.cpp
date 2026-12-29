@@ -1145,10 +1145,12 @@ typedef EA::ResourceMan::Resource IResource;
 }  // namespace ResourceMan
 }  // namespace EA
 
+inline bool IsIndirect(const EA::Variant* v) { return (v->mFlags & 0x30) != 0; }
+inline void* Pointee(EA::Variant* v) { return *reinterpret_cast<void**>(v); }
 inline void* VariantStorage(EA::Variant* v)
 {
-    if (v->mFlags & 0x30)
-        return *reinterpret_cast<void**>(v);
+    if (IsIndirect(v))
+        return Pointee(v);
     return v->mTypeId ? static_cast<void*>(v) : 0;
 }
 inline int VariantCount(EA::Variant* v)
@@ -1281,8 +1283,13 @@ struct LightFlags {
         }
         return false;
     }
-    void set(uint32_t i) {
-        if (i < 7) mWord |= (1u << (i & 31));
+    void set(uint32_t i, bool value = true) {
+        if (i < 7) {
+            if (value)
+                mWord |= (uint32_t)1 << (i % 32);
+            else
+                mWord &= ~((uint32_t)1 << (i % 32));
+        }
     }
 };
 namespace SP {
@@ -1346,6 +1353,9 @@ inline bool GetFloatProperty(const SP::cPropertyList* props, uint32_t key, float
     }
     return false;
 }
+inline void SetVec3(rw::math::fpu::Vector3Template<float, 0>& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+inline void SetFloat(float& f, float x) { f = x; }
+inline float Reciprocal(float x) { return 1.0f / (x + 1e-6f); }
 inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline cSPVector3 Normalize(const cSPVector3& v)
 {
@@ -2022,19 +2032,6 @@ struct MsgRegOwner { char MsgRegister(); };
 // ---- items of slice s0070de90 end
 
 // ---- items of slice s00782860 begin
-extern float kSHBand1Scale;         // 0x01485544
-float kSHBand2Scale = 0.109375f;         // 0x0140ebbc
-float kSHBand3Scale = 0.04296875f;         // 0x0140ebb8
-float kSHInvFourPi = 3.1415927f;          // 0x0153ae10
-int gHemiZHInitFlags = 0;      // 0x01633e68
-extern float gHemiZH0, gHemiZH1, gHemiZH2, gHemiZH3, gHemiZH4, gHemiZH5, gHemiZH6; // 0x01633e4c..0x01633e64
-float kConeZHC0 = 0.0f;             // 0x016340e0
-float kConeZHC1 = 0.0f;             // 0x016341d8
-float kConeZHC2 = 0.0f;             // 0x01634090
-float kConeZHC3 = 0.0f;             // 0x01634068
-float kConeZHC4 = 0.0f;             // 0x016340d8
-float kConeZHC5 = 0.0f;             // 0x01634108
-float kConeZHC6 = 0.0f;             // 0x016340a0
 #pragma intrinsic(_InterlockedExchangeAdd)
 // ---- items of slice s00782860 end
 
@@ -3704,40 +3701,39 @@ template SP::cRetailLightingConfig* eastl::copy_impl::do_copy<SP::cRetailLightin
 template SP::cRetailLightingConfig* eastl::copy_backward_impl::do_copy<SP::cRetailLightingConfig>(SP::cRetailLightingConfig*, SP::cRetailLightingConfig*, SP::cRetailLightingConfig*);
 
 // ---- helpers of slice s00708f40 (ApplyGlobalState), kept as local stand-ins ----
-struct RGB3_s0070_8f40 { float r, g, b; };
-struct LoopState_s0070_8f40 { unsigned off; unsigned i; };
 extern unsigned g_softDirty_s0070_8f40;            // 0x016f9528
+struct RGB3_s0070_8f40 { float r, g, b; };
 extern float   g_gsAmbient_s0070_8f40[3];          // 0x016f9598
 extern void*   g_gsLights_s0070_8f40[8];           // 0x016f9574
 extern const float g_kOrigin_s0070_8f40[3];        // 0x01629858
-extern const float g_kIdentity_s0070_8f40[9];      // 0x016299ac
+struct Matrix9_s0070_8f40 {
+    float m[9];
+    void Assign(const Matrix9_s0070_8f40& other) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((const rw::math::fpu::Matrix33Template<float, 0>&)other); }   // 0x0041cb40
+};
+extern const Matrix9_s0070_8f40 g_kIdentity_s0070_8f40;   // 0x016299ac
 void __cdecl SetShaderData_s0070_8f40(unsigned short id, const void* data, char force);   // 0x00777ae0
 void __cdecl EAFreeLw_s0070_8f40(void* p);                                               // 0x00f47380
 void __cdecl RemoveNormalizationConstants_s0070_8f40(int n, float* coeffs);              // 0x00783830
 void __cdecl ApplyNormalizationConstants_s0070_8f40(int n, float* coeffs);               // 0x00783590
-void __cdecl ConvolveCoefficients_s0070_8f40(float* a, int n, float* b, float* out);     // 0x00795eb0
+void __cdecl ConvolveCoefficients_s0070_8f40(const float* a, int n, float* b, float* out);     // 0x00795eb0
 bool __cdecl Mat33NotEqual_s0070_8f40(const float* a, const float* b);                   // 0x0041dd90
-struct Mat33_s0070_8f40 {
-    float m[9];
-    Mat33_s0070_8f40(const float* src);
-};
+struct Point3_s0070_8f40 { float x, y, z; };
 struct Xform_s0070_8f40 {
     uint16_t mFlags;        // +0x00 (bit 1: rotation present, bit 2: position)
     uint16_t mVersion;      // +0x02
-    float mPos[3];          // +0x04
+    Point3_s0070_8f40 mPos; // +0x04
     float mScale;           // +0x10
-    Mat33_s0070_8f40 mRot;  // +0x14
-    Xform_s0070_8f40() : mRot(g_kIdentity_s0070_8f40)
-    {
-        mVersion = 0;
-        mPos[0] = g_kOrigin_s0070_8f40[0];
-        mPos[1] = g_kOrigin_s0070_8f40[1];
-        mFlags = 0;
-        mPos[2] = g_kOrigin_s0070_8f40[2];
-        mScale = 1.0f;
-    }
+    Matrix9_s0070_8f40 mRot;  // +0x14
     Xform_s0070_8f40& operator=(const Xform_s0070_8f40& o);
 };
+static __forceinline float ScaleOf(const Xform_s0070_8f40& t) { return t.mScale; }
+static __forceinline const Vec3& PositionOf(const Xform_s0070_8f40& t) { return *(const Vec3*)&t.mPos; }
+static __forceinline bool HasRotation(const Xform_s0070_8f40& t) { return (t.mFlags & 2) != 0; }
+static __forceinline const float* RotationOf(const Xform_s0070_8f40& t) { return t.mRot.m; }
+static __forceinline bool Differs(const Xform_s0070_8f40& a, const Xform_s0070_8f40& b)
+{
+    return ScaleOf(a) != ScaleOf(b) || a.mPos.x != b.mPos.x || a.mPos.y != b.mPos.y || a.mPos.z != b.mPos.z || Mat33NotEqual_s0070_8f40(a.mRot.m, b.mRot.m);
+}
 struct XformSource_s0070_8f40 {
     void GetTransform(Xform_s0070_8f40* out);   // 0x007c40f0
 };
@@ -3757,132 +3753,116 @@ struct ScratchCoeffs_s0070_8f40 {
     ScratchCoeffs_s0070_8f40(const Vector4_s0070_8f40* first, const Vector4_s0070_8f40* last);  // 0x00708df0
     ~ScratchCoeffs_s0070_8f40() { if (mpBegin && mpBegin != mpPoolBegin) EAFreeLw_s0070_8f40(mpBegin); }
 };
+static __forceinline const Vector4_s0070_8f40* First(const Config& config) { return config.mAddBegin; }
+static __forceinline int Count(const Config& config) { return (int)(config.mAddEnd - config.mAddBegin); }
 struct IConfigOwner_s0070_8f40 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
-    virtual void Query(uint32_t id, void* out);   // +0x24
+    virtual bool Query(uint32_t id, void* out);   // +0x24
 };
+static __forceinline Vec3 Rotated(const Vec3& p, const float* m)
+{
+    const Vec3 v(p);
+    return Vec3((m[6] * v.z + m[3] * v.y) + m[0] * v.x, (m[1] * v.x + m[7] * v.z) + m[4] * v.y, (m[2] * v.x + m[8] * v.z) + m[5] * v.y);
+}
+static __forceinline Vec3 TransformPoint(const Xform_s0070_8f40& t, Vec3 v)
+{
+    if (t.mFlags & 2)
+        v = Rotated(v, t.mRot.m);
+    v = v * ScaleOf(t);
+    return PositionOf(t) + v;
+}
+static __forceinline Vector4_s0070_8f40 ToVector4(const Vec3& v) { return Vector4_s0070_8f40(v.x, v.y, v.z, v.x); }
+static __forceinline void SetGlobalLight(int index, void* light)
+{
+    g_softDirty_s0070_8f40 |= 1 << (index + 6);
+    g_gsLights_s0070_8f40[index] = light;
+}
 
 // @ 0x00708f40
-void cLightingWorld_s0070_8f40::ApplyGlobalState(void* state)
+// Makes this world's lights current: follows the camera, turns the spherical harmonics and the lights with the world's
+// transform when it has moved, and hands the lights to the shaders.
+void cLightingWorld_s0070_8f40::ApplyGlobalState(void* viewer)
 {
-    XformSource_s0070_8f40* src = (XformSource_s0070_8f40*)state;
-    LoopState_s0070_8f40 st;
-    RGB3_s0070_8f40 amb;
-    amb.r = mAmbient[0];
-    amb.g = mAmbient[1];
-    amb.b = mAmbient[2];
+    RGB3_s0070_8f40 ambient;
+    ambient.r = mAmbient[0];
+    ambient.g = mAmbient[1];
+    ambient.b = mAmbient[2];
     g_softDirty_s0070_8f40 |= 0x20;
-    *(RGB3_s0070_8f40*)g_gsAmbient_s0070_8f40 = amb;
+    *(RGB3_s0070_8f40*)g_gsAmbient_s0070_8f40 = ambient;
 
-    Xform_s0070_8f40 t;
-    src->GetTransform(&t);
-    *(float*)((char*)this + 0xd4) = t.mPos[0];
-    *(float*)((char*)this + 0xd8) = t.mPos[1];
-    *(float*)((char*)this + 0xdc) = t.mPos[2];
+    Xform_s0070_8f40 camera;
+    camera.mFlags = 0;
+    camera.mVersion = 0;
+    camera.mPos.x = g_kOrigin_s0070_8f40[0];
+    camera.mPos.y = g_kOrigin_s0070_8f40[1];
+    camera.mPos.z = g_kOrigin_s0070_8f40[2];
+    camera.mScale = 1.0f;
+    camera.mRot.Assign(g_kIdentity_s0070_8f40);
+    ((XformSource_s0070_8f40*)viewer)->GetTransform(&camera);
+    *(Point3_s0070_8f40*)((char*)this + 0xd4) = camera.mPos;
 
-    Config* cfg = mCfg;
-    if (cfg) {
-        if (*(bool*)((char*)cfg + 0xa4))
-            *(Xform_s0070_8f40*)((char*)this + 0x64) = t;
-        Xform_s0070_8f40* xf = (Xform_s0070_8f40*)((char*)this + 0x64);
-        Xform_s0070_8f40& prev = *(Xform_s0070_8f40*)((char*)this + 0x9c);
-        if (prev.mScale != xf->mScale || prev.mPos[0] != xf->mPos[0] || prev.mPos[1] != xf->mPos[1] ||
-            prev.mPos[2] != xf->mPos[2] || Mat33NotEqual_s0070_8f40(prev.mRot.m, xf->mRot.m)) {
-            if (mInfo.mNumBands != 0 && !mEnabled) {
-                Config* c = mCfg;
-                ScratchCoeffs_s0070_8f40 coeffs(c->mAddBegin, c->mAddBegin + (c->mAddEnd - c->mAddBegin));
-                int n = *(int*)((char*)this + 0x34);
-                RemoveNormalizationConstants_s0070_8f40(n, coeffs.mpBegin);
-                ConvolveCoefficients_s0070_8f40(xf->mRot.m, n, coeffs.mpBegin, &mInfo.mCoeffs[0].x);
-                ApplyNormalizationConstants_s0070_8f40(n, &mInfo.mCoeffs[0].x);
+    if (mCfg) {
+        if (*(const bool*)mCfg->padA4)
+            *(Xform_s0070_8f40*)&mFlags = camera;
+        Xform_s0070_8f40& current = *(Xform_s0070_8f40*)&mFlags;
+        Xform_s0070_8f40& last = *(Xform_s0070_8f40*)pad9c;
+        if (Differs(last, current)) {
+            if (mInfo.mNumBands > 0 && !mEnabled) {
+                ScratchCoeffs_s0070_8f40 coeffs(First(*mCfg), First(*mCfg) + Count(*mCfg));
+                RemoveNormalizationConstants_s0070_8f40(*(const int*)(pad1c + 0x18), coeffs.mpBegin);
+                ConvolveCoefficients_s0070_8f40(m, *(const int*)(pad1c + 0x18), coeffs.mpBegin, &mInfo.mCoeffs[0].x);
+                ApplyNormalizationConstants_s0070_8f40(*(const int*)(pad1c + 0x18), &mInfo.mCoeffs[0].x);
             }
-            cfg = mCfg;
-            if (Bit(cfg->mFlags, 5)) {
-                float vx = cfg->vx, vy = cfg->vy, vz = cfg->vz;
-                float ox = vx, oy = vy, oz = vz;
-                if (xf->mFlags & 2) {
-                    ox = (xf->mRot.m[6] * vz + xf->mRot.m[3] * vy) + xf->mRot.m[0] * vx;
-                    oy = (xf->mRot.m[1] * vx + xf->mRot.m[7] * vz) + xf->mRot.m[4] * vy;
-                    oz = (xf->mRot.m[2] * vx + xf->mRot.m[8] * vz) + xf->mRot.m[5] * vy;
-                }
-                float s = xf->mScale;
-                float px = xf->mPos[0] + ox * s;
-                float py = xf->mPos[1] + oy * s;
-                float pz = xf->mPos[2] + oz * s;
-                ((Light_s0070_8f40*)mSunLight)->mPos = Vector4_s0070_8f40(px, py, pz, px);
+            const Config* const config = mCfg;
+            if (Bit(config->mFlags, 5)) {
+                ((Light_s0070_8f40*)mSunLight)->mPos = ToVector4(TransformPoint(current, *(const Vec3*)&config->vx));
             }
-            {
-                st.off = 0;
-                st.i = 0;
-                unsigned mask = 1;
-                for (int off = 0; off < 0x70; off += 0x1c, st.i++, mask = (mask << 1) | (mask >> 31)) {
-                    if (st.i < 7 && FlagSet(mCfg->mFlags, mask)) {
-                        Config* c = mCfg;
-                        float n1 = -*(float*)((char*)c + off + 0x18);
-                        float n2 = -*(float*)((char*)c + off + 0x1c);
-                        float n3 = -*(float*)((char*)c + off + 0x20);
-                        float ox = n1, oy = n2, oz = n3;
-                        if (xf->mFlags & 2) {
-                            ox = (xf->mRot.m[6] * n3 + xf->mRot.m[3] * n2) + n1 * xf->mRot.m[0];
-                            oy = (xf->mRot.m[1] * n1 + xf->mRot.m[7] * n3) + xf->mRot.m[4] * n2;
-                            oz = (xf->mRot.m[2] * n1 + xf->mRot.m[8] * n3) + xf->mRot.m[5] * n2;
-                        }
-                        Light_s0070_8f40* l = *(Light_s0070_8f40**)((char*)mDirLights.mpBegin + st.off);
-                        st.off += 4;
-                        l->mDir = Vector4_s0070_8f40(ox, oy, oz, ox);
-                    }
+            for (int i = 0, n = 0; i < 4; ++i) {
+                if (((const LightFlags*)&mCfg->mFlags)->test(i)) {
+                    const Vec3 v = -*(const Vec3*)&mCfg->mLights[i].dx;
+                    Vec3 direction(v);
+                    if (current.mFlags & 2)
+                        direction = Rotated(v, current.mRot.m);
+                    Light_s0070_8f40* const light = (Light_s0070_8f40*)mDirLights.mpBegin[n];
+                    light->mDir = ToVector4(direction);
+                    ++n;
                 }
             }
-            *(Xform_s0070_8f40*)((char*)this + 0x9c) = *xf;
+            last = current;
         }
     }
 
-    int count = (int)(mDirLights.mpEnd - mDirLights.mpBegin);
-    unsigned mask = 1;
     int n = 0;
-    for (int i = 0; i < count; i++) {
-        void* l = (void*)mDirLights.mpBegin[i];
-        g_softDirty_s0070_8f40 |= _rotl(mask, 6);
-        g_gsLights_s0070_8f40[i] = l;
-        mask = _rotl(mask, 1);
-        n = count;
-    }
+    const int count = (int)(mDirLights.mpEnd - mDirLights.mpBegin);
+    for (int i = 0; i < count; ++i)
+        SetGlobalLight(n++, (void*)mDirLights.mpBegin[i]);
     if (mSunLight) {
-        g_gsLights_s0070_8f40[n] = (void*)mSunLight;
-        g_softDirty_s0070_8f40 |= 1 << ((n + 6) & 31);
-        n++;
+        SetGlobalLight(n, (void*)mSunLight);
+        ++n;
     }
-    unsigned bit = _rotl(1, n);
-    if (n < 8) {
-        int rest = 8 - n;
-        for (int k = 0; k < rest; k++)
-            g_gsLights_s0070_8f40[n + k] = 0;
-        do {
-            g_softDirty_s0070_8f40 |= _rotl(bit, 6);
-            bit = _rotl(bit, 1);
-            rest--;
-        } while (rest != 0);
-    }
+    for (; n < 8; ++n)
+        SetGlobalLight(n, 0);
 
-    cfg = mCfg;
-    if (!cfg) {
+    if (mCfg) {
+        SetShaderData_s0070_8f40(0x300, 0, 0);
+        if (mInfo.mNumBands > 0)
+            SetShaderData_s0070_8f40(0x219, &mInfo, 1);
+        else
+            SetShaderData_s0070_8f40(0x219, 0, 0);
+        if (mEnabled) {
+            void* value;
+            IConfigOwner_s0070_8f40* const properties = *(IConfigOwner_s0070_8f40**)mCfg;
+            if (properties)
+                properties->Query(0x2478ee4, &value);
+            SetShaderData_s0070_8f40(0x224, *(char**)(pad00 + 0xc) + 0xf8, 1);
+        } else {
+            SetShaderData_s0070_8f40(0x224, 0, 0);
+        }
+    } else {
         SetShaderData_s0070_8f40(0x219, 0, 0);
         SetShaderData_s0070_8f40(0x224, 0, 0);
-        return;
     }
-    SetShaderData_s0070_8f40(0x300, 0, 0);
-    if (mInfo.mNumBands != 0)
-        SetShaderData_s0070_8f40(0x219, &mInfo, 1);
-    else
-        SetShaderData_s0070_8f40(0x219, 0, 0);
-    if (!mEnabled) {
-        SetShaderData_s0070_8f40(0x224, 0, 0);
-        return;
-    }
-    if (*(void**)cfg)
-        ((IConfigOwner_s0070_8f40*)*(void**)cfg)->Query(0x2478ee4, &st);
-    SetShaderData_s0070_8f40(0x224, *(char**)((char*)this + 0xc) + 0xf8, 1);
 }
 
 // @ 0x007094c0
@@ -4344,6 +4324,14 @@ void SP::cLightingManager::RemoveLightingWorld(unsigned int key)
     }
 }
 
+inline cSPVector3 operator*(cSPVector3 v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+
 // @ 0x0070aed0
 void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cPropertyList* props, cRetailLightingConfig* config)
 {
@@ -4356,7 +4344,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     if (props) {
         EA::Variant* camProp;
         if (props->GetProperty(0x100eac6, const_cast<const EA::Variant**>(&camProp)) && camProp->mTypeId == 1)
-            config->mbCameraSpaceLighting = *static_cast<const bool*>(VariantStorage(camProp));
+            config->mbCameraSpaceLighting = *camProp->GetBool();
     }
 
     // skylight colour and strength
@@ -4364,9 +4352,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
         config->mSkylight = AsColorRGB(prop);
         if (props->GetProperty(0x100eab7, const_cast<const EA::Variant**>(&prop))) {
             float s = AsFloat(prop);
-            config->mSkylight.x *= s;
-            config->mSkylight.y *= s;
-            config->mSkylight.z *= s;
+            SetVec3(config->mSkylight, config->mSkylight.x * s, config->mSkylight.y * s, config->mSkylight.z * s);
         }
         config->mFlags.set(4);
     }
@@ -4378,29 +4364,23 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     }
     if (props->GetProperty(0x100eac8, const_cast<const EA::Variant**>(&prop))) {
         const cSPVector3& c = AsVector3(prop);
-        config->mPointLight.color.x = c.x;
-        config->mPointLight.color.y = c.y;
-        config->mPointLight.color.z = c.z;
+        SetVec3(config->mPointLight.color, c.x, c.y, c.z);
     }
     if (props->GetProperty(0x100eac9, const_cast<const EA::Variant**>(&prop)))
-        config->mPointLight.strength = AsFloat(prop);
+        SetFloat(config->mPointLight.strength, AsFloat(prop));
     if (props->GetProperty(0x100eaca, const_cast<const EA::Variant**>(&prop)))
-        config->mPointLight.radius = AsFloat(prop);
+        SetFloat(config->mPointLight.radius, AsFloat(prop));
 
     // directional lights: (dir, colour, strength) keys per light
-    SP::cLight* light = config->mLights;
-    uint32_t i = 0;
-    for (uint32_t key = 0x100eab9; static_cast<int>(key) < 0x100eac5; key += 3) {
-        if (props->GetProperty(key - 1, const_cast<const EA::Variant**>(&prop))) {
+    for (int i = 0; i < 4; ++i) {
+        if (props->GetProperty(0x100eab8 + i * 3, const_cast<const EA::Variant**>(&prop))) {
             config->mFlags.set(i);
-            light->mDir = Normalize(AsVector3(prop));
+            config->mLights[i].mDir = Normalize(AsVector3(prop));
         }
-        if (props->GetProperty(key, const_cast<const EA::Variant**>(&prop)))
-            light->mColor = AsColorRGB(prop);
-        if (props->GetProperty(key + 1, const_cast<const EA::Variant**>(&prop)))
-            light->mStrength = AsFloat(prop);
-        ++i;
-        ++light;
+        if (props->GetProperty(0x100eab9 + i * 3, const_cast<const EA::Variant**>(&prop)))
+            config->mLights[i].mColor = AsColorRGB(prop);
+        if (props->GetProperty(0x100eaba + i * 3, const_cast<const EA::Variant**>(&prop)))
+            config->mLights[i].mStrength = AsFloat(prop);
     }
 
     // explicit SH coefficients
@@ -4438,18 +4418,17 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
             SP::ResourceManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
             SP::FindSHCoeffsFromHDRCubeMap(res.get(), mNumSHBands, coeffs);
             for (int j = 0; j < mNumSHCoeffs; ++j)
-                coeffs[j] *= 256.0f;
+                coeffs[j].m = _mm_mul_ps(coeffs[j].m, _mm_set1_ps(256.0f));
             AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784d9);
         }
     }
 
     // atmosphere phases
     if (props->GetProperty(0x100eacd, const_cast<const EA::Variant**>(&prop)) && prop->mTypeId == 0x33 && (prop->mFlags & 0x10)) {
-        float zh[31];
+        float zh[30];
         int n = VariantCount(prop);
         CalcAtmosphereZH(n, (float const*)(static_cast<const cSPVector4*>(VariantStorage(prop))), mNumSHBands, zh);
-        float k = static_cast<float>(1.0 / sqrt(3.0));
-        cSPVector3 dir = MakeVec3(k, k, k);
+        cSPVector3 dir(cSPVector3(1.0f, 1.0f, 1.0f) * static_cast<float>(1.0 / sqrt(3.0)));
         SP::RotateZHToSH(dir, mNumSHBands, zh, coeffs);
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784e9);
     }
@@ -4463,7 +4442,11 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
         int j;
         for (j = 0; j < mNumSHBands; ++j) {
             float c = zh[j];
-            AddVec3(*reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]), ScaleVec3(hemi[0], c));
+            cSPVector3& d = *reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]);
+            const cSPVector3 s(hemi[0].x * c, hemi[0].y * c, hemi[0].z * c);
+            d.x += s.x;
+            d.y += s.y;
+            d.z += s.z;
         }
         for (j = 0; j < mNumSHBands; ++j) {
             if (j & 1) zh[j] = -zh[j];
@@ -4471,15 +4454,12 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
         if (count == 1) {
             for (j = 0; j < mNumSHBands; ++j) {
                 float c = zh[j];
-                AddVec3(*reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]), MakeVec3(c, c, c));
+                AddVec3(*reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]), ScaleVec3(cSPVector3(1.0f, 1.0f, 1.0f), c));
             }
         } else {
             for (j = 0; j < mNumSHBands; ++j) {
                 float c = zh[j];
-                float* d = reinterpret_cast<float*>(&coeffs[(j + 1) * j]);
-                d[0] += c * hemi[1].x;
-                d[1] += hemi[1].y * c;
-                d[2] += hemi[1].z * c;
+                AddVec3(*reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]), ScaleVec3(hemi[1], c));
             }
         }
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784f9);
@@ -4490,29 +4470,34 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     if (SP::FUN_006a0a00(props, 0x566cae9, &count, &cones)) {
         count &= ~1;
         memset(coeffs, 0, sizeof(coeffs));
-        SseVec4 zero(0.0f, 0.0f, 0.0f, 0.0f);
-        for (int j = 0; j < count; j += 2) {
+        for (uint32_t j = 0; static_cast<int>(j) < count; j += 2) {
+            SseVec4 zero(0.0f, 0.0f, 0.0f, 0.0f);
             SseVec4 tmp(cones[j].x, cones[j].y, cones[j].z, cones[j].w);
             tmp.w = zero.x;
-            SseVec4 color = tmp;
-            cSPVector3 dir = MakeVec3(cones[j + 1].x, cones[j + 1].y, cones[j + 1].z);
+            SseVec4 color;
+            color.m = _mm_load_ps(&tmp.x);
+            cSPVector3 dir;
+            dir.x = cones[j + 1].x;
+            dir.y = cones[j + 1].y;
+            dir.z = cones[j + 1].z;
             float intensity = cones[j].w;
             float zh[7];
             CalcConeZH(cones[j + 1].w, zh);
-            SP::RotateZHToSHAdd(dir, mNumSHBands, intensity * color, zh, coeffs);
+            color *= intensity;
+            SP::RotateZHToSHAdd(dir, mNumSHBands, color, zh, coeffs);
         }
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x5678419);
     }
 
     // ground bounce
+    cSPColorRGB diffuse;
     if (!config->mSHCoeffs.empty()) {
-        cSPColorRGB diffuse;
         if (SP::GetPropertyAsColorRGB(props, 0x100eace, &diffuse)) {
             cSPColorRGB specular = kColorWhite;
             SP::GetPropertyAsColorRGB(props, 0x100eacf, &specular);
-            SP::SP_AddGroundBounce(mNumSHBands, config->mSHCoeffs.mpBegin,
-                            SseVec4(diffuse.x, diffuse.y, diffuse.z, 1.0f),
-                            SseVec4(specular.x, specular.y, specular.z, 1.0f));
+            const SseVec4 d(diffuse.x, diffuse.y, diffuse.z, 1.0f);
+            const SseVec4 s(specular.x, specular.y, specular.z, 1.0f);
+            SP::SP_AddGroundBounce(mNumSHBands, config->mSHCoeffs.mpBegin, d, s);
         }
     }
     if (!config->mSHCoeffs.empty())
@@ -4529,17 +4514,11 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     SP::GetPropertyAsVector4(props, 0x2478edd, &config->mColourPhaseAdd[1]);
     SP::GetPropertyAsVector4(props, 0x2478ede, &config->mColourPhaseAdd[2]);
     GetFloatProperty(props, 0x2478edf, &config->mSunStart);
-    {
-        EA::Variant* p;
-        if (props->GetProperty(0x2478ee0, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mSunInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
-    }
+    if (GetFloatProperty(props, 0x2478ee0, &config->mSunInvRange))
+        config->mSunInvRange = Reciprocal(config->mSunInvRange);
     GetFloatProperty(props, 0x2478ee1, &config->mNightStart);
-    {
-        EA::Variant* p;
-        if (props->GetProperty(0x2478ee2, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mNightInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
-    }
+    if (GetFloatProperty(props, 0x2478ee2, &config->mNightInvRange))
+        config->mNightInvRange = Reciprocal(config->mNightInvRange);
     SP::GetPropertyAsVector2(props, 0x49b94d5, &config->mCelThreshold);
     SP::GetPropertyAsVector2(props, 0x49b94d6, &config->mCelRange);
     {
@@ -5245,108 +5224,6 @@ char MsgRegOwner::MsgRegister()
         ((MsgReg*)ms)->a8(handler, 0xf62def);
     }
     return 1;}
-
-// @ 0x007831d0
-void CalcConeZH(float x, float* out)
-{
-    float* __restrict outp = out;
-    float x2 = x * x;
-    float x3 = x2 * x;
-    float x4 = x2 * x2;
-    float x5 = x3 * x2;
-    // Bump SYM.key(omx2) above SYM.key(kConeZHC1) so OptLeftWeightTree keeps omx2 * kConeZHC1.
-    int d0=0,d1=0,d2=0,d3=0,d4=0,d5=0,d6=0,d7=0,d8=0,d9=0;
-    int d10=0,d11=0,d12=0,d13=0,d14=0,d15=0,d16=0,d17=0,d18=0,d19=0;
-    int d20=0,d21=0,d22=0,d23=0,d24=0,d25=0,d26=0,d27=0,d28=0,d29=0;
-    float omx2 = 1.0f - x2;
-    outp[0] = (((1.0f - x) * kConeZHC0) * kSHInvFourPi) * 2.0f;
-    float f6 = omx2 * kConeZHC1;
-    double f4p = 0.5 - (x2 * 7.5 + ((x3 * x3) * 10.5f - x4 * 17.5f));
-    float f4 = static_cast<float>(f4p) * kConeZHC2;
-    outp[1] = (omx2 * kConeZHC3) * kSHInvFourPi;
-    outp[5] = (f4 * kSHInvFourPi) * 2.0f;
-    outp[2] = ((f6 * kSHInvFourPi) * x) * 2.0f;
-    float f3 = ((x3 * 10.0f - x5 * 7.0f) - x * 3.0f) * kConeZHC4;
-    outp[3] = ((((6.0f - x2 * 5.0f) * x2 - 1.0f) * kConeZHC5) * kSHInvFourPi) * 0.5f;
-    outp[4] = (f3 * kSHInvFourPi) * 2.0f;
-    outp[6] = ((static_cast<float>(-((x3 * 35.0f + ((x4 * x3) * 33.0f - x5 * 63.0)) - x * 5.0f)) * kConeZHC6) * kSHInvFourPi) * 2.0f;
-}
-
-// @ 0x00783380
-void CalcHemisphereZH(float* out)
-{
-    if ((gHemiZHInitFlags & 1) == 0) {
-        gHemiZHInitFlags |= 1;
-        gHemiZH0 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi)));
-        gHemiZH2 = 0;
-        gHemiZH4 = 0;
-        gHemiZH6 = 0;
-        gHemiZH1 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand1Scale)));
-        gHemiZH3 = -static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand2Scale)));
-        gHemiZH5 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand3Scale)));
-    }
-    struct SH7 { float v[7]; };
-    *reinterpret_cast<SH7*>(out) = *reinterpret_cast<SH7*>(&gHemiZH0);
-}
-
-static __forceinline __m128 SplatFloat(float f) { return _mm_set_ps1(f); }
-
-// Turns the coefficient pair (lo, hi) = (-m, +m) of a band; c and s are the cosine and sine of m times the angle.
-static __forceinline void RotatePair(__m128& lo, __m128& hi, float c, float s)
-{
-    __m128 newLo = _mm_mul_ps(lo, SplatFloat(c));
-    newLo = _mm_add_ps(newLo, _mm_mul_ps(hi, SplatFloat(s)));
-    __m128 newHi = _mm_mul_ps(hi, SplatFloat(c));
-    newHi = _mm_sub_ps(newHi, _mm_mul_ps(lo, SplatFloat(s)));
-    hi = newHi;
-    lo = newLo;
-}
-
-// The same rotation, with the cosine and sine read from the table at each use.
-static __forceinline void RotateTablePair(__m128& lo, __m128& hi, const float& c, const float& s)
-{
-    __m128 newHi = _mm_mul_ps(SplatFloat(c), hi);
-    const __m128 loSine = _mm_mul_ps(SplatFloat(s), lo);
-    __m128 newLo = _mm_mul_ps(SplatFloat(s), hi);
-    const __m128 loCosine = _mm_mul_ps(SplatFloat(c), lo);
-    newHi = _mm_sub_ps(newHi, loSine);
-    newLo = _mm_add_ps(newLo, loCosine);
-    hi = newHi;
-    lo = newLo;
-}
-
-// Rotates the spherical-harmonics coefficients v (n bands of four-component vectors) by angle around the z axis.
-// @ 0x00783410
-void RotateSHAroundZ(float angle, int n, float* v)
-{
-    if (n < 2)
-        return;
-    __m128* __restrict band = reinterpret_cast<__m128*>(v) + 1;
-    __m128& first = band[0];
-    __m128& last = band[2];
-    const float cosine = cosf(angle);
-    const float sine = sinf(angle);
-    RotatePair(first, last, cosine, sine);
-    if (n < 3)
-        return;
-
-    float table[256];   // cosine and sine of 1, 2, 3.. times the angle
-    table[0] = cosine;
-    table[1] = sine;
-    int next = 2;
-    for (int i = 2; i < n; ++i) {
-        table[next] = table[next - 2] * cosine - table[next - 1] * sine;
-        table[next + 1] = table[next - 2] * sine + table[next - 1] * cosine;
-        band += 2 * i - 1;
-        next += 2;
-        for (int k = 0; k < i; ++k) {
-            const float* const multiple = &table[2 * (i - k - 1)];
-            __m128& hi = band[2 * i - k];
-            __m128& lo = band[k];
-            RotateTablePair(lo, hi, multiple[0], multiple[1]);
-        }
-    }
-}
 
 // @ 0x00926840
 void LightMemPool::SetTopAndLink(uint32_t* p, char link)
@@ -6241,15 +6118,7 @@ __declspec(noinline) void LightMemPool::Release(int param)
 }
 
 // globals this file uses, with the values the game starts with
-float kSHBand1Scale = 0.75f;  // 0x01485544
 uint32_t g_cfgAmbient[3];  // 0x01629884
-float gHemiZH0 = 0.0f;  // 0x01633e4c
-float gHemiZH1 = 0.0f;  // 0x01633e50
-float gHemiZH2 = 0.0f;  // 0x01633e54
-float gHemiZH3 = 0.0f;  // 0x01633e58
-float gHemiZH4 = 0.0f;  // 0x01633e5c
-float gHemiZH5 = 0.0f;  // 0x01633e60
-float gHemiZH6 = 0.0f;  // 0x01633e64
 
 // @ 0x0120fa50 __unwindfunclet$?create@SlotVecEnv@@QAEIABUcEnvLightingCacheEntry@SP@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0070c090)

@@ -88,7 +88,9 @@ namespace s00ad3190 { struct Component; int FUN_00ad3190(Component* c); }
 namespace s00ad3f10 { int FUN_00ad4550(int* a, char b); }
 namespace s00adaad0 {
 void __fastcall FUN_00adb0b0(void* self, int, unsigned int wanted);
-char __fastcall FUN_00adb1b0(void* self, int, unsigned int key, unsigned int* out);
+struct CinematicObjects {                           // the cinematic manager, seen by its object lookup
+    bool Find(unsigned int key, unsigned int* out); // 0x00adb1b0
+};
 int __fastcall FUN_00adb250(void* self, int, unsigned int key, unsigned int wanted);
 char __fastcall FUN_00adb2a0(void* self, int, unsigned int a, unsigned int b);
 void __stdcall FUN_00adb680(void* list, unsigned int count);
@@ -582,7 +584,7 @@ struct cXformObject {
 struct cCinematicManager {
     uint32_t pad[0x148 / 4];
     bool LookupTarget(uint32_t id, cActionTarget* out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)out); }       // 0x00ADB2A0
-    bool LookupObject(uint32_t id, cXformObject** out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int*))&::s00adaad0::FUN_00adb1b0)(this, id, (unsigned int*)out); }       // 0x00ADB1B0
+    bool LookupObject(uint32_t id, cXformObject** out) { return ((::s00adaad0::CinematicObjects*)this)->Find(id, (unsigned int*)out); }       // 0x00ADB1B0
 };
 cCinematicManager* CinematicManager();                          // 0x00B3D4D0
 
@@ -699,7 +701,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     }
     case 2: {
         cXformObject* ref = 0;
-        if (!((bool(__thiscall*)(void*, uint32_t, cXformObject**))&::s00adaad0::FUN_00adb1b0)(CinematicManager(), id, &ref))
+        if (!((::s00adaad0::CinematicObjects*)CinematicManager())->Find(id, (unsigned int*)&ref))
             return out;
         XformMsg msg;
         ref->GetTransform_s00ad0000(&msg);
@@ -1699,7 +1701,7 @@ int FUN_00ad4550(int* param_1, char param_2)
                     int targetID = 0;
                     cActionTarget target2;
                     target2.m_00ad7940();
-                    if (!((bool(__thiscall*)(void*, int, int*))&::s00adaad0::FUN_00adb1b0)(::SP::TribeRelationshipManager(), s->mA78, &targetID))
+                    if (!((::s00adaad0::CinematicObjects*)::SP::TribeRelationshipManager())->Find(s->mA78, (unsigned int*)&targetID))
                         ::s00ad20e0::FUN_00ad2650((void*)s->mA78, &target2);
                     int noun = FUN_00ad2710(&target2.mpObject);
                     if (targetID || noun) {
@@ -2193,11 +2195,13 @@ CmdObjP::CmdObjP() {
 }
 } // namespace s00ad5ac0
 
+struct cAction;
+int ResolveActionTarget(cAction* pAction);   // 0x00ad4b60, SPGonzago/SPCinematicActions.cpp
+
 namespace s00ad4b60 {
 // Slice s00ad4b60. Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 typedef unsigned char byte;
 void* __fastcall EditorResourceCtor(void* p);
-void FUN_00ad4b60();
 extern "C" long _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -2337,7 +2341,7 @@ void CmdAddActor::Execute(void* pArgs)
         pRes->mHandle.mpObject = pCmd;
         if (pOld) VCALL0(pOld, 0x04);
     }
-    pRes->mCallback = (void*)&FUN_00ad4b60;
+    pRes->mCallback = (void*)&::ResolveActionTarget;
     RefHandle* pHandle = &pRes->mHandle;
     if ((pMsg->mFlags & 1) && pMsg->mRefSlot) VCALL0(pMsg->mRefSlot, 0x04);
     pMsg->mRefSlot = pHandle;
@@ -3046,7 +3050,7 @@ struct cCinematicManager {
     unsigned char pad_14c[0x1A8 - 0x14C];
     unsigned int mEntryFlag;
     bool LookupTarget(unsigned int id, cActionTarget* out);
-    bool LookupObject(unsigned int id, struct cXformObject** out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int*))&::s00adaad0::FUN_00adb1b0)(this, id, (unsigned int*)out); }
+    bool LookupObject(unsigned int id, struct cXformObject** out) { return ((::s00adaad0::CinematicObjects*)this)->Find(id, (unsigned int*)out); }
     void* FindContext(unsigned int type, unsigned int key);
     void AddContext(unsigned int type, void* context, unsigned int key);
     bool IsInScene(cSpatialObject* object);
@@ -5862,9 +5866,9 @@ void __fastcall FUN_00adb0b0(void* self, int, unsigned int wanted)
 }
 
 // @ 0x00adb1b0
-char __fastcall FUN_00adb1b0(void* self, int, unsigned int key, unsigned int* out)
+bool CinematicObjects::Find(unsigned int key, unsigned int* out)
 {
-    char* s = (char*)self;
+    char* s = (char*)this;
     Iter it;
     HTbl* h = (HTbl*)(s + 0x90);
     h->Find(&it, &key);
@@ -6146,12 +6150,28 @@ extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
 
 struct Vector3_s00adbca0 { float x, y, z; };
+__forceinline float SquareRoot(float v) { return (float)sqrt(v); }
+// A vector that is copied component by component.
+struct PoseVector : Vector3_s00adbca0 {
+    PoseVector(float a, float b, float c) { x = a; y = b; z = c; }
+    PoseVector(const Vector3_s00adbca0& v) { x = v.x; y = v.y; z = v.z; }
+    PoseVector(const PoseVector& v) { x = v.x; y = v.y; z = v.z; }
+};
+__forceinline PoseVector Scaled(const Vector3_s00adbca0& v, float s) { return PoseVector(v.x * s, v.y * s, v.z * s); }
+__forceinline void StoreVector(Vector3_s00adbca0& out, const Vector3_s00adbca0& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
 struct QuatData { float x, y, z, w; };
 struct Quat : QuatData { Quat(const Quat& o) { x = o.x; y = o.y; z = o.z; w = o.w; } Quat() {} Quat(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; } };
 struct Box { float minX, minY, minZ, maxX, maxY, maxZ; };
 
 struct Matrix3 {
     float m[9];
+    // Row vector times matrix.
+    __forceinline PoseVector Rotate(const Vector3_s00adbca0& v) const
+    {
+        return PoseVector(v.z * m[6] + v.y * m[3] + v.x * m[0],
+                          v.z * m[7] + v.y * m[4] + v.x * m[1],
+                          v.z * m[8] + v.y * m[5] + v.x * m[2]);
+    }
     Matrix3& Assign(const Matrix3& o) { return *(Matrix3*)&((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const ::rw::math::fpu::Matrix33Template<float, 0>*)&o); }   // 0x0041cb40
 };
 
@@ -6162,9 +6182,10 @@ extern Vector3_s00adbca0 g_167a548;                        // 0x0167a548
 struct Transform_s00adbca0 {
     uint16_t flags;
     uint16_t mod;
-    Vector3_s00adbca0  pos;
+    PoseVector pos;
     float    scale;
     Matrix3  rot;
+    __forceinline Transform_s00adbca0() : flags(0), mod(0), pos(g_167a5a4), scale(1.0f) { rot.Assign(g_167a5b0); }
 };
 
 // Object found by id; vtable slots as used here.
@@ -6210,12 +6231,17 @@ struct HolderData {
 // Placer::GetPose builds its pose holders inline (retail has the stores there).
 struct Holder : HolderData {
     ~Holder() { if (obj) obj->Release(); }
-    Holder()
+    __forceinline Holder()
     {
-        pos = g_167a548;
-        rot = Quat(0.0f, 0.0f, 0.0f, 0.0f);
+        pos.x = g_167a548.x;
+        pos.y = g_167a548.y;
+        pos.z = g_167a548.z;
+        sc[0] = 1.0f;
+        sc[1] = 1.0f;
+        sc[2] = 1.0f;
+        sc[3] = 1.0f;
         obj = 0;
-        sc[0] = sc[1] = sc[2] = sc[3] = *(float*)&kOne;
+        rot = Quat(0.0f, 0.0f, 0.0f, 0.0f);
     }
 };
 // Placer::UpdateTarget calls cActionTarget's constructor.
@@ -6283,10 +6309,13 @@ public:
     Cfg*     cfg;                                    // +0x16c
 
     bool Lookup(uint32_t id, HolderData* h) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)h); }             // 0x00adb2a0
-    bool LookupSource(uint32_t id, IPoseSource** out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int*))&::s00adaad0::FUN_00adb1b0)(this, id, (unsigned int*)out); }   // 0x00adb1b0
+    __forceinline bool LookupRef(const uint32_t& id, HolderData* h) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)h); }             // 0x00adb2a0
+    bool LookupSource(uint32_t id, IPoseSource** out) { return ((::s00adaad0::CinematicObjects*)this)->Find(id, (unsigned int*)out); }   // 0x00adb1b0
     void GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float* outB, float* outC);   // 0x00adbca0
     int UpdateTarget();                             // 0x00adc490
 };
+
+__forceinline void StoreQuat(Quat& out, const Quat& q) { out.x = q.x; out.y = q.y; out.z = q.z; out.w = q.w; }
 
 // @ 0x00adbca0
 void Placer::GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float* outB, float* outC)
@@ -6298,9 +6327,8 @@ void Placer::GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float
     Holder h2;
     bool found2 = false;
     if (cfg->id2 != 0)
-        found2 = Lookup(cfg->id2, &h2);
+        found2 = LookupRef(cfg->id2, &h2);
 
-    Vector3_s00adbca0 tmp;
     if (found1) {
         const Vector3_s00adbca0* p = h1.obj ? h1.obj->GetPosition() : &h1.pos;
         *outPos = *p;
@@ -6308,83 +6336,84 @@ void Placer::GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float
         *outRot = *q;
         *outA = h1.obj ? h1.obj->GetScaleA() : h1.sc[0];
         *outB = h1.obj ? h1.obj->GetScaleB() : h1.sc[1];
+        float height;
         if (h1.obj) {
             const Box* b = h1.obj->GetBounds();
-            *outC = b->maxZ - b->minZ;
+            height = b->maxZ - b->minZ;
         } else {
-            *outC = h1.sc[3];
+            height = h1.sc[3];
         }
+        *outC = height;
         if (found2) {
             *outA = h2.obj ? h2.obj->GetScaleA() : h2.sc[0];
             *outB = h2.obj ? h2.obj->GetScaleB() : h2.sc[1];
         }
         if (cfg->mode == 1) {
-            *outPos = *h1.ad7b90(&tmp);
+            Vector3_s00adbca0 location;
+            *outPos = *h1.ad7b90(&location);
         } else if (cfg->mode == 2) {
-            float x = outPos->x, y = outPos->y, z = outPos->z;
-            float inv = (float)(1.0 / sqrt(z * z + x * x + y * y));
-            tmp.x = inv * x;
-            tmp.y = inv * y;
-            tmp.z = z * inv;
+            const float inv = 1.0f / SquareRoot(outPos->x * outPos->x + outPos->y * outPos->y + outPos->z * outPos->z);
+            const PoseVector up(Scaled(*outPos, inv));
             TerrainMapSet* ts = PlanetModel()->terrain->GetMapSet();
-            float h = ts->GetHeightAt(outPos);
-            float r = ts->waterHeight * ts->maxHeight + ts->radius;
-            const float& m = (r < h) ? h : r;
-            outPos->x = tmp.x * m;
-            outPos->y = tmp.y * m;
-            outPos->z = tmp.z * m;
+            float ground = ts->GetHeightAt(outPos);
+            float water = ts->waterHeight * ts->maxHeight + ts->radius;
+            const float& radius = (water < ground) ? ground : water;
+            StoreVector(*outPos, Scaled(up, radius));
         }
         if (cfg->mode != 2 && GetUniverseContext() == 0) {
-            if (PlanetModel()->IsPositionBelowSurface(outPos))
-                *outPos = *PlanetModel()->b81630(&tmp, outPos);
+            if (((PlanetMdl*)::SP::PlanetModel())->IsPositionBelowSurface(outPos)) {
+                Vector3_s00adbca0 surface;
+                *outPos = *((PlanetMdl*)::SP::PlanetModel())->b81630(&surface, outPos);
+            }
         }
-    } else if (!haveSrc) {
-        *outPos = cfg->defPos;
-        Quat q(0.0f, 0.0f, 0.0f, 1.0f);
-        *outRot = q;
-    } else {
+    } else if (haveSrc) {
         PlanetMdl* pm = PlanetModel();
         Transform_s00adbca0 xf;
-        xf.pos = g_167a5a4;
-        xf.flags = 0;
-        xf.mod = 0;
-        xf.scale = 1.0f;
-        xf.rot.Assign(g_167a5b0);
         src->GetTransform(&xf);
         *outPos = xf.pos;
-        Quat qtmp;
-        *outRot = *QuaternionFromMatrix33(&qtmp, &xf.rot, 0.0f);
-        if (cfg->mode == 2 && pm && pm->terrain)
-            *outPos = *pm->b82b40(&tmp, outPos, 0);
+        {
+            Quat rotation;
+            StoreQuat(*outRot, *QuaternionFromMatrix33(&rotation, &xf.rot, 0.0f));
+        }
+        if (cfg->mode == 2 && pm && pm->terrain) {
+            Vector3_s00adbca0 surface;
+            *outPos = *pm->b82b40(&surface, outPos, 0);
+        }
+    } else {
+        const Cfg* c = cfg;
+        *outPos = c->defPos;
+        *outRot = Quat(0.0f, 0.0f, 0.0f, 1.0f);
     }
 
-    Cfg* c = cfg;
-    float ox = c->ofs.x, oy = c->ofs.y, oz = c->ofs.z;
-    if (c->scaleXY) {
-        ox = *outA * ox;
-        oy = *outA * oy;
+    float ox = cfg->ofs.x, oy = cfg->ofs.y, oz = cfg->ofs.z;
+    if (cfg->scaleXY) {
+        const float s = *outA;
+        ox *= s;
+        oy *= s;
     }
+    const Cfg* c = cfg;
     if (c->useB && c->useC) {
-        float b = *outB, cc = *outC;
-        oz = ((b > cc) ? b : cc) * oz;
+        const float b = *outB, h = *outC;
+        oz *= (b > h) ? b : h;
     } else if (c->useB) {
-        oz = *outB * oz;
+        oz *= *outB;
     } else if (c->useC) {
-        oz = *outC * oz;
+        oz *= *outC;
     }
-    ox = c->ofs2.x + ox;
-    oy = c->ofs2.y + oy;
-    oz = c->ofs2.z + oz;
+    float offset[3];
+    offset[0] = c->ofs2.x + ox;
+    offset[1] = c->ofs2.y + oy;
+    offset[2] = c->ofs2.z + oz;
     if (!IsInvalidQuat(outRot)) {
-        float mbuf[9];
-        const float* M = QuatToMatrix((Matrix3*)mbuf, outRot)->m;
-        outPos->y = outPos->y + ((M[7] * oz + M[4] * oy) + M[1] * ox);
-        outPos->x = outPos->x + ((M[6] * oz + M[3] * oy) + M[0] * ox);
-        outPos->z = outPos->z + ((M[8] * oz + M[5] * oy) + M[2] * ox);
+        Matrix3 mbuf;
+        const PoseVector r = QuatToMatrix(&mbuf, outRot)->Rotate(*(const Vector3_s00adbca0*)offset);
+        outPos->x += r.x;
+        outPos->y += r.y;
+        outPos->z += r.z;
     } else {
-        outPos->x = outPos->x + ox;
-        outPos->y = outPos->y + oy;
-        outPos->z = outPos->z + oz;
+        outPos->x += offset[0];
+        outPos->y += offset[1];
+        outPos->z += offset[2];
     }
 }
 

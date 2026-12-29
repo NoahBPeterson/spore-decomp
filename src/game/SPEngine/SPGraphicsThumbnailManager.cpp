@@ -5194,88 +5194,83 @@ void SP::cThumbnailManager::FrameBoundingBoxPalette(const cSPBoundingBox& captur
     viewer->SetBasisPtr(&camXForm);
 }
 
-// @ 0x007b55f0
-void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float yaw)
+static inline void SetTranslation(XForm& camera, const Vector3_s007b_55f0& position)
 {
-    if (!v)
+    camera.pos = position;
+    camera.flags |= 4;
+    ++camera.rev;
+}
+// @ 0x007b55f0
+// Turns the viewer by yaw and backs it off along its view axis until the bounds fit in its frustum.
+void __stdcall FitViewerToBounds(const float* pBounds, FitViewer* viewer, int target, float yaw)
+{
+    if (!viewer)
         return;
-    FitDevice* dev = ((FitApp*)::SP::App())->GetDevice();
-    int prev = dev->GetCurrent();
-    if (!dev->Select(target))
+    FitDevice* const device = ((FitApp*)::SP::App())->GetDevice();
+    const int previous = device->GetCurrent();
+    if (!device->Select(target))
         return;
-    v->SetAspectRatio(1.0f);
-    dev->GetScene()->Attach(0, v);
-    dev->Select(prev);
-    XForm xf;
-    xf.flags = 0;
-    xf.rev = 0;
-    xf.pos.x = g_defaultPosX;
-    xf.pos.y = g_defaultPosY;
-    xf.pos.z = g_defaultPosZ;
-    xf.scale = 1.0f;
-    xf.m.Assign(g_identityBasis);
-    v->GetTransform((cSPTransform*)&xf);
-    reinterpret_cast<XForm2&>(xf).PreRotateY(yaw);
-    Vector3_s007b_55f0 np = xf.pos;
-    Matrix3 m2;
-    m2.Assign(xf.m);
-    float len = sqrtf(m2.row1.z * m2.row1.z + m2.row1.y * m2.row1.y + m2.row1.x * m2.row1.x + 1e-8f);
-    float inv = 1.0f / len;
-    Vector3_s007b_55f0 dir(m2.row1.x * inv, m2.row1.y * inv, m2.row1.z * inv);
-    v->SetAspectRatio(1.0f);
-    v->SetViewAngleY(50.0f);
-    v->SetNearClip(0.01f);
-    float ex = b[3] - b[0];
-    float ey = b[4] - b[1];
-    float ez = b[5] - b[2];
-    float r = sqrtf(ey * ey + (ez * ez + ex * ex)) * 0.5f;
-    _ReadWriteBarrier();
-    float cx = (b[3] + b[0]) * 0.5f;
-    float cy = (b[4] + b[1]) * 0.5f;
-    float cz = (b[5] + b[2]) * 0.5f;
-    xf.flags |= 4;
-    xf.rev++;
-    np.x = cx - dir.x * r;
-    np.y = cy - dir.y * r;
-    np.z = cz - dir.z * r;
-    xf.pos = np;
-    v->SetBasisPtr(&xf);
-    for (unsigned k = 0; k < 5000; k++) {
-        Mat16 vp = *(const Mat16*)&v->mWorldToClipTransform;
+    viewer->SetAspectRatio(1.0f);
+    device->GetScene()->Attach(0, viewer);
+    device->Select(previous);
+
+    XForm camera;
+    camera.flags = 0;
+    camera.rev = 0;
+    camera.pos.x = g_defaultPosX;
+    camera.pos.y = g_defaultPosY;
+    camera.pos.z = g_defaultPosZ;
+    camera.scale = 1.0f;
+    camera.m.Assign(g_identityBasis);
+    viewer->GetTransform((cSPTransform*)&camera);
+    reinterpret_cast<XForm2&>(camera).PreRotateY(yaw);
+    Vector3_s007b_55f0 position = camera.pos;
+    Matrix3 rotation;
+    rotation.Assign(camera.m);
+    float inverse = sqrtf(rotation.row1.z * rotation.row1.z + rotation.row1.y * rotation.row1.y + rotation.row1.x * rotation.row1.x + 1e-8f);
+    inverse = 1.0f / inverse;
+    const Vector3_s007b_55f0 axis(rotation.row1.x * inverse, rotation.row1.y * inverse, rotation.row1.z * inverse);
+    viewer->SetAspectRatio(1.0f);
+    viewer->SetViewAngleY(50.0f);
+    viewer->SetNearClip(0.01f);
+
+    const Bounds6_s007b_55f0& bounds = reinterpret_cast<const Bounds6_s007b_55f0&>(*pBounds);
+    const Vector3_s007b_55f0 size = Sub(bounds.mx, bounds.mn);
+    float distance = sqrtf(size.y * size.y + (size.z * size.z + size.x * size.x)) * 0.5f;
+    const Vector3_s007b_55f0 center = Scale(Add(bounds.mx, bounds.mn), 0.5f);
+    SetVec(position, Sub(center, Scale(axis, distance)));
+    SetTranslation(camera, position);
+    viewer->SetBasisPtr(&camera);
+    for (unsigned int i = 0; i < 5000; ++i) {
+        const Mat16 view = *(const Mat16*)&viewer->mWorldToClipTransform;
         cFrustumCull cull;
-        cull.Setup(vp.m);
-        unsigned res = cull.FrustumTestSphere(b, b + 3, 0);
-        if (res & 0xc0)
+        cull.Setup(view.m);
+        const unsigned int planes = cull.FrustumTestSphere(pBounds, pBounds + 3, 0);
+        if (planes & 0xc0)
             return;
-        bool nb0 = !(res & 1);
-        bool nb1 = !((res >> 1) & 1);
-        bool nb2 = !((res >> 2) & 1);
-        bool nb3 = !((res >> 3) & 1);
-        bool nb4 = !((res >> 4) & 1);
-        bool nb5 = !((res >> 5) & 1);
-        if ((nb0 && nb1) || (nb2 && nb3)) {
-            r = r * 1.01f;
-            np.x = cx - dir.x * r;
-            np.y = cy - dir.y * r;
-            np.z = cz - dir.z * r;
-        } else {
-            if (nb4 || nb5)
-                continue;
-            if (nb0)
-                np.x = np.x - 0.1f;
-            else if (nb1)
-                np.x = np.x + 0.1f;
-            if (nb2)
-                np.y = np.y - 0.1f;
-            else if (nb3)
-                np.y = np.y + 0.1f;
-            else if (!(nb0 || nb1))
-                continue;
+        const bool outside0 = !(planes & 1);
+        const bool outside1 = !((planes >> 1) & 1);
+        const bool outside2 = !((planes >> 2) & 1);
+        const bool outside3 = !((planes >> 3) & 1);
+        const bool outside4 = !((planes >> 4) & 1);
+        const bool outside5 = !((planes >> 5) & 1);
+        if ((outside0 && outside1) || (outside2 && outside3)) {
+            distance *= 1.01f;
+            SetVec(position, Sub(center, Scale(axis, distance)));
+            SetTranslation(camera, position);
+            viewer->SetBasisPtr(&camera);
+        } else if (!outside4 && !outside5 && (outside0 || outside1 || outside2 || outside3)) {
+            if (outside0)
+                SetVec(position, Sub(position, Vector3_s007b_55f0(0.1f, 0.0f, 0.0f)));
+            else if (outside1)
+                SetVec(position, Add(position, Vector3_s007b_55f0(0.1f, 0.0f, 0.0f)));
+            if (outside2)
+                SetVec(position, Sub(position, Vector3_s007b_55f0(0.0f, 0.1f, 0.0f)));
+            else if (outside3)
+                SetVec(position, Add(position, Vector3_s007b_55f0(0.0f, 0.1f, 0.0f)));
+            SetTranslation(camera, position);
+            viewer->SetBasisPtr(&camera);
         }
-        xf.flags |= 4;
-        xf.rev++;
-        xf.pos = np;
-        v->SetBasisPtr(&xf);
     }
 }
 

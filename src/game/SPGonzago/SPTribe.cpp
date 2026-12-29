@@ -5004,7 +5004,7 @@ __declspec(noinline) int __fastcall Tribe_GetMaxPopulation(Tribe* pSelf)
 }
 
 // @ 0x00c8eb50
-bool __fastcall F8eb50(Tribe* pSelf, int, Vec3* pOut)
+bool __fastcall GetTribeSpeciesKey(Tribe* pSelf, int, Vec3* pOut)
 {
     Grid* pGrid = (Grid*)pSelf->mpGrid_18cc;
     if (pGrid != 0) {

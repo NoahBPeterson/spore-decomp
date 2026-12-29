@@ -1446,7 +1446,7 @@ public:
 	virtual void* onStackOverflow(int nbytes);
 	virtual void onStackUnderflow(void* p);
 
-	void* allocateChunk(int nbytes, int cl);
+	__forceinline void* allocateChunk(int nbytes, int cl) { return ((hkThreadMemory*)this)->allocateChunk(nbytes, cl); }
 	__forceinline void deallocateChunk(void* p, int nbytes, int cl) { ((hkThreadMemory*)this)->deallocateChunk(p, nbytes, cl); }
 
 	void* allocateStack(int nbytes)
@@ -1539,297 +1539,219 @@ static __forceinline hkCollisionAgent* migCreatePartnerAgent(const hkCdBody_s010
 	return hkNullAgent_getNullAgent();
 }
 
-// The two partner-preparation members are not declared in the shared header; a trivial derived class carries them.
-class hkBvTreeAgentPrepare : public hkBvTreeAgent
+// Array steps the partner update is made of.
+template <typename T> static __forceinline void arrayCopy(T* dst, const T* src, int n) { for (int i = 0; i < n; i++) dst[i] = src[i]; }
+template <typename T> static __forceinline void arrayCopyBackwards(T* dst, const T* src, int n) { for (int i = n - 1; i >= 0; i--) dst[i] = src[i]; }
+template <typename T> static __forceinline void arrayReserve(hkArray<T>& a, int n)
 {
-public:
-	void prepareCollisionPartners(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input);
-	void prepareCollisionPartnersLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input);
-};
-
-// @ 0x010e2270
-void hkBvTreeAgentPrepare::prepareCollisionPartners(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input)
+	const int capacity = a.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK;
+	if (capacity < n)
+	{
+		const int twice = 2 * capacity;
+		hkArrayUtil::_reserveExactly(&a, (n < twice) ? twice : n, sizeof(T));
+	}
+}
+template <typename T> static __forceinline void arraySetSize(hkArray<T>& a, int n)
 {
-	const hkMotionState* msA = bodyA.m_motion;
-	const hkMotionState* msB = bodyB.m_motion;
-	hkTransform_s010e0000 bTa;
-	bTa.setMulInverseMul(msB->m_transform, msA->m_transform);
-
-	hkAabb_s010e0000 aabb;
-	bodyA.m_shape->getAabb(bTa, input.m_tolerance * 0.5f + input.m_tolerance, aabb);
-
-	if (g_hkBvTreeAgentUseAabbCaching)
+	arrayReserve(a, n);
+	a.m_size = n;
+}
+template <typename T> static __forceinline T* arrayExpandAt(hkArray<T>& a, int index, int n)
+{
+	const int newSize = a.m_size + n;
+	const int numToMove = a.m_size - index;
+	arrayReserve(a, newSize);
+	arrayCopyBackwards(&a.m_data[index + n], &a.m_data[index], numToMove);
+	a.m_size = newSize;
+	return a.m_data + index;
+}
+template <typename T> static __forceinline void arrayRemoveAtAndCopy(hkArray<T>& a, int index)
+{
+	a.m_size--;
+	for (int i = index; i < a.m_size; i++)
+		a.m_data[i] = a.m_data[i + 1];
+}
+template <typename T> static __forceinline void arrayFree(hkArray<T>& a)
+{
+	if ((a.m_capacityAndFlags & 0x80000000) == 0)
+		hkThreadMemoryInstance().deallocateChunk(a.m_data, (a.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * sizeof(T), HK_MEMORY_CLASS_ARRAY);
+}
+template <typename T> static __forceinline void arrayAssign(hkArray<T>& a, const hkArray<T>& b)
+{
+	if ((a.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) < b.m_size)
 	{
-		hkAabb_s010e0000& cached = m_cachedAabb;
-		hkBool_s010e0000 minX = cached.m_min.x <= aabb.m_min.x;
-		hkBool_s010e0000 minY = cached.m_min.y <= aabb.m_min.y;
-		hkBool_s010e0000 minZ = cached.m_min.z <= aabb.m_min.z;
-		hkBool_s010e0000 minW = cached.m_min.w <= aabb.m_min.w;
-		int minMask = (minZ << 1) | (minY << 2) | (minX << 3) | minW;
-		hkBool_s010e0000 maxX = aabb.m_max.x <= cached.m_max.x;
-		hkBool_s010e0000 maxY = aabb.m_max.y <= cached.m_max.y;
-		hkBool_s010e0000 maxZ = aabb.m_max.z <= cached.m_max.z;
-		hkBool_s010e0000 maxW = aabb.m_max.w <= cached.m_max.w;
-		int maxMask = (maxZ << 1) | (maxY << 2) | (-(int)maxX << 3) | maxW;
-		if ((minMask & maxMask & 0xe) == 0xe)
-			return;
-		cached = aabb;
+		arrayFree(a);
+		a.m_data = static_cast<T*>(getThreadMemory()->allocateChunk(b.m_size * sizeof(T), HK_MEMORY_CLASS_ARRAY));
+		a.m_capacityAndFlags = (a.m_capacityAndFlags & 0x40000000) | b.m_size;
 	}
-
-	hkInplaceArray<hkShapeKey, 128> hitList;
-	hitList.m_data = hitList.m_storage;
-	hitList.m_size = 0;
-	hitList.m_capacityAndFlags = (int)0x80000080;
-	((const hkBvTreeShapeQuery*)bodyB.m_shape)->queryAabb(aabb, hitList);
-
-	bool skipUpdate = false;
-	{
-		hkMemoryView* mem = (hkMemoryView*)hkMemory::s_instance;
-		int needed = (hitList.m_size - m_collisionPartners.m_size) << 7;
-		int used = mem->m_allocatedB + mem->m_allocatedA;
-		int available = (mem->m_softLimit > used) ? mem->m_softLimit - used : 0;
-		if (needed > available)
-		{
-			mem->m_memoryOverflow = 1;
-			skipUpdate = true;
-		}
-	}
-
-	if (!skipUpdate)
-	{
-		const hkShapeCollection* collection = ((const hkBvTreeShapeQuery*)bodyB.m_shape)->m_shapeCollection;
-		hkCdBody_s010e0000 childBody;
-		childBody.m_parent = &bodyB;
-		childBody.m_motion = bodyB.m_motion;
-		hkShapeBufferStorage shapeBuffer;
-
-		if (g_hkBvTreeAgentUpdateKeysInPlace)
-		{
-			hkContactMgr* mgr = m_contactMgr;
-			hkArray<hkBvAgentEntryInfo>& partners = m_collisionPartners;
-			hkShapeKey* hitBegin = hitList.m_data;
-			hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
-
-			{
-				hkBvAgentEntryInfo* partnerEnd = partners.m_data + partners.m_size;
-				hkShapeKey* hit = hitBegin;
-				for (hkBvAgentEntryInfo* partner = partners.m_data; partner != partnerEnd; partner++)
-				{
-					if (hit != hitEnd && partner->m_key == *hit)
-					{
-						hit++;
-						continue;
-					}
-					for (hit = hitBegin; hit != hitEnd; hit++)
-					{
-						if (partner->m_key == *hit)
-							break;
-					}
-					if (hit != hitEnd)
-					{
-						hit++;
-						continue;
-					}
-					partner->m_collisionAgent->cleanup();
-					partners.m_size--;
-					for (int i = int(partner - partners.m_data); i < partners.m_size; i++)
-						partners.m_data[i] = partners.m_data[i + 1];
-					partner--;
-					partnerEnd--;
-				}
-			}
-
-			if (hitList.m_size != partners.m_size)
-			{
-				hkBvAgentEntryInfo* partner = partners.m_data;
-				hkBvAgentEntryInfo* partnerEnd = partners.m_data + partners.m_size;
-				for (hkShapeKey* hit = hitBegin; hit != hitEnd; hit++, partner++)
-				{
-					if (partner != partnerEnd && partner->m_key == *hit)
-						continue;
-
-					int index = int(hit - hitBegin);
-					int size = partners.m_size;
-					int newSize = size + 1;
-					int numToMove = size - index;
-					if ((partners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) < newSize)
-					{
-						int cap = (partners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * 2;
-						hkArrayUtil::_reserveExactly(&partners, (newSize < cap) ? cap : newSize, (int)sizeof(hkBvAgentEntryInfo));
-					}
-					partner = partners.m_data + index;
-					for (int i = numToMove - 1; i >= 0; i--)
-						partner[i + 1] = partner[i];
-					partners.m_size = newSize;
-
-					partner->m_collisionAgent = migCreatePartnerAgent(bodyA, bodyB, input, collection, *hit, childBody, shapeBuffer, mgr);
-					partner->m_key = *hit;
-					partnerEnd = partners.m_data + partners.m_size;
-				}
-			}
-		}
-		else
-		{
-			if (hitList.m_size > 1)
-				hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
-
-			hkContactMgr* mgr = m_contactMgr;
-			hkBvAgentEntryInfo* partner = m_collisionPartners.m_data;
-			hkBvAgentEntryInfo* partnerEnd = partner + m_collisionPartners.m_size;
-			hkShapeKey* hit = hitList.m_data;
-			hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
-
-			hkLocalArray<hkBvAgentEntryInfo> newPartners(hitList.m_size);
-			newPartners.setSize(hitList.m_size);
-			hkBvAgentEntryInfo* out = newPartners.m_data;
-
-			while (partner != partnerEnd)
-			{
-				if (hit == hitEnd)
-				{
-					for (; partner != partnerEnd; partner++)
-					{
-						if (partner->m_collisionAgent)
-							partner->m_collisionAgent->cleanup();
-					}
-					break;
-				}
-				if (*hit == partner->m_key)
-				{
-					*out = *partner;
-					out++;
-					partner++;
-					hit++;
-				}
-				else if (*hit < partner->m_key)
-				{
-					out->m_collisionAgent = migCreatePartnerAgent(bodyA, bodyB, input, collection, *hit, childBody, shapeBuffer, mgr);
-					out->m_key = *hit;
-					out++;
-					hit++;
-				}
-				else
-				{
-					if (partner->m_collisionAgent)
-						partner->m_collisionAgent->cleanup();
-					partner++;
-				}
-			}
-			for (; hit != hitEnd; hit++)
-			{
-				out->m_collisionAgent = migCreatePartnerAgent(bodyA, bodyB, input, collection, *hit, childBody, shapeBuffer, mgr);
-				out->m_key = *hit;
-				out++;
-			}
-
-			int n = newPartners.m_size;
-			if ((m_collisionPartners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) < n)
-			{
-				if (m_collisionPartners.m_capacityAndFlags >= 0)
-					hkThreadMemoryInstance().deallocateChunk(m_collisionPartners.m_data,
-						(m_collisionPartners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * (int)sizeof(hkBvAgentEntryInfo), HK_MEMORY_CLASS_ARRAY);
-				m_collisionPartners.m_data = (hkBvAgentEntryInfo*)hkThreadMemoryInstance().allocateChunk(n * (int)sizeof(hkBvAgentEntryInfo), HK_MEMORY_CLASS_ARRAY);
-				m_collisionPartners.m_capacityAndFlags = (m_collisionPartners.m_capacityAndFlags & 0x40000000) | n;
-			}
-			m_collisionPartners.m_size = n;
-			hkBvAgentEntryInfo* dst = m_collisionPartners.m_data;
-			const hkBvAgentEntryInfo* src = newPartners.m_data;
-			for (int i = n; i > 0; i--)
-				*dst++ = *src++;
-		}
-	}
-
-	if (hitList.m_capacityAndFlags >= 0)
-		hkThreadMemoryInstance().deallocateChunk(hitList.m_data, (hitList.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * (int)sizeof(hkShapeKey), HK_MEMORY_CLASS_ARRAY);
+	a.m_size = b.m_size;
+	arrayCopy(a.m_data, b.m_data, b.m_size);
 }
 
-// @ 0x010e2be0
-void hkBvTreeAgentPrepare::prepareCollisionPartnersLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input)
+// The shape keys a query found, with room for 128 in place.
+class hkShapeKeyHitList : public hkInplaceArray<hkShapeKey, 128>
 {
-	hkAabb_s010e0000 aabb;
-	hkBvTreeAgent::calcAabbLinearCast(bodyA, bodyB, input, aabb);
+public:
+	__forceinline hkShapeKeyHitList() { m_data = m_storage; m_size = 0; m_capacityAndFlags = (int)0x80000080; }
+	__forceinline ~hkShapeKeyHitList() { arrayFree(*this); }
+};
+
+// The merged partner list, on the thread memory's stack.
+class hkPartnerStackArray : public hkArray<hkBvAgentEntryInfo>
+{
+public:
+	__forceinline hkPartnerStackArray(int n)
 	{
-		hkAabb_s010e0000& c = m_cachedAabb;
-		c.m_min.x = aabb.m_min.x; c.m_min.y = aabb.m_min.y; c.m_min.z = aabb.m_min.z;
-		c.m_max.x = aabb.m_max.x; c.m_max.y = aabb.m_max.y; c.m_max.z = aabb.m_max.z;
-		c.m_max.w = aabb.m_max.w; c.m_min.w = aabb.m_min.w;
+		m_data = 0;
+		m_size = 0;
+		m_capacityAndFlags = (int)0x80000000;
+		m_data = static_cast<hkBvAgentEntryInfo*>(allocateStack(hkThreadMemoryInstance(), n * sizeof(hkBvAgentEntryInfo)));
+		m_capacityAndFlags = n | 0x80000000;
+		m_localMemory = m_data;
 	}
+	__forceinline ~hkPartnerStackArray()
+	{
+		freeStack(m_localMemory);
+		arrayFree(*this);
+	}
+	hkBvAgentEntryInfo* m_localMemory;
 
-	hkInplaceArray<hkShapeKey, 128> hitList;
-	hitList.m_data = hitList.m_storage;
-	hitList.m_size = 0;
-	hitList.m_capacityAndFlags = (int)0x80000080;
-	((const hkBvTreeShapeQuery*)bodyB.m_shape)->queryAabb(aabb, hitList);
+private:
+	static __forceinline void* allocateStack(hkThreadMemoryView& memory, int nbytes)
+	{
+		nbytes = (nbytes + 16) & ~15;
+		char* current = memory.m_stackCurrent;
+		if (current + nbytes <= memory.m_stackEnd)
+		{
+			memory.m_stackCurrent = current + nbytes;
+			return current;
+		}
+		return memory.onStackOverflow(nbytes);
+	}
+	static __forceinline void freeStack(hkBvAgentEntryInfo* p) { hkThreadMemoryInstance().deallocateStack(p); }
+};
 
-	if (hitList.m_size > 1)
-		hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
+static __forceinline void sortKeys(hkShapeKey* keys, int n, hkLessUint less)
+{
+	if (n > 1)
+		hkAlgorithm_quickSortRecursive(keys, 0, n - 1, less);
+}
+static __forceinline void sortKeys(hkShapeKey* keys, int n) { sortKeys(keys, n, hkLessUint()); }
 
-	const hkShapeCollection* collection = ((const hkBvTreeShapeQuery*)bodyB.m_shape)->m_shapeCollection;
-	hkCdBody_s010e0000 childBody;
-	childBody.m_parent = &bodyB;
-	childBody.m_motion = bodyB.m_motion;
-	hkShapeBufferStorage shapeBuffer;
+static __forceinline void copyVector(hkVector4& to, const hkVector4& from) { to.x = from.x; to.y = from.y; to.z = from.z; to.w = from.w; }
+static __forceinline void copyAabb(hkAabb_s010e0000& to, const hkAabb_s010e0000& from)
+{
+	copyVector(to.m_min, from.m_min);
+	copyVector(to.m_max, from.m_max);
+}
 
-	if (g_hkBvTreeAgentUpdateKeysInPlace)
+// A comparison result kept as it is, without the 0 or 1 normalisation of hkBool_s010e0000.
+class hkFlag
+{
+public:
+	__forceinline hkFlag(bool b) : m_bool(b) {}
+	__forceinline operator bool() const { return m_bool; }
+private:
+	bool m_bool;
+};
+
+// One child of the collection, as the body the new agents are made for.
+struct hkBvTreeChildBody
+{
+	const hkShapeCollection* m_collection;
+	hkCdBody_s010e0000 m_body;
+	__declspec(align(16)) hkShapeBufferStorage m_shapeBuffer;
+
+	__forceinline void setShape(const hkShape_s010e0000* shape, hkShapeKey key) { m_body.m_shape = shape; m_body.m_shapeKey = key; }
+};
+
+static __forceinline const uint8_t* agentTypeTable(const hkCollisionDispatcher_s010e0000* dispatcher, hkFlag predictive)
+{
+	return predictive ? &dispatcher->m_agent2TypesPred[0][0] : &dispatcher->m_agent2Types[0][0];
+}
+static __forceinline hkAgentCreateFunc agentCreateFunc(const hkCollisionDispatcher_s010e0000* dispatcher, int typeA, int typeB, hkFlag predictive)
+{
+	const uint8_t* table = agentTypeTable(dispatcher, predictive);
+	return (hkAgentCreateFunc)dispatcher->m_agent2Func[table[typeA * 32 + typeB]].m_createFunc;
+}
+
+// Gives a new partner its agent: the dispatcher's if the filter lets the pair collide, else the null agent.
+static __forceinline void createPartner(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input,
+                                        hkBvTreeChildBody& child, const hkShapeKey& key, hkContactMgr* mgr, hkBvAgentEntryInfo* partner)
+{
+	child.setShape(child.m_collection->getChildShape(key, &child.m_shapeBuffer), key);
+	if (((const hkShapeCollectionFilterView*)input.m_filter)->isCollisionEnabled(input, bodyA, bodyB, *child.m_collection, key))
+	{
+		const hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
+		const int typeA = bodyA.m_shape->getType();
+		const int typeB = child.m_body.m_shape->getType();
+		partner->m_collisionAgent = agentCreateFunc(dispatcher, typeA, typeB, *(const hkFlag*)&input.m_createPredictiveAgents)(bodyA, child.m_body, input, mgr);
+	}
+	else
+	{
+		partner->m_collisionAgent = hkNullAgent_getNullAgent();
+	}
+}
+
+// Brings the partner list in line with the hits: in place, or by merging the sorted hits with the old list.
+__forceinline void hkBvTreeAgent::updatePartners(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input,
+                                                        const hkShapeCollection* collection, hkShapeKeyHitList& hitList)
+{
+	hkBvTreeChildBody child;
+	child.m_body.m_parent = &bodyB;
+	child.m_body.m_motion = bodyB.m_motion;
+	child.m_collection = collection;
+
+	if (*(const bool*)g_hkBvTreeAgentUpdateKeysInPlace)
 	{
 		hkContactMgr* mgr = m_contactMgr;
 		hkArray<hkBvAgentEntryInfo>& partners = m_collisionPartners;
-		hkShapeKey* hitBegin = hitList.m_data;
-		hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
-
 		{
+			hkBvAgentEntryInfo* partner = partners.m_data;
 			hkBvAgentEntryInfo* partnerEnd = partners.m_data + partners.m_size;
-			hkShapeKey* hit = hitBegin;
-			for (hkBvAgentEntryInfo* partner = partners.m_data; partner != partnerEnd; partner++)
+			hkShapeKey* hit = hitList.m_data;
+			hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
+			for (; partner != partnerEnd; partner++)
 			{
 				if (hit != hitEnd && partner->m_key == *hit)
 				{
 					hit++;
 					continue;
 				}
-				for (hit = hitBegin; hit != hitEnd; hit++)
+				const hkShapeKey key = partner->m_key;
+				bool found = false;
+				for (hit = hitList.m_data; hit != hitEnd; hit++)
 				{
-					if (partner->m_key == *hit)
+					if (key == *hit)
+					{
+						found = true;
 						break;
+					}
 				}
-				if (hit != hitEnd)
+				if (found)
 				{
 					hit++;
 					continue;
 				}
 				partner->m_collisionAgent->cleanup();
-				partners.m_size--;
-				for (int i = int(partner - partners.m_data); i < partners.m_size; i++)
-					partners.m_data[i] = partners.m_data[i + 1];
+				arrayRemoveAtAndCopy(partners, int(partner - partners.m_data));
 				partner--;
 				partnerEnd--;
 			}
 		}
-
 		if (hitList.m_size != partners.m_size)
 		{
 			hkBvAgentEntryInfo* partner = partners.m_data;
 			hkBvAgentEntryInfo* partnerEnd = partners.m_data + partners.m_size;
-			for (hkShapeKey* hit = hitBegin; hit != hitEnd; hit++, partner++)
+			hkShapeKey* hit = hitList.m_data;
+			hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
+			for (; hit != hitEnd; hit++, partner++)
 			{
 				if (partner != partnerEnd && partner->m_key == *hit)
 					continue;
-
-				int index = int(hit - hitBegin);
-				int size = partners.m_size;
-				int newSize = size + 1;
-				int numToMove = size - index;
-				if ((partners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) < newSize)
-				{
-					int cap = (partners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * 2;
-					hkArrayUtil::_reserveExactly(&partners, (newSize < cap) ? cap : newSize, (int)sizeof(hkBvAgentEntryInfo));
-				}
-				partner = partners.m_data + index;
-				for (int i = numToMove - 1; i >= 0; i--)
-					partner[i + 1] = partner[i];
-				partners.m_size = newSize;
-
-				partner->m_collisionAgent = migCreatePartnerAgent(bodyA, bodyB, input, collection, *hit, childBody, shapeBuffer, mgr);
+				const int index = int(hit - hitList.m_data);
+				partner = arrayExpandAt(partners, index, 1);
+				createPartner(bodyA, bodyB, input, child, *hit, mgr, partner);
 				partner->m_key = *hit;
 				partnerEnd = partners.m_data + partners.m_size;
 			}
@@ -1837,76 +1759,116 @@ void hkBvTreeAgentPrepare::prepareCollisionPartnersLinearCast(const hkCdBody_s01
 	}
 	else
 	{
-		if (hitList.m_size > 1)
-			hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
-
+		sortKeys(hitList.m_data, hitList.m_size);
 		hkContactMgr* mgr = m_contactMgr;
 		hkBvAgentEntryInfo* partner = m_collisionPartners.m_data;
 		hkBvAgentEntryInfo* partnerEnd = partner + m_collisionPartners.m_size;
 		hkShapeKey* hit = hitList.m_data;
 		hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
 
-		hkLocalArray<hkBvAgentEntryInfo> newPartners(hitList.m_size);
-		newPartners.setSize(hitList.m_size);
+		hkPartnerStackArray newPartners(hitList.m_size);
+		arraySetSize(newPartners, hitList.m_size);
 		hkBvAgentEntryInfo* out = newPartners.m_data;
-
-		while (partner != partnerEnd)
+		while (partner != partnerEnd && hit != hitEnd)
 		{
-			if (hit == hitEnd)
-			{
-				for (; partner != partnerEnd; partner++)
-				{
-					if (partner->m_collisionAgent)
-						partner->m_collisionAgent->cleanup();
-				}
-				break;
-			}
 			if (*hit == partner->m_key)
 			{
 				*out = *partner;
 				out++;
 				partner++;
 				hit++;
+				continue;
 			}
-			else if (*hit < partner->m_key)
+			if (*hit < partner->m_key)
 			{
-				out->m_collisionAgent = migCreatePartnerAgent(bodyA, bodyB, input, collection, *hit, childBody, shapeBuffer, mgr);
+				createPartner(bodyA, bodyB, input, child, *hit, mgr, out);
 				out->m_key = *hit;
 				out++;
 				hit++;
+				continue;
 			}
-			else
-			{
-				if (partner->m_collisionAgent)
-					partner->m_collisionAgent->cleanup();
-				partner++;
-			}
+			if (partner->m_collisionAgent)
+				partner->m_collisionAgent->cleanup();
+			partner++;
 		}
-		for (; hit != hitEnd; hit++)
+		while (partner != partnerEnd)
 		{
-			out->m_collisionAgent = migCreatePartnerAgent(bodyA, bodyB, input, collection, *hit, childBody, shapeBuffer, mgr);
+			if (partner->m_collisionAgent)
+				partner->m_collisionAgent->cleanup();
+			partner++;
+		}
+		while (hit != hitEnd)
+		{
+			createPartner(bodyA, bodyB, input, child, *hit, mgr, out);
 			out->m_key = *hit;
 			out++;
+			hit++;
 		}
+		arrayAssign(m_collisionPartners, newPartners);
+	}
+}
 
-		int n = newPartners.m_size;
-		if ((m_collisionPartners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) < n)
-		{
-			if (m_collisionPartners.m_capacityAndFlags >= 0)
-				hkThreadMemoryInstance().deallocateChunk(m_collisionPartners.m_data,
-					(m_collisionPartners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * (int)sizeof(hkBvAgentEntryInfo), HK_MEMORY_CLASS_ARRAY);
-			m_collisionPartners.m_data = (hkBvAgentEntryInfo*)hkThreadMemoryInstance().allocateChunk(n * (int)sizeof(hkBvAgentEntryInfo), HK_MEMORY_CLASS_ARRAY);
-			m_collisionPartners.m_capacityAndFlags = (m_collisionPartners.m_capacityAndFlags & 0x40000000) | n;
-		}
-		m_collisionPartners.m_size = n;
-		hkBvAgentEntryInfo* dst = m_collisionPartners.m_data;
-		const hkBvAgentEntryInfo* src = newPartners.m_data;
-		for (int i = n; i > 0; i--)
-			*dst++ = *src++;
+// @ 0x010e2270
+void hkBvTreeAgent::prepareCollisionPartners(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input)
+{
+	const hkMotionState* msA = bodyA.m_motion;
+	const hkMotionState* msB = bodyB.m_motion;
+	hkTransform_s010e0000 bTa;
+	bTa.setMulInverseMul(msB->m_transform, msA->m_transform);
+
+	hkAabb_s010e0000 aabb;
+	const float halfTolerance = input.m_tolerance * 0.5f;
+	bodyA.m_shape->getAabb(bTa, halfTolerance + input.m_tolerance, aabb);
+
+	if (*(const bool*)g_hkBvTreeAgentUseAabbCaching)
+	{
+		hkAabb_s010e0000& cached = m_cachedAabb;
+		const hkFlag minX = cached.m_min.x <= aabb.m_min.x;
+		const hkFlag minY = cached.m_min.y <= aabb.m_min.y;
+		const hkFlag minZ = cached.m_min.z <= aabb.m_min.z;
+		const hkFlag minW = cached.m_min.w <= aabb.m_min.w;
+		const int minMask = (minX * 8) | (minY * 4) | (minZ * 2) | (int)minW;
+		const hkFlag maxX = aabb.m_max.x <= cached.m_max.x;
+		const hkFlag maxY = aabb.m_max.y <= cached.m_max.y;
+		const hkFlag maxZ = aabb.m_max.z <= cached.m_max.z;
+		const hkFlag maxW = aabb.m_max.w <= cached.m_max.w;
+		const int maxMask = (maxX * -8) | (maxY * 4) | (maxZ * 2) | (int)maxW;
+		if ((minMask & maxMask & 0xe) == 0xe)
+			return;
+		copyAabb(m_cachedAabb, aabb);
 	}
 
-	if (hitList.m_capacityAndFlags >= 0)
-		hkThreadMemoryInstance().deallocateChunk(hitList.m_data, (hitList.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * (int)sizeof(hkShapeKey), HK_MEMORY_CLASS_ARRAY);
+	hkShapeKeyHitList hitList;
+	const hkBvTreeShapeQuery* shapeB = (const hkBvTreeShapeQuery*)bodyB.m_shape;
+	shapeB->queryAabb(aabb, hitList);
+
+	// Leave the partners alone when the memory limit has no room for the new agents.
+	const int needed = (hitList.m_size - m_collisionPartners.m_size) << 7;
+	hkMemoryView* const memory = (hkMemoryView*)hkMemory::s_instance;
+	const int used = memory->m_allocatedB + memory->m_allocatedA;
+	const int available = (memory->m_softLimit <= used) ? 0 : memory->m_softLimit - used;
+	if (needed > available)
+	{
+		((hkMemoryView*)hkMemory::s_instance)->m_memoryOverflow = 1;
+		return;
+	}
+
+	updatePartners(bodyA, bodyB, input, shapeB->m_shapeCollection, hitList);
+}
+
+// @ 0x010e2be0
+void hkBvTreeAgent::prepareCollisionPartnersLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input)
+{
+	hkAabb_s010e0000 aabb;
+	hkBvTreeAgent::calcAabbLinearCast(bodyA, bodyB, input, aabb);
+	copyAabb(m_cachedAabb, aabb);
+
+	hkShapeKeyHitList hitList;
+	const hkBvTreeShapeQuery* shapeB = (const hkBvTreeShapeQuery*)bodyB.m_shape;
+	shapeB->queryAabb(aabb, hitList);
+	const hkShapeCollection* collection = shapeB->m_shapeCollection;
+	sortKeys(hitList.m_data, hitList.m_size);
+	updatePartners(bodyA, bodyB, input, collection, hitList);
 }
 
 // (z * r.z + y * r.y) + x * r.x per column: the inlined hkVector4::setRotatedInverseDir order.
@@ -2448,7 +2410,7 @@ void hkBvTreeAgent::linearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s
                                hkCdPointCollector_s010e0000& castCollector, hkCdPointCollector_s010e0000* startCollector)
 {
 	HK_TIMER_BEGIN_BVTREE();
-	((hkBvTreeAgentPrepare*)this)->prepareCollisionPartnersLinearCast(bodyA, bodyB, input);
+	prepareCollisionPartnersLinearCast(bodyA, bodyB, input);
 	HK_TIMER_COMMAND("StNarrowPhase");
 
 	hkBvAgentEntryInfo* entry = EntriesBegin(m_collisionPartners);
@@ -2475,7 +2437,7 @@ void hkBvTreeAgent::getClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCd
                                      hkCdPointCollector_s010e0000& collector)
 {
 	HK_TIMER_BEGIN_BVTREE();
-	((hkBvTreeAgentPrepare*)this)->prepareCollisionPartners(bodyA, bodyB, input);
+	prepareCollisionPartners(bodyA, bodyB, input);
 	HK_TIMER_COMMAND("StNarrowPhase");
 
 	hkBvAgentEntryInfo* entry = EntriesBegin(m_collisionPartners);
@@ -2502,7 +2464,7 @@ void hkBvTreeAgent::getPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdB
                                     hkCdBodyPairCollector_s010e0000& collector)
 {
 	HK_TIMER_BEGIN_BVTREE();
-	((hkBvTreeAgentPrepare*)this)->prepareCollisionPartners(bodyA, bodyB, input);
+	prepareCollisionPartners(bodyA, bodyB, input);
 	HK_TIMER_COMMAND("StNarrowPhase");
 
 	hkBvAgentEntryInfo* entry = EntriesBegin(m_collisionPartners);

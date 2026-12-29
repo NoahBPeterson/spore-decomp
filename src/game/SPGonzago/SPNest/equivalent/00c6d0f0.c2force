@@ -1,0 +1,5 @@
+# 0x00c6d0f0: c2's choices that make cl 15.00 build retail's bytes from SPNest.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?AddAvatarEggsInNest@cHerd_c6d0f0@mig_c6d0f0@@QAEXPBUVec3@2@@Z 249
+swap ?AddAvatarEggsInNest@cHerd_c6d0f0@mig_c6d0f0@@QAEXPBUVec3@2@@Z 273
+order ?AddAvatarEggsInNest@cHerd_c6d0f0@mig_c6d0f0@@QAEXPBUVec3@2@@Z 3 40<38<41<36<42<32

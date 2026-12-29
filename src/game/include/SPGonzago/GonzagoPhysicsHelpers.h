@@ -29,7 +29,7 @@ struct NearIter {
     __thiscall NearIter(const NearRange& range, bool bAuto);
     void Advance();            // 0x00b3d850
 };
-struct Blk50 { float f[0x14]; void* copyFrom(const void* src); };   // 0x50 bytes, holes at +8,+0xc
+#include "SPGonzago/Blk50.h"
 struct Node90 {
     unsigned int mKey0;                         // +0x00
     unsigned int mKey4;                         // +0x04

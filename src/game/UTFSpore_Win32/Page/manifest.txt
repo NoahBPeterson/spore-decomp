@@ -1,7 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Page.cpp  ??0TextItem@Layout@XHTML@EA@@QAE@PAVPage@123@PB_WH@Z  008eb6f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?Init@NodeSizeIter@@QAEPAU1@PAUSizeNode@@HH@Z  008eb720  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Page.cpp  ?IsSpace@@YA_N_W@Z  008eb760  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?CancelLoads@Page@Layout@XHTML@EA@@QAEXXZ  008eb7a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?SetActiveLink@Page@Layout@XHTML@EA@@QAEXPAVLink@DOM@34@W4LinkState@634@@Z  008eb7e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?Render@Page@Layout@XHTML@EA@@QAEXPAVIDrawContext@Drawing@4@ABV?$RectT@M@4@1@Z  008eb870  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

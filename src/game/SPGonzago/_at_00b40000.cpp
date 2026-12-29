@@ -1032,7 +1032,7 @@ virtual void v31();
     virtual float GetRotateFactor();              // +0xc8
     void SetVelocityDir(Vec3f* v);                // 0x00c41d60 (ret 4)
     __forceinline void SetAngularDir(Vec3f* v) { ((Obj0xc0*)this)->SetAngularDir(*(const V3_*)v); }   // 0x00c41d90 (ret 4)
-    char pad[0x48];
+    char pad[0x4c];
     uint32_t flags;                               // +0x50
 };
 cPlanetModel* PlanetModel();                      // 0x00b3d350
@@ -4616,113 +4616,118 @@ void cThing_s00b45ca0::Update(float fDelta)
     FUN_00b43290();
 }
 
+namespace mover {
+struct Vec {
+    float x, y, z;
+    Vec() {}
+    Vec(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec(const Vec& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec& operator=(const Vec& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec& operator+=(const Vec& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+inline Vec operator*(const Vec& v, float f) { return Vec(v.x * f, v.y * f, v.z * f); }
+inline float Dot(const Vec& a, const Vec& b) { float s = a.z * b.z; s += a.y * b.y; s += a.x * b.x; return s; }
+struct Quat {
+    float x, y, z, w;
+    Quat() {}
+    Quat(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    Quat(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    Quat& operator+=(const Quat& q) { x += q.x; y += q.y; z += q.z; w += q.w; return *this; }
+    Quat& operator=(const Quat& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+};
+inline Quat operator*(const Quat& q, float f) { return Quat(q.x * f, q.y * f, q.z * f, q.w * f); }
+inline Vec operator+(const Vec& a, const Vec& b) { return Vec(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec operator-(const Vec& v) { return Vec(-v.x, -v.y, -v.z); }
+inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+__forceinline bool IsZero(const Vec& v) { return v.x == g_ZeroVec.x && v.y == g_ZeroVec.y && v.z == g_ZeroVec.z; }
+typedef Vec* (__cdecl* NormalizeFn)(Vec* out, const Vec* v);
+}
+
 // @ 0x00b46660
 void cSurfaceMover::Update(float dt)
 {
-    if (!(1.5258789e-05f < GetSpeed()))
-        return;
-    if (!active)
+    using namespace mover;
+    if (!(GetSpeed() > 1.5258789e-05f) || !active)
         return;
     switch (mode) {
-    case 0:
-        if (vel.x != g_ZeroVec.x || vel.y != g_ZeroVec.y || vel.z != g_ZeroVec.z) {
-            Vec3f* pv = &vel;
-            obj->SetVelocityDir(pv);
-            obj->SetAngularDir(&angVel);
-            Vec4f q;
-            GetOrientation(&q);
-            Vec4f w = { angVel.x, angVel.y, angVel.z, 0.0f };
-            Vec4f tmp;
-            Vec4f* d = FUN_007dcb00(&tmp, &w, &q);
-            q.x = (d->x * 0.5f) * dt + q.x;
-            q.y = q.y + (d->y * 0.5f) * dt;
-            q.z = q.z + (d->z * 0.5f) * dt;
-            q.w = q.w + (d->w * 0.5f) * dt;
-            Vec4f tmp2;
-            Vec4f* n = QuatNormalize(&tmp2, &q);
-            q.x = n->x; q.y = n->y; q.z = n->z; q.w = n->w;
+    case 0: {
+        Vec& velocity = *(Vec*)&vel;
+        if (!IsZero(velocity)) {
+            obj->SetVelocityDir(&vel);
+            const Vec& spin = *(const Vec*)&angVel;
+            obj->SetAngularDir((Vec3f*)&spin);
+            Quat rotation;
+            {
+                GetOrientation((Vec4f*)&rotation);
+                const Quat rate(spin.x, spin.y, spin.z, 0.0f);
+                rotation += *(const Quat*)FUN_007dcb00((Vec4f*)&(Quat&)Quat(), (Vec4f*)&rate, (Vec4f*)&rotation) * 0.5f * dt;
+                *(Vec4f*)&rotation = *QuatNormalize((Vec4f*)&(Quat&)Quat(), (Vec4f*)&rotation);
+            }
             if (obj->GetRotateFactor() == 0.0f)
-                obj->SetOrientation(&q);
-            Vec3f* p = obj->GetPosition();
-            Vec3f tgt;
-            tgt.x = pv->x * dt + p->x;
-            tgt.y = pv->y * dt + p->y;
-            tgt.z = pv->z * dt + p->z;
-            ApplyPlanetCorrection(&tgt, obj);
+                obj->SetOrientation((Vec4f*)&rotation);
+            const Vec& at = *(const Vec*)obj->GetPosition();
+            const Vec v(velocity);
+            const Vec p(at);
+            const float tx = v.x * dt + p.x, ty = v.y * dt + p.y, tz = v.z * dt + p.z;
+            Vec target(tx, ty, tz);
+            ApplyPlanetCorrection((Vec3f*)&target, obj);
         }
         break;
+    }
     case 1: {
-        Vec3f* pv = &vel;
-        if (pv->x != g_ZeroVec.x || pv->y != g_ZeroVec.y || pv->z != g_ZeroVec.z) {
-            cPlanetModel* planet = PlanetModel();
-            float scale = planet->GetScale();
+        Vec& velocity = *(Vec*)&vel;
+        if (!IsZero(velocity)) {
+            cPlanetModel* const planet = PlanetModel();
+            float gravity;
+            if (mode)                                             // two equal arms: retail's registers need the split
+                gravity = planet->GetScale();
+            else
+                gravity = planet->GetScale();
             if (onSurface) {
-                Vec3f t1, n1, t2;
-                planet->ProjectToTangent(&t1, obj->GetPosition());
-                Normalize(&n1, &t1);
-                Vec3f* p = Normalize(&t2, obj->GetPosition());
-                float px = p->x * scale, py = p->y * scale, pz = p->z * scale;
-                float step = ((-n1.z * pz + -n1.y * py) + -n1.x * px) * dt;
-                float step2 = step * step;
-                if (SP::Dot3(*pv) < step2) {
-                    pv->x = g_ZeroVec.x;
-                    vel.y = g_ZeroVec.y;
-                    vel.z = g_ZeroVec.z;
-                    angVel.x = g_ZeroVec.x;
-                    angVel.y = g_ZeroVec.y;
-                    angVel.z = g_ZeroVec.z;
-                    active = 0;
+                Vec normal;
+                ((NormalizeFn)&::Vector3_Normalize)(&normal, (const Vec*)planet->ProjectToTangent((Vec3f*)&(Vec&)Vec(), obj->GetPosition()));
+                const Vec pull(*((NormalizeFn)&::Vector3_Normalize)(&(Vec&)Vec(), (const Vec*)obj->GetPosition()) * gravity);
+                const float step = Dot(-normal, pull) * dt;
+                if (step * step <= SP::Dot3(vel)) {
+                    velocity += -*((NormalizeFn)&::Vector3_Normalize)(&(Vec&)Vec(), &velocity) * step;
                 } else {
-                    Vec3f t3;
-                    Vec3f* nv = Normalize(&t3, pv);
-                    float nx = -nv->x, ny = -nv->y, nz = -nv->z;
-                    pv->x = pv->x + nx * step;
-                    vel.y = ny * step + vel.y;
-                    vel.z = nz * step + vel.z;
+                    vel = g_ZeroVec;
+                    angVel = g_ZeroVec;
+                    active = 0;
                 }
             } else {
-                float len = VectorLength(obj->GetPosition());
-                if (len > 1.5258789e-05f) {
-                    Vec3f* p = obj->GetPosition();
-                    float inv = 1.0f / len;
-                    pv->x = ((inv * p->x) * scale) * dt + pv->x;
-                    vel.y = ((p->y * inv) * scale) * dt + vel.y;
-                    vel.z = ((p->z * inv) * scale) * dt + vel.z;
-                } else {
+                const float height = VectorLength(obj->GetPosition());
+                if (height > 1.5258789e-05f) {
+                    const Vec& at = *(const Vec*)obj->GetPosition();
+                    const Vec up(at * (1.0f / height));
+                    const Vec pull(up * gravity);
+                    velocity.x = pull.x * dt + velocity.x;
+                    velocity.y = pull.y * dt + velocity.y;
+                    velocity.z = pull.z * dt + velocity.z;
+                } else
                     onSurface = 1;
-                }
             }
-            Vec4f q;
-            GetOrientation(&q);
-            Vec4f w = { angVel.x, angVel.y, angVel.z, 0.0f };
-            Vec4f tmp;
-            Vec4f* d = FUN_007dcb00(&tmp, &w, &q);
-            q.x = (d->x * 0.5f) * dt + q.x;
-            q.y = q.y + (d->y * 0.5f) * dt;
-            q.z = q.z + (d->z * 0.5f) * dt;
-            q.w = q.w + (d->w * 0.5f) * dt;
-            Vec4f tmp2;
-            Vec4f* n = QuatNormalize(&tmp2, &q);
-            q.x = n->x; q.y = n->y; q.z = n->z; q.w = n->w;
-            obj->SetOrientation(&q);
-            Vec3f* p = obj->GetPosition();
-            Vec3f tgt;
-            tgt.x = pv->x * dt + p->x;
-            tgt.y = vel.y * dt + p->y;
-            tgt.z = vel.z * dt + p->z;
-            Vec3f surf;
-            obj->SetPosition(planet->DirectionToSurfacePosition(&surf, &tgt));
-            cMoverTarget* o = obj;
-            Vec4f ori;
-            o->SetOrientation(planet->OrientationAt(&ori, o->GetPosition(), o->GetUp()));
+            Quat rotation;
+            {
+                GetOrientation((Vec4f*)&rotation);
+                const Quat rate(angVel.x, angVel.y, angVel.z, 0.0f);
+                rotation += *(const Quat*)FUN_007dcb00((Vec4f*)&(Quat&)Quat(), (Vec4f*)&rate, (Vec4f*)&rotation) * 0.5f * dt;
+                *(Vec4f*)&rotation = *QuatNormalize((Vec4f*)&(Quat&)Quat(), (Vec4f*)&rotation);
+            }
+            obj->SetOrientation((Vec4f*)&rotation);
+            const Vec& at = *(const Vec*)obj->GetPosition();
+            const Vec v(velocity);
+            const Vec p(at);
+            Vec target;
+            target = v * dt + p;
+            obj->SetPosition(planet->DirectionToSurfacePosition((Vec3f*)&(Vec&)Vec(), (Vec3f*)&target));
+            obj->SetOrientation((Vec4f*)((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation_2((Quaternion*)&(Quat&)Quat(), (const Vec3*)obj->GetPosition(), (const Vec3*)obj->GetUp()));
             obj->flags &= 0xfffffffe;
             if (!onSurface) {
-                Vec3f* pos = obj->GetPosition();
-                float wh = planet->GetWaterHeight();
-                float rad = planet->GetRadiusAt(pos);
-                float* m = &wh;
-                if (!(wh > rad)) m = &rad;
-                onSurface = (float)fabs(*m - VectorLength(pos)) < 1.5258789e-05f;
+                Vec3f* const position = obj->GetPosition();
+                const float water = planet->GetWaterHeight();
+                const float ground = planet->GetRadiusAt(position);
+                onSurface = fabsf(Larger(water, ground) - VectorLength(position)) < 1.5258789e-05f ? 1 : 0;
             }
         }
         break;
@@ -5594,105 +5599,106 @@ void __cdecl FUN_00b48ea0(float dt)
     }
 }
 
+namespace SP {
+__declspec(noalias) rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out,
+                                                                              const rw::math::fpu::Vector3Template<float, 0>* v);
+}
+
+namespace steer {
+struct Vec {
+    float x, y, z;
+    Vec() {}
+    Vec(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec(const Vec& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec& operator=(const Vec& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
+    float Length() const { float s = x * x; s += z * z; s += y * y; return sqrtf(s); }
+    float LengthSquared() const { float s = x * x; s += z * z; s += y * y; return s; }
+};
+inline Vec operator-(const Vec& a, const Vec& b) { return Vec(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec operator*(const Vec& v, float f) { return Vec(v.x * f, v.y * f, v.z * f); }
+inline bool operator==(const Vec& a, const Vec& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+inline float Dot(const Vec& a, const Vec& b) { float s = a.y * b.y; s += a.x * b.x; s += a.z * b.z; return s; }
+inline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+struct Goal { char pad00[0x14]; Vec mPosition; char pad20[0x5c - 0x20]; int mActive; };
+template <int N> struct Slots : Slots<N - 1> { virtual void Pad(char (*)[N]); };
+template <> struct Slots<0> {};
+struct Locomotive : Slots<0xc8 / 4> { virtual float GetMaxSpeed(); };
+struct Request { int mType; int pad04; Vec mPosition; float mStrength; float mRadius; float mLimit; char pad20[0xc]; };
+struct Requests {
+    Request *mpBegin, *mpEnd;
+    Request& back() { return *(mpEnd - 1); }
+};
+struct Agent {
+    Vec mPosition;
+    char pad0c[0x80 - 0xc];
+    Locomotive* mpLoco;                             // +0x80
+    Requests mRequests;                             // +0x84
+};
+typedef Vec* (__cdecl* NormalizeFn)(Vec* out, const Vec* v);
+}
+
 // @ 0x00b48f20
 void FUN_00b48f20(float* pAgent, float radiusA, float* pTargetPos, float radiusB)
 {
-  float* pTarget = pTargetPos;
-  float vecX = pTargetPos[0] - pAgent[0];
-  float radiusSum = radiusA + radiusB;
-  float vecY = pTargetPos[1] - pAgent[1];
-  float vecZ = pTargetPos[2] - pAgent[2];
-  float dist = sqrtf(vecZ * vecZ + (vecY * vecY + vecX * vecX));
-
-  float t2 = radiusSum + 2.0f;
-  float t1 = radiusSum * 1.5f;
-  float maxd = (t1 <= t2) ? t1 : t2;
-
-  float maxSpeed = ((float (__thiscall*)(void*))VFn(*(void**)((char*)pAgent + 0x80), 0xc8))(*(void**)((char*)pAgent + 0x80));
-
-  if (dist < maxd) {
-    float inv = 1.0f / dist;
-    float dirX = inv * vecX;
-    float dirY = vecY * inv;
-    float dirZ = vecZ * inv;
-
-    int pTargetInfo = (int)((Spatial*)*(void**)((char*)pAgent + 0x80))->GetContext();
-    if (*(int*)((char*)pTargetInfo + 0x5c) != 0) {
-      float dx = pTarget[0] - *(float*)((char*)pTargetInfo + 0x14);
-      float dz = pTarget[2] - *(float*)((char*)pTargetInfo + 0x1c);
-      float dy = pTarget[1] - *(float*)((char*)pTargetInfo + 0x18);
-      if ((dx * dx + dz * dz + dy * dy) < radiusSum * radiusSum) {
-        float ax = pAgent[0] - *(float*)((char*)pTargetInfo + 0x14);
-        float az = pAgent[2] - *(float*)((char*)pTargetInfo + 0x1c);
-        float ay = pAgent[1] - *(float*)((char*)pTargetInfo + 0x18);
-        if ((ax * ax + az * az + ay * ay) < dist * dist) return;
-      }
-      ((SteerVec*)((char*)pAgent + 0x84))->push_back();
-      float* e = (float*)(*(int*)((char*)pAgent + 0x88) - 0x2c);
-      e[5] = 0.3f;
-      *(int*)e = 1;
-      e[2] = pTarget[0];
-      e[3] = pTarget[1];
-      e[4] = pTarget[2];
-      e[6] = radiusSum;
-      e[7] = maxd;
+    using namespace steer;
+    Agent* const agent = (Agent*)pAgent;
+    const Vec& target = *(const Vec*)pTargetPos;
+    Vec delta(target - agent->mPosition);
+    const float distance = sqrtf(Dot(delta, delta));
+    const float radius = radiusA + radiusB;
+    const float limit = Smaller(radius * 1.5f, radius + 2.0f);
+    const float maxSpeed = agent->mpLoco->GetMaxSpeed();
+    if (distance < limit) {
+        const float dx = delta.x;
+        const float inverse = 1.0f / distance;
+        Vec direction(dx * inverse, delta.y * inverse, delta.z * inverse);
+        const Goal* const goal = (const Goal*)((Spatial*)agent->mpLoco)->GetContext();
+        if (goal->mActive) {
+            if ((target - goal->mPosition).LengthSquared() < radius * radius && (agent->mPosition - goal->mPosition).LengthSquared() < distance * distance)
+                return;
+            ((SteerVec*)&agent->mRequests)->push_back();
+            Request& request = agent->mRequests.back();
+            request.mStrength = 0.3f;
+            request.mType = 1;
+            request.mPosition = target;
+            request.mRadius = radius;
+            request.mLimit = limit;
+        }
+        Vec velocity = *(const Vec*)((Loco_s00d2_0610*)agent->mpLoco)->GetVelocity();
+        if (velocity.Length() < maxSpeed && goal->mActive) {
+            velocity = goal->mPosition - agent->mPosition;
+            if (velocity == *(const Vec*)&DAT_0167eb8c)
+                return;
+            Vec unit;
+            const int* const n = (const int*)((NormalizeFn)&::Vector3_Normalize)(&unit, &velocity);   // copied as words
+            ((int*)&velocity)[0] = n[0];
+            ((int*)&velocity)[1] = n[1];
+            ((int*)&velocity)[2] = n[2];
+            if (maxSpeed > 1.0f)
+                velocity *= maxSpeed;
+        }
+        const float dot = Dot(velocity, delta);
+        if (dot > 0.0f) {
+            delta = agent->mPosition;
+            Vec& from = delta;
+            if (distance < radius && distance > 1.5258789e-05f) {
+                const float depth = radius - distance + 0.1f;
+                from = from - direction * depth;
+            }
+            Vec hit;
+            SP::TangentToSphere(As<RwVector3*>(&hit), *As<RwVector3*>(&target), radius, *As<RwVector3*>(&from), *As<RwVector3*>(&velocity));
+            if (!(hit == *(const Vec*)&DAT_0167eb8c)) {
+                Vec unit;
+                const Vec& way = *(const Vec*)SP::normalized_safe(RWV(&unit), RWV(&(const Vec&)(hit - from)));
+                direction = way * dot;
+                ((SteerVec*)&agent->mRequests)->push_back();
+                Request& request = *(agent->mRequests.mpEnd - 1);
+                request.mType = 2;
+                request.mPosition = direction;
+            }
+        }
     }
-
-    float* vel = (float*)((Loco_s00d2_0610*)(*(void**)((char*)pAgent + 0x80)))->GetVelocity();
-    float velX = vel[0];
-    float velY = vel[1];
-    float velZ = vel[2];
-
-    if (sqrtf(velY * velY + (velZ * velZ + velX * velX)) < maxSpeed
-        && *(int*)((char*)pTargetInfo + 0x5c) != 0) {
-      velX = *(float*)((char*)pTargetInfo + 0x14) - pAgent[0];
-      velY = *(float*)((char*)pTargetInfo + 0x18) - pAgent[1];
-      velZ = *(float*)((char*)pTargetInfo + 0x1c) - pAgent[2];
-      if (velX == DAT_0167eb8c && velY == DAT_0167eb90 && velZ == DAT_0167eb94)
-        return;
-      float hitPoint[3];
-      float* n = (float*)FUN_00436ce0(hitPoint, &velX);
-      velX = n[0];
-      velY = n[1];
-      velZ = n[2];
-      if (1.0f < maxSpeed) {
-        velX = velX * maxSpeed;
-        velY = velY * maxSpeed;
-        velZ = velZ * maxSpeed;
-      }
-    }
-
-    float dot = (velY * vecY + velX * vecX) + velZ * vecZ;
-    if (0.0f < dot) {
-      vecX = pAgent[0];
-      vecY = pAgent[1];
-      vecZ = pAgent[2];
-      if (dist < radiusSum && 1.5258789e-05f < dist) {
-        float k = (radiusSum - dist) + 0.1f;
-        vecX = vecX - dirX * k;
-        vecY = vecY - dirY * k;
-        vecZ = vecZ - dirZ * k;
-      }
-      float hitPoint[3];
-      SP::TangentToSphere(As<RwVector3*>(hitPoint), *As<RwVector3*>(pTarget), radiusSum, *As<RwVector3*>(&vecX), *As<RwVector3*>(&velX));
-      if (hitPoint[0] != DAT_0167eb8c || hitPoint[1] != DAT_0167eb90 || hitPoint[2] != DAT_0167eb94) {
-        dirX = hitPoint[0] - vecX;
-        dirY = hitPoint[1] - vecY;
-        dirZ = hitPoint[2] - vecZ;
-        float unitVec[3];
-        float* n2 = (float*)normalized_safe(unitVec, &dirX);
-        dirX = dot * n2[0];
-        dirY = n2[1] * dot;
-        dirZ = n2[2] * dot;
-        ((SteerVec*)((char*)pAgent + 0x84))->push_back();
-        float* e = (float*)(*(int*)((char*)pAgent + 0x88) - 0x2c);
-        *(int*)e = 2;
-        e[2] = dirX;
-        e[3] = dirY;
-        e[4] = dirZ;
-      }
-    }
-  }
 }
 
 struct NearObject_00b493e0 {
