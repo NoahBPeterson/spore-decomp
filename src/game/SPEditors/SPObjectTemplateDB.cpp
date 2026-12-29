@@ -1317,6 +1317,12 @@ public:
     vector_set_s0055_ce80(const vector_set_s0055_ce80& x);
     ~vector_set_s0055_ce80();
     pair_s0055_ce80<iterator, iterator> equal_range(const K& k);
+    iterator find_noframe(const K& k) {
+        const pair_s0055_ce80<iterator, iterator> pairIts(equal_range(k));
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return base_type::end();
+    }
     iterator find_s0055_ce80(const K& k) {
         const pair_s0055_ce80<iterator, iterator> pairIts(equal_range(k));
         ScratchSlots<5>();
@@ -3277,7 +3283,7 @@ public:
     typedef VectorBase_s0055_aac0<T, A> base_type;
     typedef T* iterator;
     vector_s0055_aac0(const allocator_tag& a = allocator_tag()) : base_type(a) {}
-    ~vector_s0055_aac0() { DoDestroyValues(base_type::mpBegin, base_type::mpEnd); }
+    ~vector_s0055_aac0() { DoDestroyValues(base_type::mpBegin, base_type::mpEnd); }  // <Constraint> 0x004E1780, <ResourceKey> 0x00540520
     iterator begin() { return base_type::mpBegin; }
     iterator end() { return base_type::mpEnd; }
     bool empty() const;  // <ResourceKey> 0x00526430
@@ -3348,6 +3354,15 @@ enum RangeConstraint_s0055_aac0 { kBetween_s0055_aac0 = 0 };
 }
 namespace SP {
 namespace FunctionalMatch {
+struct Constraint_s0055_aac0;
+}
+}
+namespace eastl {
+template<> void vector_s0055_aac0<SP::FunctionalMatch::Constraint_s0055_aac0>::DoDestroyValues(SP::FunctionalMatch::Constraint_s0055_aac0* first, SP::FunctionalMatch::Constraint_s0055_aac0* last);  // 0x004E39A0
+}
+namespace SP {
+namespace FunctionalMatch {
+typedef eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> ConstraintList_s0055_aac0;
 struct Constraint_s0055_aac0 {
     unsigned int mParameter;
     eType_s0055_aac0 mType;
@@ -3355,7 +3370,7 @@ struct Constraint_s0055_aac0 {
         struct { int mMin; int mMax; } mIntVal;
         struct { float mMin; float mMax; } mFloatVal;
     };
-    eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> mConstraints;
+    ConstraintList_s0055_aac0 mConstraints;
 
     Constraint_s0055_aac0(Sentinel_s0055_aac0);                                                              // 0x00558830
     Constraint_s0055_aac0(unsigned int param, ToleranceConstraint, float value, float tolerance);  // 0x00558880
@@ -3540,7 +3555,18 @@ namespace SP {
 __forceinline cAssetSummary* object_cast_summary(IntrusivePtr_s0055_aac0<EA::ResourceMan::IResource>& res);  // 0x00564ED0
 }
 namespace SP {
+// A constraint whose list is destroyed out of line.
+struct QueryConstraint {
+    uint32_t mHead[4];
+    FunctionalMatch::ConstraintVec mConstraints;                   // 0x10
+    uint32_t mFlags;                                               // 0x20
+    __forceinline QueryConstraint() {}
+};
 struct IntPair { int a; int b; };
+struct StressResultList : public eastl::VectorBase_s0055_aac0<ResourceKey_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> {
+    StressResultList(const eastl::allocator_tag& a = eastl::allocator_tag()) : eastl::VectorBase_s0055_aac0<ResourceKey_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0>(a) {}
+    __forceinline ~StressResultList() { for (ResourceKey_s0055_aac0* p = mpBegin; p < mpEnd; ++p) ; }
+};
 }
 namespace SP {
 extern const IntPair kStressIntegerPairs[];  // 0x013F4358
@@ -3549,7 +3575,7 @@ namespace SP {
 typedef eastl::vector_s0055_aac0<ResourceKey_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> KeyVector;
 }
 namespace SP {
-typedef eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> ConstraintVector;
+typedef eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> StressQuery;
 }
 namespace SP {
 class cFunctionalTestCheat_s0055_aac0 : public EA::ArgScript::cCommandBase_s0055_aac0 {
@@ -5878,7 +5904,7 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
     const char* const* va;
 
     if (args.HasArgument("get_key_params") && (va = args.OptionArguments("get_key_params", 1)) != 0) {
-        if (SPKeyFromName(checkKey, va[0], 0, 0))
+        if (::SPKeyFromName((::ResKey*)&checkKey, va[0], 0, 0))
             bDoGetParams = true;
         else
             EA::ArgScript::Output(mParser, "Couldn't parse %s as a key\n", va[0]);
@@ -5898,8 +5924,8 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
         KeyVector resultList;
         unsigned int nParameter, nValue;
         if (sscanf(va[0], "%x=%x", &nParameter, &nValue) == 2) {
-            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssetsV(resultList, Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue),
-                                            Constraint_s0055_aac0(kEndConstraint_s0055_aac0));
+            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssetsV(resultList, ((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue),
+                                            ((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(kEndConstraint_s0055_aac0));
         }
         if (!resultList.empty()) {
             ResourceKey_s0055_aac0* it = resultList.begin();
@@ -5918,13 +5944,16 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
         } else {
             EA::ArgScript::Output(mParser, "Query returned no matches\n");
         }
+#pragma inline_depth(0)
     }
+#pragma inline_depth()
 
     if (args.HasArgument("test_asset") && (va = args.OptionArguments("test_asset", 2)) != 0 &&
-        SPKeyFromName(checkKey, va[0], 0, 0)) {
+        ::SPKeyFromName((::ResKey*)&checkKey, va[0], 0, 0)) {
         unsigned int nParameter, nValue;
         if (sscanf(va[1], "%x=%x", &nParameter, &nValue) == 2) {
-            if (((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->TestAsset(checkKey, Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue)))
+            eastl::allocator_tag();
+            if (((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->TestAsset(checkKey, ((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue)))
                 EA::ArgScript::Output(mParser, "Yes\n\n");
             else
                 EA::ArgScript::Output(mParser, "No\n\n");
@@ -5932,16 +5961,17 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
     }
 
     if (args.HasArgument("touch") && (va = args.OptionArguments("touch", 1)) != 0 &&
-        SPKeyFromName(checkKey, va[0], 0, 0)) {
+        ::SPKeyFromName((::ResKey*)&checkKey, va[0], 0, 0)) {
         ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->TouchAsset(checkKey);
     }
 
+    ScratchSlots<4>();
     if (bDoGetParams) {
         ResourceKey_s0055_aac0 paramsKey = checkKey;
         paramsKey.mTypeID = 0x2d5c9af;
         IntrusivePtr_s0055_aac0<EA::ResourceMan::IResource> res;
         if (((EA::ResourceMan::IResourceManager_s0055_aac0*)SP::ResourceManager())->GetResource(paramsKey, &res, 0, 0, 0, 0)) {
-            cAssetSummary* pSummary = object_cast_summary(res);
+            cAssetSummary* pSummary = (cAssetSummary*)::FUN_00564ed0((IObjV**)&res.mpObject);
             DeclareParam_s0055_aac0* itCur = pSummary->GetParameters().begin();
             DeclareParam_s0055_aac0* itEnd = pSummary->GetParameters().end();
             if (itCur != itEnd) {
@@ -5966,8 +5996,8 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
 
     if (args.HasFlag("stress")) {
         EA::Random::RandomLinearCongruential_s0055_aac0 random(1);
-        ConstraintVector query;
-        KeyVector resultList;
+        StressQuery query;
+        StressResultList resultList;
         float fVal;
 
         // Float parameters.
@@ -5975,56 +6005,80 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
             query.clear();
 
             fVal = (float)(random.RandomDoubleUniform() * 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x7358629a, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c58, kWithin, (float)random.RandomUint32Uniform(2), 0.00001f));
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c59, kWithin, (float)random.RandomUint32Uniform(2), 0.00001f));
 
             fVal = (float)(random.RandomDoubleUniform() * 16.0 + 9.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c5e, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c5f, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c60, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c61, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
 
             fVal = (float)(random.RandomUint32Uniform(3) * 2);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x3fea1c0, kBetween_s0055_aac0, fVal - 0.5f, fVal + 0.5f));
 
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x3fea210, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x3fea1a0, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bd8, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bd9, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bda, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bdb, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d5, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d6, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d7, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d8, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
 
-            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets(resultList, 10, query);
+            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets((KeyVector&)resultList, 10, query);
         }
 
         // Integer parameters.
+        ScratchSlots<3>();
         for (unsigned int j = 0; j < 15; j++) {
             for (int k = 0; kStressIntegerPairs[k].a != -1; k++) {
                 query.clear();
+                ScratchSlots<2>();
                 query.push_back(Constraint_s0055_aac0(0x2dd90af, kEquals_s0055_aac0, kStressIntegerPairs[k].a));
-                query.push_back(Constraint_s0055_aac0(0x2dc9d1e, kEquals_s0055_aac0, kStressIntegerPairs[k].b));
-                ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets(resultList, 10, query);
+                ScratchSlots<4>();
+                query.push_back(((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(0x2dc9d1e, kEquals_s0055_aac0, kStressIntegerPairs[k].b));
+                ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets((KeyVector&)resultList, 10, query);
             }
         }
+#pragma inline_depth(0)
     }
+#pragma inline_depth()
+    ScratchSlots<5>();
 }
 }  // namespace SP
 
@@ -7197,7 +7251,7 @@ template<typename Container> struct insert_iterator {
     insert_iterator& operator++(int) { return *this; }
 };
 template<typename Container> inline insert_iterator<Container> inserter(Container& x, typename Container::iterator i) { return insert_iterator<Container>(x, i); }
-template<typename In, typename Out> inline Out copy(In first, In last, Out result, input_iterator_tag) { for (; first != last; ++first) *result++ = *first; return result; }
+template<typename In, typename Out> inline Out copy(In first, In last, Out result, input_iterator_tag) { for (; first != last; ++first) { const uint32_t& value = *first; *result++ = value; } return result; }
 struct NodeBase_s55ec70 { NodeBase_s55ec70* mpNodeRight; NodeBase_s55ec70* mpNodeLeft; NodeBase_s55ec70* mpNodeParent; uint32_t mColor; };
 template<typename V> struct rbtree_iterator_s55ec70 {
     NodeBase_s55ec70* mpNode;
@@ -7208,9 +7262,15 @@ template<typename V> struct rbtree_iterator_s55ec70 {
     __forceinline rbtree_iterator_s55ec70& operator++() { ((NodeCursor*)this)->Advance(); return *this; }                         // 0x00422c50
     bool operator!=(const rbtree_iterator_s55ec70& x) const { return mpNode != x.mpNode; }
 };
-struct PairIB { rbtree_iterator_s55ec70<ResourceKey> mIter; bool mbInserted; PairIB() {} };
+struct key_set_iterator {
+    NodeBase_s55ec70* mpNode;
+    key_set_iterator() : mpNode(0) {}
+    key_set_iterator(const NodeBase_s55ec70* pNode);         // 0x00566c50
+    ResourceKey& operator*() const;                          // 0x00564f50
+};
+struct PairIB { key_set_iterator mIter; bool mbInserted; PairIB() {} };
 struct KeySet {
-    typedef rbtree_iterator_s55ec70<ResourceKey> iterator;
+    typedef key_set_iterator iterator;
     typedef NodeBase_s55ec70 node_type;
     uint32_t mCompare; NodeBase_s55ec70 mAnchor; uint32_t mnSize; uint32_t mAllocator;
     iterator begin() { return iterator(mAnchor.mpNodeLeft); }
@@ -7222,7 +7282,9 @@ struct KeySet {
     PairIB DoInsertValue(const ResourceKey& value, true_type); // 0x004290c0
     PairIB insert(const ResourceKey& value) { return DoInsertValue(value, true_type()); }
     uint32_t erase(const ResourceKey& key);                        // 0x005648c0
-    iterator erase(iterator position);                             // 0x00566510
+    typedef ::m57::eastl::rbtree_iterator<unsigned int, unsigned int*> TreeIterator;
+    typedef ::m57::eastl::rbtree<unsigned int, unsigned int, ::m57::eastl::less<unsigned int>, ::m57::eastl::use_self<unsigned int>, TreeIterator> Tree;
+    TreeIterator EraseAt(iterator position) { return ((Tree*)this)->erase(*(TreeIterator*)&position); }  // 0x00566510
 };
 struct ParamMap {
     typedef NodeBase_s55ec70 node_type;
@@ -7248,12 +7310,43 @@ struct GroupFilter : public IResourceFilter_s55ec70 {
     GroupFilter(const uint32_t* pGroupIDs, uint32_t count);          // 0x0055eae0
     virtual bool IsValid(const ResourceKey& key);
 };
-struct TypeFilter : public IResourceFilter_s55ec70 { uint32_t mTypeID; TypeFilter(uint32_t t) : mTypeID(t) {} virtual bool IsValid(const ResourceKey& key); };
+extern const void* const kTypeFilterVtable[];                       // 0x013eb428
+struct TypeFilter {
+    uint32_t mTypeID;
+    __forceinline TypeFilter(uint32_t typeID) { *(const void* const**)this = kTypeFilterVtable; mTypeID = typeID; }
+    __forceinline virtual ~TypeFilter() {}
+    virtual bool IsValid(const ResourceKey& key);
+};
 struct KeyList : public eastl::KeyVectorBase<ResourceKey> {
     KeyList(const eastl::allocator_s0055_ce80& a = eastl::allocator_s0055_ce80()); // 0x00540470
     ~KeyList() { eastl::destruct(this->mpBegin, this->mpEnd); }
     ResourceKey* begin() { return this->mpBegin; }
     ResourceKey* end() { return this->mpEnd; }
+};
+struct SavedKeysBase {
+    ResourceKey* mpBegin;
+    ResourceKey* mpEnd;
+    ResourceKey* mpCapacity;
+    eastl::sp_vector_allocator_s0055_ce80 mAllocator;
+    static void Free(void* p) { void* block = p; eastl::EASTL_allocator_deallocate(block); }
+    void Deallocate(void* p, uint32_t n) { if (((uint32_t*)p)[-1] != 0) Free(p); }
+    SavedKeysBase(const eastl::allocator_s0055_ce80& a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(a) {}
+    ~SavedKeysBase() { if (mpBegin) Deallocate(mpBegin, (mpCapacity - mpBegin) * sizeof(ResourceKey)); }
+};
+struct SavedKeys : public SavedKeysBase {
+    SavedKeys(const eastl::allocator_s0055_ce80& a = eastl::allocator_s0055_ce80()) : SavedKeysBase(a) {}
+    ~SavedKeys() { for (ResourceKey* p = mpBegin; p < mpEnd; ++p) ; }
+    uint32_t size() const { return mpEnd - mpBegin; }
+    ResourceKey* begin() { return mpBegin; }
+    ResourceKey* end() { return mpEnd; }
+};
+inline void CheckPointer(const void* p) { const void* object = p; }
+struct InstanceID { uint32_t mID; };
+struct LastKey {
+    InstanceID mInstanceID;
+    uint32_t mTypeID;
+    uint32_t mGroupID;
+    LastKey() : mInstanceID(), mTypeID(0), mGroupID(0) {}
 };
 struct IKeyLister {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -7275,18 +7368,29 @@ struct cJobManager_s55ec70 {
 };
 __forceinline cJobManager_s55ec70* JobManager();                                 // 0x0068f4d0
 struct LimitStopwatch_s55ec70 {
-    EA::Stopwatch mBase; uint64_t mnEndTime;
+    uint64_t mBase[3]; uint64_t mnEndTime;                          // EA::Stopwatch, end time
     LimitStopwatch_s55ec70(int units, bool start);                 // 0x0093a560
     __forceinline void SetTimeLimit(uint32_t limit, bool start) { ((EA::LimitStopwatch*)this)->SetTimeLimit(limit, start); }   // 0x0093a480
     static uint64_t GetStopwatchCycle() {
         LargeInteger_s55ec70 li;
         QueryPerformanceCounter(&li);
-        return (uint64_t)li.QuadPart;
+        uint64_t cycle = li.QuadPart;
+        return cycle;
     }
     bool IsTimeUp() const { return (int64_t)(mnEndTime - GetStopwatchCycle()) < 0; }
 };
 }
 namespace eastl { void sort_55ec70(ResourceKey* first, ResourceKey* last); } // 0x004f6b70
+namespace idx_55ec70 {
+inline void sort(ResourceKey* first, ResourceKey* last) { eastl::sort_55ec70(first, last); }
+template <class T> inline const T& max(const T& a, const T& b) { return a < b ? b : a; }
+struct GroupID {
+    uint32_t mFileType : 16;
+    uint32_t mModelType : 8;
+    uint32_t mSubType : 8;
+    GroupID(uint32_t id) { *(uint32_t*)this = id; }
+};
+}
 namespace SP {
 struct cSPObjectTemplateDBIndex_s55ec70 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -7357,9 +7461,9 @@ bool IdFilter_s0055eb70::IsValid(const ResourceKey& key)
 // @ 0x0055ec70
 bool SP::cSPObjectTemplateDBIndex_s55ec70::RebuildIndex(bool bForce, bool bAddMissing)
 {
-    bool result = true;
-    idx_55ec70::LimitStopwatch_s55ec70 stopwatch(5, false);
-    stopwatch.SetTimeLimit(5, true);
+    bool bSuccess = true;
+    idx_55ec70::LimitStopwatch_s55ec70 timer(5, false);
+    timer.SetTimeLimit(5, true);
 
     if (GroupsChanged() || bForce) {
         idx_55ec70::copy(mClassifierTable.key_begin(), mClassifierTable.key_end(),
@@ -7370,71 +7474,66 @@ bool SP::cSPObjectTemplateDBIndex_s55ec70::RebuildIndex(bool bForce, bool bAddMi
     mPendingKeys.clear();
 
     if (!mIndexGroupIDs.empty() && !bAddMissing) {
-        idx_55ec70::KeyList keys;
-        idx_55ec70::GroupFilter filter(mIndexGroupIDs.begin(), mIndexGroupIDs.size());
-        ((idx_55ec70::IKeyLister*)EA::ResourceMan::GetManager())->GetResourceKeyList(keys, &filter, 0);
-        eastl::sort_55ec70(keys.begin(), keys.end());
-        ResourceKey lastKey;
-        lastKey.mInstanceID = 0;
-        lastKey.mTypeID = 0;
-        lastKey.mGroupID = 0;
-        for (ResourceKey* it = keys.begin(), *itEnd = keys.end(); it != itEnd; ++it) {
-            if (it->mGroupID == 0)
-                continue;
-            if (it->mGroupID == lastKey.mGroupID && it->mInstanceID == lastKey.mInstanceID)
-                continue;
-            lastKey = *it;
-            lastKey.mTypeID = ::EditorEntityToResourceType(ModelTypeFromGroupID_s55ec70(it->mGroupID), 1);
-            mPendingKeys.insert(lastKey);
+        idx_55ec70::KeyList resourceKeys;
+        idx_55ec70::GroupFilter resourceFilter(mIndexGroupIDs.begin(), mIndexGroupIDs.size());
+        ((idx_55ec70::IKeyLister*)EA::ResourceMan::GetManager())->GetResourceKeyList(resourceKeys, &resourceFilter, 0);
+        ScratchSlots<2>();
+        idx_55ec70::sort(resourceKeys.begin(), resourceKeys.end());
+        idx_55ec70::LastKey previousKey;
+        ResourceKey* i = resourceKeys.begin();
+        ResourceKey* itEnd = resourceKeys.end();
+        for (; i != itEnd; ++i) {
+            if (i->mGroupID != 0 && (i->mGroupID != previousKey.mGroupID || i->mInstanceID != previousKey.mInstanceID.mID)) {
+                (ResourceKey&)previousKey = *i;
+                previousKey.mTypeID = ::EditorEntityToResourceType(idx_55ec70::GroupID(i->mGroupID).mModelType, 1);
+                mPendingKeys.insert((ResourceKey&)previousKey);
+            }
         }
     }
 
-    mAssetList.clear();
+    mAssetList.clear_noframe();
     mIntParameters.clear();
     mFloatParameters.clear();
 
-    eastl::key_vector<ResourceKey> savedKeys;
+    idx_55ec70::SavedKeys savedKeys;
     idx_55ec70::TypeFilter typeFilter(0x2d5c9af);
-    if (g_pOTDBService && ((idx_55ec70::IKeyLister*)g_pOTDBService)->GetResourceKeyList(savedKeys, &typeFilter, 0)) {
-        uint32_t pendingCount = mPendingKeys.size();
-        uint32_t savedCount = savedKeys.size();
-        uint32_t reserveCount = (savedCount < pendingCount) ? pendingCount : savedCount;
+    if (g_pOTDBService && ((idx_55ec70::IKeyLister*)g_pOTDBService)->GetResourceKeyList((eastl::KeyVectorBase<ResourceKey>&)savedKeys, (idx_55ec70::IResourceFilter_s55ec70*)&typeFilter, 0)) {
+        uint32_t reserveCount = idx_55ec70::max(savedKeys.size(), mPendingKeys.size());
         reserveCount = (reserveCount >> 3) + reserveCount;
         mAssetList.reserve(reserveCount);
-        for (ResourceKey* it = savedKeys.begin(), *itEnd = savedKeys.end(); it != itEnd; ++it) {
-            const ResourceKey& savedKey = *it;
-            ResourceKey key;
-            key.mInstanceID = 0;
-            key.mTypeID = 0;
-            key.mGroupID = 0;
-            key = savedKey;
-            key.mTypeID = ::EditorEntityToResourceType(ModelTypeFromGroupID_s55ec70(savedKey.mGroupID), 1);
-            bool bIncluded = true;
-            if (mIndexGroupIDs.find_s0055_ce80(key.mTypeID) == mIndexGroupIDs.end()) {
-                mPendingKeys.erase(key);
-                bIncluded = IsKeyIncluded(savedKey);
+        for (ResourceKey* keyIt = savedKeys.begin(), *itEnd = savedKeys.end(); keyIt != itEnd; ++keyIt) {
+            const ResourceKey& savedKey = *keyIt;
+            ResourceKey newKey;
+            newKey = savedKey;
+            newKey.mTypeID = ::EditorEntityToResourceType(idx_55ec70::GroupID(savedKey.mGroupID).mModelType, 1);
+            bool isIncluded = true;
+            if (mIndexGroupIDs.find_noframe(newKey.mTypeID) == mIndexGroupIDs.end()) {
+                ScratchSlots<3>();
+                mPendingKeys.erase(newKey);
+                isIncluded = IsKeyIncluded(savedKey);
             } else if (bAddMissing) {
-                mPendingKeys.insert(key);
+                mPendingKeys.insert(newKey);
             }
-            result = result && bIncluded;
+            bSuccess = bSuccess && isIncluded;
         }
     }
 
-    while (!mPendingKeys.empty()) {
-        if (!bForce && stopwatch.IsTimeUp())
-            break;
-        const ResourceKey& key = *mPendingKeys.begin();
-        result = IndexAsset(key) && result;
-        mPendingKeys.erase(mPendingKeys.begin());
+    while (!mPendingKeys.empty() && (bForce || !timer.IsTimeUp())) {
+        const ResourceKey& newKey = *mPendingKeys.begin();
+        bSuccess = IndexAsset(newKey) && bSuccess;
+        mPendingKeys.EraseAt(mPendingKeys.begin());
     }
 
     if (!mPendingKeys.empty()) {
-        idx_55ec70::cJobManager_s55ec70* pJobManager = idx_55ec70::JobManager();
-        if (!pJobManager->CreateJob(&mpIndexJob))
+        if (!idx_55ec70::JobManager()->CreateJob(&mpIndexJob))
+#pragma inline_depth(0)
             return false;
-        mpIndexJob.mpObject->mnState = 1;
-        mpIndexJob.mpObject->SetOwner(this);
-        mpIndexJob.mpObject->Start();
+#pragma inline_depth()
+        ScratchSlots<1>();
+        idx_55ec70::CheckPointer(mpIndexJob.mpObject);
+        mpIndexJob->mnState = 1;
+        mpIndexJob->SetOwner(this);
+        mpIndexJob->Start();
         return false;
     }
 
@@ -7443,7 +7542,7 @@ bool SP::cSPObjectTemplateDBIndex_s55ec70::RebuildIndex(bool bForce, bool bAddMi
         OnIndexComplete();
     }
     mbIndexComplete = true;
-    return result;
+    return bSuccess;
 }
 
 // @ 0x0055f7a0

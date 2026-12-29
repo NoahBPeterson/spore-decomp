@@ -4231,6 +4231,7 @@ extern u8 g_HotSpotLess;                                                     // 
 uint64_t g_NextFishTime;                                                     // 0x01695368
 struct CubeIndex {
     int x, y, face;
+    uint32_t MakeKey() const { return (((x & 0xffff8fff) + (face << 13)) << 16) + y; }   // the same without the ordered load
     uint32_t GetKey() const
     {
         const volatile int& column = x;  // Keep the column load ahead of the face shift.
@@ -4284,8 +4285,8 @@ struct HotSpot {
         : mFood(30.0f), mMaxFood(30.0f), mResupply(0.0f), mpEffect(0), mpHitSphere(0),
           mStartTime(0), mbActive(false), mbRemove(false), mpOrnament(0), mpArray(0)
     {
-        pad44 = 0; pad48 = 0; pad4c = 0;
-        mPos.x = 0; mPos.y = 0; mPos.z = 0;
+        pad44 = 0; pad48 = 0;
+
     }
     ~HotSpot()
     {
@@ -10804,6 +10805,39 @@ cSPVector3* GetHotSpotPosition(cSPVector3* out, const cSPVector3* pos)
     return out;
 }
 
+struct HotSpotRange { HotSpotElem* first; HotSpotElem* second; HotSpotRange(HotSpotElem* a, HotSpotElem* b) : first(a), second(b) {} };
+static __forceinline HotSpotRange HotSpotsEqualRange(const uint32_t& key)
+{
+    HotSpotElem* const end = g_HotSpots.mpEnd;
+    HotSpotElem* const it = ((HotSpotElem*(__cdecl*)(HotSpotElem*, HotSpotElem*, const uint32_t*, uint8_t))::HotSpotLowerBound)(g_HotSpots.mpBegin, end, &key, g_HotSpotLess);
+    if (it != end && !(key < it->key))
+        return HotSpotRange(it, it + 1);
+    return HotSpotRange(it, it);
+}
+static __forceinline RwVector3 HotSpotDirection(const CubeIndex& cell)
+{
+    CubeCoord uv;
+    IndexToCoord(&uv, 0x80, &cell);
+    const uint8_t* const axes = kFaceAxes[uv.face >> 1];
+    const float u = uv.u * 2.0f - 1.0f;
+    const float v = uv.v * 2.0f - 1.0f;
+    const float k = 1.0f / sqrtf(v * v + u * u + 1.0f);
+    const float w = (uv.face & 1) ? -k : k;
+    RwVector3 direction;
+    (&direction.x)[axes[0]] = w * u;
+    (&direction.x)[axes[1]] = k * v;
+    (&direction.x)[axes[2]] = w;
+    return direction;
+}
+static __forceinline float HotSpotProperty(uint32_t id, float def)
+{
+    mig_c9ae30::Property* prop;
+    if (::gPropertyManager && static_cast<mig_c9ae30::PropertyList*>(::gPropertyManager)->GetProperty(id, prop))
+        return *prop->GetValueFloat();
+    return def;
+}
+
+// Sets up a fishing spot at the water closest to a direction from the planet's centre, or finds the one that is there.
 // @ 0x00c9afb0
 namespace SP {
 uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
@@ -10812,84 +10846,77 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
     float x = dir.x, y = dir.y, z = dir.z;
     float ax = (float)fabs(x), ay = (float)fabs(y), az = (float)fabs(z);
     CubeCoord coord;
-    if (ax > az || ay > az) {
-        if (ax > ay) {
-            coord.u = (y / x + 1.0f) * 0.5f;
-            coord.v = (z / ax + 1.0f) * 0.5f;
-            coord.face = 2;
-            if (x < 0.0f) coord.face = 3;
-        } else {
-            coord.u = (z / y + 1.0f) * 0.5f;
-            coord.v = (x / ay + 1.0f) * 0.5f;
-            if (y < 0.0f) coord.face = 5;
-            else coord.face = 4;
-        }
-    } else {
+    if (az >= ax && az >= ay) {
         coord.u = (x / z + 1.0f) * 0.5f;
         coord.v = (y / az + 1.0f) * 0.5f;
-        if (z < 0.0f) coord.face = 1;
-        else coord.face = 0;
+        if (z >= 0.0f) coord.face = 0;
+        else coord.face = 1;
+    } else if (ay >= ax) {
+        coord.u = (z / y + 1.0f) * 0.5f;
+        coord.v = (x / ay + 1.0f) * 0.5f;
+        if (y >= 0.0f) coord.face = 4;
+        else coord.face = 5;
+    } else {
+        coord.u = (y / x + 1.0f) * 0.5f;
+        coord.v = (z / ax + 1.0f) * 0.5f;
+        if (x >= 0.0f) coord.face = 2;
+        else coord.face = 3;
     }
+    CubeIndex index;
+    CoordToIndex((int*)&index, 0x80, (float*)&coord);
+    const int xStart = index.x - 4;
+    const int yStart = index.y - 4;
+    const int xEnd = index.x + 4;
+    const int yEnd = index.y + 4;
 
-    CubeIndex idx;
-    CoordToIndex((int*)&idx, 0x80, (float*)&coord);
-    int xStart = idx.x - 4, xEnd = idx.x + 4;
-    int yStart = idx.y - 4, yEnd = idx.y + 4;
-
-    HotSpot spot;
     bool bFound = false;
-    bool bWater = false;
     uint32_t result = 0xffffffff;
-    RwVector3 d;
-    uint64_t now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
-
-    for (int i = xStart; i < xEnd; ++i) {
-        if (bFound) break;
-        for (int j = yStart; j < yEnd; ++j) {
-            if (bFound) break;
-            int face = idx.face, wx = i, wy = j;
-            WrapCubeFace(0x80, &face, &wx, &wy, 0, 0);
+    bool bWater = false;
+    HotSpot spot;
+    RwVector3 direction;
+    const uint64_t now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
+    for (int i = xStart; i < xEnd && !bFound; ++i) {
+        for (int j = yStart; j < yEnd && !bFound; ++j) {
+            int cellX = i;
+            int face = index.face;
+            int cellY = j;
+            WrapCubeFace(0x80, &face, &cellX, &cellY, 0, 0);
             CubeIndex cell;
-            cell.x = wx; cell.y = wy; cell.face = face;
-            uint32_t key = (((wx & 0xffff8fff) + (face << 13)) << 16) + wy;
-            HotSpotElem* it = ((HotSpotElem*(__cdecl*)(HotSpotElem*, HotSpotElem*, const uint32_t*, uint8_t))::HotSpotLowerBound)(g_HotSpots.mpBegin, g_HotSpots.mpEnd, &key, g_HotSpotLess);
-            if (it != g_HotSpots.mpEnd && key >= it->key) {
-                bFound = true;
-                result = key;
-                d = ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mPos;
-                ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mStartTime = now;
-            } else {
-                CubeCoord uv;
-                IndexToCoord(&uv, 0x80, &cell);
-                float up = (float)((double)uv.u * 2.0 - 1.0);
-                float vp = (float)((double)uv.v * 2.0 - 1.0);
-                float k = (float)(1.0 / sqrt((double)(vp * vp + up * up) + 1.0));
-                float kn = (uv.face & 1) ? -k : k;
-                const uint8_t* axes = kFaceAxes[uv.face >> 1];
-                float* dv = &d.x;
-                dv[axes[0]] = kn * up;
-                dv[axes[1]] = k * vp;
-                dv[axes[2]] = kn;
-                if (((PlanetModelT*)SP::PlanetModel())->ClassifyPoint(&d) == 3) {
-                    spot.mCube = cell;
-                    spot.mPos = ((PlanetModelT*)SP::PlanetModel())->SurfacePoint(d);
-                    bWater = true;
+            cell.face = face;
+            cell.x = cellX;
+            cell.y = cellY;
+            {
+                const uint32_t key = cell.MakeKey();
+                const HotSpotRange range = HotSpotsEqualRange(key);
+                if (range.first != range.second) {
+                    bFound = true;
+                    result = key;
+                    direction = ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mPos;
+                    ((HotSpotMapRef*)&g_HotSpots)->at(&key)->mStartTime = now;
+                    continue;
                 }
+            }
+            direction = HotSpotDirection(cell);
+            if (((PlanetModelT*)SP::PlanetModel())->ClassifyPoint(&direction) == 3) {
+                spot.mCube = cell;
+                spot.mPos = ((PlanetModelT*)SP::PlanetModel())->SurfacePoint(direction);
+                bWater = true;
             }
         }
     }
     if (!bFound && bWater) {
-        float food = ReadFloatProperty(0xd1e9eaf0, 15.0f);
-        float resupply = ReadFloatProperty(0x3c8e6fb2, 0.05f);
+        const float food = HotSpotProperty(0xd1e9eaf0, 15.0f);
+        const float resupply = HotSpotProperty(0x3c8e6fb2, 0.05f);
         spot.mbActive = true;
-        float v = (food > 1.0f) ? food : 1.0f;
-        spot.mFood = v;
-        spot.mMaxFood = v;
+        spot.mFood = spot.mMaxFood = mig_c9ae30::Max(food, 1.0f);
         spot.mResupply = resupply;
-        result = (((spot.mCube.x & 0xffff8fff) + (spot.mCube.face << 13)) << 16) + spot.mCube.y;
         spot.mStartTime = now;
-        ((HotSpotMapRef*)&g_HotSpots)->at(&result)->Assign(spot);
-        ((cFishingHotSpot_s00c9_0b40*)((HotSpotMapRef*)&g_HotSpots)->at(&result))->SetupArea(*(const cSPVector3*)&spot.mPos, 10.0f);
+        result = spot.mCube.MakeKey();
+        {
+            const uint32_t key = result;
+            ((HotSpotMapRef*)&g_HotSpots)->at(&key)->Assign(spot);
+            ((cFishingHotSpot_s00c9_0b40*)((HotSpotMapRef*)&g_HotSpots)->at(&key))->SetupArea(*(const cSPVector3*)&spot.mPos, 10.0f);
+        }
     }
     if (!g_FishTimer.IsRunning()) {
         g_FishTimer.Start();
@@ -10900,6 +10927,7 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
     return result;
 }
 }  // namespace SP
+
 
 // @ 0x00c9b6d0
 void __cdecl FUN_00c9b6d0(SP::cTribe_s00c9_afb0* self)

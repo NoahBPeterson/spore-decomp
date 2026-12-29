@@ -4024,6 +4024,31 @@ struct RelevelVector_s00fa_47b0 {
   cRelevel_s00fa_47b0* DoAllocate(size_type n) { return n ? (cRelevel_s00fa_47b0*)mAllocator.allocate(n * sizeof(cRelevel_s00fa_47b0)) : 0; }
   void DoFree(cRelevel_s00fa_47b0* p, size_type) { mAllocator.deallocate(p); }
   void DoInsertValue(cRelevel_s00fa_47b0* position, const cRelevel_s00fa_47b0& value);
+  uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  cRelevel_s00fa_47b0& operator[](uint32_t i) { return mpBegin[i]; }
+  static cRelevel_s00fa_47b0* Copy(cRelevel_s00fa_47b0* first, cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* to)
+  {
+    for (; first != last; ++to, ++first)
+      ((TC1p)FUN_00f9f620_moved)(to, first);
+    return to;
+  }
+  void erase(cRelevel_s00fa_47b0* position)
+  {
+    if (position + 1 < mpEnd) {
+      cRelevel_s00fa_47b0* from = position + 1;
+      cRelevel_s00fa_47b0* last = mpEnd;
+      cRelevel_s00fa_47b0* to = position;
+      for (; from != last; ++to, ++from)
+        ((TC1p)FUN_00f9f620_moved)(to, from);
+    }
+    --mpEnd;
+  }
+  void eraseByCopy(cRelevel_s00fa_47b0* position)
+  {
+    if (position + 1 < mpEnd)
+      Copy(position + 1, mpEnd, position);
+    --mpEnd;
+  }
   void PushBack(const cRelevel_s00fa_47b0& value)
   {
     if (mpEnd < mpCapacity) {
@@ -4047,7 +4072,41 @@ struct DecalIdList {
   uint32_t* mpEnd;
   uint32_t* mpCapacity;
   SPAllocator mAllocator;
+  void push_back(const uint32_t& id)
+  {
+    if (mpEnd < mpCapacity) {
+      uint32_t* const slot = mpEnd++;
+      if (slot)
+        *slot = id;
+    } else {
+      ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, *(const unsigned int*)&id);
+    }
+  }
 };
+// The sphere's own decals: EA::AutoRefCount<SP::cTerrainSphereDecal>.
+struct DecalFlagsView {
+  bool IsStatic() const { return ((*(const uint32_t*)((const char*)this + 0xb8) >> 3) & 1) != 0; }
+};
+struct DecalRefCount {                   // EA::RefCountTemplate<int>, the first base of the decal
+  void* mpVtable;
+  int mRefCount;
+};
+struct DecalRef {
+  SP::cTerrainSphereDecal* mpObject;
+  bool IsValid() const { return mpObject != 0; }
+  DecalFlagsView* get() const { return (DecalFlagsView*)mpObject; }
+  DecalFlagsView* operator->() const { return (DecalFlagsView*)mpObject; }
+};
+struct DecalRefVector {
+  DecalRef* mpBegin;
+  DecalRef* mpEnd;
+  DecalRef* mpCapacity;
+  SPAllocator mAllocator;
+  int size() const { return (int)(mpEnd - mpBegin); }
+  DecalRef& operator[](uint32_t i) { return mpBegin[i]; }
+};
+inline bool GetBBoxForFace(DecalRef& decal, int face, Rect& box) { return decal.mpObject->GetBBoxForFace(face, *(EA::RectT<float>*)&box); }
+inline bool Overlaps(const Rect& a, const Rect& b) { return a.r > b.l && b.r > a.l && a.b > b.t && b.b > a.t; }
 // A decal as the sphere's node lists hold it: the cTerrainDecal base, followed by the effect handle that the
 // light kinds (types 4 and 5) keep in the slot where cTerrainSphereDecal has its second count.
 struct TerrainDecalNode : SP::cTerrainDecal {
@@ -4071,12 +4130,14 @@ class cTerrainSphere_s00fa_47b0 {
   void* mFaceRefsD[6];                       // +0x160
   void* mFaceRefsE[6];                       // +0x178
   char pad190[0x218 - 0x190];
-  PtrList mDecalLists[4];    // +0x218
+  DecalRefVector mDecalLists[4];   // +0x218
   DecalIdList mFreeDecalIds[4];   // +0x268
   char pad2B8[0x76c - 0x2b8];
   unsigned char mbModelsReady;               // +0x76c
   char pad76D[3];
-  RelevelVector_s00fa_47b0 mRelevels[3];     // +0x770
+  RelevelVector_s00fa_47b0 mRelevels0;       // +0x770 (three members: as an array RemoveRelevel compiles differently)
+  RelevelVector_s00fa_47b0 mRelevels1;       // +0x784
+  RelevelVector_s00fa_47b0 mRelevels2;       // +0x798
   char pad7AC[0x7d8 - 0x7ac];
   PtrList mModelPtrs;                        // +0x7d8
   PtrList mBackgroundEffects;                // +0x7ec
@@ -11800,121 +11861,78 @@ void cTerrainSphere_s00fa_47b0::DestroyDecalNode(void* node)
     }
 }
 
+// cTerrainSphere::ReleaseDecal (0x00fa29b0), which retail inlines in the second loop of RemoveRelevel only.
+static __forceinline void ReleaseDecal_00fa5040(cTerrainSphere_s00fa_47b0* sphere, uint32_t packed)
+{
+  const uint32_t layer = packed >> 24;
+  const uint32_t index = packed & 0xffffff;
+  if (index < (uint32_t)sphere->mDecalLists[layer].size()) {
+    SP::cTerrainSphereDecal* const decal = sphere->mDecalLists[layer].mpBegin[index].mpObject;
+    if (decal) {
+      ((cTerrainSphereDecal*)decal)->Uninit();
+      DecalRefCount* const counted = (DecalRefCount*)decal;
+      const int count = counted->mRefCount;
+      counted->mRefCount = count + (-1);
+      if (count + (-1) == 0) {
+        counted->mRefCount = 1;
+        _ReadWriteBarrier();
+        ((TC1i)(*(void***)decal)[0])(decal, 1);
+      }
+      const int freeLayer = (int)packed >> 24;
+      sphere->mDecalLists[freeLayer].mpBegin[packed & 0xffffff].mpObject = 0;
+      sphere->mFreeDecalIds[freeLayer].push_back(packed & 0xffffff);
+    }
+  }
+}
+
 // @ 0x00fa5040
 bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char removeDecals)
 {
-  cRelevel_s00fa_47b0* rb = mRelevels[1].mpBegin;
-  int count = (int)(mRelevels[1].mpEnd - rb);
-  int idx = -1;
-  if (count != 0) {
-    unsigned i = 0;
-    cRelevel_s00fa_47b0* p = rb;
-    do {
-      if (p->mExtra == key) { idx = (int)i; break; }
-      p = p + 1;
-      ++i;
-    } while (i < (unsigned)count);
-  }
-  if (idx != -1) {
-    if (removeDecals) {
-      for (int f = 0; f < 4; ++f) {
-        void** lb = mDecalLists[f].mpBegin;
-        int n = (int)((char*)mDecalLists[f].mpEnd - (char*)lb) >> 2;
-        for (int j = n - 1; j >= 0; --j) {
-          void* d = lb[j];
-          if (!d) continue;
-          if (((*(uint32_t*)((char*)d + 0xb8) >> 3) & 1) == 0) continue;
-          for (int face = 0; face < 6; ++face) {
-            float box[4];
-            if (!((SP::cTerrainSphereDecal*)d)->GetBBoxForFace(face, *(EA::RectT<float>*)box)) continue;
-            const Rect* r = &mRelevels[1].mpBegin[idx].mBounds[face];
-            float* bounds = (float*)r;
-            if (box[2] > bounds[0] && bounds[2] > box[0] && box[3] > bounds[1] && bounds[3] > box[1]) {
-              ((cTerrainSphere_s00fa_1bc0*)this)->ReleaseDecal((uint32_t)((f << 24) | j));
-              break;
-            }
-          }
-        }
-      }
-    }
-    cRelevel_s00fa_47b0* bend = mRelevels[1].mpEnd;
-    cRelevel_s00fa_47b0* pc = rb + idx;
-    cRelevel_s00fa_47b0* pn = pc + 1;
-    if (pn < bend) {
-      while (pn != bend) {
-        ((TC1p)FUN_00f9f620_moved)(pn - 1, pn);
-        pn = pn + 1;
-      }
-    }
-    mRelevels[1].mpEnd--;
-    return true;
-  }
-  cRelevel_s00fa_47b0* wb = mRelevels[0].mpBegin;
-  int wcount = (int)(mRelevels[0].mpEnd - wb);
-  int widx = -1;
-  if (wcount != 0) {
-    unsigned i = 0;
-    cRelevel_s00fa_47b0* p = wb;
-    do {
-      if (p->mExtra == key) { widx = (int)i; break; }
-      p = p + 1;
-      ++i;
-    } while (i < (unsigned)wcount);
-  }
-  if (widx == -1) return false;
-  if (removeDecals) {
-    for (int f = 0; f < 4; ++f) {
-      void** lb = mDecalLists[f].mpBegin;
-      int n = (int)((char*)mDecalLists[f].mpEnd - (char*)lb) >> 2;
-      for (int j = n - 1; j >= 0; --j) {
-        void* d = lb[j];
-        if (!d) continue;
-        if (((*(uint32_t*)((char*)d + 0xb8) >> 3) & 1) == 0) continue;
-        for (int face = 0; face < 6; ++face) {
-          float box[4];
-          if (!((SP::cTerrainSphereDecal*)d)->GetBBoxForFace(face, *(EA::RectT<float>*)box)) continue;
-          float* bounds = (float*)&mRelevels[0].mpBegin[widx].mBounds[face];
-          if (box[2] > bounds[0] && bounds[2] > box[0] && box[3] > bounds[1] && bounds[3] > box[1]) {
-            uint32_t packed = (uint32_t)((f << 24) | j);
-            int ff = (int)(packed >> 24);
-            uint32_t jj = packed & 0xffffff;
-            void** dl = mDecalLists[ff].mpBegin;
-            int dn = (int)((char*)mDecalLists[ff].mpEnd - (char*)dl) >> 2;
-            if (jj < (uint32_t)dn) {
-              void* dd = dl[jj];
-              if (dd) {
-                ((cTerrainSphereDecal*)dd)->Uninit();
-                int* rc = (int*)((char*)dd + 4);
-                if (--*rc == 0) { *rc = 1; ((TC1i)(*(void***)dd)[0])(dd, 1); }
-                dl[jj] = 0;
-                DecalIdList* fl = &mFreeDecalIds[ff];
-                uint32_t* fe = fl->mpEnd;
-                if (fe < fl->mpCapacity) {
-                  fl->mpEnd = fe + 1;
-                  if (fe) *fe = jj;
-                } else {
-                  uint32_t local = jj;
-                  ((SpUIntVector*)fl)->DoInsertValue((unsigned int*)fe, *(const unsigned int*)&local);
+  for (uint32_t i = 0, count = mRelevels1.size(); i < count; ++i) {
+    if (mRelevels1[i].mExtra == key) {
+      if (removeDecals) {
+        for (int layer = 0; layer < 4; ++layer) {
+          DecalRefVector& decals = mDecalLists[layer];
+          for (int j = decals.size() - 1; j >= 0; --j) {
+            if (decals[j].IsValid() && decals[j].get()->IsStatic()) {
+              for (int face = 0; face < 6; ++face) {
+                Rect box;
+                if (GetBBoxForFace(decals[j], face, box) && Overlaps(box, mRelevels1[i].mBounds[face])) {
+                  ((cTerrainSphere_s00fa_1bc0*)this)->ReleaseDecal((layer << 24) | j);
+                  break;
                 }
               }
             }
-            break;
           }
         }
       }
+      mRelevels1.erase(mRelevels1.mpBegin + i);
+      return true;
     }
   }
-  cRelevel_s00fa_47b0* wend = mRelevels[0].mpEnd;
-  cRelevel_s00fa_47b0* wc = wb + widx;
-  cRelevel_s00fa_47b0* wn = wc + 1;
-  if (wn < wend) {
-    while (wn != wend) {
-      ((TC1p)FUN_00f9f620_moved)(wn - 1, wn);
-      wn = wn + 1;
+  for (uint32_t i = 0, count = mRelevels0.size(); i < count; ++i) {
+    if (mRelevels0[i].mExtra == key) {
+      if (removeDecals) {
+        for (int layer = 0; layer < 4; ++layer) {
+          DecalRefVector& decals = mDecalLists[layer];
+          for (int j = decals.size() - 1; j >= 0; --j) {
+            if (decals[j].mpObject && decals[j]->IsStatic()) {
+              for (int face = 0; face < 6; ++face) {
+                Rect box;
+                if (GetBBoxForFace(decals[j], face, box) && Overlaps(box, mRelevels0[i].mBounds[face])) {
+                  ReleaseDecal_00fa5040(this, (layer << 24) | j);
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+      mRelevels0.eraseByCopy(mRelevels0.mpBegin + i);
+      return true;
     }
   }
-  mRelevels[0].mpEnd--;
-  return true;
+  return false;
 }
 
 // @ 0x00fa5440
@@ -12063,15 +12081,15 @@ extern "C" void _ReadWriteBarrier(void);
 bool cTerrainSphere_s00fa_47b0::EraseRelevel(uint32_t key)
 {
   int i = 0;
-  int count = (int)(mRelevels[2].mpEnd - mRelevels[2].mpBegin);
+  int count = (int)(mRelevels2.mpEnd - mRelevels2.mpBegin);
   if (count > 0) {
     _ReadWriteBarrier();
-    cRelevel_s00fa_47b0* p = mRelevels[2].mpBegin;
+    cRelevel_s00fa_47b0* p = mRelevels2.mpBegin;
     do {
       if (p->mExtra == key) {
-        cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
-        if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
-        mRelevels[2].mpEnd--;
+        cRelevel_s00fa_47b0* cur = mRelevels2.mpBegin + i;
+        if (cur + 1 < mRelevels2.mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels2.mpEnd, cur);
+        mRelevels2.mpEnd--;
         return true;
       }
       ++i;
