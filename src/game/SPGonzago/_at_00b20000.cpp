@@ -6167,9 +6167,6 @@ __forceinline void ConstructRegNode_00692f60(void* node, void* data) { reinterpr
 // Checking a saved game file: open it as a database, read the header record and compare its version.
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/cObjectDatabase.h"
-struct Binder_00693900 {                                                   // SPEngine/SPLoadSaveHelp.cpp
-    virtual ~Binder_00693900();                                            // 0x00693900
-};
 extern unsigned int g_dw1897c18;                                           // 0x01897c18
 struct AttrSlot { uint32_t mData[15]; };
 namespace Simulator { extern AttrSlot GameSnapshot_sAttributes[7]; }       // 0x01568b08
