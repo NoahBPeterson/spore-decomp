@@ -28,6 +28,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCivilizationViews.h"
+#include "SP/cSpeciesProfile.h"
 #include "SP/cPlayerViews.h"
 #include "SP/cSPUIFeedListItem.h"
 #include "Simulator/cCityDisplayStrategy.h"
@@ -1532,20 +1533,6 @@ struct Triple {
     uint32_t a, b, c;
     Triple() { a = 0; b = 0; c = 0; }
 };
-struct Pos_s00bf_bbf0 {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-    virtual void s10();
-    virtual Vec3* GetPosition();       // slot 11 (+0x2c): lea eax,[ecx+4]; ret
-};
 struct CityMusic_s00bf_bbf0 {
 virtual void s0();
 virtual void s1();
@@ -1556,17 +1543,19 @@ virtual void s5();
 virtual void s6();
 virtual void s7();
 virtual void s8();
-    virtual void Start(Vec3* pos);     // slot 9 (+0x24)
+    virtual void Start(const cSPVector3& pos);     // slot 9 (+0x24)
     virtual void Stop();               // slot 10
     virtual void Pause(bool pause);    // slot 11 (+0x2c)
     virtual void SetPosition(Vec3*);   // slot 12
     virtual int  IsPlaying();          // slot 13 (+0x34)
 };
-struct City {
+struct CityBase {
     virtual void AddRef();             // slot 0
     virtual void Release();            // slot 1 (+4)
     char pad04[0x120 - 4];
-    Pos_s00bf_bbf0 pos120;                        // +0x120 (cSpatialObject base)
+};
+struct City : CityBase, SP::cSpatialObject {
+    using CityBase::Release;
 
     int  GetVehicleSpecialty();        // 0xbd81d0
     void SetupVehicle(int specialty, int zero, Triple t, bool flag);   // 0xbddda0, ret 0x18
@@ -1602,6 +1591,10 @@ virtual void s18();
     virtual int GetPoliticalID();      // slot 19 (+0x4c)
     void AddRelated(int id);           // 0xbdf9e0, ret 4
 };
+namespace MineOwner {
+struct MineIdentity { int mPad00; int mID; };
+__forceinline int IdOf(const MineIdentity& identity) { return identity.mID; }
+}
 struct Civ_s00bf_bbf0 {
 virtual void s0();
 virtual void s1();
@@ -1623,8 +1616,8 @@ virtual void s16();
 virtual void s17();
 virtual void s18();
     virtual int GetPoliticalID();      // slot 19 (+0x4c)
-    char pad04[0x40 - 4];
-    int  mId40;                        // +0x40
+    char pad04[0x3c - 4];
+    MineOwner::MineIdentity mIdentity;
     char pad44[0x6c - 0x44];
     CultureSet mCultureSet;            // +0x6c
     char pad88[0x8a - 0x88];
@@ -1660,7 +1653,6 @@ virtual void s18();
     void ChooseUFOAndBuyVehicle();     // 0xbf9820
     void Step();                       // 0xbf9e70
     void Step_a660(int a);             // 0xbfa660, ret 4
-    __forceinline void Step8710() { int edx; FUN_00bf8710((char*)this, edx); }                   // 0xbf8710
     __forceinline void UpdateCivAI() { ((Game*)this)->Tick(); }                // 0xbfb020
     __forceinline void Step5cb0() { ((TribeAI*)this)->Update(); }                   // 0xbf5cb0
     __forceinline void Step7390() { ((AI*)this)->FUN_00bf7390(); }                   // 0xbf7390
@@ -1675,7 +1667,6 @@ virtual void s18();
     int  GetSize0f10();                // 0xbf0f10
     __forceinline float GetSize2ae0() { return ((cSPSimulatorSpaceGame*)this)->FUN_00bf2ae0(); }               // 0xbf2ae0
     __forceinline int  GetLevel7150() { return ((AI*)this)->FUN_00bf7150(); }               // 0xbf7150
-    char* GetBlock();                  // 0xbef950 (callers add 0x504)
 
     void Update();                     // @ 0x00bfbbf0
 };
@@ -1693,15 +1684,11 @@ struct RelMgr_s00bf_bbf0 {
     __forceinline int GetRelation(int a, int b, int c) { return ((RelBook*)this)->GetRelLevel(a, b, c); }   // 0xd00a70
 };
 namespace mig_cf_90a0 { struct V_s00cf_90a0; int __stdcall FUN_00cf90a0(V_s00cf_90a0* a1, int a2, int a3, int a4, int a5, int a6, int a7); }
-struct StrategyMgr {
-    __forceinline int Apply(Civ_s00bf_bbf0* civ, int tableEntry, unsigned key, Vec3* pos, Color4* color, int zero, int pid)   // 0xcf90a0
-    { return mig_cf_90a0::FUN_00cf90a0((mig_cf_90a0::V_s00cf_90a0*)civ, tableEntry, key, (int)pos, (int)color, zero, pid); }
-};
-__forceinline StrategyMgr* GetStrategyMgr() { return (StrategyMgr*)SP::CivModeStrategy(); }   // 0x00cf74c0
 // SP::GetCurrentGameMode() is declared in SP/GameMode.h
 __forceinline NounMgr_s00bf_bbf0* NounManager_s00bf_bbf0() { return (NounMgr_s00bf_bbf0*)SP::NounManager(); }  // 0xb3d300
 __forceinline RelMgr_s00bf_bbf0* RelationshipManager_s00bf_bbf0() { return (RelMgr_s00bf_bbf0*)SP::RelationshipManager(); }  // 0xb3d2c0
-extern void Notify_e3c7c0(unsigned key, void* a, void* b, const Triple& zero, int p1, int p2, int p3);   // cdecl
+struct Rec_s00e3_c7c0;
+Rec_s00e3_c7c0* __cdecl FUN_00e3c7c0(unsigned int, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, int, int, int);   // 0x00e3c7c0
 extern void Final_ba5d30(Civ_s00bf_bbf0* civ);            // cdecl
 // ---- items of slice s00bfbbf0 end
 
@@ -7258,7 +7245,7 @@ void Civ_s00bf_bbf0::Update()
         // The player's own civ: sometimes buy a vehicle for the first city.
         if (SP::GetCurrentGameMode() != 0x1654c05 && SP::sMathRandom.RandomUint32Uniform(10) == 0) {
             if (NounManager_s00bf_bbf0()->GetCurrentTerrainSphere()->GetKind() <= 0
-                && ((int)mVehiclesEnd - (int)mVehiclesBegin & ~3) == 0
+                && mVehiclesEnd - mVehiclesBegin == 0
                 && GetMoney() < 1000.0f
                 && GetFloat6fa0(0) == 0.0f) {
                 City* city = *mCitiesBegin;
@@ -7302,7 +7289,9 @@ void Civ_s00bf_bbf0::Update()
         Step();
         Step_a660(0);
         Step_a660(1);
-        Step8710();
+        // The lifted fastcall has an unused second parameter. Retail passes only this.
+        typedef void (__fastcall *PickSuperweaponTarget)(Civ_s00bf_bbf0*);
+        reinterpret_cast<PickSuperweaponTarget>(&FUN_00bf8710)(this);
         UpdateCivAI();
         Step5cb0();
         Step7390();
@@ -7335,9 +7324,8 @@ void Civ_s00bf_bbf0::Update()
             Step74a0();
             Step1270();
             Step14b0();
-            int playerEmpire = NounManager_s00bf_bbf0()->GetPlayerEmpireOrMinus1();
-            int myId = GetPoliticalID();
-            int rel = RelationshipManager_s00bf_bbf0()->GetRelation(myId, playerEmpire, 1);
+            int rel = ((RelBook*)SP::RelationshipManager())->GetRelLevel(
+                GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), 1);
             if (!mIsNeutral && mHasDeveloped && mLastRelation != rel && mLastRelation != -1) {
                 int cur = mLastRelation;
                 int idx = -1;
@@ -7347,7 +7335,7 @@ void Civ_s00bf_bbf0::Update()
                     idx = 3;
                 }
                 if (rel > 1) {
-                    if (cur < 2) idx = 2;
+                    if (cur <= 1) idx = 2;
                 } else {
                     if (cur > 1) idx = 1;
                 }
@@ -7358,18 +7346,34 @@ void Civ_s00bf_bbf0::Update()
                     color.g = mColorG;
                     color.b = mColorB;
                     color.a = 1.0f;
-                    GetStrategyMgr()->Apply(this, gStrategyTable[idx], 0xaa9a8ed7,
-                                            city->pos120.GetPosition(), &color, 0, GetPoliticalID());
+                    // The strategy is passed in ECX even though the current callee ignores it.
+                    typedef int (__thiscall *ApplyStrategy)(void*, Civ_s00bf_bbf0*, int, unsigned,
+                                                             const cSPVector3&, Color4*, int, int);
+                    reinterpret_cast<ApplyStrategy>(&mig_cf_90a0::FUN_00cf90a0)(
+                        SP::CivModeStrategy(), this, gStrategyTable[idx], 0xaa9a8ed7,
+                        city->GetPosition(), &color, 0, GetPoliticalID());
+                    typedef rw::math::fpu::Vector3Template<float, 0> EventKey;
+                    typedef SP::cCivilization_s00be_eb70 ProfileOwner;
                     if (idx == 1) {
-                        int id40 = mId40;
-                        Civ_s00bf_bbf0* player = NounManager_s00bf_bbf0()->GetPlayerCivilization();
-                        Notify_e3c7c0(0xf0963675, NounManager_s00bf_bbf0()->GetPlayerCivilization()->GetBlock() + 0x504,
-                                      GetBlock() + 0x504, Triple(), player->mId40, id40, 0);
+                        int ownerID = mIdentity.mID;
+                        FUN_00e3c7c0(0xf0963675,
+                            (EventKey*)&static_cast<SP::cSpeciesProfile*>(
+                                ((ProfileOwner*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile())->animatedCreatureKey,
+                            (EventKey*)&static_cast<SP::cSpeciesProfile*>(
+                                ((ProfileOwner*)this)->GetSpeciesProfile())->animatedCreatureKey,
+                            (EventKey*)&Triple(),
+                            MineOwner::IdOf(((Civ_s00bf_bbf0*)SP::NounManager()->GetPlayerCivilization())->mIdentity),
+                            ownerID, 0);
                     } else if (idx == 2) {
-                        int id40 = mId40;
-                        Civ_s00bf_bbf0* player = NounManager_s00bf_bbf0()->GetPlayerCivilization();
-                        Notify_e3c7c0(0x27d48cfb, NounManager_s00bf_bbf0()->GetPlayerCivilization()->GetBlock() + 0x504,
-                                      GetBlock() + 0x504, Triple(), player->mId40, id40, 0);
+                        int ownerID = mIdentity.mID;
+                        FUN_00e3c7c0(0x27d48cfb,
+                            (EventKey*)&static_cast<SP::cSpeciesProfile*>(
+                                ((ProfileOwner*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile())->animatedCreatureKey,
+                            (EventKey*)&static_cast<SP::cSpeciesProfile*>(
+                                ((ProfileOwner*)this)->GetSpeciesProfile())->animatedCreatureKey,
+                            (EventKey*)&Triple(),
+                            MineOwner::IdOf(((Civ_s00bf_bbf0*)SP::NounManager()->GetPlayerCivilization())->mIdentity),
+                            ownerID, 0);
                     }
                 }
             }
@@ -7381,29 +7385,33 @@ void Civ_s00bf_bbf0::Update()
 
     // Re-evaluate mHasDeveloped from the terrain stage and the civ's size.
     if (!mHasDeveloped) {
-        int cityBytes = (int)mCitiesEnd - (int)mCitiesBegin & ~3;
-        int vehBytes = (int)mVehiclesEnd - (int)mVehiclesBegin & ~3;
-        int stage = NounManager_s00bf_bbf0()->GetCurrentTerrainSphere()->GetKind();
-        if (stage == 0) {
-            if (!(cityBytes <= 8 && vehBytes <= 0x18 && GetSize0f10() <= 0x3c
-                  && GetSize2ae0() <= 40000.0f && GetLevel7150() <= 4))
+        switch (NounManager_s00bf_bbf0()->GetCurrentTerrainSphere()->GetKind()) {
+        case 2:
+            if (mCitiesEnd - mCitiesBegin > 1 || mVehiclesEnd - mVehiclesBegin > 2
+                || GetSize0f10() > 20 || GetSize2ae0() > 10000.0f || GetLevel7150() > 1)
                 mHasDeveloped = true;
-        } else if (stage == 1) {
-            if (!(cityBytes <= 4 && vehBytes <= 0xc && GetSize0f10() <= 0x1e
-                  && GetSize2ae0() <= 20000.0f && GetLevel7150() <= 2))
+            break;
+        case 1:
+            if (mCitiesEnd - mCitiesBegin > 1 || mVehiclesEnd - mVehiclesBegin > 3
+                || GetSize0f10() > 30 || GetSize2ae0() > 20000.0f || GetLevel7150() > 2)
                 mHasDeveloped = true;
-        } else if (stage == 2) {
-            if (!(cityBytes <= 4 && vehBytes <= 8 && GetSize0f10() <= 0x14
-                  && GetSize2ae0() <= 10000.0f && GetLevel7150() <= 1))
+            break;
+        case 0:
+            if (mCitiesEnd - mCitiesBegin > 2 || mVehiclesEnd - mVehiclesBegin > 6
+                || GetSize0f10() > 60 || GetSize2ae0() > 40000.0f || GetLevel7150() > 4)
                 mHasDeveloped = true;
+            break;
         }
     }
 
     // City music follows the civ's music city while it owns cities.
-    if (mCityMusic && mMusicCity && ((int)mCitiesEnd - (int)mCitiesBegin & ~3) != 0) {
-        if (mCityMusic->IsPlaying() == 0)
-            mCityMusic->Start(mMusicCity->pos120.GetPosition());
-        mCityMusic->Pause(mMusicCity->IsMusicActive());
+    if (mCityMusic && mMusicCity && mCitiesEnd - mCitiesBegin != 0) {
+        if (mCityMusic->IsPlaying() == 0) {
+            CityMusic_s00bf_bbf0* music = mCityMusic;
+            music->Start(mMusicCity->GetPosition());
+        }
+        CityMusic_s00bf_bbf0* music = mCityMusic;
+        music->Pause(mMusicCity->IsMusicActive());
     }
 }
 
@@ -8501,8 +8509,6 @@ extern "C" void* GetController_00675250() throw(...);             // 0x00675250
 namespace SP { class cAchievementsController { public: char AwardAchievement(unsigned int); }; }   // 0x00676710
 struct Strat { void DoNext(int, char); };                         // 0x00cfa990
 namespace SP { class cSPUIEventLog { public: unsigned int PostFeedbackEvent(unsigned int, unsigned int, const float*, bool, int, void*); }; }   // 0x00dd8640
-struct Rec_s00e3_c7c0;
-Rec_s00e3_c7c0* __cdecl FUN_00e3c7c0(unsigned int, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, int, int, int);   // 0x00e3c7c0
 extern "C" char vtbl_UI_BehaviorMessage[];                        // 0x013eb90c
 extern void* gVtbl_13eb844;                                       // 0x013eb844
 extern "C" void FUN_00b1e500();                                   // 0x00b1e500
@@ -8517,8 +8523,6 @@ struct MineNoun : Slots<18> {                                         // SP::cGa
     virtual int GetPoliticalID();                                 // +0x4c
 };
 struct MineSpatial : Slots<11> { virtual const MinePosition& GetPosition(); };   // +0x2c
-struct MineIdentity { int mPad00; int mID; };
-__forceinline int IdOf(const MineIdentity& identity) { return identity.mID; }
 struct MineCivilization : MineNoun {
     char     mPad04[0x3c - 4];
     MineIdentity mIdentity;                                           // +0x3c

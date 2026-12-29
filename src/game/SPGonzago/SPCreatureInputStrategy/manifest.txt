@@ -46,3 +46,4 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?UpdateCursorStrategy@CreatureCursorStrategy@creature_cursor@@QAE_NI@Z  00d311b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?UpdateAvatarGoalKeyboard@cCreatureModeInputStrategy_s00d3_2330@SP@@QAEXXZ  00d32330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?UpdateAvatarGoal@cCreatureModeInputStrategy_s00d3_1a70@SP@@QAE_N_N0@Z  00d31a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?InteractWithObject@cCreatureModeInputStrategy_s00d3_2fd0@SP@@QAEXPAX@Z  00d32fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
