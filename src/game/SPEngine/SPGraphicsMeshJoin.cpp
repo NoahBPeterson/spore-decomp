@@ -124,6 +124,16 @@ public:
             *this->mpEnd++ = T();
         this->mpEnd = this->mpCapacity;
     }
+    __forceinline SpVector(size_type n, const T& value) {
+        T* const first = DoAllocate(n);
+        T* const last = first + n;
+        this->mpBegin = first;
+        this->mpCapacity = last;
+        T* p = first;
+        for (size_type i = 0; i < n; ++i)
+            *p++ = value;
+        this->mpEnd = last;
+    }
     ~SpVector() {
         if (this->mpBegin && ((int*)this->mpBegin)[-1])
             EASTL_allocator_deallocate(this->mpBegin);
@@ -618,16 +628,9 @@ template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ?
 
 __forceinline void MergeEdgeRings(cEltArrayRef& edgeMap, uint32_t e0, uint32_t e1) {
     int& n0 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e0);
-    if (n0 < 0) {
-        int n1 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e1);
-        n0 = (n1 >= 0) ? n1 : (int)e1;
-        *(int*)(edgeMap.mData + edgeMap.mEltStride * e1) = e0;
-    } else {
+    if (n0 >= 0) {
         int& n1 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e1);
-        if (n1 < 0) {
-            n1 = n0;
-            *(int*)(edgeMap.mData + edgeMap.mEltStride * e0) = e1;
-        } else {
+        if (n1 >= 0) {
             int k = n1;
             while (k != (int)e0 && k != (int)e1)
                 k = *(int*)(edgeMap.mData + edgeMap.mEltStride * k);
@@ -636,34 +639,43 @@ __forceinline void MergeEdgeRings(cEltArrayRef& edgeMap, uint32_t e0, uint32_t e
                 n0 = n1;
                 n1 = t;
             }
+        } else {
+            n1 = n0;
+            *(int*)(edgeMap.mData + edgeMap.mEltStride * e0) = e1;
         }
+    } else {
+        const int n1 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e1);
+        if (n1 >= 0)
+            n0 = n1;
+        else
+            n0 = e1;
+        *(int*)(edgeMap.mData + edgeMap.mEltStride * e1) = e0;
     }
 }
 
 template <typename T>
 __forceinline void CompactTriangles(const cEltArrayRef& posIdx, cEltArrayRef& adjIdx, cEltArrayRef& edgeMap,
-                                    SpVector<int>& corners, SpVector<int>& remap, int nTris, int& numOut) {
+                                    int* corners, int* remap, int nTris, int& numOut) {
     for (int i = 0; i < nTris; i++) {
         int i3 = i * 3;
-        T p0 = *(T*)(posIdx.mData + posIdx.mEltStride * corners[i3]);
-        T p1 = *(T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 1]);
+        const T p0 = *(const T*)(posIdx.mData + posIdx.mEltStride * corners[i3]);
+        const T p1 = *(const T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 1]);
+        const T p2 = *(const T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 2]);
         int degenerate = 0;
         if (p0 == p1) degenerate = 1;
-        T p2 = *(T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 2]);
         if (p1 == p2) degenerate += 2;
         if (p2 == p0) degenerate += 3;
         remap[i3] = numOut;
         if (degenerate == 0) {
-            corners[numOut] = corners[i3];
-            remap[i3 + 1] = ++numOut;
-            corners[numOut] = corners[i3 + 1];
-            remap[i3 + 2] = ++numOut;
-            corners[numOut] = corners[i3 + 2];
-            ++numOut;
+            corners[numOut++] = corners[i3];
+            remap[i3 + 1] = numOut;
+            corners[numOut++] = corners[i3 + 1];
+            remap[i3 + 2] = numOut;
+            corners[numOut++] = corners[i3 + 2];
         } else {
             remap[i3 + 1] = numOut;
             remap[i3 + 2] = numOut;
-            if (adjIdx.mData && degenerate < 4) {
+            if (adjIdx.mData && degenerate <= 3) {
                 uint32_t e0 = *(uint32_t*)(adjIdx.mData + adjIdx.mEltStride * corners[i3 + degenerate - 1]) & kEltSizeMask[adjIdx.mEltSize];
                 uint32_t e1 = *(uint32_t*)(adjIdx.mData + adjIdx.mEltStride * corners[i3 + degenerate % 3]) & kEltSizeMask[adjIdx.mEltSize];
                 MergeEdgeRings(edgeMap, e0, e1);
@@ -2808,12 +2820,9 @@ void CreateEdges(SP::cMeshData* mesh)
         }
     }
 
-    SP::cEltArrayRef edgeMap;
-    edgeMap.mNumElts = mesh->mEltArrays.mpBegin[adjArray].mArray.mNumElts;
-    edgeMap.mData = 0;
-    edgeMap.mEltSize = 4;
-    edgeMap.mEltStride = 4;
-    AllocateEltArray(&edgeMap);
+    const SP::cEltArrayRef& adjData = mesh->mEltArrays.mpBegin[adjArray].mArray;
+    SP::cEltArrayRef edgeMap(adjData.mNumElts, 0, 4, 4, 0, false);
+    AllocViewE(&edgeMap);
     Memset32(edgeMap.mData, 0xffffffff, (int)(edgeMap.mEltSize * edgeMap.mNumElts) / 4);
 
     int numSections = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
@@ -2840,16 +2849,18 @@ void CreateEdges(SP::cMeshData* mesh)
                 n = vertIdx.mNumElts;
                 corners.resize(n);
                 const unsigned char* p = vertIdx.mData;
+                int* const out = corners.data();
                 for (int i = 0; i < n; i++) {
-                    corners[i] = *(const uint32_t*)p;
+                    out[i] = *(const uint32_t*)p;
                     p += vertIdx.mEltStride;
                 }
             } else if (vertIdx.mEltSize == 2) {
                 n = vertIdx.mNumElts;
                 corners.resize(n);
                 const unsigned char* p = vertIdx.mData;
+                int* const out = corners.data();
                 for (int i = 0; i < n; i++) {
-                    corners[i] = *(const unsigned short*)p;
+                    out[i] = *(const unsigned short*)p;
                     p += vertIdx.mEltStride;
                 }
             }
@@ -2860,39 +2871,39 @@ void CreateEdges(SP::cMeshData* mesh)
                 corners[i] = i;
         }
 
-        SpVector<int> remap(n);
-        int nTris = n / 3;
+        SpVector<int> remap(n, 0);
         int numOut = 0;
+        int nTris = n / 3;
         if (posIdx.mEltSize == 4)
-            CompactTriangles<uint32_t>(posIdx, adjIdx, edgeMap, corners, remap, nTris, numOut);
+            CompactTriangles<uint32_t>(posIdx, adjIdx, edgeMap, corners.data(), remap.data(), nTris, numOut);
         else if (posIdx.mEltSize == 2)
-            CompactTriangles<unsigned short>(posIdx, adjIdx, edgeMap, corners, remap, nTris, numOut);
+            CompactTriangles<unsigned short>(posIdx, adjIdx, edgeMap, corners.data(), remap.data(), nTris, numOut);
 
         EA::Thread::ThreadSleep(0);
         if (numOut == n)
             continue;
 
         corners.resize_inline(numOut);
-        SP::cEltArrayRef newIndices;
-        newIndices.mNumElts = corners.size();
-        newIndices.mData = (unsigned char*)corners.data();
-        newIndices.mEltSize = 4;
-        newIndices.mEltStride = 4;
+        SP::cEltArrayRef newIndices((int)corners.size(), corners.data(), 4, 4, 0, false);
         CopyEltArray(&newIndices, &mesh->mSections.mpBegin[s].mVertIndices);
-        remap.push_back(numOut);
+        const int end = numOut;
+        remap.push_back(end);
 
         SpVector<int> prims;
         FindPrimitives(mesh, &prims, s, 0, -1);
-        for (int i = 0; i < (int)prims.size(); i++) {
+        const int* const newCorner = remap.data();
+        const int nPrims = (int)prims.size();
+        for (int i = 0; i < nPrims; i++) {
             SP::cMDPrimitive& prim = mesh->mPrimitives.mpBegin[prims[i]];
-            prim.mStart = remap[prim.mStart];
-            prim.mEnd = remap[prim.mEnd];
+            prim.mStart = newCorner[prim.mStart];
+            prim.mEnd = newCorner[prim.mEnd];
         }
 
         if (adjIdx.mData) {
             MakeEltArrayUnique(&adjIdx);
             // collapse every ring to one representative (stored as -2 - rep)
-            for (int i = 0; i < section->mVertIndices.mNumElts; i++) {
+            const int nVerts = section->mVertIndices.mNumElts;
+            for (int i = 0; i < nVerts; i++) {
                 uint32_t vi = *(uint32_t*)(section->mVertIndices.mData + section->mVertIndices.mEltStride * i) & kEltSizeMask[section->mVertIndices.mEltSize];
                 uint32_t e = *(uint32_t*)(adjIdx.mData + adjIdx.mEltStride * vi) & kEltSizeMask[adjIdx.mEltSize];
                 if (EltAt<int>(edgeMap, (int)e) >= 0) {

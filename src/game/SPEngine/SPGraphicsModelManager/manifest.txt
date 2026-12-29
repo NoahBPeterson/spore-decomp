@@ -194,3 +194,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  _InitializeModelAnimations  00747340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$_InitializeModelAnimations$0  01211d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetInWorld@cModelWorld_s0074_b170_s0074_b170@SP@@QAEXPAUListNodeTail@@_N@Z  0074b690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?IsQueued@SlotList@@QBE_NABQAUcMWModel@SP@@@Z  00747640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

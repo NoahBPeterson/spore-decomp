@@ -2988,6 +2988,7 @@ struct SlotList {
     ChunkIterator mBegin;                              // +0x28c
     ChunkIterator mEnd;                                // +0x29c
     void Find(const QueuedModel& entry);
+    bool IsQueued(SP::cMWModel* const& model) const;   // 0x00747640
     void Erase(int* key);
 };
 __forceinline void ModelLoadQueue::Schedule(const QueuedModel& entry) { ((SlotList*)this)->Find(entry); }
@@ -5603,14 +5604,11 @@ __declspec(noinline) extern "C" void InitializeModelAnimations(int param_1) thro
 }
 
 // @ 0x00747640
-int FUN_00747640(int self, int* key)
+bool SlotList::IsQueued(SP::cMWModel* const& model) const
 {
-    int local[4];
-    int b = (int)self;
-    FUN_00745560(local, *(int*)(b + 0x28c), *(int*)(b + 0x290), *(int*)(b + 0x294),
-                 *(int*)(b + 0x298), *(int*)(b + 0x29c), *(int*)(b + 0x2a0),
-                 *(int*)(b + 0x2a4), *(int*)(b + 0x2a8), *key);
-    return local[0] != *(int*)(b + 0x29c);
+    const int key = (int)model;
+    const ChunkIterator it(ChunkFind(mBegin, mEnd, key));
+    return it.mpCurrent != mEnd.mpCurrent;
 }
 
 // A deque of 28-byte elements, eight per map block.  No generated header defines a
@@ -6928,6 +6926,7 @@ struct PropList_b170 {
 struct AutoPropList_b170 {
     PropList_b170* mp;
     AutoPropList_b170() : mp(0) {}
+    AutoPropList_b170(const AutoPropList_b170& o) : mp(o.mp) { if (mp) mp->AddRef(); }
     ~AutoPropList_b170() {
         PropList_b170* p = mp;
         if (p) {
@@ -8939,7 +8938,7 @@ struct Model {
     if (mRefCount > 1)
       --mRefCount;
     else
-      (*mpWorld)->mpFreeModel(mpWorld, this, IsOnHeap());
+      { const bool onHeap = (((uint32_t*)this)[1] >> 31) & 1; (*mpWorld)->mpFreeModel(mpWorld, this, onHeap); }
   }
 };
 template <typename T>
@@ -8984,29 +8983,76 @@ struct Entry {
   uint32_t mUnknown24[4];
   Model47Mw* mpInstances[5];                 // +0x34, one for each level of detail
 };
-struct Counted {
-  virtual void Destroy(int flags);
-  int mRefCount;                             // +0x04
-};
-__forceinline void ReleaseAndClear(Counted*& slot)
+// EA::AutoRefCount<T>::operator=, inlined here (the one of cModelInstance is out of line elsewhere).
+template <typename T>
+__forceinline void Assign(EA::AutoRefCount<T>& to, T* object)
 {
-  if (Counted* const object = slot) {
-    slot = 0;
-    if (--object->mRefCount == 0) {
-      object->mRefCount = 1;
-      object->Destroy(1);
-    }
+  T* const old = to.mpObject;
+  if (object != old) {
+    if (object)
+      reinterpret_cast<EA::RefCountTemplate<int>*>(object)->AddRef();
+    to.mpObject = object;
+    if (old)
+      reinterpret_cast<EA::RefCountTemplate<int>*>(old)->Release();
   }
 }
-struct RenderModel {                         // the whole model, 8 bytes before Model
-  uint32_t mUnknown000[0x9c / 4];
-  Counted* mpInstances[6];                   // +0x09c
-  Counted* mpMaterials[6];                   // +0x0b4
-  uint8_t mUnknown0cc[0x138 - 0xcc];
-  uint32_t mFlags;                           // +0x138
+struct QueueEntryVector : LoadQueueVectorDtorView {   // eastl::fixed_vector<cLoadQueueEntry, 32>
+  uint32_t mUnknown14;                       // +0x14
+  uint32_t mBuffer[32][7];                   // +0x18
+  __forceinline LoadQueueEntry_b170* begin() { return (LoadQueueEntry_b170*)mpBegin; }
+  __forceinline LoadQueueEntry_b170* end() { return (LoadQueueEntry_b170*)mpEnd; }
+  __forceinline QueueEntryVector()
+  {
+    mpPool = (LoadQueueVectorEntryView*)mBuffer;
+    mpEnd = mpPool;
+    mpBegin = mpPool;
+    mCapacityData[0] = (uint32_t)(mBuffer + 32);
+  }
+  __forceinline void push_back(const LoadQueueEntry_b170& value)
+  {
+    if (mpEnd < (LoadQueueVectorEntryView*)mCapacityData[0])
+      ::new (mpEnd++) LoadQueueEntry_b170(value);
+    else
+      ((VecElem1C*)this)->DoInsertValue((Elem1C*)mpEnd, (const Elem1C&)value);
+  }
+};
+struct QueueIterator {                       // eastl::deque iterator, eight entries per block
+  LoadQueueEntry_b170* mpCurrent;
+  LoadQueueEntry_b170* mpBegin;
+  LoadQueueEntry_b170* mpEnd;
+  LoadQueueEntry_b170** mpCurrentArrayPtr;
+  __forceinline QueueIterator(const QueueIterator& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+  __forceinline QueueIterator& operator++()
+  {
+    if (++mpCurrent == mpEnd) {
+      mpBegin = *++mpCurrentArrayPtr;
+      mpEnd = mpBegin + 8;
+      mpCurrent = mpBegin;
+    }
+    return *this;
+  }
+};
+struct LoadQueue {
+  SP::cModelWorld* mpOwner;                  // +0x000
+  LoadingModel_b170 mLoading[8];             // +0x004
+  uint32_t mUnknown284[2];
+  QueueIterator mItBegin;                    // +0x28c
+  QueueIterator mItEnd;                      // +0x29c
+  __forceinline QueueIterator begin() { return mItBegin; }
+  __forceinline QueueIterator end() { return mItEnd; }
+  __forceinline bool IsLoading(void* model) const
+  {
+    for (uint32_t i = 0; i < 8; ++i) {
+      if (mLoading[i].mModel == model)
+        return true;
+    }
+    return false;
+  }
 };
 struct World {
-  uint32_t mUnknown000[0x5cc / 4];
+  uint32_t mUnknown000[0x314 / 4];
+  LoadQueue mLoadQueue;                      // +0x314
+  uint32_t mUnknown5c0[(0x5cc - 0x5c0) / 4];
   bool mbTexturesChanged;                    // +0x5cc
   void FinishBackgroundLoad(Entry* entry);   // 0x00751560
   void StallFinish(Entry* entry);
@@ -9014,18 +9060,75 @@ struct World {
 }
 
 // @ 0x00751560
-// Only the start: the model gives up what it had for each level of detail. Taking over the instances of the entry, the
-// bounds and the queued jobs are not reconstructed.
 __declspec(noinline) void BackgroundLoad::World::FinishBackgroundLoad(Entry* entry)
 {
-  RenderModel* const renderModel = entry->mpModel ? (RenderModel*)((char*)entry->mpModel - 8) : 0;
-  if (renderModel->mFlags & 0x80000000u)
+  LoadingModel_b170& loaded = *(LoadingModel_b170*)entry;
+  SP::cMWModelInternal& model = *static_cast<SP::cMWModelInternal*>((SP::cMWModel*)loaded.mModel);
+  if (model.mCreateFlags & 0x80000000u)
     mbTexturesChanged = true;
+
+  // Give up what the model had for each level of detail, then take over what was loaded.
   for (int i = 0; i < 6; ++i) {
-    ReleaseAndClear(renderModel->mpInstances[i]);
-    ReleaseAndClear(renderModel->mpMaterials[i]);
-    renderModel->mUnknown0cc[i] = 0xff;
+    ReleaseForOutput(model.mModelInstance[i]);
+    ReleaseForOutput(model.mAnimData[i]);
+    model.mAnimDataIndex[i] = -1;
   }
+  SP::cModelInstance* const* const results = (SP::cModelInstance* const*)loaded.mResults;
+  Assign(model.mModelInstance[0], results[0]);
+  for (int i = 0; i < 3; ++i)
+    Assign(model.mModelInstance[i + 1], results[i + 1]);
+  Assign(model.mModelInstance[4], results[5]);
+  if (model.mCreateFlags & 0x20)
+    Assign(model.mModelInstance[5], results[4]);
+  FUN_00747340((int)&model);
+
+  const EA::AutoRefCount<SP::cModelInstance>& instance = model.mModelInstance[0].mpObject ? model.mModelInstance[0] : model.mModelInstance[4];
+  if (instance.mpObject) {
+    const char* const source = (const char*)instance.mpObject;
+    const uint32_t boxFlags = *(uint32_t*)model.mFlags;
+    const bool overrideBox = (boxFlags >> 16) & 1;
+    if (!overrideBox) {
+      CopyBox(model.mBoundingBox, *(const cSPBoundingBox*)(source + 0xa8));
+      if (!IsIdentityTransform(model.mInternalTransform))
+        ((::BoundingBox&)model.mBoundingBox).TransformBy((const ::Transform&)model.mInternalTransform);
+    }
+    const uint32_t radiusFlags = *(uint32_t*)model.mFlags;
+    const bool overrideRadius = (radiusFlags >> 17) & 1;
+    if (!overrideRadius) {
+      model.mBoundingRadius = *(const float*)(source + 0xc0);
+      ApplyTransformToBoundingRadius(model.mInternalTransform, model.mBoundingRadius);
+    }
+  }
+
+  SP::cMWModel* const key = &model;
+  if (!((SlotList&)mLoadQueue).IsQueued(key)) {
+    FlagWord(&model) |= 0x4000;
+    if (loaded.mOnLoadCallback)
+      ((void (__cdecl*)(SP::cMWModel*, void*))loaded.mOnLoadCallback)(&model, loaded.mUserData);
+
+    // The other models that wait for the same property list can be finished now.
+    QueueEntryVector ready;
+    for (QueueIterator it = mLoadQueue.begin(); it.mpCurrent != mLoadQueue.end().mpCurrent; ++it) {
+      LoadQueueEntry_b170& queued = *it.mpCurrent;
+      if (queued.mPropertyList.mp == loaded.mPropertyList.mp && !mLoadQueue.IsLoading(queued.mModel) &&
+          ((loaded.mFlags & 0x20) || !(queued.mFlags & 0x20))) {
+        ready.push_back(queued);
+        queued = LoadQueueEntry_b170();
+      }
+    }
+    for (LoadQueueEntry_b170* it = ready.begin(); it != ready.end(); ++it) {
+      Ref<Model> waiting((Model*)it->mModel);
+      Ref<PropList_b170> propertyList(it->mPropertyList.mp);
+      const uint32_t flags = it->mFlags;
+      void (__cdecl* const callback)(Model*, void*) = (void (__cdecl*)(Model*, void*))it->mOnLoadCallback;
+      void* const userData = it->mUserData;
+      ((SP::cModelWorld*)this)->UpdateWithLODMeshes((SP::cPropertyList*)propertyList.mpObject, *static_cast<SP::cMWModelInternal*>((SP::cMWModel*)waiting.mpObject), flags);
+      if (callback)
+        callback(waiting.mpObject, userData);
+    }
+  }
+  ((SP::cModelWorld::cLoadingModel&)loaded).Cleanup();
+  ++model.SP::cMWModel::mModificationCount;
 }
 
 struct HighlightCurveVector : eastl::vector<float, eastl::sp_vector_allocator> {
