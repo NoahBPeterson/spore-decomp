@@ -188,6 +188,16 @@ struct FixedSmallVector {
     }
 };
 
+// A FixedSmallVector that runs its elements' destructors, as EASTL's vector does.
+template <typename T, int N>
+struct FixedObjectVector : FixedSmallVector<T, N> {
+    explicit FixedObjectVector(int n) : FixedSmallVector<T, N>(n) {}
+    ~FixedObjectVector() {
+        for (T* p = this->mpBegin; p < this->mpEnd; ++p)
+            p->~T();
+    }
+};
+
 template<> __declspec(noalias) void FixedSmallVector<uint32_t, 16>::DoInsertValue(uint32_t* position, const uint32_t& value);
 
 struct IRefObject {
@@ -205,11 +215,11 @@ struct DataAccessor {
     DataAccessor() : mCount(0), mpData(0), mFormat(4), mStride(4), mpOwner(0) {}
     ~DataAccessor() { if (mpOwner) mpOwner->Release(); }
     __forceinline DataAccessor& operator=(const DataAccessor& x) {
-        IRefObject* p = x.mpOwner;
         mCount = x.mCount;
         mpData = x.mpData;
         mFormat = x.mFormat;
         mStride = x.mStride;
+        IRefObject* p = x.mpOwner;
         if (p != mpOwner) {
             if (p) p->AddRef();
             IRefObject* old = mpOwner;
@@ -311,8 +321,6 @@ __forceinline IMaterialManager* GetMaterialManager() { return (IMaterialManager*
 
 struct ShaderMapEntry { int key; ShaderDataItem* value; };
 struct ShaderMap { ShaderMapEntry* mpBegin; ShaderMapEntry* mpEnd; };
-struct DrawStats { int mVerts; int mBatches; };
-
 struct VertexBuffer {
     VertexDescription* mpDesc;                                  // +0x00
     void* mpD3dVB;                                              // +0x04
@@ -1849,55 +1857,94 @@ RefObjView::RefObjView(int arg)
     mField20 = 0;
 }
 
+// The counters StreamMeshToRw adds to.
+struct StreamStats {
+    char mPad00[0x20];
+    int mVerts;                                                 // +0x20
+    int mPad24;
+    int mBatches;                                               // +0x28
+};
+
+struct ShaderMapRange { ShaderMapEntry* first; ShaderMapEntry* second; };
+
+static __forceinline ShaderMapEntry* LowerBound(ShaderMapEntry* first, ShaderMapEntry* last, const int& key)
+{
+    int n = last - first;
+    while (n > 0) {
+        const int half = n >> 1;
+        ShaderMapEntry* const middle = first + half;
+        if (middle->key < key) {
+            first = middle + 1;
+            n -= half + 1;
+        } else {
+            n = half;
+        }
+    }
+    return first;
+}
+
+static __forceinline ShaderMapRange EqualRange(const ShaderMap& map, const int& key)
+{
+    ShaderMapRange range;
+    ShaderMapEntry* const lower = LowerBound(map.mpBegin, map.mpEnd, key);
+    range.first = lower;
+    range.second = (lower == map.mpEnd || key < lower->key) ? lower : lower + 1;
+    return range;
+}
+
+static __forceinline ShaderMapEntry* FindShader(const ShaderMap& map, const int& key)
+{
+    const ShaderMapRange range = EqualRange(map, key);
+    return range.first != range.second ? range.first : map.mpEnd;
+}
+
+static __forceinline bool HasData(const DataAccessor& a) { return a.mpData != 0; }
+static __forceinline const int& Smaller(const int& a, const int& b) { return b < a ? b : a; }
+
 // @ 0x0072ace0
 namespace SP {
-void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPush, ShaderMap* shaderMap, int materialId, EmbeddedState* state)
+void StreamMeshToRw(SourceMesh* mesh, StreamStats* stats, ShaderDataItem* extraPush, ShaderMap* shaderMap, int materialId, EmbeddedState* state)
 {
-    DataAccessor materials;
     EmbeddedState* defaultState = 0;
+    DataAccessor materials;
     if (state) {
         defaultState = state;
     } else if (materialId) {
         defaultState = GetMaterialManager()->GetMaterial(materialId)->mpState;
     } else {
-        bool lookup = true;
         int idx = FindElement(mesh, 0x15, 0, 6, 0xe);
-        if (idx >= 0) {
+        if (idx >= 0)
             materials = mesh->mpElements[idx].mData;
-            if (materials.mpData)
-                lookup = false;
-        }
-        if (lookup)
+        if (!HasData(materials))
             defaultState = GetMaterialManager()->GetMaterial((uint32_t)0x9f84a565)->mpState;
     }
 
-    int numSubMeshes = mesh->mSubMeshes.size();
-    for (int subIdx = 0; subIdx < numSubMeshes; ++subIdx) {
-        SubMesh* sub = &mesh->mSubMeshes.mpBegin[subIdx];
-        FixedSmallVector<int, 16> rwDecls;
-        FixedSmallVector<int, 16> d3dTypes;
-        FixedSmallVector<ElementRef, 16> refs;
+    for (int i = 0, numSubMeshes = mesh->mSubMeshes.size(); i < numSubMeshes; ++i) {
+        const SubMesh& sub = mesh->mSubMeshes[i];
+        FixedObjectVector<uint32_t, 16> rwDecls(0);
+        FixedObjectVector<uint32_t, 16> d3dTypes(0);
+        FixedObjectVector<ElementRef, 16> refs(0);
 
-        int numRefs = sub->mElements.size();
+        int numRefs = mesh->mSubMeshes[i].mElements.size();
         for (int j = 0; j < numRefs; ++j) {
-            MeshElement* e = &mesh->mpElements[sub->mElements.mpBegin[j].mElement];
-            int d3d = ToD3DDeclType(e->mDataType);
-            int rw = ToRwDecl(e->mSemantic, e->mSemanticIndex);
-            if (rw != -1 && d3d != -1 && e->mStream < 4) {
+            const MeshElement& e = mesh->mpElements[mesh->mSubMeshes[i].mElements[j].mElement];
+            uint32_t d3d = ToD3DDeclType(e.mDataType);
+            uint32_t rw = ToRwDecl(e.mSemantic, e.mSemanticIndex);
+            if (rw != (uint32_t)-1 && d3d != (uint32_t)-1 && e.mStream < 4) {
                 rwDecls.push_back(rw);
                 d3dTypes.push_back(d3d);
-                refs.push_back(sub->mElements.mpBegin[j]);
+                refs.push_back(mesh->mSubMeshes[i].mElements[j]);
             }
         }
         if (rwDecls.empty())
             continue;
 
-        int numElems = rwDecls.size();
-        VertexDescription* vd = (VertexDescription*)VectorDescr(numElems);
+        VertexDescription* vd = (VertexDescription*)VectorDescr(rwDecls.size());
         vd->lockFlags |= 2;
-        for (int k = 0; k < numElems; ++k) {
-            vd->elements[k].rwDecl = rwDecls.mpBegin[k];
-            vd->elements[k].type = (uint8_t)d3dTypes.mpBegin[k];
+        int numDecls = rwDecls.size();
+        for (int k = 0; k < numDecls; ++k) {
+            vd->elements[k].rwDecl = rwDecls[k];
+            vd->elements[k].type = (uint8_t)d3dTypes[k];
         }
         vd->Finalize();
         BuildState* bs = CreateVertexBuffer(0x80000002, 0);
@@ -1907,37 +1954,26 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
         DestroyBuildState(bs);
 
         int numPrims = mesh->mPrims.size();
-        for (int pi = 0; pi < numPrims; ++pi) {
-            PrimitiveGroup* prim = &mesh->mPrims.mpBegin[pi];
-            if (prim->mSubMesh != subIdx)
+        for (int p = 0; p < numPrims; ++p) {
+            if (mesh->mPrims[p].mSubMesh != i)
                 continue;
+            const PrimitiveGroup* const pPrim = &mesh->mPrims[p];
+            const PrimitiveGroup& prim = *pPrim;
             EmbeddedState* mat = defaultState;
             if (materials.mpData)
-                mat = GetMaterialManager()->GetMaterial(*(uint32_t*)(materials.mpData + materials.mStride * prim->mMaterial))->mpState;
-            int primType = kRwPrimTypes[prim->mPrimType];
+                mat = GetMaterialManager()->GetMaterial(*materials.At<uint32_t>(prim.mMaterial))->mpState;
+            int primType = kRwPrimTypes[prim.mPrimType];
             int scratch;
             CompiledStateBegin(compiled, &scratch);
             pushShaderDataNull();
             SetShaderData(mat);
             mat->Dispatch();
             if (shaderMap && mat && (mat->mSoftStateDirty & 8)) {
-                int* data = mat->D3D9GetShaderData(0x20f);
+                const int* data = mat->D3D9GetShaderData(0x20f);
                 if (data) {
-                    ShaderMapEntry* first = shaderMap->mpBegin;
-                    ShaderMapEntry* last = shaderMap->mpEnd;
-                    int n = (int)(last - first);
-                    while (n > 0) {
-                        int half = n >> 1;
-                        if (first[half].key < *data) {
-                            first += half + 1;
-                            n -= half + 1;
-                        } else
-                            n = half;
-                    }
-                    if (first == last || *data < first->key || first == first + 1)
-                        first = last;
-                    if (first != last && first->value)
-                        first->value->Push();
+                    ShaderMapEntry* const entry = FindShader(*shaderMap, *data);
+                    if (entry != shaderMap->mpEnd && entry->value)
+                        entry->value->Push();
                 }
             }
             if (extraPush)
@@ -1951,33 +1987,37 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
             GlobalState_D3D9Sync();
 
             int maxChunk = 0x8000 / vd->stride;
-            int remaining = prim->mEnd - prim->mStart;
-            int cur = prim->mStart;
+            int remaining = prim.mEnd - prim.mStart;
+            int cur = prim.mStart;
             while (remaining > 0) {
-                int chunk = ((remaining < maxChunk ? remaining : maxChunk) / 3) * 3;
-                char* dst = (char*)StateCacheBegin((void*)chunk);
-                if (dst) {
-                    int end = cur + chunk;
-                    if (sub->mIndexTables.mpBegin == sub->mIndexTables.mpEnd) {
-                        for (int k = cur; k < end; ++k) {
-                            uint32_t idx = sub->mIndices.Index(k);
+                int chunk = (Smaller(maxChunk, remaining) / 3) * 3;
+                void* const data = StateCacheBegin((void*)chunk);
+                if (data) {
+                    char* dst = (char*)data;
+                    if (sub.mIndexTables.mpBegin != sub.mIndexTables.mpEnd) {
+                        const int last = cur + chunk;
+                        for (int k = cur; k < last; ++k) {
+                            uint32_t idx = sub.mIndices.Index(k);
                             int nref = refs.size();
                             for (int j = 0; j < nref; ++j) {
-                                MeshElement* e = &mesh->mpElements[refs.mpBegin[j].mElement];
-                                int size = e->mData.mFormat;
-                                memcpy(dst, e->mData.mpData + e->mData.mStride * idx, size);
+                                const DataAccessor& src = mesh->mpElements[refs[j].mElement].mData;
+                                uint32_t row = sub.mIndexTables[refs[j].mIndexTable].Index(idx);
+                                const char* const source = src.At<char>(row);
+                                int size = src.mFormat;
+                                memcpy(dst, source, size);
                                 dst += size;
                             }
                         }
                     } else {
-                        for (int k = cur; k < end; ++k) {
-                            uint32_t idx = sub->mIndices.Index(k);
+                        const int last = cur + chunk;
+                        for (int k = cur; k < last; ++k) {
+                            uint32_t idx = sub.mIndices.Index(k);
                             int nref = refs.size();
                             for (int j = 0; j < nref; ++j) {
-                                MeshElement* e = &mesh->mpElements[refs.mpBegin[j].mElement];
-                                uint32_t tidx = sub->mIndexTables.mpBegin[refs.mpBegin[j].mIndexTable].Index(idx);
-                                int size = e->mData.mFormat;
-                                memcpy(dst, e->mData.mpData + e->mData.mStride * tidx, size);
+                                const DataAccessor& src = mesh->mpElements[refs[j].mElement].mData;
+                                const char* const source = src.At<char>(idx);
+                                int size = src.mFormat;
+                                memcpy(dst, source, size);
                                 dst += size;
                             }
                         }
@@ -1986,8 +2026,8 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
                 }
                 stats->mVerts += chunk;
                 stats->mBatches++;
-                remaining -= chunk;
                 cur += chunk;
+                remaining -= chunk;
             }
             FUN_00777c10();
             StateCacheClearCount();
