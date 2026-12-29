@@ -12253,76 +12253,71 @@ void __fastcall FUN_00c135f0(CCreature* self, void* edx, int dummy)
     ((ICombatant*)self)->SetCreatureTarget(0, 0, 0);
 }
 
+struct JumpBody_00c13650 { uint8_t mPad00[0xc0]; ILoco mSpatial; };                 // the creature's spatial object at +0xc0
+static __forceinline ILoco& SpatialOf_00c13650(CCreature* creature) { return ((JumpBody_00c13650*)creature)->mSpatial; }
+static __forceinline const cSPVector3& VelocityOf_00c13650(ILoco* spatial) { return *(const cSPVector3*)((Loco_s00d2_0610*)spatial)->GetVelocity(); }
+static __forceinline float LengthSquared_00c13650(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float Dot_00c13650(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float DotSum_00c13650(const cSPVector3& a, const cSPVector3& b) { float sum = a.x * b.x; sum += a.z * b.z; sum += a.y * b.y; return sum; }
+static __forceinline cSPVector3 Scale_00c13650(const cSPVector3& v, float s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static __forceinline cSPVector3 ScaleEach_00c13650(const cSPVector3& v, float s) { const float x = s * v.x; const float y = s * v.y; const float z = s * v.z; return cSPVector3(x, y, z); }
+static __forceinline cSPVector3 Normalized_00c13650(const cSPVector3& v) { const float length = (float)sqrt(LengthSquared_00c13650(v) + 1e-8f); return Scale_00c13650(v, 1.0f / length); }
+static __forceinline void Assign_00c13650(cSPVector3& a, const cSPVector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+static __forceinline void Add_00c13650(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+
 // @ 0x00c13650
-void __fastcall FUN_00c13650(CCreature* self, void* edx)
+// cSPCreatureBase::Jump: jumps ahead by the profile's jump distance, further when the creature is moving backwards.
+void __fastcall FUN_00c13650(CCreature* self)
 {
-    (void)edx;
-    cSPVector3 pos = (const cSPVector3&)gCreatureZeroVector;
-    uint32_t fl = self->mFlagsB58 >> 9;
-    uint8_t bl = self->mb137;
-    ILoco* loco = (ILoco*)((char*)self + 0xc0);
-
-    if ((fl & 1) && SP::g_KeyboardGoalActive) {
-        cSPVector3* v = (cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity();
-        if (v->x * v->x + v->y * v->y + v->z * v->z == 0.0f) {
-            pos.x = gFlockDirection.x * gFlockScale;
-            pos.y = gFlockDirection.y * gFlockScale;
-            pos.z = gFlockDirection.z * gFlockScale;
-        }
+    cSPVector3 jump(((const cSPVector3*)&gCreatureZeroVector)->x, ((const cSPVector3*)&gCreatureZeroVector)->y, ((const cSPVector3*)&gCreatureZeroVector)->z);
+    const uint8_t isPlayer = (uint8_t)(self->mFlagsB58 >> 9) & 1;
+    const uint8_t isRunning = self->mb137;
+    if (isPlayer && SP::g_KeyboardGoalActive) {
+        if (LengthSquared_00c13650(*(const cSPVector3*)((Loco_s00d2_0610*)&((JumpBody_00c13650*)self)->mSpatial)->GetVelocity()) == 0.0f)
+            Assign_00c13650(jump, ScaleEach_00c13650(gFlockDirection, gFlockScale));
     }
 
-    CAnimator* anim = (CAnimator*)self->mpAnimator;
-    float dist = anim->mF548;
-
-    if (!bl) {
-        cSPVector3* v = (cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity();
-        cSPVector3 dir = *(loco->Get2c());
-        float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + gProp3f14);
-        cSPVector3 n(dir.x * inv, dir.y * inv, dir.z * inv);
-        if (v->x * v->x + v->y * v->y + v->z * v->z > 0.0f) {
-            float d = n.x * v->x + n.y * v->y + n.z * v->z;
-            cSPVector3 proj(n.x * d, n.y * d, n.z * d);
-            if (proj.x * n.x + proj.y * n.y + proj.z * n.z < 0.0f)
-                dist += sqrtf(proj.x * proj.x + proj.y * proj.y + proj.z * proj.z);
+    const CAnimator* const profile = (CAnimator*)self->mpAnimator;
+    float distance = profile->mF548;
+    if (!isRunning) {
+        ILoco* const spatial = (ILoco*)((char*)self + 0xc0);
+        const cSPVector3 velocity = *(const cSPVector3*)((Loco_s00d2_0610*)spatial)->GetVelocity();
+        const cSPVector3 forward = Normalized_00c13650(*spatial->Get2c());
+        if (LengthSquared_00c13650(velocity) > 0.0f) {
+            const float speed = DotSum_00c13650(forward, velocity);
+            const cSPVector3 along = ScaleEach_00c13650(forward, speed);
+            if (Dot_00c13650(along, forward) < 0.0f)
+                distance += (float)sqrt(LengthSquared_00c13650(along));
         }
     }
+    Add_00c13650(jump, Scale_00c13650(ScaleEach_00c13650(Normalized_00c13650(*((JumpBody_00c13650*)self)->mSpatial.Get2c()), distance), gHoverMul));
+    ((cMarkerOwner*)&((JumpBody_00c13650*)self)->mSpatial)->AddMarker((const float*)&jump, 0);
 
-    cSPVector3* f = loco->Get2c();
-    float inv = 1.0f / sqrtf(f->x * f->x + f->y * f->y + f->z * f->z + gProp3f14);
-    pos.x += f->x * inv * dist * gHoverMul;
-    pos.y += f->y * inv * dist * gHoverMul;
-    pos.z += f->z * inv * dist * gHoverMul;
-    ((cMarkerOwner*)loco)->AddMarker((float const*)((float const*)&pos), 0);
+    cSPCreatureBase_s00c1_2310* const creature = (cSPCreatureBase_s00c1_2310*)self;
+    if (isRunning) {
+        const CAnimator* const levels = (CAnimator*)self->mpAnimator;
+        if ((uint32_t)levels->mI61c > 0 && (uint32_t)levels->mI6a0 <= 0) {
+            if ((uint32_t)levels->mI698 > 0)
+                creature->InterruptAnimation(0x77300f2, -1, 0);
+            else
+                creature->InterruptAnimation(0x5261d56, -1, 0);
+        } else if ((uint32_t)levels->mI6a0 > 0)
+            creature->InterruptAnimation(0x7995fdc, -1, 0);
+        else
+            creature->InterruptAnimation(0x25b3bc0, -1, 0);
 
-    if (!bl) {
-        if (anim->mI698 == 0) {
-            ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5485a4c, -1, 0);
-            return;
-        }
-        ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x77300ff, -1, 0);
-        return;
-    }
-
-    int clip;
-    if (anim->mI61c == 0) {
-        clip = (anim->mI6a0 == 0) ? 0x25b3bc0 : 0x7995fdc;
-    } else if (anim->mI6a0 == 0) {
-        clip = (anim->mI698 == 0) ? 0x5261d56 : 0x77300f2;
+        self->mAnim3 = 3;
+        self->mb137 = 0;
+        if ((uint8_t)(self->mFlagsB58 >> 9) & 1)
+            *(RwVector3*)&gStoredDirection = *(const RwVector3*)((JumpBody_00c13650*)self)->mSpatial.Get2c();
+        self->mbE63 = 1;
+        self->mE64 = 0;
     } else {
-        clip = 0x7995fdc;
+        if ((uint32_t)((CAnimator*)self->mpAnimator)->mI698 > 0)
+            creature->InterruptAnimation(0x77300ff, -1, 0);
+        else
+            creature->InterruptAnimation(0x5485a4c, -1, 0);
     }
-    ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(clip, -1, 0);
-
-    self->mAnim3 = 3;
-    self->mb137 = 0;
-    if ((fl & 1)) {
-        cSPVector3* p = loco->Get2c();
-        gStoredDirection.x = p->x;
-        gStoredDirection.y = p->y;
-        gStoredDirection.z = p->z;
-    }
-    self->mbE63 = 1;
-    self->mE64 = 0;
 }
 
 // @ 0x00c13a30
