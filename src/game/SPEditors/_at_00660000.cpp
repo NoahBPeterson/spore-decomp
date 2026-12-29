@@ -694,11 +694,6 @@ extern "C" void AutoSizeWindowForText_00806e40(UIWindowInterface* w, int param2)
 void  __cdecl FUN_00472f50();                        // 0x00472f50 formatted string build
 typedef uint16_t wchar16;
 
-struct Dir_s0066f150 {                                // SP asset directory
-    unsigned char GetLocalKey(int a, int b, void* key);   // 0x0054e460
-    unsigned char FUN_0054e740(int a, int b);             // 0x0054e740
-    unsigned char FUN_0054ed50(int a, int b, char flag);  // 0x0054ed50
-};
 
 struct FadeWindow_s0066f980 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -768,45 +763,6 @@ struct PollinatorAccess_0066f5c0 : SP::cPollinator {
 
 static __forceinline bool IsBitSet_0066f5c0(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 
-struct DirT_s0066f9f0 {
-    char FUN_0054e460(unsigned int lo, unsigned int hi, void* key);  // 0x0054e460
-    char FUN_0054e740(unsigned int lo, unsigned int hi);             // 0x0054e740
-};
-struct Str16_s0066f9f0 {
-    wchar16* mpBegin; wchar16* mpEnd; wchar16* mpCapacity; void* mpPad0c;
-};
-struct FeedRow_s0066f9f0 {
-    uint32_t mIdLo; uint32_t mIdHi; uint32_t mKeyLo; uint32_t mKeyHi;
-    Str16_s0066f9f0 mText; uint8_t mFlag; uint8_t mPad21[3]; uint32_t mState;
-};
-struct FeedEntry_s0066f9f0 {
-    uint8_t mPad00[0x10]; uint32_t mKeyLo; uint32_t mKeyHi;
-    uint8_t mPad18[0x50]; int mKind; uint8_t mPad6c[4];
-};
-struct Owner_s0066f9f0 {
-    void*    mpVt00;           // +0x00
-    void*    mpVt04;           // +0x04
-    void*    mpVt08;           // +0x08
-    void*    mpVt0c;           // +0x0c
-    void*    mPad10;           // +0x10
-    void*    mpAuth;           // +0x14
-    FeedRow_s0066f9f0 mRow[2];          // +0x18 / +0x40
-    uint32_t mField68;         // +0x68
-    uint32_t mPad6c;           // +0x6c
-    uint8_t  mActive70;        // +0x70
-    uint8_t  mPad71[3];        // +0x71
-    void*    mpWin74;          // +0x74
-    void*    mpWin78;          // +0x78
-    void*    mpWin7c;          // +0x7c
-    void*    mpWin80;          // +0x80
-    void*    mpWin84;          // +0x84
-    void*    mpCard[6][2];     // +0x88 (mpCard[k][i] = 0x88 + 8k + 4i)
-    void*    mpHandlerB8;      // +0xb8
-    uint32_t mBc;              // +0xbc
-    uint32_t mC0;              // +0xc0
-    uint32_t mC4;              // +0xc4
-    uint32_t mC8;              // +0xc8
-};
 // ---- items of slices s0066ee50 / s0066f9f0 end
 
 // @ 0x0066f130
@@ -816,26 +772,18 @@ bool __cdecl FUN_0066f130(void* p) {
 }
 
 // @ 0x0066f150
-bool __cdecl FUN_0066f150(int a, int b) {
-    unsigned char key[12];
-    *(uint32_t*)&key[0] = 0;
-    *(uint32_t*)&key[4] = 0;
-    *(uint32_t*)&key[8] = 0;
-    void* r = SP::Telemetry();
-    void* dir = *(void**)((char*)r + 0x58);
-    bool got = ((Dir_s0066f150*)dir)->GetLocalKey(a, b, key) != 0;
-    bool ok = false;
-    if (got) {
-        void* r2 = SP::Telemetry();
-        void* dir2 = *(void**)((char*)r2 + 0x58);
-        if (((Dir_s0066f150*)dir2)->FUN_0054e740(a, b)) {
-            ok = true;
-        } else {
-            void* mgr = SP::ResourceManager();
-            if (((FnChr6)VT(mgr)[3])(mgr, key, 0, 0, 0, 0, 0)) ok = true;
-        }
+bool __cdecl IsAssetAvailable(unsigned __int64 assetID) {
+    EA::ResourceMan::Key key;
+    bool bFound = POLLINATOR_0066f5c0()->GetAssets()->GetLocalKey(assetID, &key);
+    bool bAvailable = false;
+    if (bFound) {
+        if (POLLINATOR_0066f5c0()->GetAssets()->IsPending(assetID))
+            bAvailable = true;
+        else if (((IResourceManager_0066f5c0*)SP::ResourceManager())->GetResource(key, 0, 0, 0, 0, 0))
+            bAvailable = true;
     }
-    if (ok) return true;
+    if (bAvailable)
+        return true;
     return false;
 }
 
@@ -955,144 +903,6 @@ void LargeView_s0066f980::FUN_0066f980(void* arg) {
         }
         ++p;
     } while (--n);
-}
-
-// @ 0x0066f9f0
-void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
-    (void)edx;
-    Owner_s0066f9f0* o = (Owner_s0066f9f0*)self;
-    if (o->mpWin78 == 0) return;
-    ((Fn_v2i)VS(o->mpWin78, 0x7c))(o->mpWin78, 1, 1);
-
-    if (arg != 0) {
-        if (o->mpWin80) ((Fn_v2i)VS(o->mpWin80, 0x7c))(o->mpWin80, 1, 1);
-        if (o->mpWin84 == 0) return;
-        ((Fn_v2i)VS(o->mpWin84, 0x7c))(o->mpWin84, 1, 0);
-        return;
-    }
-    if (o->mpWin80) ((Fn_v2i)VS(o->mpWin80, 0x7c))(o->mpWin80, 1, 0);
-    if (o->mpWin84) ((Fn_v2i)VS(o->mpWin84, 0x7c))(o->mpWin84, 1, 1);
-
-    for (int i = 0; i < 2; ++i) {
-        FeedRow_s0066f9f0* r = &o->mRow[i];
-        void* img = o->mpCard[2][i];
-        if (img != 0) {
-            ((Fn_vp)VS(img, 0x80))(img, r->mText.mpBegin);
-            ((void (__cdecl*)(void*, int, int))AutoSizeWindowForText_00806e40)(img, 0, 0);
-            if (((Fn_p)VS(img, 0x10))(img) != 0) {
-                void* child = ((Fn_p)VS(img, 0x10))(img);
-                float* r1 = ((Fn_f)VS(child, 0x38))(child);
-                float a0 = r1[0], a2 = r1[2];
-                float* r2 = ((Fn_f)VS(img, 0x38))(img);
-                ((Fn_vff)VS(img, 0x70))(img,
-                    (a2 + a0) * 0.5f - (r2[2] - r2[0]) * 0.5f, r2[1]);
-            }
-            char keyFlag = (char)((r->mKeyLo & r->mKeyHi) != 0xffffffffu);
-            void* cfg = ((void* (__cdecl*)())SP::ConfigManager)();
-            char needCfg = (char)(((Fn_pi)VS(cfg, 0x30))(cfg, 0x5de7b4a) != 0);
-            void* am = ((void* (__cdecl*)())SP::Pollen::AuthManager)();
-            char haveAuth = ((Fn_c)VS(am, 0x24))(am);
-            char f10;
-            if (needCfg != 0 || haveAuth != 0) f10 = 0;
-            else                               f10 = (char)(keyFlag == 0);
-            ((Fn_v2i)VS(img, 0x7c))(img, 2, f10);
-        }
-
-        uint32_t idLo = r->mIdLo, idHi = r->mIdHi;
-        char flag50 = (char)r->mFlag;
-        char flag14 = 0, flag18 = 0;
-        if ((idLo & idHi) != 0xffffffffu && (idLo | idHi) != 0u) {
-            if (((Fn_chuu)FUN_0066f150)(idLo, idHi)) {
-                void* dir = ((void* (__cdecl*)())(void*(*)())SP::Telemetry)();
-                dir = *(void**)((char*)dir + 0x58);
-                if (!((DirT_s0066f9f0*)dir)->FUN_0054e740(idLo, idHi)) flag18 = 1;
-            } else if (flag50 != 0) {
-                void* am = ((void* (__cdecl*)())SP::Pollen::AuthManager)();
-                if (!((Fn_c)VS(am, 0x24))(am)) flag14 = 1;
-            }
-        }
-        void* c0 = o->mpCard[0][i];
-        if (c0) ((Fn_v2i)VS(c0, 0x7c))(c0, 1, flag14);
-        void* c1 = o->mpCard[1][i];
-        if (c1) ((Fn_v2i)VS(c1, 0x7c))(c1, 1, flag18);
-    }
-
-    {
-        void* am = ((void* (__cdecl*)())SP::Pollen::AuthManager)();
-        if (((Fn_c)VS(am, 0x24))(am)) return;
-    }
-
-    uint8_t seen[2];
-    seen[0] = 0; seen[1] = 0;
-    {
-        void* pol = ((void* (__cdecl*)())(void*(*)())SP::Telemetry)();
-        FeedEntry_s0066f9f0* begin = *(FeedEntry_s0066f9f0**)((char*)pol + 0xc8);
-        uint32_t count = (uint32_t)((char*)*(void**)((char*)pol + 0xcc) - (char*)begin) / 0x70u;
-        if (count != 0) {
-            FeedEntry_s0066f9f0* e = begin;
-            do {
-                if (e->mKind == 2) {
-                    if (e->mKeyLo == o->mRow[0].mKeyLo && e->mKeyHi == o->mRow[0].mKeyHi)
-                        seen[0] = 1;
-                    if (e->mKeyLo == o->mRow[1].mKeyLo && e->mKeyHi == o->mRow[1].mKeyHi)
-                        seen[1] = 1;
-                }
-                ++e;
-            } while (--count != 0);
-        }
-    }
-
-    for (int i = 0; i < 2; ++i) {
-        FeedRow_s0066f9f0* row = &o->mRow[i];
-        void* s5 = o->mpCard[5][i];
-        if (s5) ((Fn_v2i)VS(s5, 0x7c))(s5, 1, seen[i]);
-        void* s3 = o->mpCard[3][i];
-        if (s3 == 0) continue;
-
-        char al;
-        if ((row->mKeyLo & row->mKeyHi) == 0xffffffffu)                         al = 0;
-        else if (seen[i] != 0)                                                  al = 0;
-        else {
-            void* am = ((void* (__cdecl*)())SP::Pollen::AuthManager)();
-            unsigned __int64 authId = ((Fn_u)VS(am, 0x40))(am);
-            if (row->mIdLo == (uint32_t)authId && row->mIdHi == (uint32_t)(authId >> 32))
-                al = 0;
-            else if (row->mIdLo == 0xfffffffeu && row->mIdHi == 0xffffffffu)
-                al = 0;
-            else
-                al = 1;
-        }
-        ((Fn_v2i)VS(s3, 0x7c))(s3, 1, al);
-
-        if (o->mpCard[3][i] == 0) continue;
-        void* s1 = o->mpCard[1][i];
-        if (s1 == 0) continue;
-
-        float* q1 = ((Fn_f)VS(s1, 0x38))(s1);
-        float sz = q1[2];
-        float* q2 = ((Fn_f)VS(s3, 0x38))(s3);
-        ((Fn_vff)VS(s3, 0x70))(s3, sz, q2[1]);
-
-        float* rc = ((Fn_f)VS(o->mpCard[3][i], 0x38))(o->mpCard[3][i]);
-        float x = rc[0], y = rc[1], z = rc[2], w = rc[3];
-        float cx = (x + z) * 0.5f;
-        float cy = (w + y) * 0.5f;
-        void* s4 = o->mpCard[4][i];
-        if (s4) ((void (__cdecl*)(void*, float, float))CenterWindowAtPoint)(s4, cx, cy);
-        void* s5b = o->mpCard[5][i];
-        if (s5b) ((void (__cdecl*)(void*, float, float))CenterWindowAtPoint)(s5b, cx, cy);
-
-        void* c0 = o->mpCard[0][i];
-        if (c0 != 0) {
-            float* r0 = ((Fn_f)VS(c0, 0x38))(c0);
-            ((Fn_vff)VS(c0, 0x70))(c0, z, r0[1]);
-        }
-        void* c1 = o->mpCard[1][i];
-        if (c1 != 0) {
-            float* r1 = ((Fn_f)VS(c1, 0x38))(c1);
-            ((Fn_vff)VS(c1, 0x70))(c1, z, r1[1]);
-        }
-    }
 }
 
 #include "EA/Messaging/AutoHandler.h"

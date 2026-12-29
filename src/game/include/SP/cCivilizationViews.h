@@ -4,8 +4,10 @@
 #ifndef SP_CCIVILIZATIONVIEWS_H
 #define SP_CCIVILIZATIONVIEWS_H
 
+struct SetMap;
 class cGameData_s00b2_5c30;
 struct cGameNounManager_s00b2_5c30 {      // SPGonzago/SPGameNounManager.cpp
+    void BuildClassSets(SetMap* first, SetMap* second); // 0x00b211e0
     cGameData_s00b2_5c30* FUN_00b25c30(); // 0x00b25c30, the player's city
 };
 

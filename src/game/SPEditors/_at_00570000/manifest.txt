@@ -11,3 +11,4 @@
 ../src/game/SPEditors/_at_00570000.cpp  ?PickHover@cAppModeEditorBase_s00576550@SP@@QAEIABUVector3_s00576550@2@@Z  00576550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ??0?$basic_string_s00576750@DVallocator_s00576750@eastl@@@eastl@@QAE@ABVallocator_s00576750@1@@Z  00576750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ??0?$basic_string_s00576750@_WVallocator_s00576750@eastl@@@eastl@@QAE@ABVallocator_s00576750@1@@Z  00576770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?GetEditorCategory@cAppModeEditorBase_s00576140@SP@@QAEHXZ  00576140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

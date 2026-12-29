@@ -19,8 +19,7 @@ void __cdecl FUN_0120fbe0() {}
 void __cdecl FUN_0120fcb0() {}
 // @ 0x0120fd00
 void __cdecl FUN_0120fd00() {}
-// @ 0x0120fe00
-void __cdecl FUN_0120fe00() {}
+// @ 0x0120fe00 (source in src/game/SPEngine/SPGraphicsMaterialManager.cpp)
 // @ 0x0120fea0
 void __cdecl FUN_0120fea0() {}
 // @ 0x0120ff40 (source in src/game/SPEngine/SPGraphicsMaterialManager.cpp)

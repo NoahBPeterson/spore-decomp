@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c32cd0  1231  SP::cEmpire::GetColor (sret, ret 4) (equiv WEAK 171 valid, 11.4% cov): near-exact after the StarManager call-count fix; remaining diff is scheduling of the 12-slot FLT_MAX/0.0f init loop and the float compare sequence

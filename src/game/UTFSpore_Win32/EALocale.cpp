@@ -55,6 +55,16 @@ struct FixedString16 {
         }
     }
     __forceinline void append(const wchar_t* first, const wchar_t* last) { ((LocBuf*)this)->AppendElement(first, last); }
+    __forceinline void AssignText(const wchar_t* p)
+    {
+        if (mpBegin != p) {
+            clear();
+            const wchar_t* end = p;
+            while (*end)
+                ++end;
+            append(p, p + (end - p));
+        }
+    }
     void Free() {
         wchar_t* p = mpBegin;
         if (((int)((char*)mpCapacity - (char*)p) & ~1) > 2 && p != 0 && p != mpPoolBegin)
@@ -2275,13 +2285,101 @@ extern "C" void __cdecl DateStringWrapper(int day, int month, int year, wchar_t*
     EA::Locale::FormatDate(gCountryShortDateFormat.mpBegin, day, month, year, out, cap, str);
 }
 
+// Whether all of the format string parses.
+static __forceinline bool ParseWholeFormat(const wchar_t* format, EA::Locale::ParsedFormatField* fields, int* pCount)
+{
+    wchar_t* tail;
+    return ::Locale_ParseFormat((wchar_t*)format, (FormatField*)fields, pCount, &tail) && !tail;
+}
+
+// Writes a time of day in the country's time format, with the width and flags of the same fields in pFormatOverride.
 // @ 0x00881730
 namespace EA { namespace Locale {
 __declspec(noinline) int SetTimeString(int hour, int minute, int second, wchar_t* pBuffer, int bufferCapacity,
                                        const wchar_t* pFormatOverride)
 {
-    (void)hour; (void)minute; (void)second; (void)pBuffer; (void)bufferCapacity; (void)pFormatOverride;
-    return 0;
+    int result = -1;
+    ParsedFormatField elements[16];
+    int count = 16;
+    const wchar_t* const format = gCountryTimeFormat.mpBegin;
+    if (ParseWholeFormat(format, elements, &count)) {
+        LocaleFormatter_UpdateFormatElements((FormatField*)elements, count, pFormatOverride);
+        LocScan_s008813e0 scan;
+        const unsigned length = wcslen(format);
+        scan.cur = format;
+        scan.len = length;
+
+        int  amPmField = -1;
+        int  minuteField = -1;
+        int  secondField = -1;
+        bool isAM = false;
+        bool isPM = false;
+        if (hour == 24)
+            hour = 0;
+        for (int i = 0; i < count; ++i) {
+            ParsedFormatField& element = elements[i];
+            switch (element.type) {
+            case 5: {
+                wchar_t number[128];
+                _ltow(hour, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                break;
+            }
+            case 4: {
+                if (hour >= 12) {
+                    if (hour > 12)
+                        hour -= 12;
+                    isPM = true;
+                } else {
+                    isAM = true;
+                }
+                wchar_t number[128];
+                _ltow(hour, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                break;
+            }
+            case 6: {
+                wchar_t number[128];
+                _ltow(minute, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                minuteField = i;
+                break;
+            }
+            case 7: {
+                wchar_t number[128];
+                _ltow(second, number, 10);
+                ((LocBuf*)&element.text)->Assign(number);
+                secondField = i;
+                break;
+            }
+            case 8:
+                amPmField = i;
+                break;
+            }
+        }
+
+        // Fields marked with '?' are left out when they are zero, the minutes only together with the seconds.
+        if (minuteField > 0 || secondField > 0) {
+            bool noSeconds;
+            if (secondField < 0 || second < 0 || minute < 0 || (noSeconds = false, second == 0 && (elements[secondField].flags & 0x21))) {
+                noSeconds = true;
+                elements[secondField].flags |= 0x20;
+            }
+            if (minuteField < 0 || minute < 0 || (noSeconds && minute == 0 && (elements[minuteField].flags & 0x21)))
+                elements[minuteField].flags |= 0x20;
+        }
+        if (amPmField > 0) {
+            wchar_t text[32];
+            if (isPM)
+                GetLocaleInfoString_s00880910(0x1d, -1, text, 128, kSystemLocale);
+            else if (isAM)
+                GetLocaleInfoString_s00880910(0x1c, -1, text, 128, kSystemLocale);
+            ((FixedString16&)elements[amPmField].text).AssignText(text);
+        }
+        result = MakeStringFromFormatElements_s008804d0(pBuffer, bufferCapacity, (LocScan_s00880170*)&scan,
+                                                        (LocElem_s00880170*)elements, count);
+    }
+    return result;
 }
 }}  // namespace EA::Locale
 
@@ -2446,15 +2544,6 @@ void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacit
     _ReadWriteBarrier();
     FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, pFmt);
 }
-
-namespace {
-// Whether all of the format string parses.
-__forceinline bool ParseWholeFormat(const wchar_t* format, EA::Locale::ParsedFormatField* fields, int* pCount)
-{
-    wchar_t* tail;
-    return ::Locale_ParseFormat((wchar_t*)format, (FormatField*)fields, pCount, &tail) && !tail;
-}
-}  // namespace
 
 // @ 0x00881f30
 namespace EA { namespace Locale {

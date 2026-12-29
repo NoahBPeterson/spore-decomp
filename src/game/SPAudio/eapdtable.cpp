@@ -332,10 +332,9 @@ void __cdecl fx_meta_particles_cb(void* a, uint32 b, const char* c, uint32 d, ui
 bool __cdecl fx_register_core()
 {
     EapdInterned a;
-    EapdInterned* s = InternSymbol(&a, "#A");
-    const uint32 name = s->name;
+    EapdInterned* __restrict s = InternSymbol(&a, "#A");
+    g_fxCmptSeqB_1675848 = s->name;
     g_fxCmptSeqC_167584c = s->id;
-    g_fxCmptSeqB_1675848 = name;
     s = InternSymbol(&a, "table");
     g_fxCmptMeta_167583c = (uint32)ClassNew(*s, (void*)Eapd::table_new, (void*)Eapd::table_free, 0x40, 0, 9, 0);
     bool ok = g_fxCmptMeta_167583c != 0;

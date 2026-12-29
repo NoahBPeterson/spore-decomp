@@ -294,7 +294,6 @@ void* FUN_00d7cf90(VObj* const& p);
 void SpawnLocatingCallEffect(unsigned int nTag, const rw::math::fpu::Vector3Template<float, 0>& pos);   // 0x00d39f70
 void SpawnCreatureModeCallEffect(unsigned int nTag, const float* pPos);         // 0x00d39dc0
 class tFindTable;
-int __stdcall FUN_00d7bcb0(tFindTable* pTable, int nKey);
 namespace SP {
 extern "C" void* CreatureModeStrategy() throw(...);                             // 0x00d38840
 class cSPDramaManagerObject;
@@ -4330,6 +4329,7 @@ struct LOUNGE_memory_block {
     uint8_t mbOnlyGuard;                         // +0x14
 
     bool JoinGroup(cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group);   // 0x00d8d820
+    int32_t FindPartner(tFindTable* group, int32_t creature);                   // 0x00d7bcb0
 };
 struct TextRunIterator;
 struct LoungeGroup {
@@ -6651,7 +6651,6 @@ static __forceinline float Answer(cStimuli_s00d8_bd30* stim, uint8_t* out, cAICr
 // ---- items of slice s00d8bd30 end
 
 // ---- items of slice s00d8dcc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define VSLOT_s00d8_dcc0(fnptr, obj, off) ((fnptr)((obj)->mpVtbl_00[(off) / 4]))
 static const u32 kGroupTypeTribe = 0x4472a59;
 enum LoungeState {
     kLook1  = 0,
@@ -6663,9 +6662,9 @@ static const u32 kIdleAnimSetA    = 0x731ea3ea;   // used when 0xc0b780 is true
 static const u32 kIdleAnimSetB    = 0xb31eb92c;   // used when 0xc0b780 is false
 static const u32 kIdleAnimLook4   = 0xf31ea59c;
 static const u32 kIdleAnimLook8   = 0x051c689b;
-static const u32 kIdleAnimSpiceTailA = 0x6e04c29a;
-static const u32 kIdleAnimSpiceTailB = 0x6e04c340;
-static const u32 kIdleAnimSpiceBase  = 0x519e154;
+static const u32 kIdleAnimSpiceA  = 0x731ea3ee;
+static const u32 kIdleAnimSpiceB  = 0x731ea494;
+static const u32 kIdleAnimSpice   = 0x0519e154;
 static const u32 kIdleAnimSocialBase22 = 0x42a1ca0;
 static const u32 kIdleAnimSocialBase23 = 0x42a1caa;
 static const u32 kIdleAnimSocialBase24 = 0x42a1ca5;
@@ -6673,7 +6672,7 @@ static const u32 kIdleAnimSocialBase25 = 0x42a1caf;
 struct cIdleAnimator {
     void** mpVtbl_00;
     // SP::cSPCreatureBase::PlayIdleAnimation 0x00bc96a0 (ret 8)
-    u32 Play(u32 nFlags, u32 nArg);
+    __forceinline void* Play(u32 nFlags, u32 nArg) { return ((::Stimuli*)this)->Find(nFlags, nArg); }
 };
 struct LOUNGE_Group {
     u8  mPad_000[8];
@@ -6692,13 +6691,10 @@ struct cNearNoun_s00d8_dcc0 {
 };
 struct cSPCreatureBase_s00d8_dcc0;
 struct cLocomotiveObject_s00d8_dcc0 {
-    void** mpVtbl_00;
-    // Slot 0x74: the creature's movement speed scale.  The original calls it
-    // twice per move, once for the half speed and once for the full speed.
-    float GetSpeed()
-    {
-        return VSLOT_s00d8_dcc0(float (__thiscall*)(cLocomotiveObject_s00d8_dcc0*), this, 0x74)(this);
-    }
+    PV16 PV8 PV4 PAD_VFUNC                              // 0x00..0x70
+    // The creature's movement speed scale.  The original calls it twice per
+    // move, once for the half speed and once for the full speed.
+    virtual float GetSpeed();                           // 0x74
     __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }                   // 0x00c42e20
 };
 struct cCreatureSenses {
@@ -6717,9 +6713,6 @@ struct LOUNGE_memory_block_s00d8_dcc0 {
     Vec3Pod mMyPosition_004;                // the group spot this block stands on
     u32  mAnimHandle_010;                // last animation handle handed out
     u8   mbOnlyGuard_014;                // restrict the group search to guards
-
-    // 0x00d8d820
-    void JoinGroup(cSPCreatureBase_s00d8_dcc0* pCreature, LOUNGE_Group* pGroup);  // 0x00d8d820 (LOUNGE_memory_block::JoinGroup)
 };
 struct cSPCreatureBase_s00d8_dcc0 {
     u8  mPad_000[0xc0];
@@ -6728,6 +6721,7 @@ struct cSPCreatureBase_s00d8_dcc0 {
     cCreatureSenses* mpSenses_0b20;
     u8  mPad_0b24[0xb4c - 0x0b24];
     LOUNGE_Actor* mpLounge_0b4c;
+    u32 mUnknown_0b50;
     void* mpAnimOwner_0b54;              // partner animation-list owner
     u8  mPad_0b58[0xf90 - 0x0b58];
     u8  mbLoungeGoalSet_f90;             // gate for the animation state machine
@@ -6736,18 +6730,15 @@ struct cSPCreatureBase_s00d8_dcc0 {
     __forceinline cNearNoun_s00d8_dcc0* GetNoun() { return (cNearNoun_s00d8_dcc0*)((::COps_s00c0_4590*)this)->FUN_00c04590(); }                                             // 0x00c04590
     __forceinline bool FUN_00c0b780() { return ::FUN_00c0b780(this); }                                              // 0x00c0b780
     __forceinline u32 PlayAnimation(u32 nAnimId, s32 nArg1, s32 nArg2) { return ((::CreatureBase*)this)->PlayAnimation(nAnimId, nArg1, nArg2); }   // 0x00c12190
-    u32 PlayAnimationWithTarget(u32 nAnimId, const void* pTarget, u32 nTargetId, s32 nArg);
+    __forceinline u32 PlayAnimationWithTarget(u32 nAnimId, const void* pTarget, u32 nTargetId, s32 nArg) { return ((u32(__thiscall*)(void*, u32, const void*, u32, s32))::FUN_00c14940)(this, nAnimId, pTarget, nTargetId, nArg); }   // 0x00c14940
     bool AnimationFinished(u32 nAnimHandle);                          // 0x00c12400
-    __forceinline void MoveToPointAtSpeed(u32 nMode, const Vec3Pod* pPoint, float fHalfSpeed, float fSpeed) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)nMode, (::Vec3f*)pPoint, fHalfSpeed, fSpeed); }   // 0x00c1c1d0
-    void MoveToPointAndFacingAtSpeed(u32 nMode, const Vec3Pod* pPoint,
-                                     const Vec3Pod& vDirection, float fHalfSpeed,
-                                     float fSpeed);                   // 0x00c1c5c0
 };
 struct IntRange {
     s32* mpBegin_00;
     s32* mpEnd_04;
 };
-IntRange* FUN_004d9030(void* pOwner);                                        // 0x004d9030
+struct Ctx_004d9030;
+struct Tracker_004d9030 { bool HasRelevantPoints2(Ctx_004d9030* ctx); };         // 0x004d9030, the caller reads the range it returns
 
 
 
@@ -9220,7 +9211,7 @@ void __cdecl FUN_00d7bc80(cSPCreatureBase* pCreature)
 }
 
 // @ 0x00d7bcb0
-int32_t __stdcall FUN_00d7bcb0(tFindTable* pTable, int32_t nKey)
+int32_t LOUNGE_memory_block::FindPartner(tFindTable* pTable, int32_t nKey)
 {    int32_t nResult = 0;
     uint32_t nCount = pTable->mnCount;
     for (uint32_t i = 0; i < nCount; ++i)
@@ -11269,7 +11260,7 @@ struct State_s00d7f730 {
     Owner_s00d7f730* mpOwner;
     int mState;
 };
-void FUN_00f0a750_s00f09d70(void*);
+void FUN_00f0a750(void*);
 
 // @ 0x00d7f730
 bool __cdecl FUN_00d7f730(Creature_s00d7f730* pCreature, int, int, int, int, State_s00d7f730* pState)
@@ -11278,7 +11269,7 @@ bool __cdecl FUN_00d7f730(Creature_s00d7f730* pCreature, int, int, int, int, Sta
     if (!pTarget->IsBusy()) {
         if (pCreature->mSpatial.IsNearGoal()) {
             if (pState->mState == 0x100)
-                FUN_00f0a750_s00f09d70(pTarget);
+                FUN_00f0a750(pTarget);
             return false;
         }
         return true;
@@ -18199,6 +18190,13 @@ bool __cdecl FUN_00d8db70(void* p1, void* p2, void* p3, void* p4, int onlyGuard,
 
 // @ 0x00d8dcc0
 namespace SP {
+static __forceinline u32 RandomAnimation_s00d8_dcc0(u32 nCount) { return SP::sMathRandom.RandomUint32Uniform(nCount); }
+static __forceinline IntRange* GetAnimationTargets_s00d8_dcc0(cCreatureSenses* pSenses, void* pOwner)
+{
+    typedef IntRange* (Tracker_004d9030::*GetTargetsFn)(Ctx_004d9030*);
+    return (((Tracker_004d9030*)pSenses)->*(GetTargetsFn)&Tracker_004d9030::HasRelevantPoints2)((Ctx_004d9030*)pOwner);
+}
+
 bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u32 nFlags, u32 nArg4, LOUNGE_memory_block_s00d8_dcc0* pBlock)
 {
     LOUNGE_Actor* pLounge = pCreature->mpLounge_0b4c;
@@ -18213,28 +18211,20 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
             (LOUNGE_Group*)FindGuardOrLoungeGroup((cSPCreatureBase_s00d8_1940*)pCreature, pBlock->mbOnlyGuard_014);
         if (pDestination != 0 && pDestination != pGroup) {
             pCreature->d0c0(6, 1);
-            pBlock->JoinGroup(pCreature, pDestination);
+            ((::LOUNGE_memory_block*)pBlock)->JoinGroup((::cSPCreatureBase_s00d8_d820*)pCreature, (::LoungeGroup*)pDestination);
 
-            if (pDestination->mType_008 == kGroupTypeTribe) {
-                const Vec3Pod* pTargetPos = pCreature->GetNoun()->GetPosition();
-
-                Vec3Pod vDelta;
-                vDelta.x = pBlock->mMyPosition_004.x - pTargetPos->x;
-                vDelta.y = pBlock->mMyPosition_004.y - pTargetPos->y;
-                vDelta.z = pBlock->mMyPosition_004.z - pTargetPos->z;
-
-                // The two GetSpeed() calls are made in this order on purpose:
-                // the full speed is pushed first, the halved one second.
-                pCreature->MoveToPointAndFacingAtSpeed(
-                    2, &pBlock->mMyPosition_004, normalized_safe(vDelta),
-                    pCreature->mLocomotive_0c0.GetSpeed() * 0.5f,
-                    pCreature->mLocomotive_0c0.GetSpeed());
-            } else {
-                pCreature->MoveToPointAtSpeed(
-                    2, &pBlock->mMyPosition_004,
-                    pCreature->mLocomotive_0c0.GetSpeed() * 0.5f,
-                    pCreature->mLocomotive_0c0.GetSpeed());
+            if (pGroup->mType_008 == kGroupTypeTribe) {
+                float3 vFacing;
+                ((::cSPCreatureBase_s00c1_bad0*)pCreature)->MoveToPointAndFacingAtSpeed(
+                    (void*)2, (::Vec3f*)&pBlock->mMyPosition_004,
+                    (::Vec3f*)SP::normalized_safe(&vFacing, &Difference((const ::cSPVector3&)pBlock->mMyPosition_004,
+                                                              (const ::cSPVector3&)*pCreature->GetNoun()->GetPosition())),
+                    pCreature->mLocomotive_0c0.GetSpeed() * 0.5f, pCreature->mLocomotive_0c0.GetSpeed());
+                return true;
             }
+            ((::cSPCreatureBase_s00c1_bad0*)pCreature)->MoveToPointAtSpeed(
+                (void*)2, (::Vec3f*)&pBlock->mMyPosition_004,
+                pCreature->mLocomotive_0c0.GetSpeed() * 0.5f, pCreature->mLocomotive_0c0.GetSpeed());
             return true;
         }
     }
@@ -18262,6 +18252,26 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
             nAnimId = kIdleAnimSetA;
             break;
 
+        case kSocial:
+            pBlock->mState_000 = kLook2;
+            switch (pCreature->mpSenses_0b20->mSocialKind_620) {
+            case 0x22:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
+                break;
+            case 0x25:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
+                break;
+            case 0x24:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
+                break;
+            case 0x23:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
+                break;
+            default:
+                return true;
+            }
+            break;
+
         case kLook2:
             pBlock->mState_000 = kSpice;
             nAnimId = kIdleAnimSetA;
@@ -18269,39 +18279,17 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 
         case kSpice: {
             pBlock->mState_000 = kLook1;
-            const u32 nRoll = SP::sMathRandom.RandomUint32Uniform(8);
+            const int nRoll = SP::sMathRandom.RandomUint32Uniform(8);
             if (bLookMode && nRoll < 2)
                 nAnimId = kIdleAnimLook4;
             else if (bSocialMode && nRoll < 2)
                 nAnimId = kIdleAnimLook8;
+            else if (nRoll < 4)
+                nAnimId = kIdleAnimSpiceA;
             else
-                nAnimId = ((nRoll >= 4) ? kIdleAnimSpiceTailA : 0) + kIdleAnimSpiceBase;
+                nAnimId = kIdleAnimSpice;
             break;
         }
-
-        case kSocial:
-            pBlock->mState_000 = kLook2;
-            switch (pCreature->mpSenses_0b20->mSocialKind_620) {
-            case 0x22:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
-                break;
-            case 0x23:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
-                break;
-            case 0x24:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
-                break;
-            case 0x25:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
-                break;
-            default:
-                return true;
-            }
-            break;
 
         default:
             return true;
@@ -18316,6 +18304,26 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
             nAnimId = kIdleAnimSetB;
             break;
 
+        case kSocial:
+            pBlock->mState_000 = kLook2;
+            switch (pCreature->mpSenses_0b20->mSocialKind_620) {
+            case 0x22:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
+                break;
+            case 0x25:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
+                break;
+            case 0x24:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
+                break;
+            case 0x23:
+                nAnimId = RandomAnimation_s00d8_dcc0(pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
+                break;
+            default:
+                return true;
+            }
+            break;
+
         case kLook2:
             pBlock->mState_000 = kSpice;
             nAnimId = kIdleAnimSetB;
@@ -18323,39 +18331,17 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 
         case kSpice: {
             pBlock->mState_000 = kLook1;
-            const u32 nRoll = SP::sMathRandom.RandomUint32Uniform(8);
+            const int nRoll = SP::sMathRandom.RandomUint32Uniform(8);
             if (bLookMode && nRoll < 2)
                 nAnimId = kIdleAnimLook4;
             else if (bSocialMode && nRoll < 2)
                 nAnimId = kIdleAnimLook8;
+            else if (nRoll < 4)
+                nAnimId = kIdleAnimSpiceB;
             else
-                nAnimId = ((nRoll >= 4) ? kIdleAnimSpiceTailB : 0) + kIdleAnimSpiceBase;
+                nAnimId = kIdleAnimSpice;
             break;
         }
-
-        case kSocial:
-            pBlock->mState_000 = kLook2;
-            switch (pCreature->mpSenses_0b20->mSocialKind_620) {
-            case 0x22:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
-                break;
-            case 0x23:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
-                break;
-            case 0x24:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
-                break;
-            case 0x25:
-                nAnimId = SP::sMathRandom.RandomUint32Uniform(
-                              pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
-                break;
-            default:
-                return true;
-            }
-            break;
 
         default:
             return true;
@@ -18367,12 +18353,12 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
         return true;
 
     // Prefer an animation aimed at the group partner when one is available.
-    cSPCreatureBase_s00d8_dcc0* pPartner = ((cSPCreatureBase_s00d8_dcc0*)::FUN_00d7bcb0((::tFindTable*)pCreature, (int)pGroup));
+    cSPCreatureBase_s00d8_dcc0* pPartner =
+        (cSPCreatureBase_s00d8_dcc0*)((::LOUNGE_memory_block*)pBlock)->FindPartner((::tFindTable*)pGroup, (int)pCreature);
     if (pPartner != 0 && pPartner->mpAnimOwner_0b54 != 0 && pPartner->mpSenses_0b20 != 0) {
-        IntRange* pIds = FUN_004d9030(pPartner->mpAnimOwner_0b54);
+        const IntRange* pIds = GetAnimationTargets_s00d8_dcc0(pPartner->mpSenses_0b20, pPartner->mpAnimOwner_0b54);
         if (pIds->mpBegin_00 != pIds->mpEnd_04) {
-            pIds = FUN_004d9030(pPartner->mpAnimOwner_0b54);
-            const s32 nTargetId = *pIds->mpBegin_00;
+            const s32 nTargetId = *GetAnimationTargets_s00d8_dcc0(pPartner->mpSenses_0b20, pPartner->mpAnimOwner_0b54)->mpBegin_00;
             if (nTargetId != -1) {
                 pBlock->mAnimHandle_010 = pCreature->PlayAnimationWithTarget(
                     nAnimId, &pPartner->mLocomotive_0c0, nTargetId, -1);
@@ -18384,7 +18370,7 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
     pBlock->mAnimHandle_010 = pCreature->PlayAnimation(nAnimId, 1, -1);
     return true;
 }
-}  // namespace SP
+}
 
 // ---- supporting types for 0x00d8e190 ----
 extern int gDropItemAnimEvent;                           // 0x01590c44

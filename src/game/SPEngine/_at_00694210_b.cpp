@@ -27,7 +27,7 @@ void FUN_00694270(Elem* first, Elem* mid, Elem* last, int cmp);
 
 // @ 0x006950b0  introsort entry point
 
-// @ 0x00694d00  introsort
+// @ 0x00694d00  (source in SPLoadSaveHelp.cpp)
 void FUN_00694d00(Elem* first, Elem* last, int depth, int cmp);
 
 // @ 0x00694440  EA::Variant::Read (stream, variant, endian): the property-list deserializer.

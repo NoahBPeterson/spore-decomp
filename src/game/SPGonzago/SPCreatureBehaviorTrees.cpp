@@ -2103,61 +2103,97 @@ struct SocialRespond {
     SocialRespond* Deactivate();     // 0x00d9f7e0
 };
 struct CreatureEx;
-struct LocoEx;
 struct BehaviorBlock;
 struct BehaviorMemory;
 struct AnimState;
 struct OrderState;
 struct AnimRecord;
 struct SocialGoal;
-struct StimulusRef;
-struct StimulusObject;
-struct ObjEx;
 struct NounManager_s00da_3b90;
 struct TerrainSphere;
 struct SocialProposalContext;
 struct CreatureModeStrategy;
-struct SocialGoalContext;
 struct SomeGlobal;
-struct LocoVtbl {
-    void* mSlots[22];                                      // +0x00..+0x54
-    bool  (__thiscall* mIsMoving)(LocoEx*);                // +0x58
-    void* mSlots23[36];                                    // +0x5c..+0xe8
-    void  (__thiscall* mStop)(LocoEx*);                    // +0xec
-};
 struct LocoEx {
-    LocoVtbl* mVtable;
-};
-struct CreatureVtbl {
-    void* mSlots[33];                                      // +0x00..+0x80
-    void (__thiscall* mSetSocialTarget)(CreatureEx*, void*, int, int); // +0x84
+    PV8 PV8 PV4 PV2                      // slots 0..21
+    virtual bool IsMoving();             // slot 22 (+0x58)
+    PV8 PV8 PV8 PV8 PV4                  // slots 23..58
+    virtual void Stop();                 // slot 59 (+0xec)
 };
 struct IntVector {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
     unsigned int Count() const { return (unsigned int)(mpEnd - mpBegin); }
+    int& operator[](unsigned int i) { return mpBegin[i]; }
     void Resize(unsigned int count);
 };
-struct PtrVector {
-    void** mpBegin;
-    void** mpEnd;
-    void** mpCapacity;
+// An object near a creature, and an iterator that skips the entries that are no longer valid.
+struct NearObject {
+    PV8                                  // slots 0..7
+    virtual unsigned int GetType();      // slot 8 (+0x20)
 };
-struct RandomLCG {
-    unsigned int RandomUint32Uniform(unsigned int count) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(count); }
+struct NearEntry_s00da_3b90 {
+    uint32_t pad00[2];
+    NearObject* mObject;                      // +0x08
+};
+struct NearVector {
+    NearEntry_s00da_3b90** mpBegin;
+    NearEntry_s00da_3b90** mpEnd;
+    NearEntry_s00da_3b90** mpCapacity;
+};
+int __stdcall SP_IsValidNeighbourEntry(void* entry);   // 0x00c02600, called with the filter in ecx
+struct ValidEntryFilter {
+    bool operator()(NearEntry_s00da_3b90* const& entry) { return ((bool (__thiscall*)(ValidEntryFilter*, NearEntry_s00da_3b90*))SP_IsValidNeighbourEntry)(this, entry); }
+};
+extern "C" void** __fastcall FUN_00b3d850(void** self) throw(...);           // 0x00b3d850 (operator++)
+struct NearIterator_s00da_3b90 {
+    NearEntry_s00da_3b90** mpCurrent;
+    NearEntry_s00da_3b90** mpEnd;
+    ValidEntryFilter mFilter;
+    NearIterator_s00da_3b90(NearEntry_s00da_3b90** begin, NearEntry_s00da_3b90** end) : mpCurrent(begin), mpEnd(end)
+    {
+        if (mpCurrent != mpEnd && !mFilter(*mpCurrent))
+            FUN_00b3d850((void**)this);
+    }
+    void operator++()
+    {
+        do {
+            ++mpCurrent;
+        } while (mpCurrent != mpEnd && !mFilter(*mpCurrent));
+    }
+    NearEntry_s00da_3b90* operator*() const { return *mpCurrent; }
+};
+static __forceinline NearObject* AsCreatureObject(NearObject* object) { return object && object->GetType() == 0x18eb45e ? object : 0; }
+template <class T> static __forceinline const T& MaxOf(const T& a, const T& b) { return a < b ? b : a; }
+struct SpeciesKey {
+    uint32_t mInstance, mType, mGroup;
+    bool operator==(const SpeciesKey& other) const { return mInstance == other.mInstance && mType == other.mType && mGroup == other.mGroup; }
+};
+struct ObjRef {
+    Obj* mpObject;
+    void reset()
+    {
+        Obj* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+struct ObjRefVector {
+    ObjRef* mpBegin;
+    ObjRef* mpEnd;
+    ObjRef* mpCapacity;
+    ObjRef& operator[](unsigned int i) { return mpBegin[i]; }
 };
 struct AnimRecord {
     char pad00[0x0c];
     int mStatus;                              // +0x0c
 };
-struct AnimTarget {
-    AnimRecord* PlayIdleAnimation(int id, int flags) { return (AnimRecord*)((::Stimuli*)this)->Find(id, flags); }
-    void ClearAll(int id, int flags) { ((::Stimuli*)this)->ClearAll(id, flags); }
-};
 struct OrderState {
     char pad00[0x08];
-    AnimTarget mAnimTarget;                   // +0x08
+    ::Stimuli mStimuli;                       // +0x08
     void InitializeBehavior(BehaviorBlock* block, CreatureEx* owner, int flags, void* callback); // 0x00bcb480
 };
 struct SocialEntry {
@@ -2166,8 +2202,13 @@ struct SocialEntry {
 };
 struct AnimState {
     char pad00[0x6d4];
-    SocialEntry** mSocialEntries;             // +0x6d4
-    char pad6d8[0x7a4 - 0x6d8];
+    struct EntryVector {
+        SocialEntry** mpBegin;
+        SocialEntry** mpEnd;
+        SocialEntry** mpCapacity;
+        SocialEntry*& operator[](unsigned int i) { return mpBegin[i]; }
+    } mSocialEntries;                         // +0x6d4
+    char pad6e0[0x7a4 - 0x6e0];
     IntVector mSocialIds;                     // +0x7a4
 };
 struct SocialGoal {
@@ -2180,8 +2221,6 @@ struct SocialGoal {
 struct SocialGoalRuntime_s00e3_1b20 { void SetCount(int a0); };   // 0x00e31b20
 struct SocialGoalRuntime {
     void SetActive(int active);               // 0x00e31a10
-    void SetCount(unsigned int count) { ((SocialGoalRuntime_s00e3_1b20*)this)->SetCount(count); }   // 0x00e31b20
-    void SetValue(int value) { ((cSPUISocialRainbow*)this)->Mode(value); }                       // 0x00e31cb0
 };
 struct ProposeResult {
     unsigned int mField00;                    // +0x00
@@ -2189,20 +2228,6 @@ struct ProposeResult {
     bool mActive;                             // +0x08
     char pad09[3];
     int mSlot;                                // +0x0c
-};
-struct StimulusRef {
-    void* mObject;                            // +0x00
-};
-struct StimulusObject {
-    void* pad00[2];
-    void* mSubObject;                         // +0x08
-};
-struct ObjExVtbl {
-    void* mSlots[8];
-    unsigned int (__thiscall* mGetType)(void*); // +0x20
-};
-struct ObjEx {
-    ObjExVtbl* mVtable;
 };
 struct BehaviorBlock {
     char pad00[0x1a4];
@@ -2212,17 +2237,18 @@ struct BehaviorBlock {
 };
 struct BehaviorMemory {
     BehaviorBlock* Construct(uint type, uint size, uint tag, const char* name);   // 0x00bcb0b0 (ret 0x10)
-    BehaviorBlock* Lookup(uint type, void* fn, void* target) { return (BehaviorBlock*)((cAgentOrderManager*)this)->FindNode(type, (bool (*)(void*, void*))fn, target); }
 };
 struct CreatureEx {
-    CreatureVtbl* mVtable;                    // +0x000
+    PV8 PV8 PV8 PV8 PV                        // slots 0..32
+    virtual void SetSocialTarget(void* target, int, int);   // slot 33 (+0x84)
     char pad04[0xbc];                         // +0x004..+0x0bf
     LocoEx mLoco;                             // +0x0c0
     char padC4[0x5a8 - 0xc4];
     void* mCaster;                            // +0x5a8
     char pad5ac[0xb20 - 0x5ac];
     AnimState* mAnimState;                    // +0xb20
-    cSPVector3 mPosition;                           // +0xb28
+    uint32_t padB24;
+    SpeciesKey mSpecies;                      // +0xb28
     char padB34[0xb4c - 0xb34];
     OrderState* mOrders;                      // +0xb4c
     char padB50[0xb58 - 0xb50];
@@ -2230,7 +2256,7 @@ struct CreatureEx {
     char padB59[0x1020 - 0xb59];
     IntVector mProposedSocials;               // +0x1020
     char pad102c[0x1124 - 0x102c];
-    PtrVector mSocialStimuli;                 // +0x1124
+    NearVector mSocialStimuli;                 // +0x1124
 
     SocialGoal* GetSocialGoal();              // 0x00c0c1a0
 };
@@ -2248,12 +2274,12 @@ struct NounManager_s00da_3b90 {
 struct NounManager_s00da_c77bf0 {
     bool AddFlag(uint id);                    // 0x00c77bf0 (ret 4)
 };
-struct SocialGoalContext {
-    SocialGoalRuntime* GetRuntime() { return ((SocialGoalContext_s00d2_ba50*)this)->GetRuntime(); }
-};
 struct CreatureModeStrategy {
     char pad00[0x68];
-    SocialGoalContext mContext;               // +0x68
+    struct ContextRef {
+        SocialGoalContext_s00d2_ba50* mpObject;
+        SocialGoalContext_s00d2_ba50* operator->() const { return mpObject; }
+    } mContext;                               // +0x68
 };
 struct PBObj {
     void FireType4(Creature* c);              // 0x00f1d430 (ret 4)
@@ -2266,7 +2292,7 @@ struct SomeGlobal {
 };
 extern SomeGlobal* gSomeGlobal;               // 0x016c7aa4
 extern "C" CreatureEx* BuildingTarget(void* animal) throw(...);                            // 0x00d99500
-void* FUN_005e1fc0(void* object);                                 // 0x005e1fc0
+void* FUN_005e1fc0(void* object);                                 // 0x005e1fc0, a getter shared by several classes (object in ecx)
 // ---- items of slice s00da3b90 end
 
 // ---- items of slice s00d9fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5482,7 +5508,10 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
     return result;
 }
 
+int FUN_00dd3d10();                    // 0x00dd3d10, returns 2
 // @ 0x00da4400
+// Starts the "propose" side of the social game. When this creature is the one that was asked (its idle record is
+// not active), it joins the other creature's SOCIAL_RESPOND block instead.
 bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, ProposeResult* out)
 {
     if (out) {
@@ -5492,185 +5521,118 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
         out->mSlot = -1;
     }
 
-    AnimRecord* anim = owner->mOrders->mAnimTarget.PlayIdleAnimation(0x10000, 0);
-    if (anim && anim->mStatus == 1)
-        out->mActive = true;
+    AnimRecord* anim = (AnimRecord*)owner->mOrders->mStimuli.Find(0x10000, 0);
+    if (anim)
+        out->mActive = anim->mStatus == 1;
 
-    if (!out->mActive)
-    {
-        // No active proposal: attach SOCIAL_RESPOND to the current stimulus
-        // target and let the respond state machine take over.
+    if (out->mActive) {
         CreatureEx* target = BuildingTarget(GetAnimalFromStimulus((cStimulusContext*)anim));
         if (!target)
             return false;
-
-        BehaviorBlock* block = ((BehaviorMemory*)GetOrderManager())->Lookup(0x14fcf96e, (void*)0x00d9ba30, target);
-        if (!block)
+        SocialGoal* goal = owner->GetSocialGoal();
+        if (!goal)
             return false;
+        const IntVector& socialIds = owner->mAnimState->mSocialIds;
+        const uint32_t socialIdCount = socialIds.Count();
+        if (socialIdCount == 0)
+            return false;
+        int goalType = ((CCM_s00c0_ddb0*)owner)->e6a0();
+        if (goalType == 0)
+            return false;
+
+        BehaviorBlock* block = ((BehaviorMemory*)GetOrderManager())->Construct(0x14fcf96e, 0x20, 0x18eb45e, "SocialPropose");
+        block->mVtable = (void*)&FUN_00dd3d10;
+        owner->mOrders->InitializeBehavior(block, owner, 0, (void*)&FUN_00d9ba30);
 
         SocialRespond* self = &block->mPropose;
+        if (self)
+            self->Deactivate();
+        self->mOwner.Assign((Creature_s00da_3b90*)owner);
+        self->mSocialGoal = goalType;
+        self->mPartner.Assign((Creature_s00da_3b90*)target);
+        if (goalType == 4)
+            self->mCount = 0;
+        else
+            self->mCount = MaxOf(goal->mMaxProposals - 1, 0);
+
+        ((LogReporterVector*)&self->mTargets)->resize(3);
+        for (uint32_t i = 0; i < 3; ++i)
+            ((ObjRefVector&)self->mTargets)[i].reset();
+
+        uint32_t weightSum = 0;
+        self->mStartTime = goal->mProposalStart;
+        if (!((SP::cSPCreatureBase*)owner)->IsAdult())
+            self->mStartTime = MaxOf(self->mStartTime - gSocialTimeA, 1u);
+        else if (owner->mFlagsB58 & 1)
+            self->mStartTime += gSocialTimeB;
+
+        // The socials to propose are drawn again only when their number has changed.
+        AnimState* state = owner->mAnimState;
+        if (owner->mProposedSocials.Count() != self->mStartTime) {
+            owner->mProposedSocials.Resize(self->mStartTime);
+            for (uint32_t i = 0; i < self->mStartTime; ++i) {
+                owner->mProposedSocials[i] = state->mSocialIds[SP::sMathRandom.RandomUint32Uniform(socialIdCount)];
+                weightSum += (uint32_t)state->mSocialEntries[owner->mProposedSocials[i]]->mWeight;
+            }
+        }
+        else {
+            for (uint32_t i = 0; i < self->mStartTime; ++i)
+                weightSum += (uint32_t)state->mSocialEntries[owner->mProposedSocials[i]]->mWeight;
+        }
+
+        if (self->mCount > 0) {
+            bool found = false;
+            for (NearIterator_s00da_3b90 it(owner->mSocialStimuli.mpBegin, owner->mSocialStimuli.mpEnd); it.mpCurrent != it.mpEnd; ++it) {
+                CreatureEx* other = BuildingTarget(AsCreatureObject((*it)->mObject));
+                if (other && other != owner && !other->mLoco.IsMoving() && other->mSpecies == owner->mSpecies) {
+                    other->mOrders->mStimuli.Add(0x10000, 0, 10.0f, (StimulusTarget*)owner);
+                    ((AnimRecord*)other->mOrders->mStimuli.Find(0x10000, 0))->mStatus = 2;
+                    found = true;
+                }
+            }
+            if (!found)
+                self->mCount = 0;
+        }
+
+        uint32_t socialCount = self->mStartTime;
+        float proposalTime = goal->mField42c;
+        float responseTime = goal->mField428;
+        self->mRuntime = SP::GetCurrentGameMode() == 0x1654c10
+                             ? ((SocialGoalRuntime* (__thiscall*)(void*))FUN_005e1fc0)(gSomeGlobal->mObject)
+                             : ((CreatureModeStrategy*)lk::CreatureModeStrategy())->mContext->GetRuntime();
+        ((cSPUISocialRainbow_s00e3_3270*)self->mRuntime)->Reset();
+        self->mRuntime->SetActive(0);
+        ((SocialGoalRuntime_s00e3_1b20*)self->mRuntime)->SetCount(socialCount);
+        self->mDuration = (float)weightSum * 2.0f;
+        self->mProposalTime = proposalTime;
+        self->mResponseTime = responseTime;
+
+        CreatureRef& partner = self->mPartner;
+        ((cSPUISocialRainbow*)self->mRuntime)->Mode(((::Goal*)SP::SpeciesRelationshipManager())->Resolve(&owner->mSpecies, owner, partner));
+        self->mRuntime->SetActive(1);
+        if (!((cHashTableD*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x34220e8e))
+            ((cUIHints*)FUN_0067cac0())->TriggerHint(0x1ea83595);
+        owner->SetSocialTarget(partner ? &((CreatureEx*)partner.mp)->mCaster : 0, 1, 2);
+        owner->mLoco.Stop();
+    }
+    else {
+        CreatureEx* target = BuildingTarget(GetAnimalFromStimulus((cStimulusContext*)anim));
+        if (!target)
+            return false;
+        BehaviorBlock* block = (BehaviorBlock*)((cAgentOrderManager*)GetOrderManager())->FindNode(0x14fcf96e, (bool (*)(void*, void*))&FUN_00d9ba30, target);
+        if (!block)
+            return false;
+        SocialRespond* self = &block->mPropose;
         if (self->mFlags & 0x20) {
-            owner->mOrders->mAnimTarget.ClearAll(0x10000, 0);
+            owner->mOrders->mStimuli.ClearAll(0x10000, 0);
             return false;
         }
-
-        owner->mOrders->InitializeBehavior(block, owner, 0, (void*)0x00d9ba30);
-
-        CreatureEx* partner = (CreatureEx*)(Creature_s00da_3b90*)self->mPartner;
-        void* targetArg = partner ? &partner->mCaster : 0;
-        owner->mVtable->mSetSocialTarget(owner, targetArg, 0, 2);
+        owner->mOrders->InitializeBehavior(block, owner, 0, (void*)&FUN_00d9ba30);
+        owner->SetSocialTarget(self->mPartner ? &((CreatureEx*)self->mPartner.mp)->mCaster : 0, 0, 2);
         out->mSlot = self->Activate((Creature_s00da_3b90*)owner, out->mSlot);
-
-        owner->mOrders->mAnimTarget.ClearAll(0x10000, 0);
-        return true;
     }
 
-    // Active proposal path.
-    CreatureEx* target = BuildingTarget(GetAnimalFromStimulus((cStimulusContext*)anim));
-    if (!target)
-        return false;
-
-    SocialGoal* goal = owner->GetSocialGoal();
-    if (!goal)
-        return false;
-
-    unsigned int socialIdCount = owner->mAnimState->mSocialIds.Count();
-    if (socialIdCount == 0)
-        return false;
-
-    int goalType = ((CCM_s00c0_ddb0*)owner)->e6a0();
-    if (goalType == 0)
-        return false;
-
-    BehaviorBlock* block = ((BehaviorMemory*)GetOrderManager())->Construct(0x14fcf96e, 0x20, 0x18eb45e, (const char*)0x0147c1d0);
-    block->mVtable = (void*)0x00dd3d10;
-
-    owner->mOrders->InitializeBehavior(block, owner, 0, (void*)0x00d9ba30);
-
-    SocialRespond* self = &block->mPropose;
-    self->Deactivate();
-    self->mOwner.Assign((Creature_s00da_3b90*)owner);
-    self->mPartner.Assign((Creature_s00da_3b90*)target);
-    self->mSocialGoal = goalType;
-
-    if (goalType == 4) {
-        self->mCount = 0;
-    } else {
-        const int limit = goal->mMaxProposals - 1;
-        self->mCount = (limit >= 0) ? (unsigned int)limit : 0;
-    }
-
-    ((LogReporterVector*)&self->mTargets)->resize(3);
-    for (unsigned int i = 0; i < 3; ++i) {
-        Obj* obj = self->mTargets[i];
-        if (obj) {
-            self->mTargets[i] = 0;
-            obj->Release();
-        }
-    }
-
-    self->mStartTime = goal->mProposalStart;
-    if (!((SP::cSPCreatureBase*)owner)->IsAdult()) {
-        unsigned int t = self->mStartTime - gSocialTimeA;
-        if (t < 1)
-            t = 1;
-        self->mStartTime = t;
-    } else if (owner->mFlagsB58 & 1) {
-        self->mStartTime += gSocialTimeB;
-    }
-
-    int weightSum = 0;
-    const unsigned int proposedCount = owner->mProposedSocials.Count();
-    if (proposedCount != self->mStartTime) {
-        owner->mProposedSocials.Resize(self->mStartTime);
-        for (unsigned int i = 0; i < self->mStartTime; ++i) {
-            const unsigned int r = SP::sMathRandom.RandomUint32Uniform(socialIdCount);
-            const int id = owner->mAnimState->mSocialIds.mpBegin[r];
-            owner->mProposedSocials.mpBegin[i] = id;
-            SocialEntry* entry = owner->mAnimState->mSocialEntries[id];
-            weightSum += (int)entry->mWeight;
-        }
-    } else if (self->mStartTime > 0) {
-        for (unsigned int i = 0; i < self->mStartTime; ++i) {
-            const int id = owner->mProposedSocials.mpBegin[i];
-            SocialEntry* entry = owner->mAnimState->mSocialEntries[id];
-            weightSum += (int)entry->mWeight;
-        }
-    }
-
-    if (self->mCount > 0) {
-        bool found = false;
-        for (void** it = owner->mSocialStimuli.mpBegin; it != owner->mSocialStimuli.mpEnd; ++it) {
-            StimulusRef* ref = (StimulusRef*)*it;
-            if (!ref || !ref->mObject)
-                continue;
-
-            StimulusObject* stimulus = (StimulusObject*)ref->mObject;
-            void* sub = stimulus->mSubObject;
-            if (!sub)
-                continue;
-
-            ObjEx* obj = (ObjEx*)sub;
-            if (obj->mVtable->mGetType(sub) != 0x18eb45e)
-                continue;
-
-            CreatureEx* other = BuildingTarget(sub);
-            if (!other || other == owner)
-                continue;
-            if (other->mLoco.mVtable->mIsMoving(&other->mLoco))
-                continue;
-            if (other->mPosition.x != owner->mPosition.x)
-                continue;
-            if (other->mPosition.y != owner->mPosition.y)
-                continue;
-            if (other->mPosition.z != owner->mPosition.z)
-                continue;
-
-            ((Stimuli*)&other->mOrders->mAnimTarget)->Add(0x10000, 0, 10.0f, (StimulusTarget*)((StimulusTarget*)owner));
-            AnimRecord* rec = other->mOrders->mAnimTarget.PlayIdleAnimation(0x10000, 0);
-            rec->mStatus = 2;
-            found = true;
-        }
-        if (!found)
-            self->mCount = 0;
-    }
-
-    const float duration = (float)(unsigned int)weightSum;
-    const unsigned int startTime = self->mStartTime;
-
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    SocialGoalRuntime* runtime;
-    if (mode == 0x1654c10) {
-        runtime = (SocialGoalRuntime*)FUN_005e1fc0(gSomeGlobal->mObject);
-    } else {
-        CreatureModeStrategy* strategy = (CreatureModeStrategy*)lk::CreatureModeStrategy();
-        runtime = strategy->mContext.GetRuntime();
-    }
-
-    self->mRuntime = runtime;
-    ((cSPUISocialRainbow_s00e3_3270*)runtime)->Reset();
-    runtime->SetActive(0);
-    runtime->SetCount(startTime);
-
-    self->mDuration = duration + duration;
-    self->mProposalTime = goal->mField42c;
-    self->mResponseTime = goal->mField428;
-
-    CreatureEx* partner = (CreatureEx*)(Creature_s00da_3b90*)self->mPartner;
-    runtime->SetValue(((GoalResolver*)SP::SpeciesRelationshipManager())->Resolve(&owner->mPosition, (Creature*)owner, (uint)partner));
-    runtime->SetActive(1);
-
-    NounManager_s00da_3b90* nouns = (NounManager_s00da_3b90*)SP::NounManager();
-    TerrainSphere* terrain = nouns->GetCurrentTerrainSphere();
-    if (!((cHashTableD*)terrain)->Contains(0x34220e8e)) {
-        ((cUIHints*)FUN_0067cac0())->TriggerHint(0x1ea83595);
-    }
-
-    void* targetArg = partner ? &partner->mCaster : 0;
-    owner->mVtable->mSetSocialTarget(owner, targetArg, 1, 2);
-    owner->mLoco.mVtable->mStop(&owner->mLoco);
-
-    owner->mOrders->mAnimTarget.ClearAll(0x10000, 0);
+    owner->mOrders->mStimuli.ClearAll(0x10000, 0);
     return true;
 }
 

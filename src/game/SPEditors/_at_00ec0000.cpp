@@ -1045,6 +1045,7 @@ __forceinline double __fastcall RandomDoubleUniform(void* rng);
 float RandomFloatRange(float lo, float hi);
 
 class cSPCreatureBase { public:
+    bool Hover(bool);
     uint8_t pad00[0x50];
     uint32_t mFlags50;
     uint8_t pad54[0x77 - 0x54];
@@ -1837,38 +1838,88 @@ extern "C" void __cdecl FUN_00ec28d0(void*, void*, void*, void*, void*, Handle_s
 #define VFN_ec30e0(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0_ec30e0(p, off)     ((int(__thiscall*)(void*))VFN_ec30e0(p, off))(p)
 #define VC1_ec30e0(p, off, a)  ((int(__thiscall*)(void*, int))VFN_ec30e0(p, off))(p, (int)(a))
-#define VCF2_ec30e0(p, off, a, b) ((void*(__thiscall*)(void*, float, float))VFN_ec30e0(p, off))(p, a, b)
 struct Vec3_s00ec30e0 { float x, y, z; };
 struct Vec8_s00ec30e0 { uint32_t d[8]; };
+#include "SP/cCombatant.h"
+#include "SP/cSpeciesProfile.h"
+#include "SPGonzago/CreatureMovementHelpers.h"
+
+struct Vec3f {
+    float x, y, z;
+
+    __forceinline float DistanceTo(const Vec3f& other) const {
+        float dx = x - other.x, dy = y - other.y, dz = z - other.z;
+        float lengthSquared = dx * dx;
+        lengthSquared += dz * dz;
+        lengthSquared += dy * dy;
+        return sqrtf(lengthSquared);
+    }
+
+    __forceinline float DisplacementFrom(const Vec3f& previous) const {
+        float dx = x - previous.x, dy = y - previous.y, dz = z - previous.z;
+        return sqrtf(dx * dx + dy * dy + dz * dz);
+    }
+};
+
+struct ContextInfo {
+    unsigned data[23];
+    void* path;
+};
+
+struct JumpTarget {
+    void** vtable;
+    bool IsRemoved() {
+        return ((bool(__thiscall*)(JumpTarget*))vtable[11])(this);
+    }
+    SP::cCombatant* GetCombatant(const void* key) {
+        return ((SP::cCombatant*(__thiscall*)(JumpTarget*, const void*))vtable[3])(this, key);
+    }
+};
+
+struct Spatial {
+    void** vtable;
+    unsigned data[19];
+    unsigned flags;
+    unsigned status[8];
+    char pad[3];
+    bool flying;
+
+    ContextInfo* GetContext();
+    __forceinline Vec3f& GetPosition() {
+        return *((Vec3f*(__thiscall*)(Spatial*))vtable[11])(this);
+    }
+    __forceinline float GetRadius() {
+        return ((float(__thiscall*)(Spatial*))vtable[29])(this);
+    }
+    void Stop() { ((void(__thiscall*)(Spatial*))vtable[59])(this); }
+    void Release() { ((void(__thiscall*)(Spatial*))vtable[48])(this); }
+    JumpTarget* QueryInterface(unsigned id) {
+        return ((JumpTarget*(__thiscall*)(Spatial*, unsigned))vtable[46])(this, id);
+    }
+};
+
+struct CAStar { bool release(void*); };
+
 struct CCreature_s00ec30e0 {
-    char pad0[0x330];
+    unsigned head[48];
+    Spatial spatial;
+    unsigned locomotion[23];
+    unsigned pathRequest;
+    unsigned motion[(0x330 - 0x198) / 4];
     uint32_t flags330;
     char pad1[0x674 - 0x334];
     char* entries;
     char pad678[0x10];
     char state688[0x20];
     char pad2[0xb20 - 0x6a8];
-    char* ptr_b20;
-    void MoveToPointAtSpeed(int state, Vec3_s00ec30e0 const* pos, float a, float b);
-    bool Hover(bool on);
-    bool TryJumpToTarget(Vec3_s00ec30e0 const* a, Vec3_s00ec30e0 const* b, Vec3_s00ec30e0 const* c, float d, bool e);
-    void Sub0cff0(int);
-    void* GetCivData();
-    char* Sub4750();
-    void MoveStop(int);
+    SP::cSpeciesProfile* profile;
 };
 struct PlanetModel_s00ec30e0 { Vec3_s00ec30e0* GetPoint(Vec3_s00ec30e0* out, Vec3_s00ec30e0 const* in); };
-extern float g_16c74a0_s00ec30e0;
-extern float g_16c74a4_s00ec30e0;
-extern float g_16c74a8_s00ec30e0;
 extern char* g_16a1344_s00ec30e0;
-void __cdecl FUN_00ec02e0(void* creature);
-void* __cdecl FUN_00c41ec0(void);
+void __cdecl FUN_00ec02e0(int creature);
 __forceinline char __cdecl FUN_00c0e420(void* creature);
-struct AStar_s00ec30e0 { bool release(void* node); };
 void __cdecl f_00eec760(void *, int *);
-struct DamageObj_s00ec30e0 { int GetState(); };
-extern void* g_13f94d4_s00ec30e0;
+extern "C" Vec3f g_016c74a0;
 #define VCB0_ec30e0(p, off)    ((char(__thiscall*)(void*))VFN_ec30e0(p, off))(p)
 #define VC3_ec30e0(p, off, a, b, c) ((int(__thiscall*)(void*, int, int, int))VFN_ec30e0(p, off))(p, (int)(a), (int)(b), (int)(c))
 struct Key3_s00ec30e0 { uint32_t a, b, c; };
@@ -1915,9 +1966,19 @@ struct GoalRequest_s00ec30e0 {
     char* p50() const { return *(char**)(raw + 0x50); }
 };
 struct JumpState_s00ec30e0 {
-    void* p00; float f04; float f08; bool b0c; bool b0d; char pad0e[2];
-    Vec3_s00ec30e0 v10; char pad1c[0x30 - 0x1c];
-    void* Assign(void* obj);
+    Spatial* target;
+    float searchTime, elapsed;
+    bool arrived, locked;
+    Vec3f lastPosition;
+    char pad1c[0x30 - 0x1c];
+
+    __forceinline void Clear() {
+        Spatial* old = target;
+        if (old) {
+            target = 0;
+            old->Release();
+        }
+    }
 };
 // @ 0x00EC3520
 State_s00ec30e0* State_s00ec30e0::Init() {
@@ -1957,120 +2018,89 @@ float __cdecl FUN_00ec37f0(CCreature_s00ec30e0* c, int, int, int, int, int, void
     *(Vec8_s00ec30e0*)c->state688 = saved;
     return 0.0f;
 }
-// @ 0x00EC30E0
-uint32_t __cdecl FUN_00ec30e0(void*, CCreature_s00ec30e0* c, void*, void*, void*, JumpState_s00ec30e0* s, void*, float dt) {
-    char* sp = (char*)c + 0xc0;
-    s->f04 += dt;
-    bool bFlag = ((c->flags330 >> 2) & 1) != 0;
-    if (!bFlag)
-        s->f08 += dt;
-    FUN_00ec02e0(c);
-    if (s->p00) {
-        char* o = (char*)VC1_ec30e0(s->p00, 0xb8, 0x17f243b);
-        if (!((char(__thiscall*)(void*))VFN_ec30e0(o, 0x2c))(o)) {
-            DamageObj_s00ec30e0* dmg = (DamageObj_s00ec30e0*)VC1_ec30e0(o, 0xc, (int)&g_13f94d4_s00ec30e0);
-            if (dmg != 0 && dmg->GetState() == 2) {
-                void* old = s->p00;
-                s->p00 = 0;
-                VC0_ec30e0(old, 0xc0);
-                VC0_ec30e0(sp, 0xec);
-                s->b0c = true;
+// @ 0x00ec30e0
+bool __cdecl FUN_00ec30e0(CCreature_s00ec30e0* c, int, int, int, int, JumpState_s00ec30e0* state, int, float dt)
+{
+    state->searchTime += dt;
+    bool moving = (c->flags330 >> 2) & 1;
+    if (!moving)
+        state->elapsed += dt;
+    FUN_00ec02e0((int)c);
+    if (state->target) {
+        JumpTarget* object = state->target->QueryInterface(0x17f243b);
+        if (object->IsRemoved()) {
+            state->Clear();
+        } else {
+            SP::cCombatant* combatant = object->GetCombatant(g_013f94d4);
+            if (combatant && combatant->GetDamageState() == SP::cCombatant::kIncapacitated) {
+                state->Clear();
+                c->spatial.Stop();
+                state->arrived = true;
+            }
+        }
+    }
+    if (state->locked && !state->target)
+        return false;
+
+    if (state->searchTime > 2.0f && !state->locked) {
+        Spatial* candidate = (Spatial*)FUN_00ec2f30(c);
+        if (candidate && candidate != state->target &&
+            (!state->target || candidate->GetPosition().DistanceTo(c->spatial.GetPosition()) < 32.0f)) {
+            ((P_00c70110*)&state->target)->assign((O_00c70110*)candidate);
+            state->lastPosition = g_016c74a0;
+            moving = false;
+        }
+        state->searchTime = 0.0f;
+    }
+
+    Spatial* target = state->target;
+    if (target && (state->elapsed > 0.2f || moving)) {
+        float gap = target->GetPosition().DistanceTo(c->spatial.GetPosition());
+        gap -= state->target->GetRadius();
+        float distance = gap - c->spatial.GetRadius();
+        if (distance < 3.5f) {
+            if (!state->arrived) {
+                c->spatial.Stop();
+                state->arrived = true;
+                if (state->locked)
+                    return false;
             }
         } else {
-            void* old = s->p00;
-            s->p00 = 0;
-            VC0_ec30e0(old, 0xc0);
-        }
-    }
-    if (s->b0d && s->p00 == 0)
-        return 0;
-    if (s->f04 > 2.0f && !s->b0d) {
-        void* t = FUN_00ec2f30(c);
-        if (t != 0 && t != s->p00) {
-            bool skipAssign = false;
-            if (s->p00) {
-                Vec3_s00ec30e0* a = (Vec3_s00ec30e0*)VC0_ec30e0(sp, 0x2c);
-                Vec3_s00ec30e0* b = (Vec3_s00ec30e0*)VC0_ec30e0(t, 0x2c);
-                float dx = b->x - a->x;
-                float dy = b->y - a->y;
-                float dz = b->z - a->z;
-                float d = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-                if (d >= 32.0f)
-                    skipAssign = true;
-            }
-            if (!skipAssign) {
-                s->Assign(t);
-                s->v10.x = g_16c74a0_s00ec30e0;
-                s->v10.y = g_16c74a4_s00ec30e0;
-                s->v10.z = g_16c74a8_s00ec30e0;
-                bFlag = false;
-            }
-        }
-        s->f04 = 0.0f;
-    }
-    if (!(s->p00 == 0 || (s->f08 <= 0.2f && !bFlag))) {
-        void* tgt = s->p00;
-        Vec3_s00ec30e0* pos = (Vec3_s00ec30e0*)VC0_ec30e0(sp, 0x2c);
-        Vec3_s00ec30e0* tpos = (Vec3_s00ec30e0*)VC0_ec30e0(tgt, 0x2c);
-        float dx = tpos->x - pos->x;
-        float dy = tpos->y - pos->y;
-        float dz = tpos->z - pos->z;
-        float dist = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-        float d = dist - *(float*)VC0_ec30e0(tgt, 0x74) - *(float*)VC0_ec30e0(sp, 0x74);
-        if (d >= 3.5f) {
-            Vec3_s00ec30e0* p2 = (Vec3_s00ec30e0*)VC0_ec30e0(tgt, 0x2c);
-            float lx = p2->x - s->v10.x;
-            float ly = p2->y - s->v10.y;
-            float lz = p2->z - s->v10.z;
-            float f21 = (float)sqrt((double)(lz * lz + (ly * ly + lx * lx)));
-            void* em = FUN_00c41ec0();
-            bool b1 = bFlag ? (f21 > 80.0f) : (f21 > 1.0f);
-            bool b2 = bFlag && (d < 90.0f);
-            bool settled = *(int*)((char*)em + 0x5c) != 0 && !b1 && !b2;
-            if (!settled) {
-                void* q = (void*)((char*)c + 0x194);
-                ((AStar_s00ec30e0*)::SP::GamePathManager())->release(q);
-            }
-            {
-                char* tp = (char*)s->p00;
-                float f21v = (float)(*(float*)VC0_ec30e0(sp, 0x74) + *(float*)VC0_ec30e0(tp, 0x74)) + 3.0f;
-                if (*(char*)(tp + 0x77) == 0 && (*(uint32_t*)(tp + 0x50) & 0x1000) == 0 &&
-                    *(char*)((char*)c + 0x137) != 0 && *(int*)(c->ptr_b20 + 0x610) > 0) {
-                    if (*(int*)(c->ptr_b20 + 0x61c) == 0) {
-                        Vec3_s00ec30e0* v = (Vec3_s00ec30e0*)VC0_ec30e0(s->p00, 0x2c);
-                        c->TryJumpToTarget(0, v, (Vec3_s00ec30e0*)&g_16c74a0_s00ec30e0, 0.0f, false);
+            float change = state->target->GetPosition().DisplacementFrom(state->lastPosition);
+            bool idle = !c->spatial.GetContext()->path;
+            bool moved = (moving && change > 80.0f) || (!moving && change > 1.0f);
+            bool close = moving && distance < 90.0f;
+            if (idle || moved || close) {
+                if (close)
+                    ((CAStar*)SP::GamePathManager())->release(&c->pathRequest);
+
+                Spatial* current = state->target;
+                void** table = current->vtable;
+                float radius = ((float(__thiscall*)(Spatial*))table[29])(current);
+                float range = radius + c->spatial.GetRadius() + 3.0f;
+                Spatial* destination = state->target;
+                if (!destination->flying && !(destination->flags & 0x1000) && c->spatial.flying && c->profile->jump_level > 0) {
+                    if (c->profile->glide_level > 0) {
+                        ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, &destination->GetPosition(), range, range + c->spatial.GetRadius());
+                        ((SP::cSPCreatureBase*)c)->Hover(true);
                     } else {
-                        float f4 = *(float*)VC0_ec30e0(sp, 0x74) + f21v;
-                        Vec3_s00ec30e0* v = (Vec3_s00ec30e0*)VCF2_ec30e0(s->p00, 0x2c, f21v, f4);
-                        c->MoveToPointAtSpeed(2, v, f21v, f4);
-                        c->Hover(true);
+                        ((cSPCreatureBase_s00c1_8b40*)c)->TryJumpToTarget(0, &destination->GetPosition(), (int)&g_016c74a0, 0.0f, false);
                     }
                 } else {
-                    c->Hover(false);
-                    float sum = (float)(*(float*)VC0_ec30e0(sp, 0x74) + *(float*)VC0_ec30e0(s->p00, 0x74)) + 3.0f;
-                    float f4 = *(float*)VC0_ec30e0(sp, 0x74) + sum;
-                    Vec3_s00ec30e0* v = (Vec3_s00ec30e0*)VCF2_ec30e0(s->p00, 0x2c, sum, f4);
-                    c->MoveToPointAtSpeed(2, v, sum, f4);
-                    c->MoveStop(0);
+                    ((SP::cSPCreatureBase*)c)->Hover(false);
+                    destination = state->target;
+                    ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, &destination->GetPosition(), range, range + c->spatial.GetRadius());
+                    ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
                 }
-                s->b0c = false;
-                s->v10 = *(Vec3_s00ec30e0*)VC0_ec30e0(s->p00, 0x2c);
+                state->arrived = false;
+                state->lastPosition = state->target->GetPosition();
             }
-            s->f08 = 0.0f;
-        } else if (!s->b0c) {
-            VC0_ec30e0(sp, 0xec);
-            s->b0c = true;
-            if (s->b0d)
-                return 0;
-            s->f08 = 0.0f;
-        } else {
-            s->f08 = 0.0f;
         }
+        state->elapsed = 0.0f;
     }
-    if (s->b0c && !FUN_00c0e420(c)) {
-        c->MoveStop(0);
-    }
-    return 1;
+    if (state->arrived && !FUN_00c0e420(c))
+        ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
+    return true;
 }
 
 #include "SP/MathUtilities.h"
@@ -2099,9 +2129,6 @@ struct IEffect_s00ec35a0 {
 };
 struct IEffectStop_s00ec35a0 { virtual void s0(); virtual void s1(); virtual void s2(int); };
 extern "C" float g_01488900;
-extern "C" float g_016c74a0;
-extern "C" float g_016c74a4;
-extern "C" float g_016c74a8;
 extern "C" unsigned char g_016c74f8[];
 extern "C" float g_016c751c;
 extern "C" float g_016c7520;
@@ -2113,9 +2140,9 @@ extern "C" bool __cdecl FUN_00ec35a0(int arg1, int arg2, int arg3, int arg4, int
     *&buf1[14] = 0;
     *&buf1[15] = 0;
     *&buf1[16] = 0;
-    *(float*)&buf1[19] = g_016c74a0;
-    *(float*)&buf1[20] = g_016c74a4;
-    *(float*)&buf1[21] = g_016c74a8;
+    *(float*)&buf1[19] = g_016c74a0.x;
+    *(float*)&buf1[20] = g_016c74a0.y;
+    *(float*)&buf1[21] = g_016c74a0.z;
     *(float*)&buf1[22] = 1.0f;
     *&buf1[23] = 0;
     *(unsigned char*)&buf1[33] = 0;
@@ -10168,9 +10195,6 @@ const float kFLTMax = 3.402823466e+38f;   // 0x01488900
 const float g_rollHeight = 220.0f;   // 0x01489528
 unsigned int g_15abcfc = 0x3fe48e73u;   // 0x015abcfc
 unsigned int g_15abd00 = 0xffffffffu;   // 0x015abd00
-float g_16c74a0_s00ec30e0;   // 0x016c74a0
-float g_16c74a4_s00ec30e0;   // 0x016c74a4
-float g_16c74a8_s00ec30e0;   // 0x016c74a8
 unsigned char g_ScenarioFlags[8];   // 0x016c7574
 void** g_16c757c;   // 0x016c757c
 float g_16c7580;   // 0x016c7580
@@ -10214,11 +10238,6 @@ struct Vec32_s00899420 { Elem32_s00899420* Erase(Elem32_s00899420*, Elem32_s0089
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float*); };
 struct COps_s00c0_4590 { void* FUN_00c04590(); };
 struct CCM_s00c0_ddb0 { char e420(); };
-struct Vec3f;
-struct cSPCreatureBase_s00c1_bad0 {
-    void MoveToPointAtSpeed(void*, Vec3f*, float, float);
-    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);
-};
 struct CLocoObject { bool IsNearGoal(); };
 struct WStr;
 struct BigObj { bool FinalizeString(WStr*); };

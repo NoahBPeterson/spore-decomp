@@ -961,13 +961,9 @@ void cDistributeSimulator::UpdateDecal(float dt, float blend, cComponentStats* s
     float time = mTime + dt;
     mTime = time;
     float tt = mInvDuration * time;
-    cDecalDescription* desc = mDesc;
-    uint8_t mode = desc->mPlayMode;
+    uint8_t mode = mDesc->mPlayMode;
     if (mode == 0) {
-        int n = static_cast<int>(tt);
-        if (tt < static_cast<float>(n))
-            n = n - 1;
-        tt = tt - static_cast<float>(n);
+        tt -= static_cast<float>(SseFloorToInt(tt));
     } else if (tt > 1.0f) {
         if (mode == 1) {
             Stop(0);
@@ -976,46 +972,53 @@ void cDistributeSimulator::UpdateDecal(float dt, float blend, cComponentStats* s
         tt = 1.0f;
     }
 
-    float c0 = SampleCurve1(desc->mAlphaCurve, tt);
-    float value = mColorAlphaScale * mAlphaScale * c0
-        * ((mBlendEnd - mBlendStart) * blend + mBlendStart);
-    cDecalHandle* target = mHandle;
-    Vec3f color = MakeVec3(1.0f, 1.0f, 1.0f);
+    float opacity = (mParam60 - mParam5c) * blend + mParam5c;
+    float alphaCurve = SampleCurve1P(mDesc->mAlphaCurve, tt);
+    float value = mColorAlphaScale * mAlphaScale * alphaCurve * opacity;
+    Vec3f color;
+    color.x = 1.0f;
+    color.y = 1.0f;
+    color.z = 1.0f;
+    if (static_cast<unsigned char>((mDesc->mFlags >> 2) & 1)) {
+        if (mHandle->mAlpha != value) {
+            mHandle->mAlpha = value;
+            mRenderer->NotifyDecal(mHandle);
+        }
+    } else {
+        float scale = (mBlendEnd - mBlendStart) * blend + mBlendStart;
+        mHandle->mTransform = mTransform;
 
-    if (((desc->mFlags >> 2) & 1) == 0) {
-        target->mTransform = mTransform;
+        float size = SampleCurve1P(mDesc->mSizeCurve, tt);
+        cSPTransform& xf = mHandle->mTransform;
+        xf.mFlags |= 1;
+        xf.mModificationCount += 1;
+        float scaledSize = size * scale;
+        xf.mScale = scaledSize * xf.mScale;
 
-        float c1 = SampleCurve1(desc->mSizeCurve, tt);
-        target->mTransform.mFlags |= 1;
-        target->mTransform.mModificationCount += 1;
-        target->mTransform.mScale = c1 * blend * target->mTransform.mScale;
+        float pitch = SampleCurve1P(mDesc->mPitchCurve, tt);
+        mHandle->mPitch = mPitchScale * pitch;
 
-        float c2 = SampleCurve1(desc->mPitchCurve, tt);
-        target->mPitch = mPitchScale * c2;
+        float roll = SampleCurve1P(mDesc->mRollCurve, tt);
+        mHandle->mRoll = mRollScale * roll;
 
-        float c3 = SampleCurve1(desc->mRollCurve, tt);
-        target->mRoll = mRollScale * c3;
-
-        if (!desc->mColorCurve.empty())
-            color = SampleCurve3(desc->mColorCurve, tt);
+        if (!mDesc->mColorCurve.empty())
+            color = SampleCurve3P(mDesc->mColorCurve, tt);
 
         if (mColorMap != 0) {
-            Vec3f local = mTransform.mTranslation;
+            Vec3f local;
+            local.x = mTransform.mTranslation.x;
+            local.y = mTransform.mTranslation.y;
+            local.z = mTransform.mTranslation.z;
             if (mColorMap->PointInMap(local)) {
                 Vec4f out = mColorMap->ColorAlpha(local);
-                value = out.z * value;
-                Vec3f factor = MakeVec3(out.x, out.y, out.z);
-                MulVec3(&color, &factor);
+                value = out.w * value;
+                MulVec3_00705290(&color, reinterpret_cast<const Vec3f*>(&out));
             }
         }
-        target->mAlpha = value;
-        target->mColor = color;
-    } else {
-        if (target->mAlpha == value)
-            return;
-        target->mAlpha = value;
+        mHandle->mAlpha = value;
+        mHandle->mColor = color;
+        mRenderer->NotifyDecal(mHandle);
     }
-    mRenderer->NotifyDecal(target);
 }
 
 // @ 0x00a88220
@@ -7085,14 +7088,14 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned char>(self, 0x014) = 0;
     Fld<unsigned>(self, 0x018) = 0;
     Fld<unsigned char>(self, 0x01c) = 0;
-    Fld<float>(self, 0x020) = one;
-    Fld<unsigned>(self, 0x010) = 0xffffffff;
-    Fld<unsigned short>(self, 0x024) = zlo;
+    Fld<volatile float>(self, 0x020) = one;
+    Fld<volatile unsigned>(self, 0x010) = 0xffffffff;
+    Fld<volatile unsigned short>(self, 0x024) = zlo;
     Fld<unsigned short>(self, 0x026) = zhi;
     Fld<float>(self, 0x028) = gfa;
     Fld<float>(self, 0x02c) = gfb;
     Fld<float>(self, 0x030) = gfc;
-    Fld<float>(self, 0x034) = one;
+    Fld<volatile float>(self, 0x034) = one;
     ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)self + 0x38))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_default_matrix)));
     Fld<float>(self, 0x05c) = gf_tenth;
     Fld<unsigned>(self, 0x060) = 0;
@@ -7145,12 +7148,14 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned>(self, 0x150) = 0xffffffff;
     Fld<unsigned>(self, 0x154) = 0xffffffff;
     Fld<float>(self, 0x148) = 0.0f;
+    _ReadWriteBarrier();
     Fld<unsigned short>(self, 0x144) = 0;
     Fld<unsigned char>(self, 0x158) = 0;
     Fld<unsigned>(self, 0x15c) = 0;
     Fld<unsigned>(self, 0x160) = 0;
     Fld<unsigned>(self, 0x164) = 0;
     Fld<float>(self, 0x168) = 0.0f;
+    _ReadWriteBarrier();
     Fld<unsigned>(self, 0x16c) = 0;
     Fld<unsigned>(self, 0x170) = 0;
     Fld<unsigned>(self, 0x174) = 0;
