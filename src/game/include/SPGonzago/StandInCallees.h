@@ -35,6 +35,14 @@ public:
 };
 } } }
 #endif
+#if defined(STANDIN_FEEDLISTCATEGORY_00664610) && !defined(GAME_SPGONZAGO_STANDIN_FEEDLISTCATEGORY_00664610)
+#define GAME_SPGONZAGO_STANDIN_FEEDLISTCATEGORY_00664610
+struct FeedItem;
+struct cSPUIFeedListCategory {           // SPEditors/SPUIFeedListCategory.cpp
+    void FUN_006644e0(bool);             // 0x006644e0
+    FeedItem* FUN_00664610(unsigned int);   // 0x00664610
+};
+#endif
 #if defined(STANDIN_CONSTRAINT_00558960) && !defined(GAME_SPGONZAGO_STANDIN_CONSTRAINT_00558960)
 #define GAME_SPGONZAGO_STANDIN_CONSTRAINT_00558960
 namespace SP {

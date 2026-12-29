@@ -10,6 +10,7 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include <new>
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cSolarSystem.h"
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
@@ -446,7 +447,6 @@ struct Quat4 {
     Quat4(const Quat4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 struct PaintSystemHost;
-struct HostVec { PaintSystemHost** b; PaintSystemHost** e; PaintSystemHost** c; };
 struct Tuning {
     int m_102ffc0();                  // GetTradeCaptureGoodOfferDelta
     int m_102ff40();                  // GetTradeCaptureBadOfferDelta
@@ -568,62 +568,80 @@ struct ActionTargetData {
     char pad[0x1c];
     float f1c;
     float f20;
+    char pad24[0x30 - 0x24];
     ActionTargetData(const cSPVector3* p, const Quat4* q);   // 0x00ad79d0
     ~ActionTargetData() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }  // cActionTarget::~cActionTarget
 };
-struct HostZ3 { int a, b, c, d; HostZ3() : a(0), b(0), c(0) {} };
 static __forceinline PaintSystemHost* EmpireHost(int id) { return (PaintSystemHost*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id); }
 static inline PaintSystemHost* playerEmpire() {
     return (PaintSystemHost*)SP::GetPlayerEmpire();
 }
-static __forceinline PaintSystemHost* ActiveStarHost() { return (PaintSystemHost*)Fn_01021230(); }
 static __forceinline PaintSystemHost* relationshipManager() {
     return (PaintSystemHost*)SP::RelationshipManager();
 }
-static __forceinline PaintSystemHost* TriggerMgrHost() { return (PaintSystemHost*)SP::TribeRelationshipManager(); }  // GetTriggerMgr
 extern "C" void FUN_00c8ce40(PaintSystemHost* sort, float r3, int one1, float r2, int one2, float r1, int zero) throw(...);
-static __forceinline void Fn_00e39ab0(int key, PaintSystemHost* emp, HostZ3* d, HostZ3* c, int v, int zero, HostZ3* b, HostZ3* a)
-{
-    FUN_00e39ab0(key, emp, (int*)d, (uint32_t*)c, v, zero, (uint32_t*)b, (int*)a);
-}
 extern "C" PaintSystemHost*          Pollinator_0067cb30() throw(...);                   // 0x0067cb30 manager getter
 unsigned char IsWorldLayoutFlagSet(int flag);  // 0x00685520
 template <class R, class A, class B, class C, class D> inline R vc4(void* o, int off, A a, B b, C c, D d) {
     typedef R(__thiscall * F)(void*, A, B, C, D);
     return ((F)(*(void***)o)[off / 4])(o, a, b, c, d);
 }
-struct StrVec {
-    char* b; char* e; char* c;
+struct CommString_s0102d1b0 {                          // eastl::string, its allocator inlined
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    uint32_t mAllocator;
+    __forceinline CommString_s0102d1b0(const char* text, uint length) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf(length + 1);
+        mpEnd = Copy(text, text + length, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline ~CommString_s0102d1b0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void AllocateSelf(uint n)
+    {
+        mpBegin = (char*)operator new[](n, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    static __forceinline char* Copy(const char* first, const char* last, char* out)
+    {
+        memcpy(out, first, (uint)(last - first));
+        return out + (last - first);
+    }
 };
-static __forceinline void PostCommString(const char* s, uint n) {
-    StrVec v;
-    v.b = 0; v.e = 0; v.c = 0;
-    char* p = (char*)operator new[](n + 1, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    v.c = p + n + 1;
-    v.b = p;
-    memcpy(p, s, n);
-    v.e = p + n;
-    *v.e = 0;
-    ((PaintSystemHost*)SP::GetCommManager())->m_aea230(&v);
-    if ((v.c - v.b) > 1 && v.b) operator delete[](v.b);
-}
 struct IRel { virtual void v0(); virtual void Release(); };
-struct UIMessage {
-    void** vptr; volatile long rc; int d0; uint pad[11]; uint id; uint pad34; uint flags;
-    UIMessage(uint id_, int data) {
+struct UIMessage {                                     // the message of SP/SlotMessage.h, constructor and destructor inlined
+    struct Slot { union { int mValue; IRel* mpObject; }; uint pad_004; };
+    void** vptr;
+    volatile long rc;
+    Slot mSlots[5];                                    // +0x08
+    uint id;                                           // +0x30
+    uint pad34;
+    uint flags;                                        // +0x38, which slots hold a counted object
+    uint pad3c;
+    __forceinline UIMessage(uint id_, PaintSystemHost* star)
+    {
         id = id_;
         vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&rc, 0);
         vptr = vtbl_SlotMessage;
         flags = 0;
-        d0 = data;
+        mSlots[0].mValue = (int)nounField(star, 0x70);
     }
-    ~UIMessage() {
+    __forceinline ~UIMessage()
+    {
         vptr = vtbl_SlotMessage;
+        int i = 0;
         uint bit = 1;
-        for (int i = 0; i < 32; i++) {
-            if ((flags & bit) && ((IRel**)((char*)this + 8))[i * 2]) ((IRel**)((char*)this + 8))[i * 2]->Release();
+        for (; i < 32; ++i) {
+            if ((flags & bit) && mSlots[i].mpObject)
+                mSlots[i].mpObject->Release();
             bit = _rotl(bit, 1);
         }
     }
@@ -1124,84 +1142,104 @@ int GetAttackRequestResponse(int param)
     return ret;
 }
 
-// @ 0x0102d1b0
-__declspec(noinline) void TryPurchaseOffer(int arg, PaintSystemHost* sort, int price)
+struct UfoSpatial_s0102d1b0 { uint32_t pad_000[0x34 / 4]; SP::cSpatialObject mSpatial; };   // the player's ship is a spatial object at +0x34
+static __forceinline float LengthSquared_s0102d1b0(cSPVector3 v) { return v.y * v.y + v.z * v.z + v.x * v.x; }
+static __forceinline cSPVector3 Difference_s0102d1b0(const cSPVector3& a, const cSPVector3& b)
 {
-    int basePrice = sort->m_bba990();
+    cSPVector3 result(a);
+    result.x -= b.x;
+    result.y -= b.y;
+    result.z -= b.z;
+    return result;
+}
+static __forceinline float DistanceSquared_s0102d1b0(const cSPVector3& a, const cSPVector3& b) { return LengthSquared_s0102d1b0(Difference_s0102d1b0(a, b)); }
+static __forceinline void AnnounceStar_s0102d1b0(int event, PaintSystemHost* empire, int starID)
+{
+    Z3 a, b, c, d;
+    Fn_00e39ab0(event, (Obj*)empire, &d, &c, starID, 0, &b, &a);
+}
+// The planet of the active solar system the diplomatic surrender is staged at.
+// Retail never lowers the limit, so this is the last planet at tech level 5 (eTechLevel) and not the nearest one.
+static __forceinline SP::cPlanet* FindSurrenderPlanet_s0102d1b0(SP::cSolarSystem* system)
+{
+    const eastl::vector<EA::AutoRefCount<SP::cPlanet>, eastl::sp_vector_allocator>& planets = system->mPlanets;
+    SP::cPlanet* best = 0;
+    const cSPVector3 position = ((UfoSpatial_s0102d1b0*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory())->mSpatial.GetPosition();
+    const float bestDistance = 3.40282346e+38f;
+    const int numPlanets = (int)planets.size();
+    for (int i = 0; i < numPlanets; ++i) {
+        if (((::cPlanet_s00c8_30f0*)planets[i].get())->GetTechLevel() == SP::kTechLevelSpace) {
+            if (DistanceSquared_s0102d1b0(position, planets[i].get()->GetPosition()) < bestDistance)
+                best = planets[i].get();
+        }
+    }
+    return best;
+}
+// @ 0x0102d1b0
+void TryPurchaseOffer(int arg, PaintSystemHost* sort, int price)
+{
+    const int basePrice = sort->m_bba990();
     uint key = 0x92a95b57;
     bool exact = false;
     if (price == ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetTradeCaptureOfferPrice(4)) {
         key = 0x57c98667;
         exact = true;
     }
-    int delta = price - basePrice;
-    bool capture = true;
+    const int delta = price - basePrice;
+    bool capture;
     if (delta > GetSpaceEconomyTuning()->m_102ffc0()) {
-        ((SP::cRelationshipManager*)relationshipManager())->RecordEvent(arg, SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x55901b3, 1.0f);
+        ((SP::cRelationshipManager*)SP::RelationshipManager())->RecordEvent(arg, SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x55901b3, 1.0f);
         key = 0xe8a568ec;
+        capture = true;
     } else if (delta > GetSpaceEconomyTuning()->m_102ff40()) {
         key = 0x57c98667;
-    } else if (!exact) {
+        capture = true;
+    } else if (exact) {
+        capture = true;
+    } else {
         if (delta > GetSpaceEconomyTuning()->m_102ff80()) {
             key = 0x81034ee0;
         } else {
-            ((SP::cRelationshipManager*)relationshipManager())->RecordEvent(arg, SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x5590199, 1.0f);
+            ((SP::cRelationshipManager*)SP::RelationshipManager())->RecordEvent(arg, SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x5590199, 1.0f);
             key = 0x92a95b57;
         }
         capture = false;
-        ((cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute(nounField(sort, 0x70), arg);
     }
     if (capture) {
-        PaintSystemHost* emp = EmpireHost(arg);
-        HostZ3 a, b, c, d;
-        Fn_00e39ab0(0xfdd30461, emp, &d, &c, (int)nounField(sort, 0x70), 0, &b, &a);
+        AnnounceStar_s0102d1b0(0xfdd30461, EmpireHost(arg), (int)nounField(sort, 0x70));
         FUN_00c8ce40(sort, GetSpaceEconomyTuning()->m_1030560(), 1, GetSpaceEconomyTuning()->m_10305b0(), 1,
                     GetSpaceEconomyTuning()->m_1030600(), 0);
         ((cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->RemoveAllTradeRoutesFromSystem(sort);
-        int count = *(unsigned char*)((char*)sort + 0xac);
+        const int count = *(unsigned char*)((char*)sort + 0xac);
         for (int i = 0; i < count; i++) {
-            PaintSystemHost* p = sort->m_bbaa60(i);
-            if (((SimCivObject_c7_s00b8_dab0*)p)->GetRecordType() == 5) {
+            PaintSystemHost* const record = sort->m_bbaa60(i);
+            if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() == 5) {
                 PaintSystemHost* planet;
-                ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)p, (n00bb59b0::cPlanet**)&planet);
-                if (!planet->m_c70c00()) planet->m_c71e70();
-                SimCivObject_Func705c0((SimCivObject_c7*)p, 0x7fffffff);
+                ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)record, (n00bb59b0::cPlanet**)&planet);
+                if (!planet->m_c70c00())
+                    planet->m_c71e70();
+                SimCivObject_Func705c0((SimCivObject_c7*)record, 0x7fffffff);
             }
         }
-        ((PaintSystemHost*)SP::GetCommManager())->m_ae9140((int)nounField(sort, 0x70));
-        int ctx = GetUniverseContext();
-        switch (ctx) {
+        const uint starID = nounField(sort, 0x70);
+        ((PaintSystemHost*)SP::GetCommManager())->m_ae9140((int)starID);
+        switch (GetUniverseContext()) {
         case 0:
+            // no braces: the string must belong to the switch's scope, like the one of case 1
             SP::FUN_01044640();
-            vc3<void>(SP::MessageServer(), 0x14, 0x678a3ef, 0, 0);
-            PostCommString("SPG_SystemSurrender_Diplomatic_Planet", 0x25);
+            ((MsgServer*)SP::MessageServer())->Post(0x678a3ef, 0, 0);
+            ((Ns00ae9490::SpaceTool*)SP::GetCommManager())->AssignString((Ns00ae9490::String64*)&(const CommString_s0102d1b0&)CommString_s0102d1b0("SPG_SystemSurrender_Diplomatic_Planet", 0x25));
             break;
         case 1: {
-            PaintSystemHost* sys = ((PaintSystemHost*)((::S_00c8b770*)ActiveStarHost())->Get());
-            HostVec* list = (HostVec*)((char*)sys + 0x10);
-            PaintSystemHost* best = 0;
-            PaintSystemHost* inv = ((PaintSystemHost*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
-            cSPVector3* pp = vc0<cSPVector3*>((char*)inv + 0x34, 0x2c);
-            cSPVector3 P = *pp;
-            int n = list->e - list->b;
-            for (int i = 0; i < n; i++) {
-                PaintSystemHost* it = list->b[i];
-                if (((::cPlanet_s00c8_30f0*)it)->GetTechLevel() == 5) {
-                    cSPVector3* q = vc0<cSPVector3*>(list->b[i], 0x2c);
-                    float dx = P.x - q->x, dy = P.y - q->y, dz = P.z - q->z;
-                    if (dx * dx + dz * dz + dy * dy < 3.40282346e+38f) best = list->b[i];
-                }
-            }
-            if (best) {
-                cSPVector3* q = vc0<cSPVector3*>(best, 0x2c);
-                cSPVector3 pos = *q;
-                Quat4* o = vc0<Quat4*>(best, 0x30);
-                Quat4 Q = *o;
-                ActionTargetData ev(&pos, &Q);
-                ev.f20 = vc0<float>(best, 0x70);
-                ev.f1c = vc0<float>(best, 0x74);
-                TriggerMgrHost()->m_ae09b0(0x5f848353, &ev, 0);
-                PostCommString("SPG_SystemSurrender_Diplomatic_Solar", 0x24);
+            SP::cPlanet* const planet = FindSurrenderPlanet_s0102d1b0((SP::cSolarSystem*)((::S_00c8b770*)SP::GetActiveStarID())->Get());
+            if (planet) {
+                const cSPVector3 position = planet->GetPosition();
+                const Quat4 orientation = (const Quat4&)planet->GetOrientation();
+                ActionTargetData target(&position, (const Quat4*)&orientation);
+                target.f20 = planet->GetRadius();
+                target.f1c = planet->SpatialSlot29();
+                ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x5f848353, (int)&target, 0);
+                ((Ns00ae9490::SpaceTool*)SP::GetCommManager())->AssignString((Ns00ae9490::String64*)&(const CommString_s0102d1b0&)CommString_s0102d1b0("SPG_SystemSurrender_Diplomatic_Solar", 0x24));
             }
             break;
         }
@@ -1209,11 +1247,14 @@ __declspec(noinline) void TryPurchaseOffer(int arg, PaintSystemHost* sort, int p
         ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xd3f14a26, 1);
         ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x1a, 1);
         playerEmpire()->m_c31a00(-price);
-        UIMessage m(0xf46092d2, (int)nounField(sort, 0x70));
-        ((MsgServer*)SP::MessageServer())->Post(0xf46092d2, &m, 0);
+        UIMessage message(0xf46092d2, sort);
+        ((MsgServer*)SP::MessageServer())->Post(message.id, &message, 0);
+    } else {
+        const uint systemID = nounField(sort, 0x70);
+        ((cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute(systemID, arg);
     }
-    HostPlanet* pl = ((HostPlanet*)SP::GetActivePlanet());
-    ((SpaceTool*)SP::GetCommManager())->FUN_00aeb720(arg, CommContextId(pl->emp), 0xc8fbf7d7, (int)key, 0, 0);
+    ::cStarRecordRef_s00ce_6950* const planetRecord = (::cStarRecordRef_s00ce_6950*)((HostPlanet*)SP::GetActivePlanet())->emp;
+    ((SpaceTool*)SP::GetCommManager())->FUN_00aeb720(arg, (int)planetRecord->GetCommContext(), 0xc8fbf7d7, (int)key, 0, 0);
 }
 
 // eastl::vector<cPlanetRecord*>::erase(first, last) on the attack-request list, inlined

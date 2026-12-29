@@ -56,6 +56,7 @@ struct AniDynGains {                         // 0x01550d64
     float falloffScale, lateralGain, forwardGain, sideGain, upGain, extentCoupling;
 };
 static AniDynGains gAniDynGains = { 1.0f, 0.25f, 50.0f, 50.0f, 10.0f, 0.01f };
+float gGaitGroupScale = 2.0f;                // 0x01550d5c
 namespace nSPCreatureAnim {
 float gWiggleTimerMax = 0.1f;                // 0x01550ab4
 float gWiggleTickInterval = 1.0f / 60.0f;    // 0x01550c30
@@ -1032,8 +1033,11 @@ struct creature_body_instance_data_s009b_d340 {            // size 0x2bc (retail
     uint8_t                      pad_056[2];
     float                        reset_floats[18]; // +0x058..+0x09f
     uint32_t                     field_0a0;     // +0x0a0
-    creature_deform              deforms[11];  // +0x0a4..+0x17f
-    uint32_t                     pad_180[4];   // +0x180..+0x18f
+    creature_deform              deforms[8];   // +0x0a4..+0x143
+    int32_t                      jiggle_counter;          // +0x144
+    checkerlib::vector_4_s009b_d340 jiggle_rel_orientation; // +0x148
+    checkerlib::vector_3_s009b_d340 jiggle_angular_vel;     // +0x158
+    uint32_t                     pad_164[(0x190 - 0x164) / 4];
     checkerlib::vector_3_s009b_d340                     saved_center; // +0x190
     checkerlib::vector_4_s009b_d340                     saved_orientation; // +0x19c
     uint32_t                     pad_1ac[(0x29c - 0x1ac) / 4];
@@ -1364,7 +1368,10 @@ struct creature_body_static_data_s009c_1f60 {       // retail size 0x468
     uint8      pad_158[0xa0];            // +0x158 .. 0x1f8
     uint32     bidx;                     // +0x1f8
     int        parent_bidx;              // +0x1fc
-    uint8      pad_200[0x268];           // +0x200 .. 0x468
+    uint32     symmetric_bidx;           // +0x200
+    uint32     first_child_bidx;         // +0x204
+    uint32     num_children;             // +0x208
+    uint8      pad_20c[0x468 - 0x20c];
 
     bool HasCapOn(unsigned bit) const { return ((cap_flags_on >> bit) & 1) != 0; }
 };
@@ -1380,7 +1387,8 @@ struct creature_static_data_s009c_1f60 {            // retail size >= 0x408
     uint8          pad_000[0x324];
     RwVector3       skin_colors[3];       // +0x324
     int            RefCount;             // +0x348
-    uint8          pad_34c[0xc];         // +0x34c .. 0x358
+    bool           flag_34c;             // +0x34c (cleared by InitCreatureInstance)
+    uint8          pad_34d[0x358 - 0x34d];
     RwVector3       local_aabb_origin;    // +0x358
     RwVector3       local_aabb_extent;    // +0x364
     uint8          pad_370[0x14];        // +0x370 .. 0x384
@@ -1391,7 +1399,8 @@ struct creature_static_data_s009c_1f60 {            // retail size >= 0x408
     uint32         spine_start_bidx;     // +0x3ac
     uint32         spine_end_bidx;       // +0x3b0
     wiggle_vec     mWiggles;             // +0x3b4
-    uint8          pad_3c4[8];           // +0x3c4 .. 0x3cc
+    uint8          pad_3c4[4];           // +0x3c4 .. 0x3c8
+    uint32         unk_3c8;              // +0x3c8 (not 0: the feet come from the parts)
     vec3p<unk_pair> mUnk3cc;             // +0x3cc
     uint8          pad_3dc[0x18];        // +0x3dc .. 0x3f4
     bool           mIsLegless;           // +0x3f4
@@ -1401,6 +1410,7 @@ struct creature_static_data_s009c_1f60 {            // retail size >= 0x408
 
     creature_static_data_s009c_1f60();
     ~creature_static_data_s009c_1f60();
+    int  AddRef() { return ++RefCount; }
     int  Release();
     bool FilterAndAddWiggle(wiggle_static_data* w, bool keep, bool sym);  // 0x009c2300 (nSPCreatureAnim::creature_static_data::FilterAndAddWiggle)
     void InitWiggles();
@@ -9504,128 +9514,114 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
     FUN_011e073e(mBodyGoalBits, 0, 0x40);
 }
 
+// Clears a body's goal weights, goals and flags.
+static __forceinline void ClearBody_009c52a0(nSPCreatureAnim::creature_body_instance_data_s009b_d340* b)
+{
+    b->parent = 0;
+    b->first_child = 0;
+    b->reset_floats[0] = 0.0f;
+    b->reset_floats[1] = 0.0f;
+    b->reset_floats[2] = 0.0f;
+    b->reset_floats[3] = 0.0f;
+    b->reset_floats[4] = 0.0f;
+    b->reset_floats[5] = 0.0f;
+    b->reset_floats[6] = 0.0f;
+    b->reset_floats[7] = 0.0f;
+    b->reset_floats[8] = 0.0f;
+    b->reset_floats[9] = 0.0f;
+    b->reset_floats[10] = 0.0f;
+    b->reset_floats[11] = 0.0f;
+    b->reset_floats[12] = 0.0f;
+    b->reset_floats[13] = 0.0f;
+    b->reset_floats[14] = 0.0f;
+    b->reset_floats[15] = 0.0f;
+    b->reset_floats[16] = 0.0f;
+    b->reset_floats[17] = 0.0f;
+    b->field_0a0 = 0;
+    b->field_048 = 0;
+    b->field_04c = 0;
+    b->field_050 = 0;
+    b->field_054 = 0;
+    b->field_055 = 0;
+    b->known_ground_pos = false;
+    b->floored = false;
+    b->jiggle_counter = 0;
+}
+
 // @ 0x009c52a0
 namespace nSPCreatureAnim {
-bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_data* inst, float a, float fb, float p5, float p6, float p7, float p8, float p9, int arg10)
+bool InitCreatureInstance(creature_static_data_s009c_1f60* data, creature_instance_data* c, checkerlib::vector_3_s009b_d340 position,
+                          checkerlib::vector_4_s009b_c580 orientation, creature_ground_sampler_data* sampler)
 {
-    unsigned count = (unsigned)((*(char**)((char*)c + 0x388) - *(char**)((char*)c + 0x384)) / 0x468);
+    typedef checkerlib::vector_3_s009b_d340 Vec;
+    typedef checkerlib::vector_4_s009b_c580 Quat;
+    typedef creature_body_instance_data_s009b_d340 Body;
+
+    const vec3p<creature_body_static_data_s009c_1f60>& bodies = data->Bodies;
+    const unsigned int count = (unsigned int)(bodies.mpEnd - bodies.mpBegin);
     if (count == 0)
         return false;
 
-    ((nSPCreatureAnim::creature_instance_data*)inst)->Clear(false);
+    c->Clear(false);
+    (EA::AutoRefCount<creature_static_data_s009c_1f60>&)c->static_data = data;
+    c->is_active = true;
+    data->flag_34c = false;
 
-    const creature_static_data* pStatic = (const creature_static_data*)c;
-    const creature_static_data* old = inst->static_data.mpObject;
-    if (pStatic != old) {
-        if (c)
-            ++*(int*)((char*)c + 0x348);
-        inst->static_data.mpObject = pStatic;
-        if (old)
-            old->Release();
-    }
-    inst->is_active = true;
-    *(uint8*)((char*)c + 0x34c) = 0;
+    (Vec&)c->previous_pos = (Vec&)c->requested_pos = (Vec&)c->previous_requested_pos = position;
+    (Quat&)c->previous_rot = (Quat&)c->requested_rot = (Quat&)c->previous_requested_rot = orientation;
+    (Vec&)c->mPreviousPosition = position;
+    (Quat&)c->mPreviousOrientation = orientation;
+    c->speed_scale = 1.0f;
+    c->requested_scale = 1.0f;
 
-    inst->previous_requested_pos.x = a;
-    inst->previous_requested_pos.y = fb;
-    inst->previous_requested_pos.z = p5;
-    inst->requested_pos.x = a;
-    inst->requested_pos.y = fb;
-    inst->requested_pos.z = p5;
-    inst->previous_pos.x = a;
-    inst->previous_pos.y = fb;
-    inst->previous_pos.z = p5;
-    inst->previous_requested_rot.y = p7;
-    inst->previous_requested_rot.z = p8;
-    inst->previous_requested_rot.w = p9;
-    inst->previous_requested_rot.x = p6;
-    inst->requested_rot.x = p6;
-    inst->requested_rot.y = p7;
-    inst->requested_rot.z = p8;
-    inst->requested_rot.w = p9;
-    inst->previous_rot.x = p6;
-    inst->previous_rot.y = p7;
-    inst->previous_rot.z = p8;
-    inst->previous_rot.w = p9;
-    inst->mPreviousPosition.x = a;
-    inst->mPreviousPosition.y = fb;
-    inst->mPreviousPosition.z = p5;
-    inst->mPreviousOrientation.x = p6;
-    inst->mPreviousOrientation.y = p7;
-    inst->mPreviousOrientation.z = p8;
-    inst->mPreviousOrientation.w = p9;
-    inst->speed_scale = 1.0f;
-    inst->requested_scale = 1.0f;
+    ((WiggleVec*)&c->Bodies)->Resize(count);
+    c->root = c->Bodies.mpBegin;
+    (Vec&)c->mPositionVelocity = Vec(0.0f, 0.0f, 0.0f);
+    c->mAngleVelocity = 0.0f;
+    (Vec&)c->mPositionAcceleration = Vec(0.0f, 0.0f, 0.0f);
+    c->mAngleAcceleration = 0.0f;
+    ((GaitAnim*)c->mWalk)->A1d0();
+    c->do_footstep_effects = true;
 
-    ((WiggleVec*)&inst->Bodies.mpBegin)->Resize((unsigned)count);
-    inst->root = inst->Bodies.mpBegin;
-    inst->mPositionVelocity.x = 0.0f; inst->mPositionVelocity.y = 0.0f;
-    inst->mPositionVelocity.z = 0.0f; inst->mAngleVelocity = 0.0f;
-    inst->mPositionAcceleration.x = 0.0f; inst->mPositionAcceleration.y = 0.0f;
-    inst->mPositionAcceleration.z = 0.0f; inst->mAngleAcceleration = 0.0f;
-    ((GaitAnim*)inst->mWalk)->A1d0();
-    inst->do_footstep_effects = true;
-
-    // Per-body instance initialisation.
-    for (unsigned i = 0; i < count; ++i) {
-        char* e = (char*)inst->Bodies.mpBegin + i * 0x2bc;      // body instance record
-        char* bs = *(char**)((char*)c + 0x384) + i * 0x468;
-        *(uint32*)(e + 8) = 0;
-        *(uint32*)(e + 0xc) = 0;
-        for (int k = 0; k < 20; ++k)
-            *(float*)(e + 0x58 + k * 4) = 0.0f;
-        *(uint32*)(e + 0xa0) = 0;
-        *(uint32*)(e + 0x48) = 0; *(uint32*)(e + 0x4c) = 0;
-        *(uint32*)(e + 0x50) = 0;
-        *(uint8*)(e + 0x54) = 0; *(uint8*)(e + 0x55) = 0;
-        *(uint8*)(e + 0x2a0) = 0; *(uint8*)(e + 0x38) = 0;
-        *(uint32*)(e + 0x144) = 0;
-        *(void**)(e + 0) = bs;
-        *(void**)(e + 4) = inst;
-        *(uint32*)(e + 8) = 0;
-        *(uint32*)(e + 0xc) = 0;
-        *(float*)(e + 0x1c) = *(float*)(bs + 0x118);
-        *(float*)(e + 0x20) = *(float*)(bs + 0x11c);
-        *(float*)(e + 0x24) = *(float*)(bs + 0x120);
-        *(float*)(e + 0x28) = *(float*)(bs + 0x124);
-        float sc = inst->requested_scale;
-        *(float*)(e + 0x10) = *(float*)(bs + 0x10c) * sc;
-        *(float*)(e + 0x14) = *(float*)(bs + 0x110) * sc;
-        *(float*)(e + 0x18) = *(float*)(bs + 0x114) * sc;
-        *(uint8*)(e + 0x38) = 0;
-        *(float*)(e + 0x3c) = *(float*)(e + 0x10);
-        *(float*)(e + 0x40) = *(float*)(e + 0x14);
-        *(float*)(e + 0x44) = *(float*)(e + 0x18);
-        *(uint32*)(e + 0x144) = 0;
-        *(float*)(e + 0x148) = 0.0f; *(float*)(e + 0x14c) = 0.0f;
-        *(float*)(e + 0x150) = 0.0f; *(float*)(e + 0x154) = 1.0f;
-        *(float*)(e + 0x158) = 0.0f; *(float*)(e + 0x15c) = 0.0f;
-        *(float*)(e + 0x160) = 0.0f;
+    for (unsigned int i = 0; i < count; ++i) {
+        Body* const body = (Body*)&c->Bodies.mpBegin[i];
+        _ReadWriteBarrier();   // the original computes the body pointer completely before it starts on the static one
+        creature_body_static_data_s009c_1f60* const rest = &data->Bodies.mpBegin[i];
+        ClearBody_009c52a0(body);
+        body->static_data = (creature_body_static_data_s009b_d340*)rest;
+        body->creature = c;
+        body->parent = i != 0 ? (Body*)&c->Bodies.mpBegin[rest->parent_bidx] : 0;
+        body->first_child = rest->num_children != 0 ? (Body*)&c->Bodies.mpBegin[rest->first_child_bidx] : 0;
+        (Quat&)body->orientation = (Quat&)rest->rest_orientation_q;
+        body->center = (Vec&)rest->rest_center * c->requested_scale;
+        body->floored = false;
+        body->blended_center = body->center;
+        body->jiggle_counter = 0;
+        (Quat&)body->jiggle_rel_orientation = Quat(0.0f, 0.0f, 0.0f, 1.0f);
+        body->jiggle_angular_vel = Vec(0.0f, 0.0f, 0.0f);
     }
 
-    ResetBodies(inst);
-    inst->mGroundSamplerData = (creature_ground_sampler_data*)arg10;
-    inst->mbWalkStateReset = false;
-    inst->mNumFeet = 0;
-    ((Anim_s009d_a640*)inst->mWalk)->A270();
+    ResetBodies(c);
+    c->mGroundSamplerData = sampler;
+    c->mbWalkStateReset = false;
+    c->mNumFeet = 0;
+    ((Anim_s009d_a640*)c->mWalk)->A270();
 
-    if (*(int*)(*(char**)((char*)c + 0x3c8)) == 0)
-        inst->BuildBodyList();
+    if (((creature_static_data_s009c_1f60*)c->static_data.mpObject)->unk_3c8 != 0)
+        ((CA::Creature*)c)->update_part_states();
     else
-        inst->InitFeet();
+        ((creature_instance_data_s009c_1f60*)c)->BuildBodyList();
 
-    if (inst->mNumFeet > 0) {
-        void* gt = (void*)inst->mWalk;
-        if (*(int*)(*(char**)((char*)c + 0x3c8)) == 0)
-            ((nSPCreatureAnim::dynamics_walking*)gt)->InitPseudoGroups(2.0f, inst);
+    if (c->mNumFeet > 0) {
+        if (((creature_static_data_s009c_1f60*)c->static_data.mpObject)->unk_3c8 != 0)
+            ((GaitAnim*)c->mWalk)->A4d0(gGaitGroupScale);
         else
-            ((GaitAnim*)gt)->A4d0(2.0f);
-        ((Locomotion*)gt)->ComputeRatios();
-        ((Anim_s009d_a640*)gt)->A640(inst);
-        ((nSPCreatureAnim::dynamics_walking*)gt)->Classify();
+            ((dynamics_walking*)c->mWalk)->InitPseudoGroups(gGaitGroupScale, c);
+        ((Locomotion*)c->mWalk)->ComputeRatios();
+        ((Anim_s009d_a640*)c->mWalk)->A640(c);
+        ((dynamics_walking*)c->mWalk)->Classify();
     }
-
-    inst->InitWiggles();
+    c->InitWiggles();
     return true;
 }
 }  // namespace nSPCreatureAnim

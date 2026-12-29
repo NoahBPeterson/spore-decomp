@@ -4128,7 +4128,15 @@ struct tBuildingLinkEffect {
     unsigned mTimer;                                                        // +0x24
     bool mTicked;                                                           // +0x28
 };
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor); }   // 0x00921880
 struct LinkMapNode { LinkMapNode* r; LinkMapNode* l; LinkMapNode* p; int color; MapKey2 key; tBuildingLinkEffect value; };
+static __forceinline void DestroyLinkEffect(tBuildingLinkEffect* effect)
+{
+    if (IVisualEffect* icon = effect->mIconEffect.p)
+        icon->Release();
+    if (IVisualEffect* link = effect->mLinkEffect.p)
+        link->Release();
+}
 struct LinkMap {                                                            // eastl::map<pair<int,int>, tBuildingLinkEffect>
     int      mPad00;                                                        // +0x00
     LinkMapNode*    mpAnchorParent;                                                // +0x04
@@ -4145,6 +4153,16 @@ struct LinkMap {                                                            // e
     tBuildingLinkEffect& operator[](const MapKey2& key) { return *(tBuildingLinkEffect*)((Key2Map*)this)->GetOrCreate(key); }
     LinkMapNode* End() { return (LinkMapNode*)((Key2Map*)this)->End().mpNode; }
     LinkMapNode* Begin() { return mpAnchorLeft; }
+    __forceinline LinkMapNode* Erase(LinkMapNode* node)                     // eastl's erase of one element, returns the next
+    {
+        LinkMapNode* const erased = node;
+        --mCount;
+        node = (LinkMapNode*)::RBTreeIncrement((RBNode*)node);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)erased, (eastl::rbtree_node_base*)&mpAnchorParent);
+        DestroyLinkEffect(&erased->value);
+        operator delete[](erased);
+        return node;
+    }
 };
 void operator_delete__(void* p);                                            // 0x00f47380 (cdecl)
 struct IEditorObj {
@@ -8867,77 +8885,132 @@ __declspec(noinline) void cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLi
     }
 }
 
+// The parts of the community, its slots and its buildings the link effects use.
+struct LinkNoun {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(uint32_t nID);                               // +0x0c
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual uint32_t GetNounID();                                   // +0x38
+    virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50();
+    virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68();
+    virtual struct LinkLayout* GetLayout();                         // +0x6c
+    uint8_t mPad04[0x289 - 4];
+    bool    mbPlaced;                                               // +0x289
+};
+struct LinkLayout {
+    uint8_t mPad00[0x274];
+    bool    mLinked[14][14];                                        // +0x274, slot by slot
+};
+struct LinkSlot {
+    uint8_t mPad00[0x0c];
+    Vec3c   mPosition;                                              // +0x0c
+    Vec3c GetPosition() { return mPosition; }
+    LinkNoun* GetOccupant() { return (LinkNoun*)((cEapdMessage_s00fc_c210*)this)->GetType(); }   // 0x00fcc210
+};
+struct LinkCircle {
+    LinkSlot* SlotAt(const uint32_t& i) { return (LinkSlot*)((IActionCircle*)this)->SlotAt(i); }
+};
+struct LinkRoute { uint32_t mFrom, mTo; uint8_t mPad08[0x50 - 8]; };
+struct LinkRouteVector {
+    LinkRoute* mpBegin;
+    LinkRoute* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    LinkRoute& operator[](uint32_t n) { return *(mpBegin + n); }
+};
+static __forceinline LinkNoun* AsBuilding(LinkNoun* pOccupant)
+{
+    return pOccupant ? (LinkNoun*)pOccupant->Cast(0xe9cb8ba) : 0;
+}
+static __forceinline LinkNoun* BuildingInSlot(LinkSlot* pSlot)
+{
+    LinkNoun* pOccupant = pSlot->GetOccupant();
+    return pOccupant ? (LinkNoun*)pOccupant->Cast(0xe9cb8ba) : 0;
+}
+static __forceinline int GetLinkKind(LinkNoun* pFrom, LinkNoun* pTo)
+{
+    if (pFrom->GetNounID() == 0x1007ae63 || pFrom->GetNounID() == 0x0ff10521) {
+        if (pTo->GetNounID() == 0x0ecade42)
+            return 4;
+        return pTo->GetNounID() == 0x01a55e4d ? 2 : 1;
+    }
+    if (pFrom->GetNounID() == 0x0ecade42) {
+        if (pTo->GetNounID() == 0x1007ae63 || pTo->GetNounID() == 0x0ff10521)
+            return 4;
+        return pTo->GetNounID() == 0x01a55e4d ? 3 : 1;
+    }
+    if (pTo->GetNounID() == 0x1007ae63 || pTo->GetNounID() == 0x0ff10521)
+        return 2;
+    return pTo->GetNounID() == 0x0ecade42 ? 3 : 1;
+}
+typedef void (cCommunityEditor_s00d1_1730::*RefreshLinkEffect)(LinkMap*, int, int, Vec3c, Vec3c, int);
+
 // @ 0x00d11f80
 void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nMode, void* pArg)
 {
-    if (!mpSelection)
+    IEditorObj* const pSelection = mpSelection;
+    if (!pSelection)
         return;
-    ICreatureProxy* pCurrent = (ICreatureProxy*)mpSelection->GetObject(0xee9b2232);
-    if (!pCurrent)
+    LinkNoun* const pCommunity = (LinkNoun*)pSelection->GetObject(0xee9b2232);
+    if (!pCommunity)
         return;
+    LinkCircle* const pCircle = (LinkCircle*)FUN_00bd7f40((void*)pCommunity);
 
-    IActionCircle* pActionCircle = FUN_00bd7f40(pCurrent);
-
-    for (LinkMapNode* pNode = map->Begin(); pNode != map->End(); pNode = RBTreeIncrement(pNode))
-        pNode->value.mTicked = false;
+    for (LinkMapNode* pNode = map->Begin(); pNode != map->End(); pNode = RBTreeIncrement(pNode)) {
+        tBuildingLinkEffect* pLink = &pNode->value;
+        if (pLink)
+            pLink->mTicked = false;
+    }
 
     if (mpPalette && mpPalette->GetCurrentCategoryIndex() == 0) {
-        if (nMode == 0) {
-            LinkPairList* pPairs = (LinkPairList*)((City_s00bd_8230*)pCurrent)->GetRoutes();
-            int nCount = (int)(pPairs->mpEnd - pPairs->mpBegin);
-            for (int i = 0; i < nCount; ++i) {
-                LinkPair* pPair = &pPairs->mpBegin[i];
-                ICircleSlot* pSlot1 = pActionCircle->SlotAt(pPair->a);
-                ICircleSlot* pSlot2 = pActionCircle->SlotAt(pPair->b);
-                if (!pSlot1 || !pSlot2)
-                    continue;
-                IEditorObj* pObj1 = pSlot1->GetObject()
-                    ? (IEditorObj*)pSlot1->GetObject()->GetObject(0xe9cb8ba) : 0;
-                IEditorObj* pObj2 = pSlot2->GetObject()
-                    ? (IEditorObj*)pSlot2->GetObject()->GetObject(0xe9cb8ba) : 0;
-                bool bPlaced = (pObj1 && ((ICreatureProxy*)pObj1)->mbPlaced)
-                            || (pObj2 && ((ICreatureProxy*)pObj2)->mbPlaced);
-                if (!bPlaced)
-                    continue;
-                // The two slots may reference the same editor object only when both are
-                // present; a lone null endpoint is skipped.
-                if ((!pObj1 || !pObj2) && (pObj1 != pObj2))
-                    continue;
-                RefreshOrCreateBuildingLinkEffect(map, (int)pPair->a, (int)pPair->b,
-                                                 pSlot1->mPosition, pSlot2->mPosition,
-                                                 LinkKind(pObj1, pObj2));
+        switch (nMode) {
+        case 0: {
+            LinkRouteVector& routes = *(LinkRouteVector*)((City_s00bd_8230*)pCommunity)->GetRoutes();
+            int nRoutes = routes.size();
+            for (int i = 0; i < nRoutes; ++i) {
+                LinkRoute& route = routes[i];
+                Vec3c from = pCircle->SlotAt(route.mFrom)->GetPosition();
+                Vec3c to = pCircle->SlotAt(route.mTo)->GetPosition();
+                LinkNoun* pFrom = AsBuilding((LinkNoun*)((cEapdMessage_s00fc_c210*)((IActionCircle*)pCircle)->SlotAt(route.mFrom))->GetType());
+                LinkNoun* pTo = AsBuilding((LinkNoun*)((cEapdMessage_s00fc_c210*)((IActionCircle*)pCircle)->SlotAt(route.mTo))->GetType());
+                if (pFrom->mbPlaced && pTo->mbPlaced)
+                    (this->*(RefreshLinkEffect)&cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect)(
+                        map, route.mFrom, route.mTo, from, to, GetLinkKind(pFrom, pTo));
             }
-        } else if (nMode == 1 && mPlacementVehicle.p) {
-            ILinkAnchor* pAnchor = (ILinkAnchor*)mPlacementVehicle.p->FindEditorObject(0xe9cb8ba);
-            if (pAnchor) {
-                int nSlotOffset = pAnchor->GetSlotOffset();
-                int nBase = 0;
-                for (int nRow = 0; nRow < 0xc4; nRow += 14) {
-                    for (int nCol = 0; nCol < 14; ++nCol) {
-                        if ((!FUN_00c3f540(pAnchor)
-                             || nRow == mCurrentSlot || nCol == mCurrentSlot)
-                            && pAnchor->mLinkable[nSlotOffset + nBase + nCol]) {
-                            ICircleSlot* pSlot1 = pActionCircle->SlotAt(nRow);
-                            ICircleSlot* pSlot2 = pActionCircle->SlotAt(nCol);
-                            if (pSlot1 && pSlot2) {
-                                IEditorObj* pObj1 = pSlot1->GetObject()
-                                    ? (IEditorObj*)pSlot1->GetObject()->GetObject(0xe9cb8ba) : 0;
-                                IEditorObj* pObj2 = pSlot2->GetObject()
-                                    ? (IEditorObj*)pSlot2->GetObject()->GetObject(0xe9cb8ba) : 0;
-                                if ((pObj1 && ((ICreatureProxy*)pObj1)->mbPlaced)
-                                    || (pObj2 && ((ICreatureProxy*)pObj2)->mbPlaced)) {
-                                    if (pObj1 == (IEditorObj*)pAnchor || pObj2 == (IEditorObj*)pAnchor)
-                                        continue;
-                                    RefreshOrCreateBuildingLinkEffect(map, nRow, nCol,
-                                                                     pSlot1->mPosition,
-                                                                     pSlot2->mPosition, 0);
+            break;
+        }
+        case 1:
+            if (IEditorObj* const pVehicle = mPlacementVehicle.p) {
+                LinkNoun* pBuilding = (LinkNoun*)pVehicle->FindEditorObject(0xe9cb8ba);
+                if (pBuilding) {
+                    for (uint32_t i = 0; i < 14; ++i) {
+                        for (uint32_t j = 0; j < 14; ++j) {
+                            if (((cNoun_s00c3_f540*)pBuilding)->IsSpecial() && i != mCurrentSlot && j != mCurrentSlot)
+                                continue;
+                            const LinkLayout* const pLayout = pCommunity->GetLayout();
+                            if (!pLayout->mLinked[i][j])
+                                continue;
+                            LinkSlot* pSlotI = pCircle->SlotAt(i);
+                            LinkSlot* pSlotJ = pCircle->SlotAt(j);
+                            if (pSlotI && pSlotJ) {
+                                LinkNoun* pFrom = BuildingInSlot(pSlotI);
+                                LinkNoun* pTo = BuildingInSlot(pSlotJ);
+                                Vec3c from = pSlotI->mPosition;
+                                Vec3c to = pSlotJ->mPosition;
+                                if ((pFrom && pFrom->mbPlaced) || (pTo && pTo->mbPlaced)) {
+                                    if ((pFrom && !pTo) || (!pFrom && pTo)) {
+                                        if (pFrom == pBuilding || pTo == pBuilding)
+                                            continue;
+                                    }
+                                    (this->*(RefreshLinkEffect)&cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect)(
+                                        map, i, j, from, to, 0);
                                 }
                             }
                         }
                     }
-                    nBase += 14;
                 }
             }
+            break;
         }
     }
 
@@ -8945,25 +9018,19 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
     while (pNode != map->End()) {
         tBuildingLinkEffect* pLink = &pNode->value;
         UpdateBuildingLinkEffect((unsigned int)pArg, pLink);
-        if (!pLink->mTicked && pLink->mState != 2 && pLink->mState != 3)
-            pLink->mState = 2;
-        if (pLink->mState != 3) {
-            pNode = RBTreeIncrement(pNode);
-            continue;
+        if (pLink) {
+            if (!pLink->mTicked && pLink->mState != 2 && pLink->mState != 3)
+                pLink->mState = 2;
+            if (pLink->mState == 3) {
+                if (pLink->mLinkEffect.p)
+                    pLink->mLinkEffect->Stop(0);
+                if (pLink->mIconEffect.p)
+                    pLink->mIconEffect->Stop(0);
+                pNode = map->Erase(pNode);
+                continue;
+            }
         }
-        if (pNode->value.mLinkEffect.p)
-            pNode->value.mLinkEffect.p->Stop(0);
-        if (pNode->value.mIconEffect.p)
-            pNode->value.mIconEffect.p->Stop(0);
-        --map->mCount;
-        LinkMapNode* pNext = RBTreeIncrement(pNode);
-        RBTreeErase(pNode, map->End());
-        if (pNode->value.mIconEffect.p)
-            pNode->value.mIconEffect.p->Release();
-        if (pNode->value.mLinkEffect.p)
-            pNode->value.mLinkEffect.p->Release();
-        operator_delete__(pNode);
-        pNode = pNext;
+        pNode = RBTreeIncrement(pNode);
     }
 }
 

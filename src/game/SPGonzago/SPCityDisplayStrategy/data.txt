@@ -5,3 +5,6 @@
 01477f10 kModeErrorReticleFlags
 01477f40 kModeReticleEffectIds
 013f2100 kColourScale
+01477e80 kModeTargetingSoundIds
+0169c024 g_identityRotation
+0169c048 g_noTranslation

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00bd1cd0 1333  cAimController::Update - complete behaviour port (same 24 calls / vcall slots 0xb8,0x5c,0x2c,0x54,0x8,0x58,0x30,0x3c and constants; target/fallback-target branches, axis-angle roll, 1/5 tangent offset, acos+slerp clamp). register rotation and the merged target tail differ (1554 vs 1589). equiv WEAK (195 valid, 3.9% coverage; branch needs live objects).
 00bd2560  138  Fn_00bd2560 (CityFlatten pair dump) - complete behaviour port (stack pair vec, FillPairs vcall +0x84, Flatten5a4, "\n%d: %d" append loop, buffer free). modelled with the outer object as `this` (original `this` is the +0x34 subobject, so its `add ecx,-0x34` prologue is absent); 161 vs 159. equiv UNSUPPORTED (0/400 valid; needs a live CityFlatten/string).

@@ -37,6 +37,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cPlanetModel.h"
 #include "cSPMatrix3.h"
 #include "cSPVector3.h"
+#include "SPGonzago/VectorOperators.h"
 #include <float.h>
 #include "SP/cGameNounManager.h"
 #include "SP/cSpatialObject.h"
@@ -418,93 +419,94 @@ void cSurfaceDecal::EmitSweep(float spacing)
 	}
 }
 
-// @ 0x00afe670
-void cSurfaceDecal::EmitGrid(float spacing)
+namespace {
+typedef rw::math::fpu::Vector3Value GridVector;
+
+static inline cSPVector3 GridScale(const cSPVector3& v, const float& s)
 {
-	char* self = (char*)this;
-	float* f = (float*)self;
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
 
-	*(u32*)(self + 0x24) = 5;
+static inline cSPVector3 GridSum(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
 
-	// surface point
-	const float* org = (*(char*)(self + 0x28)) ? &gSurfaceOrigin[0] : f + 5;
-	float ox = org[0], oy = org[1], oz = org[2];
+static __forceinline void AdvanceGrid(SurfaceVector& a, const SurfaceVector& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+}
 
-	// axis: normalized surface normal, or the alternative up vector
-	float a0, a1, a2;
-	if (*(char*)(self + 0x28)) {
-		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
-	} else {
-		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + g_13ec4b8);
-		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
-	}
+static __forceinline void RetreatGrid(SurfaceVector& a, const SurfaceVector& b)
+{
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+}
 
-	float s0 = f[0], s1 = f[1], s2 = f[2];
-	float rad = f[3];
+static __forceinline GridVector GridScale(const float& s, const SurfaceVector& a)
+{
+    GridVector r(s * a.x, s * a.y, s * a.z);
+    return r;
+}
 
-	if (!(*(char*)(self + 0x28))) {
-		// grid axis is the unit surface normal (computed above, kept in a0/a1/a2)
-	}
-	float n0 = a0, n1 = a1, n2 = a2;   // unit axis for the grid offsets
+static inline GridVector GridDifference(const SurfaceVector& a, const SurfaceVector& b)
+{
+    GridVector r(a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
+}
 
-	// clear the decal vector and drop the surface point at the origin
-	ArrayVT* vec = (ArrayVT*)(self + 0x50);
-	((cSlotVec*)vec)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
-	decalAppend(self, ox, oy, oz);
+// The four edges pass a copy of the position to the slot constructor.
+static inline void AppendGridPoint(tSlotVector& slots, cSPVector3 position)
+{
+    slots.push_back(tSlot(position));
+}
+}
 
-	// step = 2 * spacing
-	float step = spacing;
-	step *= 2.0f;
-	step = spacing * 2.0f;
+// @ 0x00afe670
+void cSurfaceDecal::EmitGrid(float size)
+{
+	SP::cActionCircle& circle = *(SP::cActionCircle*)this;
+	circle.mPacking = SP::cActionCircle::kSquarePacking;
 
-	float p0 = g_01470f1c * spacing;
-	float rowScale = p0 * p0;
-	rowScale += rowScale;              // 2 * (k*spacing)^2
-	rowScale = sqrtf(rowScale);
-	// rows = (int)(radius / rowScale) + 1
-	int rows = (int)(rad / rowScale) + 1;
+	const cSPVector3 center = circle.mbRelative ? *(const cSPVector3*)gSurfaceOrigin : circle.mCenter;
+	const cSPVector3 up = circle.mbRelative ? *(const cSPVector3*)gSurfaceAltUp : SurfaceNormalize(circle.mCenter);
 
-	// surface-direction basis at this step
-	float c0 = s0 * step;
-	float c1 = s1 * step;
-	float c2 = s2 * step;
+	tSlotVector& slots = (tSlotVector&)circle.mSlots;
+	slots.clear();
+	slots.push_back(tSlot(center));
 
-	// grid-direction basis at this step: normal x surface, scaled
-	float g0 = (n1 * s2 - n2 * s1) * step;
-	float g1 = (n2 * s0 - n0 * s2) * step;
-	float g2 = (n0 * s1 - n1 * s0) * step;
+	const float step = 2.0f * size;
+	int ring = 1;
+	int outerSide = 2;
+	int count = SseRoundToInt(circle.mRadius / sqrtf(step * step * 2.0f));
+	++count;
 
-	int outer = 1;
-	for (; outer < rows; ++outer) {
-		float kf = (float)outer;
-		// start point of this ring
-		float q0 = (ox - g0 * kf) + c0 * kf;
-		float q1 = (oy - g1 * kf) + c1 * kf;
-		float q2 = (oz - g2 * kf) + c2 * kf;
+	const cSPVector3 forward = SurfaceTimes(circle.mFacing, step);
+	const cSPVector3 right = GridScale(step, SurfaceCross(circle.mFacing, up));
 
-		int inner = 2 * outer;
-		float t0 = q0, t1 = q1, t2 = q2;
-
-		// right edge
-		for (int i = inner; i > 0; --i) {
-			decalAppend(self, t0, t1, t2);
-			t0 += g0; t1 += g1; t2 += g2;
+	// Fill each square perimeter, visiting each corner just once.
+	for (; ring < count; ++ring, outerSide += 2) {
+		const int side = outerSide;
+		const float n = (float)ring;
+		cSPVector3 pos = GridDifference(GridSum(center, GridScale(forward, n)), GridScale(right, n));
+		for (int i = 0; i < side; ++i) {
+			AppendGridPoint((tSlotVector&)circle.mSlots, pos);
+			AdvanceGrid(pos, right);
 		}
-		// top edge
-		for (int i = inner; i > 0; --i) {
-			decalAppend(self, t0, t1, t2);
-			t0 -= c0; t1 -= c1; t2 -= c2;
+		for (int i = 0; i < side; ++i) {
+			AppendGridPoint((tSlotVector&)circle.mSlots, pos);
+			RetreatGrid(pos, forward);
 		}
-		// left edge
-		for (int i = inner; i > 0; --i) {
-			decalAppend(self, t0, t1, t2);
-			t0 -= g0; t1 -= g1; t2 -= g2;
+		for (int i = 0; i < side; ++i) {
+			AppendGridPoint((tSlotVector&)circle.mSlots, pos);
+			RetreatGrid(pos, right);
 		}
-		// bottom edge
-		for (int i = inner; i > 0; --i) {
-			decalAppend(self, t0, t1, t2);
-			t0 += c0; t1 += c1; t2 += c2;
+		for (int i = 0; i < side; ++i) {
+			AppendGridPoint((tSlotVector&)circle.mSlots, pos);
+			AdvanceGrid(pos, forward);
 		}
 	}
 }
