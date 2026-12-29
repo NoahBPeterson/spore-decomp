@@ -139,13 +139,6 @@ struct SYSTEM_INFO2 {                    // SYSTEM_INFO (0x24 bytes)
     uint32_t dwOemId, dwPageSize;
     uint32_t pad[7];
 };
-static inline unsigned CStrLen(const char* s)
-{
-    const char* e = s + 1;
-    char c;
-    do { c = *s; ++s; } while (c != 0);
-    return (unsigned)(s - e);
-}
 typedef int (__stdcall *EnumProcessModules_t)(void*, void**, unsigned, unsigned*);
 typedef int (__stdcall *GetModuleFileNameExA_t)(void*, void*, char*, unsigned);
 typedef int (__stdcall *GetModuleBaseNameA_t)(void*, void*, char*, unsigned);
@@ -549,7 +542,7 @@ bool EA::Debug::ReportWriter::WriteMemoryView(unsigned char const * base, unsign
         int lineNo = 0;
         unsigned labelLen;
         if (label) {
-            labelLen = CStrLen(label);
+            labelLen = strlen(label);
         } else {
             labelLen = 0;
         }
@@ -560,42 +553,31 @@ bool EA::Debug::ReportWriter::WriteMemoryView(unsigned char const * base, unsign
             // "AAAAAAAA |" + 16 x ("<xx") + " | " + 16 ASCII + " |\r\n"
             char buf[0x52];
             sprintf(buf, "%08x |", (unsigned)line);
-            for (uint8_t* q = line; q < line + 0x10; ) {
+            for (uint8_t* q = line; q < line + 0x10; --pageLeft, ++q) {
                 if (pageLeft == 0) {
                     MEMORY_BASIC_INFORMATION mbi;
-                    if (VirtualQuery(q, &mbi, 0x1c) == 0)
-                        readable = false;
-                    else if (mbi.State == 0x1000 && (mbi.Protect & 0x66) != 0)
-                        readable = true;
+                    if (VirtualQuery(q, &mbi, 0x1c))
+                        readable = mbi.State == 0x1000 && (mbi.Protect & 0x66) != 0;
                     else
                         readable = false;
                     pageLeft = g_pageSize - ((unsigned)q % g_pageSize);
                 }
                 if (q < base || q >= base + len) {
-                    int off = (int)(q - line);
-                    sprintf(buf + 10 + off * 3, "    ");
-                    buf[61 + off] = ' ';
-                    --pageLeft;
-                    ++q;
+                    sprintf(buf + 10 + (q - line) * 3, "    ");
+                    buf[61 + (q - line)] = ' ';
                 } else {
                     char arrow;
                     if (q == mark)
                         arrow = '<';
                     else
-                        arrow = ((q != mark + 1) - 1 & 0x1e) + 0x20;
-                    int off = (int)(q - line);
+                        arrow = q == mark + 1 ? '>' : ' ';
                     if (readable) {
-                        sprintf(buf + 10 + off * 3, "%c%02x", (int)arrow, (unsigned)*q);
-                        if (isprint(*q))
-                            buf[61 + off] = *q;
-                        else
-                            buf[61 + off] = '.';
+                        sprintf(buf + 10 + (q - line) * 3, "%c%02x", (int)arrow, (unsigned)*q);
+                        buf[61 + (q - line)] = (char)(isprint(*q) ? *q : '.');
                     } else {
-                        sprintf(buf + 10 + off * 3, "%c??", (int)arrow);
-                        buf[61 + off] = '?';
+                        sprintf(buf + 10 + (q - line) * 3, "%c??", (int)arrow);
+                        buf[61 + (q - line)] = '?';
                     }
-                    --pageLeft;
-                    ++q;
                 }
             }
             memcpy(buf + 58, " | ", 3);
