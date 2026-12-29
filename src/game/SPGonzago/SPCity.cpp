@@ -6978,34 +6978,44 @@ void __fastcall FUN_00bd70b0(int* this_)
     this_[0] = (int)g_13eb394;
 }
 
+template <class T> struct FleetVector_00bd7160 {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int i) { return mpBegin[i]; }
+    T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
+};
+typedef FleetVector_00bd7160<CivCity_s00bd70b0*> FleetCities_00bd7160;
+typedef FleetVector_00bd7160<CivRoot_s00bd70b0*> FleetCivilizations_00bd7160;
+struct FleetModel_00bd7160 { unsigned int mInstance, mType, mGroup; };
+typedef int (CCity::*AddVehicleFn_00bd7160)(int, int, FleetModel_00bd7160, int);
+
 // @ 0x00bd7160
+// Gives every civilization the vehicles it is still missing of each kind, in cities picked at random.
 void FUN_00bd7160(void)
 {
-    void* mgr = FUN_00b3d300();
-    int* civs = (int*)((void* (__cdecl*)())FUN_00b25ca0)();
-    char* begin = (char*)*civs;
-    char* end = (char*)*(civs + 1);
-    for (char* it = begin; it != end; it += 4) {
-        int civ = *(int*)it;
-        int* vec = (int*)((CivRoot_s00bd70b0*)civ)->m00bef6c0();
-        if (*vec == vec[1]) continue;
-        int first = *(int*)*vec;
-        if (((CivCity_s00bd70b0*)first)->m00bd81d0() == -1)
-            ((CivCity_s00bd70b0*)first)->m00be73d0(0, 0);
-        for (int i = 0; i < 5; ++i) {
-            int a = ((CivRoot_s00bd70b0*)civ)->m00bf0c60(i, -1, -1, 0);
-            int b = ((CivRoot_s00bd70b0*)civ)->m00bf1fd0(i);
-            int n = b - a;
-            while (n > 0) {
-                unsigned int cnt = (unsigned int)((vec[1] - *vec) >> 2);
-                unsigned int idx = ((Rand_s00bd70b0*)0x1601760)->m00a68fb0(cnt);
-                int el = *(int*)(*vec + (int)idx * 4);
-                int key = FUN_00c9e6d0(i, 0);
-                int* mk = ((CivRoot_s00bd70b0*)civ)->m00bf9770(key);
-                ((CivCity_s00bd70b0*)el)->m00bddda0(i, 0, mk[0], mk[1], mk[2], 0);
-                --n;
+    FleetCivilizations_00bd7160& civilizations = *(FleetCivilizations_00bd7160*)((void* (__fastcall*)(void*))FUN_00b25ca0)(FUN_00b3d300());
+    CivRoot_s00bd70b0** it = civilizations.begin();
+    CivRoot_s00bd70b0** const end = civilizations.end();
+    while (it != end) {
+        CivRoot_s00bd70b0* const civilization = *it;
+        FleetCities_00bd7160& cities = *(FleetCities_00bd7160*)civilization->m00bef6c0();
+        if (!cities.empty()) {
+            if (cities[0]->m00bd81d0() == -1)
+                cities[0]->m00be73d0(0, 0);
+            for (int kind = 0; kind < 5; kind++) {
+                int missing = ((cCivilization_s00bf_1ba0*)civilization)->FUN_00bf1fd0(kind) - ((cCivilization*)civilization)->FUN_00bf0c60(kind, -1, -1, false);
+                while (missing > 0) {
+                    const unsigned int pick = SP::sMathRandom.RandomUint32Uniform(cities.size());
+                    CivCity_s00bd70b0* const city = cities[pick];
+                    const FleetModel_00bd7160& model = *(const FleetModel_00bd7160*)civilization->m00bf9770(FUN_00c9e6d0(kind, 0));
+                    (((CCity*)city)->*(AddVehicleFn_00bd7160)&CCity::FUN_00bddda0)(kind, 0, model, 0);
+                    --missing;
+                }
             }
         }
+        ++it;
     }
 }
 
