@@ -1,0 +1,32 @@
+# 0x00a2c6c0: c2's choices that make cl 15.00 build retail's bytes from AudioSystem.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+csplit ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _ref$51241
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _handle$51084 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _c$51267 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _d$51181 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _c$51180 _c$51096
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _b$51179 _ref$51104
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _p$51275 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _p$51226 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _handle$51130 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _b$51168 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51167 _c$51096
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _handle$51166 _ref$51104
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _b$51125 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51124 _c$51096
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _f$51217 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _b$51215 _c$51096
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51214 _ref$51104
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _handle$51171 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51220 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _handle$51281 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51254 _a$51094
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51265 _c$51096
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _b$51266 _ref$51104
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51091 _a$51094
+csplit ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _info$51154
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _pos$51085 _info$51154
+csplit ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _size$51229
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _f$51210 _a$51259
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51208 _a$51272
+cjoin ?DoCommand@System_s00a2_c6c0@Audio@EA@@QAE_NPAVCommand_s00a0_f350@23@@Z _a$51262 _a$51259

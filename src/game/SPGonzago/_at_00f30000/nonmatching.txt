@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact here)
-00f347e0  -  complete source; CLayoutObj::Refresh, NOT byte-exact (86 vs 1219 bytes; body beyond vector clear not reconstructed); equiv FAIL (memory mismatch) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00f34dd0  0  other: moved from match/slices/s00f347e0/s00f347e0.cpp (no status in the slice).
 00f355b0  1148 diff; complete; script builder (free __cdecl, one stack argument): the original keeps the property-list sub-object in ESI, drives the eastl temp vector as an in-place by-value argument and frees both local vectors through their allocator headers, while our reconstruction carries the property list in a named local, allocates the temp block explicitly and re-uses `heights` as the by-value argument, so the 0x84-byte frame and the teardown sequence diverge (size 1210 vs 1078); equiv UNSUPPORTED (5 unresolved references: GetPropertyAsVector3, GetPropertyAsFloatArray, SpVectorF::resize, GetPropertyAsVector3Array, SpVectorV::resize)
 00f3b440  0  other: restored from match/slices/s00f3b0c0/s00f3b0c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

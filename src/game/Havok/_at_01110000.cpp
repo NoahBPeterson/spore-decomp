@@ -996,15 +996,16 @@ static __forceinline void makeSidePlane(hkVector4_s0111_7840& plane, const hkVec
 class hkBool_s0111_87d0
 {
 public:
-	hkBool_s0111_87d0() {}
-	hkBool_s0111_87d0(bool b) : m_bool(b ? 1 : 0) {}
-	operator bool() const { return m_bool != 0; }
-	char m_bool;
+	__forceinline hkBool_s0111_87d0() {}
+	__forceinline hkBool_s0111_87d0(bool b) : m_bool(b) {}
+	__forceinline operator bool() const { return m_bool; }
+	__forceinline void operator=(bool b) { m_bool = b; }
+	bool m_bool;
 };
 class hkThreadMemory_s0111_87d0
 {
 public:
-	static hkThreadMemory_s0111_87d0& getInstance() { return *(hkThreadMemory_s0111_87d0*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
+	static __forceinline hkThreadMemory& getInstance() { return *(hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
 template <class T>
 class hkArray_s0111_87d0
@@ -1015,65 +1016,93 @@ public:
 	int m_size;
 	int m_capacityAndFlags;
 
-	hkArray_s0111_87d0() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
-	~hkArray_s0111_87d0()
+	__forceinline hkArray_s0111_87d0() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
+	__forceinline ~hkArray_s0111_87d0()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			((hkThreadMemory*)&hkThreadMemory_s0111_87d0::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+		{
+			hkThreadMemory& memory = hkThreadMemory_s0111_87d0::getInstance();
+			const int numBytes = getCapacity() * (int)sizeof(T);
+			memory.deallocateChunk(m_data, numBytes, HK_MEMORY_CLASS_ARRAY);
+		}
 	}
-	int getSize() const { return m_size; }
-	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
-	T& operator[](int i) { return m_data[i]; }
-	const T& operator[](int i) const { return m_data[i]; }
-	void pushBack(const T& e)
+	__forceinline int getSize() const { return m_size; }
+	__forceinline int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
+	__forceinline T& operator[](int i) { return m_data[i]; }
+	__forceinline const T& operator[](int i) const { return m_data[i]; }
+	__forceinline void clear() { m_size = 0; }
+	__forceinline void pushBack(const T& e)
 	{
 		if (m_size == getCapacity())
 			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
 		m_data[m_size++] = e;
 	}
-	void reserveFor(int n)
+	__forceinline void reserve(int n)
 	{
-		const int cap = getCapacity();
-		if (cap < n)
+		const int capacity = getCapacity();
+		if (capacity < n)
 		{
-			int cap2 = cap + cap;
-			int newSize = (n < cap2) ? cap2 : n;
-			hkArrayUtil_s0107::_reserveExactly(this, newSize, (int)sizeof(T));
+			const int doubled = 2 * capacity;
+			hkArrayUtil_s0107::_reserveExactly(this, (n < doubled) ? doubled : n, (int)sizeof(T));
 		}
 	}
-	T* expandBy(int n)
+	__forceinline void setSize(int n)
 	{
-		int oldSize = m_size;
-		int newSize = oldSize + n;
-		reserveFor(newSize);
-		m_size = newSize;
+		reserve(n);
+		m_size = n;
+	}
+	__forceinline T* expandBy(int n)
+	{
+		const int oldSize = m_size;
+		setSize(oldSize + n);
 		return m_data + oldSize;
 	}
-	T& expandOne() { return *expandBy(1); }
+	__forceinline T& expandOne() { return *expandBy(1); }
 };
 struct __declspec(align(16)) hkVector4_s0111_87d0
 {
 	float x, y, z, w;
 
-	__forceinline void setSub4(const hkVector4_s0111_87d0& a, const hkVector4_s0111_87d0& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+	__forceinline void setSub4(const hkVector4_s0111_87d0& a, const hkVector4_s0111_87d0& b)
+	{
+		const float nx = a.x - b.x;
+		const float ny = a.y - b.y;
+		const float nz = a.z - b.z;
+		const float nw = a.w - b.w;
+		x = nx;
+		y = ny;
+		z = nz;
+		w = nw;
+	}
 	__forceinline void setCross(const hkVector4_s0111_87d0& a, const hkVector4_s0111_87d0& b)
 	{
 		const float nx = a.y * b.z - a.z * b.y;
 		const float ny = a.z * b.x - a.x * b.z;
 		const float nz = a.x * b.y - a.y * b.x;
-		w = 0.0f;
 		x = nx;
 		y = ny;
 		z = nz;
+		w = 0.0f;
 	}
-	__forceinline void mul4(float s) { x = x * s; y = y * s; z = z * s; w = w * s; }
-	__forceinline float dot3(const hkVector4_s0111_87d0& a) const { return x * a.x + y * a.y + z * a.z; }
-	__forceinline float lengthSquared3() const { return x * x + y * y + z * z; }
+	__forceinline void setZero4() { x = y = z = w = 0.0f; }
+	__forceinline void add4(const hkVector4_s0111_87d0& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+	__forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
+	// The number of named values here and in setSub4 and normalize3 decides the order of the sums in markRedundantVertices.
+	__forceinline float dot3(const hkVector4_s0111_87d0& a) const
+	{
+		const float xx = x * a.x;
+		const float yy = y * a.y;
+		const float zz = z * a.z;
+		const float sum = xx + yy + zz;
+		return sum;
+	}
+	__forceinline float lengthSquared3() const { return dot3(*this); }
+	static __forceinline float sqrtInverse(float value) { return value != 0.0f ? 1.0f / sqrtf(value) : 0.0f; }
 	__forceinline void normalize3()
 	{
 		const float len2 = lengthSquared3();
-		const float inv = (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2);
-		mul4(inv);
+		const float inverse = sqrtInverse(len2);
+		mul4(inverse);
 	}
 };
 struct hkGeomEdge_s0111_87d0
@@ -4141,153 +4170,144 @@ void markRedundantVertices(hkGeomHull& hull, int first, int last, const hkGeomCo
 
 	hkGeomEdge_s0111_87d0* edges = hull.m_edges.m_data;
 	hkVector4_s0111_87d0* verts = hull.m_vertices;
-
-	for (int i = 0; i < hull.m_edges.m_size; i++)
-		edges[i].m_visited = 0;
-
-	// --- 1. collinear vertices ---
-	for (int ei = 0; ei < hull.m_edges.m_size; ei++)
 	{
-		hkGeomEdge_s0111_87d0& edge = hull.m_edges.m_data[ei];
-		if (edge.m_visited == 1)
-			continue;
-		const int twin = edge.m_twin;
-		edge.m_visited = 1;
-		edges[twin].m_visited = 1;
-		const int a = edge.m_vertex;
-		const int b = edges[twin].m_vertex;
-		const hkVector4_s0111_87d0& va = verts[a];
-		const hkVector4_s0111_87d0& vb = verts[b];
+		for (int i = 0; i < hull.m_edges.getSize(); i++)
+			hull.m_edges[i].m_visited = 0;
+	}
 
-		hkVector4_s0111_87d0 dir;
-		dir.x = vb.x - va.x;
-		dir.y = vb.y - va.y;
-		dir.z = vb.z - va.z;
-		float loDot = 1e-6f;
-		float hiDot = dir.z * dir.z + dir.y * dir.y + dir.x * dir.x;
-		int loVert = a;
-		int hiVert = b;
-		hkArray_s0111_87d0<int> onLine;
-
-		if (b != a && va.w == kZero && vb.w == kZero)
+	// Vertices on the line of an edge: only the two outermost ones stay.
+	{
+		for (int i = 0; i < hull.m_edges.getSize(); i++)
 		{
-			for (int k = first; k < last + 1; k++)
+			hkGeomEdge_s0111_87d0& edge = hull.m_edges[i];
+			if (edge.m_visited != 1)
 			{
-				if (k == a || k == b || !(verts[k].w == kZero))
-					continue;
-				const hkVector4_s0111_87d0& p = verts[k];
-				const float tx = p.x - va.x;
-				const float ty = p.y - va.y;
-				const float tz = p.z - va.z;
-				const float dot = tx * dir.x + tz * dir.z + ty * dir.y;
-				const float cx = dir.y * tz - ty * dir.z;
-				const float cy = dir.z * tx - tz * dir.x;
-				const float cz = ty * dir.x - dir.y * tx;
-				if (cy * cy + (cz * cz + cx * cx) < tol.m_collinearTolSq)
+				hkGeomEdge_s0111_87d0& twin = edges[edge.m_twin];
+				edge.m_visited = 1;
+				twin.m_visited = 1;
+				const int b = twin.m_vertex;
+				const int a = edge.m_vertex;
+				const hkVector4_s0111_87d0& vertexA = verts[a];
+				const hkVector4_s0111_87d0& vertexB = verts[b];
+				hkVector4_s0111_87d0 dir;
+				dir.setSub4(vertexB, vertexA);
+				float minDistance = 1e-6f;
+				hkArray_s0111_87d0<int> redundant;
+				redundant.clear();
+				int minIndex = a;
+				int maxIndex = b;
+				float maxDistance = dir.lengthSquared3();
+				if (maxIndex != a && vertexA.w == 0.0f && vertexB.w == 0.0f)
 				{
-					if (dot < loDot)
+					for (int j = first; j < last + 1; j++)
 					{
-						onLine.pushBack(loVert);
-						loVert = k;
-						loDot = dot;
-					}
-					else if (dot > hiDot)
-					{
-						onLine.pushBack(hiVert);
-						hiVert = k;
-						hiDot = dot;
-					}
-					else
-					{
-						onLine.pushBack(k);
+						if (a != j && b != j && verts[j].w == 0.0f)
+						{
+							hkVector4_s0111_87d0 toVertex;
+							toVertex.setSub4(verts[j], vertexA);
+							const float distance = dir.dot3(toVertex);
+							hkVector4_s0111_87d0 cross;
+							cross.setCross(dir, toVertex);
+							const float distanceToLine = cross.lengthSquared3();
+							if (distanceToLine < tol.m_collinearTolSq)
+							{
+								if (distance < minDistance)
+								{
+									redundant.pushBack(minIndex);
+									minIndex = j;
+									minDistance = distance;
+								}
+								else if (distance > maxDistance)
+								{
+									redundant.pushBack(maxIndex);
+									maxIndex = j;
+									maxDistance = distance;
+								}
+								else
+									redundant.pushBack(j);
+							}
+						}
 					}
 				}
-			}
-		}
-
-		for (int j = 0; j < onLine.getSize(); j++)
-		{
-			const int v = onLine[j];
-			if (v != loVert && v != hiVert)
-			{
-				verts[v].w = DAT_01485720;
-				changed = true;
+				for (int k = 0; k < redundant.getSize(); k++)
+				{
+					const int index = redundant[k];
+					if (index != minIndex && index != maxIndex)
+					{
+						verts[index].w = 1.0f;
+						changed = true;
+					}
+				}
 			}
 		}
 	}
-
-	for (int i = 0; i < hull.m_edges.m_size; i++)
-		hull.m_edges.m_data[i].m_visited = 0;
-
-	// --- 2. coplanar vertices ---
-	if (last - first > 2 && hull.m_edges.m_size > 2)
 	{
-		for (int vi = first; vi < last + 1; vi++)
+		for (int i = 0; i < hull.m_edges.getSize(); i++)
+			hull.m_edges[i].m_visited = 0;
+	}
+
+	// Vertices whose faces all lie in one plane.
+	if (last - first > 2 && hull.m_edges.getSize() > 2)
+	{
+		for (int v = first; v < last + 1; v++)
 		{
-			hkVector4_s0111_87d0& vert = verts[vi];
-			if (!(vert.w == kZero))
-				continue;
-
-			hkArray_s0111_87d0<hkVector4_s0111_87d0> normals;
-			for (int ei = 0; ei < hull.m_edges.m_size; ei++)
+			if (verts[v].w == 0.0f)
 			{
-				hkGeomEdge_s0111_87d0& edge = hull.m_edges.m_data[ei];
-				if (edge.m_visited == 1 || edge.m_vertex != vi)
-					continue;
-				edge.m_visited = 1;
-				const hkGeomEdge_s0111_87d0* start = &edges[hull.m_edges.m_data[ei].m_twin];
-				const hkGeomEdge_s0111_87d0* p = start;
-				do
+				hkArray_s0111_87d0<hkVector4_s0111_87d0> normals;
+				for (int i = 0; i < hull.m_edges.getSize(); i++)
 				{
-					const hkGeomEdge_s0111_87d0& q = edges[p->m_next];
-					edges[p->m_next].m_visited = 1;
-					const hkVector4_s0111_87d0& vp = verts[p->m_vertex];
-					const hkVector4_s0111_87d0& vq = verts[q.m_vertex];
-					const hkVector4_s0111_87d0& vr = verts[edges[q.m_next].m_vertex];
-					hkVector4_s0111_87d0 d1, d2;
-					d1.x = vp.x - vq.x; d1.y = vp.y - vq.y; d1.z = vp.z - vq.z;
-					d2.x = vr.x - vq.x; d2.y = vr.y - vq.y; d2.z = vr.z - vq.z;
-					hkVector4_s0111_87d0& n = normals.expandOne();
-					n.setCross(d1, d2);
-					n.normalize3();
-					p = &edges[q.m_twin];
-				} while (p != start);
-			}
-
-			if (normals.getSize() > 0)
-			{
-				hkVector4_s0111_87d0 sum;
-				sum.x = kZero; sum.y = kZero; sum.z = kZero; sum.w = kZero;
-				for (int i = 0; i < normals.getSize(); i++)
-				{
-					sum.x += normals[i].x;
-					sum.y += normals[i].y;
-					sum.z += normals[i].z;
-					sum.w += normals[i].w;
-				}
-				const float len2 = sum.z * sum.z + (sum.y * sum.y + sum.x * sum.x);
-				if (tol.m_coplanarTol < len2)
-				{
-					const float inv = (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2);
-					hkVector4_s0111_87d0 avg;
-					avg.x = inv * sum.x;
-					avg.y = sum.y * inv;
-					avg.z = sum.z * inv;
-					const float threshold = DAT_01485720 - tol.m_coplanarTol;
-					bool flat = true;
-					for (int i = 0; i < normals.getSize(); i++)
+					if (hull.m_edges[i].m_visited != 1 && hull.m_edges[i].m_vertex == v)
 					{
-						const float d = avg.y * normals[i].y + avg.x * normals[i].x + avg.z * normals[i].z;
-						if (d < threshold)
+						hull.m_edges[i].m_visited = 1;
+						const hkGeomEdge_s0111_87d0* start = &edges[hull.m_edges[i].m_twin];
+						const hkGeomEdge_s0111_87d0* edge = start;
+						do
 						{
-							flat = false;
-							break;
-						}
+							edges[edge->m_next].m_visited = 1;
+							const hkVector4_s0111_87d0& v0 = verts[edge->m_vertex];
+							const hkVector4_s0111_87d0& v1 = verts[edges[edge->m_next].m_vertex];
+							const hkVector4_s0111_87d0& v2 = verts[edges[edges[edge->m_next].m_next].m_vertex];
+							hkVector4_s0111_87d0 side0;
+							hkVector4_s0111_87d0 side1;
+							side0.x = v0.x - v1.x;
+							side0.y = v0.y - v1.y;
+							side0.z = v0.z - v1.z;
+							side1.x = v2.x - v1.x;
+							side1.y = v2.y - v1.y;
+							side1.z = v2.z - v1.z;
+							hkVector4_s0111_87d0& normal = normals.expandOne();
+							normal.setCross(side0, side1);
+							normal.normalize3();
+							edge = &edges[edges[edge->m_next].m_twin];
+						} while (edge != start);
 					}
-					if (flat)
+				}
+				if (normals.getSize() > 0)
+				{
+					hkVector4_s0111_87d0 average;
+					average.setZero4();
 					{
-						vert.w = DAT_01485720;
-						changed = true;
+						for (int k = 0; k < normals.getSize(); k++)
+							average.add4(normals[k]);
+					}
+					const float len2 = average.lengthSquared3();
+					if (len2 > tol.m_coplanarTol)
+					{
+						average.normalize3();
+						hkBool_s0111_87d0 isFlat = true;
+						for (int k = 0; k < normals.getSize(); k++)
+						{
+							if (average.dot3(normals[k]) < 1.0f - tol.m_coplanarTol)
+							{
+								isFlat = false;
+								break;
+							}
+						}
+						if (isFlat)
+						{
+							verts[v].w = 1.0f;
+							changed = true;
+						}
 					}
 				}
 			}

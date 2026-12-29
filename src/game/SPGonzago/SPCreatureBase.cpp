@@ -14375,99 +14375,156 @@ uint32_t cSPCreatureBase_s00c1_7350::GetBodyPartIndex(uint32_t kind, uint32_t in
     return result;
 }
 
+// ---- helpers for 0x00c175d0 ----
+namespace BodyReach {
+// The creature body again: the function reads its animated creature twice in a row.
+struct BodyView {
+    char        mPad000[0x17c];
+    cBodyAnim*  mpCreature;                                    // +0x17c
+    __forceinline cBodyAnim* Creature() const { return mpCreature; }
+};
+__forceinline const cAnimPartInstance& PartOf(cAnimPartSet* set, uint32_t part) { return set->mpParts[part]; }
+__forceinline cSPVector3 WorkspaceOrigin(cBodyAnim* creature, uint32_t part)
+{
+    return (((CA::Creature*)creature)->*(cSPVector3 (CA::Creature::*)(uint32_t))&CA::Creature::get_workspace_origin)(part);
+}
+// The creature whose parts are tested.
+struct ReachCreature : cSPCreatureBase_s00c1_7350 {};
+__forceinline int32_t FirstPart(int32_t part) { return part > -1 ? part : 0; }
+__forceinline cSPVector3 Rotated(const cSPVector3& v, const cMatrix3& r)
+{
+    return cSPVector3(r.m[0] * v.x + r.m[6] * v.z + r.m[3] * v.y, r.m[1] * v.x + r.m[7] * v.z + r.m[4] * v.y, r.m[2] * v.x + r.m[8] * v.z + r.m[5] * v.y);
+}
+__forceinline cSPVector3 Offset(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+__forceinline float SquaredLength(const cSPVector3& v) { return v.y * v.y + v.z * v.z + v.x * v.x; }
+// Moves a point from the creature's space to the world.
+__forceinline cSPVector3 MovePoint(const cSPTransform_s00c1_7350& t, cSPVector3& p)
+{
+    if (t.mFlags & 2) {
+        const cSPVector3 turned = Rotated(p, t.mRot);
+        p.x = turned.x;
+        p.y = turned.y;
+        p.z = turned.z;
+    }
+    p.x *= t.mScale;
+    p.y *= t.mScale;
+    p.z *= t.mScale;
+    return cSPVector3(t.mOffset.x + p.x, t.mOffset.y + p.y, t.mOffset.z + p.z);
+}
+__forceinline cSPVector3 MovedPoint(const cSPTransform_s00c1_7350& t, const cSPVector3& point)
+{
+    cSPVector3 p = point;
+    if (t.mFlags & 2) {
+        const cSPVector3 turned = Rotated(p, t.mRot);
+        p.x = turned.x;
+        p.y = turned.y;
+        p.z = turned.z;
+    }
+    const float scale = t.mScale;
+    p.x *= scale;
+    p.y *= scale;
+    p.z *= scale;
+    p.x += t.mOffset.x;
+    p.y += t.mOffset.y;
+    p.z += t.mOffset.z;
+    return p;
+}
+__forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r(a);
+    r.z -= b.z;
+    r.y -= b.y;
+    r.x -= b.x;
+    return r;
+}
+__forceinline float SafeSquaredLength(const cSPVector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    sum += 1e-8f;
+    return sum;
+}
+__forceinline cSPVector3 Times(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+__forceinline cSPVector3 Direction(const cSPVector3& v)
+{
+    const float length = (float)sqrt(SafeSquaredLength(v));
+    return Times(v, 1.0f / length);
+}
+__forceinline cSPVector3 Scaled(const cSPVector3& v, const float& s)
+{
+    const float y = s * v.y;
+    const float z = s * v.z;
+    const float x = s * v.x;
+    return cSPVector3(x, y, z);
+}
+__forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b)
+{
+    const float y = b.y + a.y;
+    const float z = b.z + a.z;
+    const float x = b.x + a.x;
+    return cSPVector3(x, y, z);
+}
+}
+
 // @ 0x00c175d0
+// Whether one of the creature's body parts (or the given one) reaches a point. Writes where that part is, or for one
+// that does not reach the point the place on its surface that is nearest.
 bool cSPCreatureBase_s00c1_7350::CanReachPointWithBodyPart(cSPTransform_s00c1_7350* transform, const float* point, uint32_t kind, int32_t part, float* outPos, uint8_t* outHit, float radiusAdd)
 {
     uint32_t parts[255];
     int32_t count = (int32_t)QueryCreatureBodyParts(this, (int32_t)kind, parts, 255);
-    if (count <= 0 || part > count) {
-        if (outHit != 0) {
-            *outHit = 0;
+    if (count > 0 && part <= count) {
+        cSPVector3 local;
+        local.x = point[0];
+        local.y = point[1];
+        local.z = point[2];
+        transform->BackTransformPoint((cVector3*)&local);
+
+        int32_t i = 0;
+        if (part > -1) {
+            i = part;
+            count = part + 1;
+        }
+        for (; i < count; ++i) {
+            const uint32_t& index = parts[i];
+            const cAnimPartInstance* const info = &((BodyReach::ReachCreature*)this)->mBody->mAnim->mpAnimSet->mpParts[index];
+            cSPVector3 origin = BodyReach::WorkspaceOrigin(((BodyReach::BodyView*)((BodyReach::ReachCreature*)this)->mBody)->Creature(), index);
+            const cSPVector3 apart = BodyReach::Offset(origin, local);
+            const float squared = BodyReach::SquaredLength(apart);
+            const float radius = ((BodyReach::ReachCreature*)this)->mBody->mAnim->mScale * info->mRadius;
+            if (squared < radius * radius + radiusAdd) {
+                if (outPos != 0 && outHit != 0) {
+                    *(RwVector3*)outPos = (const RwVector3&)BodyReach::MovePoint(*transform, origin);
+                    *outHit = 1;
+                }
+                return true;
+            }
+        }
+
+        if (outPos != 0 && outHit != 0) {
+            const int32_t first = BodyReach::FirstPart(part);
+            const cAnimPartInstance* const info = &BodyReach::PartOf(((BodyReach::BodyView*)((BodyReach::ReachCreature*)this)->mBody)->Creature()->mpAnimSet, parts[first]);
+            cSPVector3 origin = BodyReach::WorkspaceOrigin(((BodyReach::ReachCreature*)this)->mBody->mAnim, parts[first]);
+            const float radius = ((BodyReach::ReachCreature*)this)->mBody->mAnim->mScale * info->mRadius;
+            const cSPVector3 direction = BodyReach::Direction(BodyReach::Difference(origin, local));
+            const cSPVector3 reach = BodyReach::Scaled(direction, radius);
+            const cSPVector3 surface = BodyReach::Sum(reach, local);
+            const cSPVector3 moved = BodyReach::MovedPoint(*transform, surface);
+            *(RwVector3*)outPos = (const RwVector3&)moved;
+            *outHit = 1;
         }
         return false;
     }
-
-    cVector3 local;
-    local.x = point[0];
-    local.y = point[1];
-    local.z = point[2];
-    transform->BackTransformPoint(&local);
-
-    int32_t start = 0;
-    int32_t end = count;
-    if (part >= 0) {
-        start = part;
-        end = part + 1;
-    }
-
-    for (int32_t i = start; i < end; ++i) {
-        uint32_t partId = parts[i];
-        cBodyAnim* anim = mBody->mAnim;
-        cAnimPartSet* set = anim->mpAnimSet;
-        cAnimPartInstance* partData = &set->mpParts[partId];
-        cVector3 origin;
-        ((CA::Creature*)anim)->get_workspace_origin((CA::Vec3*)&origin.x, (int)partId);
-        float radius = anim->mScale * partData->mRadius;
-        float dx = origin.x - local.x;
-        float dy = origin.y - local.y;
-        float dz = origin.z - local.z;
-        if (radius * radius + radiusAdd > dz * dz + dy * dy + dx * dx) {
-            float vx = origin.x;
-            float vy = origin.y;
-            float vz = origin.z;
-            if (transform->mFlags & 2) {
-                float nx = transform->mRot.m[6] * vz + transform->mRot.m[3] * vy
-                         + transform->mRot.m[0] * vx;
-                float ny = transform->mRot.m[7] * vz + transform->mRot.m[4] * vy
-                         + transform->mRot.m[1] * vx;
-                float nz = transform->mRot.m[8] * vz + transform->mRot.m[5] * vy
-                         + transform->mRot.m[2] * vx;
-                vx = nx;
-                vy = ny;
-                vz = nz;
-            }
-            if (outPos != 0 && outHit != 0) {
-                outPos[0] = transform->mOffset.x + vx * transform->mScale;
-                outPos[1] = transform->mOffset.y + vy * transform->mScale;
-                outPos[2] = transform->mOffset.z + vz * transform->mScale;
-                *outHit = 1;
-            }
-            return true;
-        }
-    }
-
-    if (outPos != 0 && outHit != 0) {
-        uint32_t partId = parts[(part < 0) ? 0 : part];
-        cBodyAnim* anim = mBody->mAnim;
-        cAnimPartSet* set = anim->mpAnimSet;
-        cAnimPartInstance* partData = &set->mpParts[partId];
-        cVector3 origin;
-        ((CA::Creature*)anim)->get_workspace_origin((CA::Vec3*)&origin.x, (int)partId);
-        float radius = anim->mScale * partData->mRadius;
-        float dx = origin.x - local.x;
-        float dy = origin.y - local.y;
-        float dz = origin.z - local.z;
-        float len = (float)(1.0 / sqrt((double)dz * dz + (double)dy * dy
-                                       + (double)dx * dx + (double)kEps));
-        float vx = local.x + (len * dx) * radius;
-        float vy = local.y + (len * dy) * radius;
-        float vz = local.z + (len * dz) * radius;
-        if (transform->mFlags & 2) {
-            float nx = transform->mRot.m[6] * vz + transform->mRot.m[3] * vy
-                     + transform->mRot.m[0] * vx;
-            float ny = transform->mRot.m[1] * vx + transform->mRot.m[7] * vz
-                     + transform->mRot.m[4] * vy;
-            float nz = transform->mRot.m[2] * vx + transform->mRot.m[8] * vz
-                     + transform->mRot.m[5] * vy;
-            vx = nx;
-            vy = ny;
-            vz = nz;
-        }
-        outPos[0] = transform->mOffset.x + vx * transform->mScale;
-        outPos[1] = transform->mOffset.y + vy * transform->mScale;
-        outPos[2] = transform->mOffset.z + vz * transform->mScale;
-        *outHit = 1;
-    }
+    if (outHit != 0)
+        *outHit = 0;
     return false;
 }
 
@@ -19289,7 +19346,7 @@ void cSPCreatureBase::FUN_00c213d0(int nElapsed)
 // @ 0x00c1e750  (source: match/slices/s00c1e750/s00c1e750.cpp)
 // @ 0x00c21260  (source: match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c213d0  (source: match/slices/s00c21090/s00c21090.cpp)
-// @ 0x00c214a0  (source: match/slices/s00c21090/s00c21090.cpp)
+// @ 0x00c214a0  (source in match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c21bf0  (source: match/slices/s00c21090/s00c21090.cpp)
 
 // @ 0x00c19e30

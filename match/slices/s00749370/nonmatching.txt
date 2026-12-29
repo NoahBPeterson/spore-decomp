@@ -1,1 +1,0 @@
-00749370  1884  Complete cModelWorld closest-segment-hit query (flags /O2 /MD /Gy /TP /arch:SSE /GS-); inst1/inst2 Trace calls tail-merged, register allocation differs

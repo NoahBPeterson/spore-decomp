@@ -5346,11 +5346,12 @@ void cSPUIAssetBrowser_s0064_9f60::Update()
         return;
     if (!mField29 && ((State*)SP::SporeGuide())->mField1C)
         return;
-    // Retail tests the pointer a second time after the two flags. Written as an unsigned compare here, which keeps
-    // that second test (as `ja` where retail has `jne`: the one differing instruction).
-    void* p = mpFieldBC;
-    if (p != 0 && (mField234 || mField1C8) && (uint32_t)p > 0)
-        return;
+    if (mpFieldBC != 0 && (mField234 || mField1C8)) {
+        void* p = mpFieldBC;  // tested a second time, as retail does
+        _ReadWriteBarrier();
+        if (p != 0)
+            return;
+    }
 
     bool v;
     if (mField29 && ((State*)SP::AssetBrowser())->mField1C)

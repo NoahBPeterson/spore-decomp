@@ -18150,7 +18150,6 @@ bool LOUNGE_memory_block::JoinGroup(cSPCreatureBase_s00d8_d820* creature, Lounge
     return true;
 }
 
-void*  __cdecl FUN_00d82040(void* creature, int onlyGuard); // 0x00d82040  FindGuardOrLoungeGroup
 
 static __forceinline ::cSPVector3 Difference(const ::cSPVector3& a, const ::cSPVector3& b)
 {
@@ -18162,31 +18161,36 @@ static __forceinline ::cSPVector3 Difference(const ::cSPVector3& a, const ::cSPV
 }
 
 // @ 0x00d8db70
-bool __cdecl FUN_00d8db70(void* p1, void* p2, void* p3, void* p4, int onlyGuard, LOUNGE_memory_block* block, void** iter)
+namespace SP {
+// Joins the lounge (or guard) group handed over by the trigger, or the nearest one, and walks to a spot in it; in a
+// tribe's group the creature faces away from the herd's centre.
+bool LOUNGE_Activate(cSPCreatureBase_s00d8_d820* creature, void*, void*, void*, int onlyGuard, LOUNGE_memory_block* block, LoungeGroup** trigger)
 {
-    (void)p2; (void)p3; (void)p4;
-    cSPCreatureBase_s00d8_d820* cr = (cSPCreatureBase_s00d8_d820*)p1;
-    LoungeGroup* g = (LoungeGroup*)*iter;
+    LoungeGroup* group = *trigger;
     block->mbOnlyGuard = (onlyGuard != 0);
-    if (g == 0 || ((TextRunIterator*)g)->AtBegin())
-        g = (LoungeGroup*)FUN_00d82040(p1, block->mbOnlyGuard);
-    if (g != 0 && block->JoinGroup(cr, g)) {
+    bool findGroup = true;
+    if (group != 0)
+        findGroup = ((TextRunIterator*)group)->AtBegin();
+    if (findGroup)
+        group = (LoungeGroup*)FindGuardOrLoungeGroup((cSPCreatureBase_s00d8_1940*)creature, block->mbOnlyGuard);
+    if (group != 0 && block->JoinGroup(creature, group)) {
         block->mAnimHandle = 0;
-        if (g->mTag == 0x4472a59) {
+        if (group->mTag == 0x4472a59) {
             float3 vFacing;
-            cr->MoveToPointAndFacingAtSpeed(
-                2, &block->mMyPosition,
-                SP::normalized_safe(&vFacing, &Difference((const ::cSPVector3&)block->mMyPosition,
-                                                          (const ::cSPVector3&)*cr->FUN_00c04590()->GetPosition())),
-                cr->mLoco.Slot74() * 0.5f, cr->mLoco.Slot74());
+            ((::cSPCreatureBase_s00c1_bad0*)creature)->MoveToPointAndFacingAtSpeed(
+                (void*)2, (::Vec3f*)&block->mMyPosition,
+                (::Vec3f*)SP::normalized_safe(&vFacing, &Difference((const ::cSPVector3&)block->mMyPosition,
+                                                                    (const ::cSPVector3&)*creature->FUN_00c04590()->GetPosition())),
+                creature->mLoco.Slot74() * 0.5f, creature->mLoco.Slot74());
             return true;
         }
-        ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&block->mMyPosition,
-                                                                cr->mLoco.Slot74() * 0.5f, cr->mLoco.Slot74());
+        ((::cSPCreatureBase_s00c1_bad0*)creature)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&block->mMyPosition,
+                                                                      creature->mLoco.Slot74() * 0.5f, creature->mLoco.Slot74());
         return true;
     }
     return false;
 }
+}  // namespace SP
 
 // @ 0x00d8dcc0
 namespace SP {

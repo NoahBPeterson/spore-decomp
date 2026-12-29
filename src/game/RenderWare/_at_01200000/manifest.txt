@@ -114,3 +114,4 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?FUN_012023f0@@YAXPBUSPMeshFrame@@IPBU__m128@@PAUSegVolume@@@Z  012023f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?BuildFrame@cPickQueryItem_540@@QBEXPAUSPMeshFrame@@PBX@Z  01202ca0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?BuildBoxContactFeature@@YAXPBUObbFrame@@HPBU__m128@@PAUFeatureOut@@@Z  01207630  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?addEdge@hkUnionFind@@QAEXHH@Z  01209540  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

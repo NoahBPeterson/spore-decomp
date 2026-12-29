@@ -117,3 +117,4 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadAbilityList@@YG_NPAVIStream@IO@EA@@PADPAX@Z  007679f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /GS-
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Start@AsyncReqRasterChain@@QAE_NPAUJobRef@@@Z  007677c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?BuildArena@cGraphicsResourceFactory_s0076_3cb0@SP@@QAE_NPAUStm7@@PAURegistry@@PBUV3u@@@Z  00764ce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?PNGWriteCallback@@YG_NPAUPngArg@@@Z$0  01212f30  /Ob2 /Oi /Oy /MD /EHsc /TP /GS- /Isrc/game/include

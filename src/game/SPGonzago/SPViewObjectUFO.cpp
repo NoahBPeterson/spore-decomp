@@ -3328,42 +3328,40 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
 // @ 0x00e9a7c0
 bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
 {
-    if (interfaceId != 0x604c6f4) {
-        if (interfaceId != 0x6834927)
-            return false;
-    } else {
-        // "the UFO moved": copy the live transform's scale onto the view and bump its counter
-        cSpatialObject_s00e9_a7c0* pTarget = Parent()->v2c();
-        cSPGameDataUFO* ufo = Parent()->mpObject
-                            ? (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403) : 0;
-        pTarget->mTransformScale = ufo->mTransform.GetScale();
-        pTarget->mChangeCount++;
-        return true;
+    switch (interfaceId) {
+    case 0x604c6f4: {
+        // the UFO moved: the view takes over the scale of its transform
+        cSpatialObject_s00e9_a7c0* target = Parent()->v2c();
+        cSPGameDataUFO* ufo = Parent()->mpObject ? (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403) : 0;
+        target->mTransformScale = ufo->mTransform.GetScale();
+        target->mChangeCount++;
+        break;
     }
-
-    // "send the UFO transform to the glow effect"
-    if (Parent()->mpObject == 0)
-        return true;
-    cSPGameDataUFO* ufo = (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403);
-    if (ufo == 0 || ufo->mMode != 0)
-        return true;
-
-    AutoRef<IEffect_s00e9_a7c0> effect;
-    ((IEffectsManager*)SP::EffectsManager())->CreateEffect(0xbb1ceb80, 0, effect.AsPointer());
-    if (effect.mpObject == 0)
-        return true;
-
-    XformMsg_s00e9_a7c0 msg;
-    msg.SetTarget(ufo->mTransform.GetPosition());
-    Matrix33T matrix;
-    SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)matrix, *ufo->mTransform.GetOrientation());
-    msg.mScale = ufo->mTransform.GetScale();
-    msg.mVersion++;
-    msg.mMatrix = matrix;
-    msg.mFlags |= 2;
-    msg.mVersion++;
-    effect.mpObject->SendMessage(&msg);
-    effect.mpObject->v08(0);
+    case 0x6834927: {
+        // start the glow effect at the UFO
+        cSPGameDataUFO* ufo = Parent()->mpObject ? (cSPGameDataUFO*)Parent()->mpObject->Cast(0xb033b403) : 0;
+        if (ufo != 0 && ufo->mMode == 0) {
+            AutoRef<IEffect_s00e9_a7c0> effect;
+            ((IEffectsManager*)SP::EffectsManager())->CreateEffect(0xbb1ceb80, 0, effect.AsPointer());
+            if (effect.mpObject != 0) {
+                XformMsg_s00e9_a7c0 msg;
+                msg.SetTarget(ufo->mTransform.GetPosition());
+                Matrix33T matrix;
+                SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)matrix, *ufo->mTransform.GetOrientation());
+                msg.mScale = ufo->mTransform.GetScale();
+                msg.mVersion++;
+                msg.mMatrix = matrix;
+                msg.mFlags |= 2;
+                msg.mVersion++;
+                effect.mpObject->SendMessage(&msg);
+                effect.mpObject->v08(0);
+            }
+        }
+        break;
+    }
+    default:
+        return false;
+    }
     return true;
 }
 

@@ -2,3 +2,5 @@
 ../src/game/UTFSpore_Win32/EATextSquish.cpp  ??0ClusterFit@@QAE@PBVColourSet@@@Z  008a5ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextSquish.cpp  ?FUN_008a5880@@YAXPBVVec3_s008a_5700@@0PBEPAX@Z  008a5880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextSquish.cpp  ?WriteColourBlock@@YAXHHPAEPAX@Z  008a4990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextSquish.cpp  ?FitGlyph@ColorFit_s008a7400@@QAEXPAX@Z  008a7400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextSquish.cpp  ?FUN_008a4900@@YIIPBM@Z  008a4900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

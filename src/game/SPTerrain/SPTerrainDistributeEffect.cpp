@@ -392,6 +392,8 @@ class cDistGrid { public:
     void ReleaseSlots();
     void SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
                      int level, int face, int x, int y);
+    void SetupDistributeParams(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
+                               int levelSize, int face, int x, int y);   // inlined into SetupEffect
     void Stop();
     void RefreshCell(cCell* cell, int level, int face, int x, int y, int z);
     __declspec(noinline) void UpdateTypesUp(int level, int face, int x0, int y0, int x1, int y1);
@@ -662,37 +664,20 @@ void cTerrainDistributeEffect::SetIsVisible(char visible)
 }
 
 // ================================================================= 0x00f64290
-// @ 0x00f64290
-void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
-                            int level, int face, int x, int y)
+// Source of the subdivision transform, handed to the effect as kParamSubdivOwner.
+class cSubdivOwner_s : public COM::IUnknown32_s00f65070, public RefCountBase_s { public:
+    cSubdivOwner_s(int type, cTransform_s* t) : mSourceType(type), mSourceTransform(t) {}
+    virtual ~cSubdivOwner_s() {}
+    virtual int AddRef() { return ++mRefCount; }
+    virtual int Release() { if (--mRefCount > 0) return mRefCount; delete this; return 0; }
+    virtual void* AsInterface(uint32_t) { return 0; }
+    int mSourceType;
+    cTransform_s* mSourceTransform;
+};
+
+__forceinline void cDistGrid::SetupDistributeParams(const cCellEffectInfo& info, cIVisualEffect_s* effect,
+                                                    const cCell& cell, int levelSize, int face, int x, int y)
 {
-    int levelSize = 1 << level;
-    float invLevelSize = 1.0f / (float)levelSize;
-    float cellSize = invLevelSize * 2.0f;
-
-    cTransform_s transform;
-    float height = (float)cell.mMaxHeight * mHeightRange16 + mHeightBase;
-    transform.SetTranslation(cell.mDirection * height);
-    transform.SetScale(transform.GetScale() * invLevelSize);
-    effect->SetSourceTransform(transform);
-
-    struct cSubdivWindow { Vector3 mOffset; Vector3 mScale; } window;
-    float center = (float)(levelSize - 1) * 0.5f;
-    window.mOffset.x = ((float)x - center) * cellSize;
-    window.mOffset.y = ((float)y - center) * cellSize;
-    window.mOffset.z = (float)face;
-    window.mScale.x = invLevelSize;
-    window.mScale.y = invLevelSize;
-    window.mScale.z = invLevelSize;
-    effect->SetFloatParams(cIVisualEffect_s::kParamSubdivWindow, (const float*)&window, 6);
-
-    struct cSubdivOwner_s : cRefCounted_s {
-        int mSourceType; cTransform_s* mSourceTransform;
-        cSubdivOwner_s(int type, cTransform_s* t) : mSourceType(type), mSourceTransform(t) {}
-    };
-    effect->SetUnknownParam(cIVisualEffect_s::kParamSubdivOwner,
-        new ("Swarm", 0, 0, 0, 0) cSubdivOwner_s(6, &mSourceTransform));
-
     int distID[2];
     int cellsPerFace = levelSize * levelSize;
     distID[0] = face * cellsPerFace + x + y * levelSize;
@@ -798,21 +783,27 @@ void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effec
 
     int type = 0;
     for (int row = 0; row < 3; row++) {
-        int slot = row;
+        int count = 0;
         for (int i = 0; i < 3; i++, type++) {
             if (cell.mTypeMask & (1 << type)) {
                 const cTerrainDistributeInfo_s::cTypeInfo& typeInfo = mDistInfo->mTypeInfo[type];
+                const int slot = row + count * 3;
+                count++;
                 for (int j = 0; j < kNumResourceTypes; j++) {
-                    overrides->mOverrides[slot * kNumResourceTypes + j].mID = typeInfo.mResourceIDs[j];
-                    overrides->mOverrides[slot * kNumResourceTypes + j].mSet = (slot + 1) * 10 + j;
+                    EA::Swarm::cResourceOverride_s00f64290& entry = overrides->mOverrides[slot * kNumResourceTypes + j];
+                    entry.mID = typeInfo.mResourceIDs[j];
+                    entry.mSet = (slot + 1) * 10 + j;
                 }
                 sizes[slot][0][0] = typeInfo.mSpriteScale;
                 sizes[slot][1][0] = typeInfo.mSpriteScale;
-                for (int j = 0; j < 4; j++) {
-                    heights[slot][j][0] = typeInfo.mMinEmitMap;
-                    heights[slot][j][1] = typeInfo.mMaxEmitMap;
-                }
-                slot += 3;
+                heights[slot][0][0] = typeInfo.mMinEmitMap;
+                heights[slot][0][1] = typeInfo.mMaxEmitMap;
+                heights[slot][1][0] = typeInfo.mMinEmitMap;
+                heights[slot][1][1] = typeInfo.mMaxEmitMap;
+                heights[slot][2][0] = typeInfo.mMinEmitMap;
+                heights[slot][2][1] = typeInfo.mMaxEmitMap;
+                heights[slot][3][0] = typeInfo.mMinEmitMap;
+                heights[slot][3][1] = typeInfo.mMaxEmitMap;
             }
         }
     }
@@ -820,6 +811,36 @@ void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effec
     effect->SetUnknownParam(cIVisualEffect_s::kParamResourceOverrides, overrides);
     effect->SetFloatParams(cIVisualEffect_s::kParamHeightRange, &heights[0][0][0], 9 * 4 * 3);
     effect->SetFloatParams(cIVisualEffect_s::kParamDistributeSizeScale, &sizes[0][0][0], 9 * 2 * 2);
+}
+
+// @ 0x00f64290
+void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
+                            int level, int face, int x, int y)
+{
+    int levelSize = 1 << level;
+    float invLevelSize = 1.0f / (float)levelSize;
+    float cellSize = invLevelSize * 2.0f;
+
+    cTransform_s transform;
+    float height = (float)cell.mMaxHeight * mHeightRange16 + mHeightBase;
+    transform.SetTranslation(cell.mDirection * height);
+    transform.SetScale(transform.GetScale() * invLevelSize);
+    effect->SetSourceTransform(transform);
+
+    struct cSubdivWindow { Vector3 mOffset; Vector3 mScale; } window;
+    float center = (float)(levelSize - 1) * 0.5f;
+    window.mOffset.x = ((float)x - center) * cellSize;
+    window.mOffset.y = ((float)y - center) * cellSize;
+    window.mOffset.z = (float)face;
+    window.mScale.x = invLevelSize;
+    window.mScale.y = invLevelSize;
+    window.mScale.z = invLevelSize;
+    effect->SetFloatParams(cIVisualEffect_s::kParamSubdivWindow, (const float*)&window, 6);
+
+    effect->SetUnknownParam(cIVisualEffect_s::kParamSubdivOwner,
+        new ("Swarm", 0, 0, 0, 0) cSubdivOwner_s(6, &mSourceTransform));
+
+    SetupDistributeParams(info, effect, cell, levelSize, face, x, y);
 }
 
 // ================================================================= 0x00f65070

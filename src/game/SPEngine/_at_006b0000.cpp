@@ -994,6 +994,8 @@ void Basis3::SetFromMatrix(const Matrix44Rows& source)
 #include "cSPMatrix4.h"
 inline cSPVector3 Scaled(const cSPVector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 inline void SetAxis(rw::math::fpu::Vector4Template<float, 0>& axis, const cSPVector3& v) { axis.x = v.x; axis.y = v.y; axis.z = v.z; }
+// Like an inlined operator=: the returned reference decides where cl puts the address of the source.
+inline cSPVector3& AssignVector(cSPVector3& destination, const cSPVector3& source) { destination = source; return destination; }
 extern const float gOne_1485720;   // 1.0f
 // @ 0x006b9440
 void BasisM::Build(float* out)
@@ -1003,7 +1005,7 @@ void BasisM::Build(float* out)
     SetAxis(matrix.xAxis, Scaled((const cSPVector3&)self.mRotation.xAxis, self.mScale));
     SetAxis(matrix.yAxis, Scaled((const cSPVector3&)self.mRotation.yAxis, self.mScale));
     SetAxis(matrix.zAxis, Scaled((const cSPVector3&)self.mRotation.zAxis, self.mScale));
-    (cSPVector3&)matrix.wAxis = self.mTranslation;
+    AssignVector((cSPVector3&)matrix.wAxis, self.mTranslation);
     matrix.xAxis.w = 0.0f;
     matrix.yAxis.w = 0.0f;
     matrix.zAxis.w = 0.0f;

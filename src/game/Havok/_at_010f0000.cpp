@@ -1154,15 +1154,19 @@ struct hkProcessCdPoint_s010f_d4c0 {
     unsigned short   m_pad22;            // +0x22
     unsigned int     m_pad24[3];         // +0x24
 };
-struct hkPendingContact {
-    void*                m_entry;     // +0x0
-    hkProcessCdPoint_s010f_d4c0**   m_contact;   // +0x4
-    void*                m_agentData; // +0x8
+struct hkPotentialContact {
+    hkProcessCdPoint_s010f_d4c0* m_firstFreeContactPoint;   // +0x0
+    void*                        m_entry;                   // +0x4
+    void*                        m_agentData;               // +0x8
+};
+struct hkPotentialInfo {
+    hkPotentialContact*           m_firstFreePotentialContact;   // +0x0
+    hkProcessCdPoint_s010f_d4c0** m_representativeContact;       // +0x4
 };
 struct hkProcessCollisionOutput_s010f_d4c0 {
     hkProcessCdPoint_s010f_d4c0* m_firstFreeContactPoint;   // +0x0
     unsigned int      m_pad[0xc0f];
-    hkPendingContact* m_potentialContacts;       // +0x3040
+    hkPotentialInfo*  m_potentialContacts;       // +0x3040
 };
 struct hkCollisionInput_s010f_d4c0;
 class hkContactMgr_s010f_d4c0 {
@@ -1170,7 +1174,7 @@ public:
     virtual void v00();
     virtual void v04();
     virtual hkContactPointId addContactPoint(const hkCdBody_s010f_d4c0& a, const hkCdBody_s010f_d4c0& b,
-                                             const hkCollisionInput_s010f_d4c0& input, hkProcessCdPoint_s010f_d4c0& cp);  // +0x08
+                                             const hkCollisionInput_s010f_d4c0& input, const hkContactPoint_s010f_3460& cp);  // +0x08
     virtual hkInt32 reserveContactPoints(hkInt32 n);                                               // +0x0c
     virtual void removeContactPoint(hkContactPointId id);                                          // +0x10
 };
@@ -1206,19 +1210,13 @@ struct hkAgentEntry_s010f_d4c0 {
     unsigned char m_size;              // +0x3
     unsigned int  m_userData;          // +0x4
 };
-class hkCapsuleShape {
+class hkCapsuleShape : public hkShape_s010f_d4c0 {
 public:
-    virtual void v00(); virtual void v04(); virtual int getType() const; virtual void v0c();
-    unsigned int m_pad[2];      // +0x4, +0x8
-    float        m_radius;      // +0xc
-    hkVector4_s010f_d4c0    m_vertex[2];   // +0x10, +0x20
+    hkVector4_s010f_d4c0    m_vertex[2];   // +0x10
 };
-class hkTriangleShape {
+class hkTriangleShape : public hkShape_s010f_d4c0 {
 public:
-    virtual void v00(); virtual void v04(); virtual int getType() const; virtual void v0c();
-    unsigned int m_pad[2];      // +0x4, +0x8
-    float        m_radius;      // +0xc
-    hkVector4_s010f_d4c0    m_vertex[3];   // +0x10, +0x20, +0x30
+    hkVector4_s010f_d4c0    m_vertex[3];   // +0x10
 };
 class hkBoxBoxManifold_s010ec0a0 {
 public:
@@ -1241,8 +1239,15 @@ public:
 };
 class hkBoxBoxManifold_s0110_b3a0;
 class hkBoxBoxCollisionDetection_s0110_b3a0 { public: void calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const; };   // 0x0110b3a0
-template <class V>
-static __forceinline void hkVectorCopy4(V& self, const V& a) { self.x = a.x; self.y = a.y; self.z = a.z; self.w = a.w; }
+template <class V, class W>
+static __forceinline void hkVectorCopy4(V& self, const W& a) { self.x = a.x; self.y = a.y; self.z = a.z; self.w = a.w; }
+static __forceinline void hkTransformCopy(hkTransform_s010f_d4c0& self, const hkTransform_s010f_d4c0& a)
+{
+    hkVectorCopy4(self.m_rotation.c0, a.m_rotation.c0);
+    hkVectorCopy4(self.m_rotation.c1, a.m_rotation.c1);
+    hkVectorCopy4(self.m_rotation.c2, a.m_rotation.c2);
+    hkVectorCopy4(self.m_translation, a.m_translation);
+}
 template <class V>
 static __forceinline void hkSetAddScalar4(V& self, float r, const V& a) { self.x = r + a.x; self.y = r + a.y; self.z = r + a.z; self.w = r + a.w; }
 template <class V>
@@ -1315,9 +1320,22 @@ public:
 };
 extern "C" void     __cdecl hkCollideCapsuleUtilManifoldCapsVsTriangle(const hkVector4_s010f_d4c0* capSegment, float capRadius,
                                                                       const hkVector4_s010f_d4c0* triangle, float triRadius,
-                                                                      const hkVector4_s010f_d4c0* scaleAndNormal,
-                                                                      float extraRadius, int singleCheck,
-                                                                      void* out);                          // 0x01107270
+                                                                      const void* triangleCache,
+                                                                      float maxDistance, int singleCheck,
+                                                                      hkContactPoint_s010f_3460* out);     // 0x01107270
+// The point `in` under the transform `t`; x, y and z are the caller's.
+#define HK_TRANSFORM_POINT(out, t, in)                                                                                       \
+    x = in.x;                                                                                                                \
+    y = in.y;                                                                                                                \
+    z = in.z;                                                                                                                \
+    out.x = t.m_rotation.c0.x * x + t.m_rotation.c1.x * y + t.m_rotation.c2.x * z + t.m_translation.x;                       \
+    out.y = t.m_rotation.c0.y * x + t.m_rotation.c1.y * y + t.m_rotation.c2.y * z + t.m_translation.y;                       \
+    out.z = t.m_rotation.c0.z * x + t.m_rotation.c1.z * y + t.m_rotation.c2.z * z + t.m_translation.z;                       \
+    out.w = 0.0f
+struct hkCapsuleTriangleCache3 {
+    hkContactPointId m_contactPointId[4];   // +0x0
+    unsigned int     m_triangleCache[6];    // +0x8
+};
 extern "C" void     __cdecl hkCapsuleTriangleAgent3_destroy(hkAgentEntry_s010f_d4c0* entry, void* agentData,
                                                             hkContactMgr_s010f_d4c0* mgr);                                // 0x010fd0e0
 namespace mig_s010fc700 {
@@ -1360,13 +1378,6 @@ struct hkAgent3Input;
 struct hkAgentEntry_s010ff6d0;
 void* hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry_s010ff6d0* entry, void* cache);   // 0x010ff820
 }
-#define HK_TIMER_CMD(name) do { \
-    void* end_ = TlsGetValue(g_hkMonitorStreamEndTls); \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_) { \
-        unsigned int* c_ = (unsigned int*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
-        c_[0] = (unsigned int)(name); \
-        c_[1] = (unsigned int)__rdtsc(); \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3); } } while (0)
 // ---- items of slice s010fd4c0 end
 
 // ---- items of slice s010fdf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2527,163 +2538,97 @@ template <> void hkArray_s010f_add0<hkClass*>::insertAt(int index, const hkArray
 // @ 0x010fd4c0
 void* __cdecl hkCapsuleTriangleAgent3_process(const hkAgent3ProcessInput& input, hkAgentEntry_s010f_d4c0* entry, void* agentData, hkVector4_s010f_d4c0* separatingNormal, hkProcessCollisionOutput_s010f_d4c0& result)
 {
-    HK_TIMER_CMD("TtCapsTri3");
+    hkTimerCommand("TtCapsTri3");
 
-    const hkCdBody_s010f_d4c0* bodyA = input.m_bodyA;
-    const hkCdBody_s010f_d4c0* bodyB = input.m_bodyB;
-    const hkCapsuleShape*  capsule  = (const hkCapsuleShape*)bodyA->m_shape;
-    const hkTriangleShape* triangle = (const hkTriangleShape*)bodyB->m_shape;
-    const hkTransform_s010f_d4c0* wTa = bodyA->m_motion;
-    const hkTransform_s010f_d4c0* wTb = bodyB->m_motion;
-
-    // capsule segment endpoints in world space
-    hkVector4_s010f_d4c0 capSegment[2];
-    capSegment[0].x = wTa->m_rotation.c0.x * capsule->m_vertex[0].x
-                    + (wTa->m_rotation.c0.y * capsule->m_vertex[0].y
-                       + wTa->m_rotation.c0.z * capsule->m_vertex[0].z) + wTa->m_translation.x;
-    capSegment[0].y = wTa->m_rotation.c1.x * capsule->m_vertex[0].x
-                    + (wTa->m_rotation.c1.y * capsule->m_vertex[0].y
-                       + wTa->m_rotation.c1.z * capsule->m_vertex[0].z) + wTa->m_translation.y;
-    capSegment[0].z = wTa->m_rotation.c2.x * capsule->m_vertex[0].x
-                    + (wTa->m_rotation.c2.y * capsule->m_vertex[0].y
-                       + wTa->m_rotation.c2.z * capsule->m_vertex[0].z) + wTa->m_translation.z;
-    capSegment[0].w = 0.0f;
-    capSegment[1].x = wTa->m_rotation.c0.x * capsule->m_vertex[1].x
-                    + (wTa->m_rotation.c0.y * capsule->m_vertex[1].y
-                       + wTa->m_rotation.c0.z * capsule->m_vertex[1].z) + wTa->m_translation.x;
-    capSegment[1].y = wTa->m_rotation.c1.x * capsule->m_vertex[1].x
-                    + (wTa->m_rotation.c1.y * capsule->m_vertex[1].y
-                       + wTa->m_rotation.c1.z * capsule->m_vertex[1].z) + wTa->m_translation.y;
-    capSegment[1].z = wTa->m_rotation.c2.x * capsule->m_vertex[1].x
-                    + (wTa->m_rotation.c2.y * capsule->m_vertex[1].y
-                       + wTa->m_rotation.c2.z * capsule->m_vertex[1].z) + wTa->m_translation.z;
-    capSegment[1].w = 0.0f;
-
-    // triangle vertices in world space
-    hkVector4_s010f_d4c0 tri[3];
-    tri[0].x = wTb->m_rotation.c0.x * triangle->m_vertex[0].x
-             + (wTb->m_rotation.c0.y * triangle->m_vertex[0].y
-                + wTb->m_rotation.c0.z * triangle->m_vertex[0].z) + wTb->m_translation.x;
-    tri[0].y = wTb->m_rotation.c1.x * triangle->m_vertex[0].x
-             + (wTb->m_rotation.c1.y * triangle->m_vertex[0].y
-                + wTb->m_rotation.c1.z * triangle->m_vertex[0].z) + wTb->m_translation.y;
-    tri[0].z = wTb->m_rotation.c2.x * triangle->m_vertex[0].x
-             + (wTb->m_rotation.c2.y * triangle->m_vertex[0].y
-                + wTb->m_rotation.c2.z * triangle->m_vertex[0].z) + wTb->m_translation.z;
-    tri[0].w = 0.0f;
-    tri[1].x = wTb->m_rotation.c0.x * triangle->m_vertex[1].x
-             + (wTb->m_rotation.c0.y * triangle->m_vertex[1].y
-                + wTb->m_rotation.c0.z * triangle->m_vertex[1].z) + wTb->m_translation.x;
-    tri[1].y = wTb->m_rotation.c1.x * triangle->m_vertex[1].x
-             + (wTb->m_rotation.c1.y * triangle->m_vertex[1].y
-                + wTb->m_rotation.c1.z * triangle->m_vertex[1].z) + wTb->m_translation.y;
-    tri[1].z = wTb->m_rotation.c2.x * triangle->m_vertex[1].x
-             + (wTb->m_rotation.c2.y * triangle->m_vertex[1].y
-                + wTb->m_rotation.c2.z * triangle->m_vertex[1].z) + wTb->m_translation.z;
-    tri[1].w = 0.0f;
-    tri[2].x = wTb->m_rotation.c0.x * triangle->m_vertex[2].x
-             + (wTb->m_rotation.c0.y * triangle->m_vertex[2].y
-                + wTb->m_rotation.c0.z * triangle->m_vertex[2].z) + wTb->m_translation.x;
-    tri[2].y = wTb->m_rotation.c1.x * triangle->m_vertex[2].x
-             + (wTb->m_rotation.c1.y * triangle->m_vertex[2].y
-                + wTb->m_rotation.c1.z * triangle->m_vertex[2].z) + wTb->m_translation.y;
-    tri[2].z = wTb->m_rotation.c2.x * triangle->m_vertex[2].x
-             + (wTb->m_rotation.c2.y * triangle->m_vertex[2].y
-                + wTb->m_rotation.c2.z * triangle->m_vertex[2].z) + wTb->m_translation.z;
-    tri[2].w = 0.0f;
-
-    // 3 contact points, 0x20 bytes each (position, separating normal)
-    hkProcessCdPoint_s010f_d4c0 points[3];
-    hkCollideCapsuleUtilManifoldCapsVsTriangle(capSegment, capsule->m_radius, tri, triangle->m_radius,
-                                               &input.m_aTb.m_rotation.c2, 0x7f7fffee, 1, points);
-
-    // pick the deepest of the first two contacts as the separating normal
     int numPoints = 0;
-    if (points[0].m_separatingNormal.w <= points[1].m_separatingNormal.w)
+    const hkTriangleShape* triangle = (const hkTriangleShape*)input.m_bodyB->m_shape;
+    const hkCapsuleShape*  capsule  = (const hkCapsuleShape*)input.m_bodyA->m_shape;
+
+    // both shapes in world space
+    hkVector4_s010f_d4c0 capsuleWorld[2];
     {
-        separatingNormal->x = points[1].m_separatingNormal.x;
-        separatingNormal->y = points[1].m_separatingNormal.y;
-        separatingNormal->z = points[1].m_separatingNormal.z;
-        separatingNormal->w = points[1].m_separatingNormal.w;
-        numPoints = 1;
+        hkTransform_s010f_d4c0 transform;
+        hkTransformCopy(transform, *input.m_bodyA->m_motion);
+        hkReal x, y, z;
+        HK_TRANSFORM_POINT(capsuleWorld[0], transform, capsule->m_vertex[0]);
+        HK_TRANSFORM_POINT(capsuleWorld[1], transform, capsule->m_vertex[1]);
+    }
+    hkVector4_s010f_d4c0 triangleWorld[3];
+    {
+        hkTransform_s010f_d4c0 transform;
+        hkTransformCopy(transform, *input.m_bodyB->m_motion);
+        hkReal x, y, z;
+        HK_TRANSFORM_POINT(triangleWorld[0], transform, triangle->m_vertex[0]);
+        HK_TRANSFORM_POINT(triangleWorld[1], transform, triangle->m_vertex[1]);
+        HK_TRANSFORM_POINT(triangleWorld[2], transform, triangle->m_vertex[2]);
+    }
+
+    hkContactPoint_s010f_3460 points[3];
+    hkCapsuleTriangleCache3* cache = (hkCapsuleTriangleCache3*)agentData;
+    hkCollideCapsuleUtilManifoldCapsVsTriangle(capsuleWorld, capsule->m_radius, triangleWorld, triangle->m_radius,
+                                               cache->m_triangleCache, 3.40282e+38f, 1, points);
+
+    // the closer end of the capsule gives the separating normal
+    int closest;
+    if (points[0].m_separatingNormal.w < points[1].m_separatingNormal.w)
+    {
+        closest = 0;
+        hkVectorCopy4(*separatingNormal, points[0].m_separatingNormal);
     }
     else
     {
-        separatingNormal->x = points[0].m_separatingNormal.x;
-        separatingNormal->y = points[0].m_separatingNormal.y;
-        separatingNormal->z = points[0].m_separatingNormal.z;
-        separatingNormal->w = points[0].m_separatingNormal.w;
+        closest = 1;
+        hkVectorCopy4(*separatingNormal, points[1].m_separatingNormal);
     }
 
-    hkContactPointId ids[3];
-    ids[0] = ((const hkContactPointId*)agentData)[0];
-    ids[1] = ((const hkContactPointId*)agentData)[1];
-    ids[2] = ((const hkContactPointId*)agentData)[2];
-
-    hkContactMgr_s010f_d4c0* contactMgr = input.m_contactMgr;
-    const float tolerance = input.m_input->m_tolerance;
-
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 3; i++)
     {
-        hkProcessCdPoint_s010f_d4c0* cp = &points[i];
-        if (tolerance <= cp->m_separatingNormal.w)
+        hkContactPointId id = cache->m_contactPointId[i];
+        do
         {
-            // point is too far away: drop the cached one
-            if (ids[i] != 0xffff)
-                contactMgr->removeContactPoint(ids[i]);
-            ids[i] = 0xffff;
-            continue;
-        }
-
-        hkContactPointId id = ids[i];
-        if (id == 0xffff)
-        {
-            if (result.m_potentialContacts)
+            if (points[i].m_separatingNormal.w < input.m_input->m_tolerance)
             {
-                if (contactMgr->reserveContactPoints(1) != 0)
-                {
-                    ids[i] = 0xffff;
-                    continue;
-                }
-                hkPendingContact* pending = result.m_potentialContacts;
-                result.m_potentialContacts = pending + 1;
-                hkProcessCdPoint_s010f_d4c0* resume = result.m_firstFreeContactPoint;
-                pending->m_entry     = entry;
-                pending->m_contact   = &resume;
-                pending->m_agentData = agentData;
-                id = 0xffff;
-            }
-            else
-            {
-                id = contactMgr->addContactPoint(*bodyA, *bodyB, *(const hkCollisionInput_s010f_d4c0*)input.m_input, *cp);
                 if (id == 0xffff)
                 {
-                    ids[i] = 0xffff;
-                    continue;
+                    if (result.m_potentialContacts)
+                    {
+                        if (input.m_contactMgr->reserveContactPoints(1) != 0)
+                            break;
+                        hkPotentialContact* potential = result.m_potentialContacts->m_firstFreePotentialContact++;
+                        potential->m_firstFreeContactPoint = result.m_firstFreeContactPoint;
+                        potential->m_agentData = agentData;
+                        potential->m_entry = entry;
+                    }
+                    else
+                    {
+                        id = input.m_contactMgr->addContactPoint(*input.m_bodyA, *input.m_bodyB,
+                                                                 *(const hkCollisionInput_s010f_d4c0*)input.m_input, points[i]);
+                        if (id == 0xffff)
+                            break;
+                    }
+                }
+                numPoints++;
+                hkProcessCdPoint_s010f_d4c0* contact = result.m_firstFreeContactPoint++;
+                hkVectorCopy4(contact->m_position, points[i].m_position);
+                hkVectorCopy4(contact->m_separatingNormal, points[i].m_separatingNormal);
+                contact->m_contactPointId = id;
+                if (i == closest && result.m_potentialContacts)
+                {
+                    *result.m_potentialContacts->m_representativeContact = contact;
+                    result.m_potentialContacts->m_representativeContact++;
                 }
             }
-        }
-
-        hkProcessCdPoint_s010f_d4c0* out = result.m_firstFreeContactPoint;
-        result.m_firstFreeContactPoint = out + 1;
-        out->m_position         = cp->m_position;
-        out->m_separatingNormal = cp->m_separatingNormal;
-        out->m_contactPointId   = id;
-
-        if (i == numPoints && result.m_potentialContacts)
-        {
-            *result.m_potentialContacts->m_contact = out;
-            result.m_potentialContacts = (hkPendingContact*)((char*)result.m_potentialContacts + 4);
-        }
-        ids[i] = id;
+            else if (id != 0xffff)
+            {
+                input.m_contactMgr->removeContactPoint(id);
+                id = 0xffff;
+            }
+        } while (0);
+        cache->m_contactPointId[i] = id;
     }
 
-    ((hkContactPointId*)agentData)[0] = ids[0];
-    ((hkContactPointId*)agentData)[1] = ids[1];
-    ((hkContactPointId*)agentData)[2] = ids[2];
     entry->m_numContactPoints = (unsigned char)numPoints;
-
-    HK_TIMER_CMD(g_hkTimerEndTag1);
+    hkTimerCommand(hkMonitorTimerEndTag);
     return (char*)agentData + 0x20;
 }
 

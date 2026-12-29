@@ -16,3 +16,4 @@
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _FindSHCoeffsFromHemiEnvMap  00783fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _SHEvalBands  00784560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?SP_MultiplyZH@@YAXHPBMPBXPAXPBUSHTriple@@@Z  00794610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _SP_RotateZHToSHAdd  00785500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

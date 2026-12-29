@@ -3525,16 +3525,6 @@ __declspec(noinline) void Host3::Method78b0(void* a, void* b, int c)
     ViewerAt(b)->EndUpdate();
 }
 
-// The label's world position and its projection.
-struct Point3_006e79b0 {
-    float x, y, z;
-    Point3_006e79b0() {}
-    Point3_006e79b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
-struct Viewer_006e79b0 {
-    void Project(Point3_006e79b0* out, const Point3_006e79b0* in);   // 0x007c4180
-    void ProjectRef(Point3_006e79b0& out, const Point3_006e79b0& in);   // 0x007c4180
-};
 struct ScreenSize_006e79b0 {
     int mWidth;
     int mHeight;
@@ -3553,14 +3543,12 @@ struct LabelOffset_006e79b0 { float x, y; };
 void Host3::Method79b0(int index, cSPVector3 position, float size, LabelStyle_006e79b0 style, LabelOffset_006e79b0 offset)
 {
     Elemc0* e = (Elemc0*)((uint8_t*)m224 + index * 0xc0);
-    Point3_006e79b0 world(position.x, position.y, position.z);
-    Point3_006e79b0 screen;
-    ((Viewer_006e79b0*)m20)->Project(&screen, &world);
+    const cSPVector3 screen = ((const SP::cViewer*)m20)->ProjectPoint(cSPVector3(position));
     const ScreenSize_006e79b0* sz = ((SizeSource_006e79b0*)Renderer_0067dd50())->GetScreenSize();
-    const float w = (float)sz->mWidth;
-    const float h = (float)sz->mHeight;
-    e->f9c = (1.0f - screen.y) * h * g_RealHalf + offset.y;
-    e->f98 = (screen.x + 1.0f) * w * g_RealHalf + offset.x;
+    const float labelX = (screen.x + 1.0f) * (float)sz->mWidth * 0.5f + offset.x;
+    const float labelY = (1.0f - screen.y) * (float)sz->mHeight * 0.5f + offset.y;
+    e->f98 = labelX;
+    e->f9c = labelY;
     e->fAc = size;
     *(LabelStyle_006e79b0*)&e->colorB0 = style;
 }
@@ -4615,13 +4603,19 @@ struct cTexBox006e9b { cTexVec006e9b lower, upper; cTexBox006e9b() {
         upper = cTexVec006e9b(-c, -c, -c);
     } };
 struct cTexColor006e9b { float r, g, b; cTexColor006e9b() {} cTexColor006e9b(float a, float c, float d) : r(a), g(c), b(d) {} };
-struct cTextureParticleSet006e9b {
-    uint mStreamer;
-    unsigned __int64 mResource;                // +0x08
+struct cDrawInfo006e9b {
+    unsigned __int64 mResource;
     uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
     ushort mLayer;
     float mSortOffset;
-    unsigned __int64 mResource2;               // +0x20
+    unsigned __int64 mResource2;               // +0x18
+    cDrawInfo006e9b()
+        : mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
+          mResource2((unsigned __int64)-1) {}
+};
+struct cTextureParticleSet006e9b {
+    uint mStreamer;
+    cDrawInfo006e9b mDrawInfo;
     cTexPtr006e9b mTexture1;
     cTexPtr006e9b mTexture2;
     cTexBox006e9b mBounds;
@@ -4634,10 +4628,9 @@ struct cTextureParticleSet006e9b {
 };
 // @ 0x006e9b00
 cTextureParticleSet006e9b::cTextureParticleSet006e9b()
-    : mStreamer(0), mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
-      mResource2((unsigned __int64)-1), mTexture1(0), mTexture2(0), mBounds(),
+    : mStreamer(0), mBounds(),
       mActive(0), mInActiveList(0), mColor(1.0f, 1.0f, 1.0f), mAlpha(1.0f),
-      mMaterial(0), mMaterialInfo(0), mCodeSetParams(0), mLightingInfo(0), mStaticBuffer(0)
+      mMaterial(0), mMaterialInfo(0), mCodeSetParams(0), mLightingInfo(0)
 {
 }
 
@@ -4652,16 +4645,6 @@ template <> inline int EA::RefCountTemplate<int>::Release()
     delete this;
     return 0;
 }
-struct cDrawInfo006e9b {
-    unsigned __int64 mResource;
-    uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
-    ushort mLayer;
-    float mSortOffset;
-    unsigned __int64 mResource2;               // +0x18
-    cDrawInfo006e9b()
-        : mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
-          mResource2((unsigned __int64)-1) {}
-};
 struct cModelParticleSet006e9b {
     uint mStreamer;
     cDrawInfo006e9b mDrawInfo;                 // +0x08

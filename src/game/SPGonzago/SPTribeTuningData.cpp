@@ -10,6 +10,7 @@
 #include "SP/Accessor.h"
 #include "SP/PropertyHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 extern "C" char g_01654c02;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 namespace SP { class cTerrainSphere; }
@@ -29,13 +30,9 @@ extern const int      kDefaultInt32Value;
 extern const uint32_t kDefaultUInt32Value;
 extern "C" const float    kDefaultFloatValue;   // 0x015d9c6c
 extern "C" const char DAT_01654c02[];                                   // 0x01654c02
-extern const int kMaxMatingTimers;     // 0x01477a78 (= 15)
+static const int kMaxMatingTimers = 15;     // 0x01477a78
 
 // ---- items of slice s00ce6af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const bool     kDefaultBoolValue;
-extern const int      kDefaultInt32Value;
-extern const uint32_t kDefaultUInt32Value;
-extern "C" const float    kDefaultFloatValue;   // 0x015d9c6c
 inline uint16_t GetType(const EA::Variant* p) { return p->mTypeId; }
 inline void* GetValuePtr(const EA::Variant* p)                   // 0x00446ff0
 {
@@ -45,28 +42,28 @@ inline void* GetValuePtr(const EA::Variant* p)                   // 0x00446ff0
         return (void*)p;
     return 0;
 }
-inline bool* GetValueBool(const EA::Variant* p)                  // 0x0041e920
+inline bool* EA::Variant::GetBool() const      // 0x0041e920
 {
-    if (p->mTypeId == 1 || p->mTypeId == 0x10)
-        return (bool*)GetValuePtr(p);
+    if (mTypeId == 1 || mTypeId == 0x10)
+        return (bool*)GetValuePtr(this);
     return (bool*)&kDefaultBoolValue;
 }
-inline int* GetValueInt32(const EA::Variant* p)                  // 0x0041e990
+inline int* EA::Variant::GetInt() const      // 0x0041e990
 {
-    if (p->mTypeId == 9 || p->mTypeId == 0x10)
-        return (int*)GetValuePtr(p);
+    if (mTypeId == 9 || mTypeId == 0x10)
+        return (int*)GetValuePtr(this);
     return (int*)&kDefaultInt32Value;
 }
-inline uint32_t* GetValueUInt32(const EA::Variant* p)            // 0x0041ea00
+inline uint32_t* EA::Variant::GetUint32() const      // 0x0041ea00
 {
-    if (p->mTypeId == 10 || p->mTypeId == 0x10)
-        return (uint32_t*)GetValuePtr(p);
+    if (mTypeId == 10 || mTypeId == 0x10)
+        return (uint32_t*)GetValuePtr(this);
     return (uint32_t*)&kDefaultUInt32Value;
 }
-inline float* GetValueFloat(const EA::Variant* p)                // 0x0041ea70
+inline float* EA::Variant::GetFloat() const      // 0x0041ea70
 {
-    if (p->mTypeId == 13 || p->mTypeId == 0x10)
-        return (float*)GetValuePtr(p);
+    if (mTypeId == 13 || mTypeId == 0x10)
+        return (float*)GetValuePtr(this);
     return (float*)&kDefaultFloatValue;
 }
 struct PropertyListPtr {
@@ -126,32 +123,32 @@ virtual void v28();
 inline bool GetBool(SP::cPropertyList* pl, uint32_t id, bool& v)
 {
     const EA::Variant* p;
-    if (pl && pl->GetProperty(id, &p) && GetType(p) == 1) { v = *GetValueBool(p); return true; }
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 1) { v = *p->GetBool(); return true; }
     return false;
 }
 inline bool GetInt(SP::cPropertyList* pl, uint32_t id, int& v)
 {
     const EA::Variant* p;
-    if (pl && pl->GetProperty(id, &p) && GetType(p) == 9) { v = *GetValueInt32(p); return true; }
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 9) { v = *p->GetInt(); return true; }
     return false;
 }
 inline bool GetUInt(SP::cPropertyList* pl, uint32_t id, uint32_t& v)
 {
     const EA::Variant* p;
-    if (pl && pl->GetProperty(id, &p) && GetType(p) == 10) { v = *GetValueUInt32(p); return true; }
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 10) { v = *p->GetUint32(); return true; }
     return false;
 }
 inline bool GetFloat(SP::cPropertyList* pl, uint32_t id, float& v)
 {
     const EA::Variant* p;
-    if (pl && pl->GetProperty(id, &p) && GetType(p) == 13) { v = *GetValueFloat(p); return true; }
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 13) { v = *p->GetFloat(); return true; }
     return false;
 }
 inline float GetFloatOr(SP::cPropertyList* pl, uint32_t id, float defaultValue)
 {
     const EA::Variant* p;
     if (pl && pl->GetProperty(id, &p))
-        return *GetValueFloat(p);
+        return *p->GetFloat();
     return defaultValue;
 }
 extern "C" bool GetPropertyAsVector2(SP::cPropertyList* pl, uint32_t id, Vector2& value) throw(...);                 // 0x006a10c0
@@ -194,14 +191,6 @@ struct UIntIntMap {
         reset();
     }
 };
-inline int64_t FloatToInt64(float f)
-{
-    int64_t result;
-    __asm fld   f
-    __asm fistp result
-    return result;
-}
-extern const int kMaxMatingTimers;     // 0x01477a78 (= 15)
 namespace SP {
 class cTribeTuningData
 { public:
@@ -313,8 +302,8 @@ namespace SP {
 void cTribeTuningData::Init()
 {
     cPropertyManager_s00ce_6af0* pPropManager = (cPropertyManager_s00ce_6af0*)SP::PropertyManager();
-    bool bSphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0;
-    mpTribeTuningPropList = (cPropertyList_s00ce_6af0*)((TerrainMgr*)SP::GameModeManager())->Fn1((int)&g_01654c02, bSphere);
+    mpTribeTuningPropList = (cPropertyList_s00ce_6af0*)((TerrainMgr*)SP::GameModeManager())->Fn1((int)&g_01654c02,
+        ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0);
     mpTribePropList = mpTribeTuningPropList;
     pPropManager->GetPropertyList(0x6b3f727b /*CommunityEditor*/, 0, mpCommunityEditorPropList);
     pPropManager->GetPropertyList(0xe289a5f1, 0, mpTribeHitHutPropList);
@@ -322,11 +311,12 @@ void cTribeTuningData::Init()
     GetInt  (mpTribeTuningPropList, 0x0375418a, mNewTribeFood);           // newTribeFood
     GetFloat(mpTribeTuningPropList, 0xb565559b, mTribeMaxFood);           // tribeMaxFood
 
-    float value;
-    GetFloat(mpTribeTuningPropList, 0x70adc7c2, value);                   // timeBeforeBabyGrowsUp
-    mTimeBeforeBabyGrowsUp_ms = FloatToInt64(value * 1000.0f);
-    GetFloat(mpTribeTuningPropList, 0x70adc7c3, value);                   // babyGrowthBoost
-    mBabyGrowthBoost_ms = FloatToInt64(value * 1000.0f);
+    float timeBeforeBabyGrowsUp;
+    float babyGrowthBoost;
+    GetFloat(mpTribeTuningPropList, 0x70adc7c2, timeBeforeBabyGrowsUp);
+    GetFloat(mpTribeTuningPropList, 0x70adc7c3, babyGrowthBoost);
+    mTimeBeforeBabyGrowsUp_ms = X87RoundToInt64(timeBeforeBabyGrowsUp * 1000.0f);
+    mBabyGrowthBoost_ms = X87RoundToInt64(babyGrowthBoost * 1000.0f);
 
     mTuning134 = 0.0f;
     GetFloat(mpTribeTuningPropList, 0xe8c2bcae, mTuning134);

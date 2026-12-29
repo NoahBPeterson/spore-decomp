@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkBallSocketChainSolver.cpp  _hkSolveBallSocketChain  010b2890  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

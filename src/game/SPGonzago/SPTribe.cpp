@@ -5306,13 +5306,17 @@ __forceinline RwVector3 Rotate(const cSPVector3& v, const Quaternion& q)
                        2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
 }
 
+inline cVec3 operator*(const cVec3& v, float s) { return cVec3(v.x * s, v.y * s, v.z * s); }
+inline cVec3 operator+(const cVec3& a, const cVec3& b) { return cVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00c8ef20
 // The point on the hut's edge that the hut faces.
 cSPVector3 TribeHut::GetEntrance()
 {
     const float radius = AsSpatial()->SpatialSlot29();
-    const RwVector3 offset = (const RwVector3&)AsSpatial()->GetFacing() * radius;
-    return cSPVector3((const RwVector3&)AsSpatial()->GetPosition() + offset);
+    const cVec3 offset = (const cVec3&)AsSpatial()->GetFacing() * radius;
+    const cVec3 entrance = (const cVec3&)AsSpatial()->GetPosition() + offset;
+    return (const cSPVector3&)entrance;
 }
 
 // 0x00c8efc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8efc0/s00c8efc0.cpp

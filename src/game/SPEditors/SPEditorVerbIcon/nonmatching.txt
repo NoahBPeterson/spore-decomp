@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005e2000 - schedule: complete; same shape, 94% alike; retail stores mRefCount before the vtables (base ctor) and loads the 1 flag later; constant 1.0 loaded from a global in retail

@@ -4370,7 +4370,7 @@ struct S {
   void*   mp590;                                  // +0x590
   void  FUN_00be4a10(void* civ);                 // 0xbe4a10
   void  FUN_00be4b30(void* civ);                 // 0xbe4b30
-  void  FUN_00be41b0();                          // 0xbe41b0
+  void  LaunchICBMs();                          // 0xbe41b0
   void  FUN_00be4400();                          // 0xbe4400
   char  FUN_00be4000(int* pOther, char bSameOwner); // 0xbe4000
 };
@@ -6468,13 +6468,13 @@ static __forceinline void KillAudio(uint32_t id) {
   void* r = at ? at->Get20() : 0;
   RecordEvent2(id, (uint32_t)r);
 }
-static __forceinline void PostCivEvent(uint32_t ev, Civ_s00be_88d0* oldCiv, ResKey& k) {
-  int idOld = oldCiv->sub3c.f4;
-  Civ3c* ps = NounManager_s00be_88d0()->GetPlayerCivilization()->GetSub();
-  int idPlayer = ps->f4;
-  k.a = k.b = k.c = 0;
-  FUN_00e3c7c0(ev, (Vector3*)((char*)NounManager_s00be_88d0()->GetPlayerCivilization()->GetProfile() + 0x504),
-               (Vector3*)((char*)oldCiv->GetProfile() + 0x504), (Vector3*)&k, idPlayer, idOld, 0);
+static __forceinline Vector3* AsVector(const ResKey& key) { return (Vector3*)&key; }
+static __forceinline SP::cCivilization_s00be_eb70* SpeciesOf(void* civ) { return (SP::cCivilization_s00be_eb70*)civ; }
+// The value at +0x04 of a civilization's +0x3c sub-object.
+static __forceinline int CivKeyOf(void* civ)
+{
+  const Civ3c& sub = ((Civ_s00be_88d0*)civ)->sub3c;
+  return sub.f4;
 }
 // ---- items of slice s00be88d0 end
 
@@ -14854,24 +14854,31 @@ struct CrVec {
 }
 
 // @ 0x00be41b0
-void S::FUN_00be41b0()
+// The ICBM superweapon: a missile from this city to every city of another civilization.
+void S::LaunchICBMs()
 {
   using namespace port_00be4400_fix;
   const int nKind = ((const SP::cGameData*)this)->GetPoliticalID();
-  int* const v = (int*)((GameData*)SP::NounManager())->GetData(
+  GameData* const nouns = (GameData*)SP::NounManager();
+  int* v = (int*)nouns->GetData(
       (void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
       (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, (void*)0x18c43e8);
-  const CrVec& cities = *(CrVec*)((char*)v + 4);
+  const CrVec* const cityList = (const CrVec*)((char*)v + 4);
+  const CrVec& cities = *cityList;
   const int n = (int)cities.size();
-  int* const tool = (int*)(void*)((CivStub_s00bf_1780*)mp590)->FUN_00bf1780(2);
+  CivStub_s00bf_1780* const civilization = (CivStub_s00bf_1780*)mp590;
+  int* const tool = (int*)(void*)civilization->FUN_00bf1780(2);
   int count = 0;
   for (int i = 0; i < n; ++i) {
     int* const elem = cities[i];
     if (((const SP::cGameData*)elem)->GetPoliticalID() != nKind) {
       const SP::cSpatialObject* const sub = (const SP::cSpatialObject*)((char*)elem + 0x120);
       const V3& pos = *(const V3*)&sub->GetPosition();
-      const V3 sum =  Normalize(pos) * 10.0f + *(const V3*)&sub->GetPosition();
-      const V3 target(sum.x, sum.y, sum.z);
+      const V3 sum = Normalize(pos) * 10.0f + *(const V3*)&sub->GetPosition();
+      V3 target;
+      target.x = sum.x;
+      target.y = sum.y;
+      target.z = sum.z;
       char* const t = mp320 ? mp320 + 0x34 : 0;
       ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tool, t, (float*)&target, -1, 0, 0, 1);
       ++count;
@@ -16013,7 +16020,7 @@ struct cRaidBeh {
   __forceinline u8    FUN_00be2070(void* noun, u32 flag) { return (((::ns00be2070::C2X*)this)->*(u8 (::ns00be2070::C2X::*)(void*, u32))&::ns00be2070::C2X::FUN_00be2070)(noun, flag); }
   __forceinline void FUN_00be53b0(u32 a, u32 b) { ((void* (__thiscall*)(void*, unsigned int, unsigned int))&::S00be4c00::FUN_00be53b0)(this, a, b); }
   __forceinline void  FUN_00bdc1a0(u32 a, u32 b) { ((::CStub*)this)->FUN_00bdc1a0((int)a, *(const cSPVector3*)b); }
-  __forceinline void FUN_00be41b0() { ((::S*)this)->FUN_00be41b0(); }
+  __forceinline void LaunchICBMs() { ((::S*)this)->LaunchICBMs(); }
   __forceinline void FUN_00bdc350() { ::FUN_00bdc350((::SelfB*)this); }
   __forceinline void FUN_00be4400() { ((::S*)this)->FUN_00be4400(); }
 
@@ -16356,7 +16363,7 @@ void City_s00be_5be0::SetStage(int stage, int argument)
         ((::CStub*)this)->FUN_00bdc1a0(stage, *(const cSPVector3*)argument);
         break;
         case 2:
-        ((::S*)this)->FUN_00be41b0();
+        ((::S*)this)->LaunchICBMs();
         break;
         case 5:
         ::FUN_00bdc350((::SelfB*)this);
@@ -16907,103 +16914,144 @@ void __thiscall City::F73d0(u32 planet, u8 flag)
     }
 }
 
+typedef rw::math::fpu::Matrix33Template<float, 0> MessageMatrix_00be7470;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> MessageQuaternion_00be7470;
+typedef MessageMatrix_00be7470 (__cdecl* MessageTurn_00be7470)(const MessageQuaternion_00be7470&);   // the matrix returned by value
+struct MessagePoint_00be7470 { float x, y, z; };
+struct MessageKey_00be7470 { u32 mInstance, mType, mGroup; MessageKey_00be7470() {} };
+typedef Q* (CCity::*MessageAddVehicleFn_00be7470)(u32, u32, MessageKey_00be7470, int);
+static __forceinline bool ReadId_00be7470(const PropList* list, u32 key, u32& id)
+{
+    u32 value = 0;
+    if (!SP::GetPropertyAsUint32((SP::cPropertyList const*)list, key, &value))
+        return false;
+    id = value;
+    return true;
+}
+static __forceinline void DecPauseGate_00be7470(SP::cGameTimeManager* manager, u32 gate) { manager->DecPauseGate(gate); }
+
 // @ 0x00be7470
 bool __thiscall CityListener::HandleMessage(u32 id, Msg* msg)
 {
 #define CITY ((City*)((char*)this - 0x20c))
-#define OBJ ((Obj120*)((char*)this - 0xec))
+#define TURN_00be7470(function) ((MessageTurn_00be7470)&function)
     switch (id) {
-    case 0x5416d55: {
-        if (msg->data != (u32)CITY) return 0;
-        Node* n = msg->f10;
-        u32 mem = msg->f18;
-        u32 t = RadiusTableValue((int)n->GetAllocator(), (int)n->Type());
-        u32 w = f334;
-        Key* k = f384->GetModelTypeKey(t);
-        Q* q = CITY->AddThing(w, n->Type(), *k, 0);
-        q->A(n);
-        ((cVehicle_s00c9_eae0*)q)->SetCivData(mem);
+    case 0x5416d55:                                          // a vehicle was designed: add it
+        if (msg->data != (u32)CITY) {
+            return 0;
+        } else {
+            const u32 civ = msg->f18;
+            Node* const node = msg->f10;
+            const u32 step = RadiusTableValue((int)node->GetAllocator(), (int)node->Type());
+            const u32 kind = f334;
+            const MessageKey_00be7470& key = *(const MessageKey_00be7470*)f384->GetModelTypeKey(step);
+            Q* const made = (((CCity*)CITY)->*(MessageAddVehicleFn_00be7470)&CCity::FUN_00bddda0)(kind, (u32)((cSPUILayeredObject*)node)->GetWindow(), key, 0);
+            made->A(node);
+            ((cVehicle_s00c9_eae0*)made)->SetCivData(civ);
+        }
         return 0;
-    }
-    case 0x40fafdf: {
-        NounMgr* nm = NounManager_s00be_6f90();
-        if (!nm) return 0;
-        City* pc = ((Civ*)NounsOf(nm)->GetPlayerCivilization())->city;
-        if (pc != CITY) return 0;
+    case 0x40fafdf: {                                        // the vehicle editor closed
+        NounMgr* const nouns = NounManager_s00be_6f90();
+        if (nouns == 0)
+            break;
+        City* const capital = ((Civ*)NounsOf(nouns)->GetPlayerCivilization())->city;
+        if (capital != CITY)
+            break;
         if (msg->data == 0x5107b1a) {
-            u32 kind = f118->GetA();
-            u32 la = f118->GetB();
-            CITY->F73d0(((City*)pc)->f29c, 1);
-            u32 lb = f118->GetB();
-            u32 k0 = 0, k1 = 0;
+            const u32 kind = f118->GetA();
+            const u32 before = f118->GetB();
+            capital->F73d0(capital->f29c, 1);
+            const u32 after = f118->GetB();
+            u32 oldEffect = 0, newEffect = 0;
             switch (kind) {
-            case 0: k0 = 0x5f77883; k1 = 0x5f779c3; break;
-            case 1: k0 = 0x5f779b2; k1 = 0x5f779c8; break;
-            case 2: k0 = 0x5f779b8; k1 = 0x5f779cd; break;
-            case 3: k0 = 0x5f779bd; k1 = 0x5f779d2; break;
+            case 0: oldEffect = 0x5f77883; newEffect = 0x5f779c3; break;
+            case 1: oldEffect = 0x5f779b2; newEffect = 0x5f779c8; break;
+            case 2: oldEffect = 0x5f779b8; newEffect = 0x5f779cd; break;
+            case 3: oldEffect = 0x5f779bd; newEffect = 0x5f779d2; break;
             }
-            Vector3 pos = f384->pos;
-            AutoRef<PropList> list;
-            if (((PropMgr*)SP::PropertyManager())->Get(la, 0x2e4b4cc, list.AsPPTypeParam())) {
-                u32 id = 0;
-                if (SP::GetPropertyAsUint32((SP::cPropertyList const*)list.p, k0, &id)) {
-                    AutoRef<Fx> fx;
-                    if (((EffMgr*)SP::EffectsManager())->Create(id, 0, fx.AsPPTypeParam())) {
-                        StartFx(OBJ, fx.p, &pos);
+            const cSPVector3 position = *(const cSPVector3*)&f384->pos;
+            AutoRef<PropList> list1;
+            if (((PropMgr*)SP::PropertyManager())->Get(before, 0x2e4b4cc, list1.AsPPTypeParam())) {
+                u32 id1;
+                if (ReadId_00be7470(list1.p, oldEffect, id1)) {
+                    AutoRef<Fx> effect1;
+                    if (((EffMgr*)SP::EffectsManager())->Create(id1, 0, effect1.AsPPTypeParam())) {
+                        XformMsg_s00be_6f90 transform1;
+                        transform1.SetPosition(((Obj120*)((char*)this - 0xec))->GetPosition());
+                        (MessageMatrix_00be7470&)transform1.mat = TURN_00be7470(SP::QuaternionToMatrix)(*(const MessageQuaternion_00be7470*)((Obj120*)((char*)this - 0xec))->GetOrientation());
+                        transform1.flags |= 2;
+                        transform1.count++;
+                        effect1.p->SetTransform(&transform1);
+                        effect1.p->SetParam(5, &position, 3);
+                        effect1.p->Start(0);
+
                         AutoRef<PropList> list2;
-                        if (((PropMgr*)SP::PropertyManager())->Get(lb, 0x2e4b4cc, list2.AsPPTypeParam())) {
-                            u32 id2 = 0;
-                            if (SP::GetPropertyAsUint32((SP::cPropertyList const*)list2.p, k1, &id2)) {
-                                AutoRef<Fx> fx2;
-                                if (((EffMgr*)SP::EffectsManager())->Create(id2, 0, fx2.AsPPTypeParam()))
-                                    StartFx(OBJ, fx2.p, &pos);
+                        if (((PropMgr*)SP::PropertyManager())->Get(after, 0x2e4b4cc, list2.AsPPTypeParam())) {
+                            u32 id2;
+                            if (ReadId_00be7470(list2.p, newEffect, id2)) {
+                                AutoRef<Fx> effect2;
+                                if (((EffMgr*)SP::EffectsManager())->Create(id2, 0, effect2.AsPPTypeParam())) {
+                                    XformMsg_s00be_6f90 transform2;
+                                    transform2.SetPosition(((Obj120*)((char*)this - 0xec))->GetPosition());
+                                    (MessageMatrix_00be7470&)transform2.mat = TURN_00be7470(SP::QuaternionToMatrix)(*(const MessageQuaternion_00be7470*)((Obj120*)((char*)this - 0xec))->GetOrientation());
+                                    transform2.flags |= 2;
+                                    transform2.count++;
+                                    effect2.p->SetTransform(&transform2);
+                                    effect2.p->SetParam(5, &position, 3);
+                                    effect2.p->Start(0);
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        ((SP::cGameTimeManager*)GameTimeManager_s00be_6f90())->DecPauseGate(0x4bf38a7);
+        DecPauseGate_00be7470((SP::cGameTimeManager*)SP::GameTimeManager(), 0x4bf38a7);
         ((CivStrategy*)CivModeStrategy())->A();
-        if (!((cCivModeStrategy*)CivModeStrategy())->CanBuildSeaVehicles()) return 0;
-        ((SP::cCivModeStrategy_s00cf_8d70*)CivModeStrategy())->ShowOptionWindows();
-        ((CivStrategy*)CivModeStrategy())->C();
-        return 1;
+        if (((cCivModeStrategy*)CivModeStrategy())->CanBuildSeaVehicles()) {
+            ((SP::cCivModeStrategy_s00cf_8d70*)CivModeStrategy())->ShowOptionWindows();
+            ((CivStrategy*)CivModeStrategy())->C();
+            return 1;
+        }
+        break;
     }
     case 0x56e50f1:
-        if (msg->data != (u32)CITY || fE4 == 0) return 0;
+        if (msg->data != (u32)CITY || fE4 == 0)
+            return 0;
         PlanetHook(CITY, fE4, GetActivePlanetRecord());
         return 0;
-    case 0x6787056: {
-        AutoRef<Fx> fx;
-        EffMgr* em = (EffMgr*)SP::EffectsManager();
-        if (fx.p) { Fx* old = fx.p; fx.p = 0; old->Release(); }
-        if (em->Create(0xea04f48c, 0, &fx.p)) {
-            XformMsg_s00be_6f90 m;
-            const Vector3* p = OBJ->GetPosition();
-            m.pos.x = p->x; m.pos.y = p->y; m.pos.z = p->z;
-            m.flags |= 4;
-            m.count++;
-            Mat3 tmp;
-            m.mat = *(Mat3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&tmp, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)OBJ->GetOrientation());
-            m.flags |= 2;
-            m.count++;
-            fx.p->SetTransform(&m);
-            fx.p->Start(0);
+    case 0x6787056: {                                        // play the city's effect where it stands
+        AutoRef<Fx> effect;
+        EffMgr* const effects = (EffMgr*)SP::EffectsManager();
+        if (effect.p) {
+            Fx* const old = effect.p;
+            effect.p = 0;
+            old->Release();
+        }
+        if (effects->Create(0xea04f48c, 0, &effect.p)) {
+            XformMsg_s00be_6f90 transform;
+            (MessagePoint_00be7470&)transform.pos = *(const MessagePoint_00be7470*)((Obj120*)((char*)this - 0xec))->GetPosition();
+            transform.flags |= 4;
+            ++transform.count;
+            (MessageMatrix_00be7470&)transform.mat = TURN_00be7470(SP::Matrix3FromQuaternion)(*(const MessageQuaternion_00be7470*)((Obj120*)((char*)this - 0xec))->GetOrientation());
+            transform.flags |= 2;
+            transform.count++;
+            effect.p->SetTransform(&transform);
+            effect.p->Start(0);
         }
         return 0;
     }
     case 0x5f74817:
-        if (OBJ->IsReady() && msg->data == 1) {
-            Obj118S* p = f118;
-            u32* fl = p->sub.Flags();
-            if (fl) fl[1] |= 1;
+        if (((Obj120*)((char*)this - 0xec))->IsReady() && msg->data == 1) {
+            u32* const flags = f118->sub.Flags();
+            if (flags)
+                flags[1] |= 1;
         }
         return 0;
     }
     return 0;
 #undef CITY
-#undef OBJ
+#undef TURN_00be7470
 }
 
 struct R_s00be7aa0 {
@@ -17261,16 +17309,16 @@ void cCity_s00be_7bf0::Setup(const cSPVector3& pos, float radius, int citizens, 
 
 // @ 0x00be88d0  (2428 bytes)
 void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
-  Civ_s00be_88d0* oldCiv = civ;
   b2e0 = 0;
+  Civ_s00be_88d0* oldCiv = civ;
   if (oldCiv) oldCiv->AddRef();
-  Civ_s00be_88d0* newCiv = NounManager_s00be_88d0()->GetCivById(newId);
+  Civ_s00be_88d0* newCiv = (Civ_s00be_88d0*)SP::NounManager()->GetCivilizationById(newId);
   int oldId = civ->GetID();
   SpatialSub* sp = &spatial;
   bool wasPlayer = sp->Query58();
   bool bNew = (newCiv == NounManager_s00be_88d0()->GetPlayerCivilization());
   bool bRel = RelationshipManager_s00be_88d0()->Relation(oldId, newId, 1) <= 1;
-  if (GetCurrentGameMode() == 0x1654c05) FUN_00bd8fe0((cCity*)this, 0, (void*)oldId, (void*)newId);
+  if (GetCurrentGameMode() == 0x1654c05) ((void (__thiscall*)(void*, void*, void*))::FUN_00bd8fe0)(this, (void*)oldId, (void*)newId);
   oldCiv->F_bf45f0(this, 0);
   newCiv->F_bf4370(this);
   switch (type) {
@@ -17281,14 +17329,15 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
   bIsPlayer = bNew;
   if (bNew) b518 = 1; else b58c = 0;
   if (GetCurrentGameMode() == 0x1654c04) {
-    uint32_t h = EA::Hash::FNV1_String16(name.GetName(), 0x811c9dc5, 1);
-    EventLog_s00be_88d0()->RemoveAllEventsOfSameType(0x38320b95, 0, h);
+    const wchar_t* cityName = name.GetName();
+    uint32_t h = EA::Hash::FNV1_String16(cityName, 0x811c9dc5, 1);
+    ((EventLog_s00dd_7620*)SP::EventLog())->Fn(0x38320b95, false, h);
     if (wasPlayer) {
       if (!bNew && !oldCiv->Query2c()) newCiv->F_bf0b00(this);
     } else if (bNew) {
       ((MsgServer*)SP::MessageServer())->Post(0x6579712, 0x2887b6de, 0);
       if (!oldCiv->Query2c()) {
-        if (type == 0 || type == 1) newCiv->F_bf0be0(this);
+        switch (type) { case 0: newCiv->F_bf0be0(this); break; case 1: newCiv->F_bf0be0(this); break; }
       }
     } else {
       newCiv->F_bf0b70(this);
@@ -17296,52 +17345,41 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
     if (!bIsPlayer) {
       int n = newCiv->F_bf0f40();
       if (n != 1 || (int)::SP::sMathRandom.RandomUint32Uniform(100) < 0x32)
-        ((City*)this)->F73d0(FUN_00bef920(newCiv->F_bf0f40()), 0);
+        ((City*)this)->F73d0(FUN_00bef920(((cCivilization*)newCiv)->FUN_00bf0f40()), 0);
       if (wasPlayer) {
-        Effect* e = GetEffMgr()->Spawn(7, *sp->GetPosition());
+        Effect* e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(7, *sp->GetPosition());
         e->F_7eb820(10);
         e->inner->f24 = vehSpec;
-        KillAudio(0x96379456);
-        VecPtr* v = oldCiv->GetVec();
-        if (v->begin == v->end) KillAudio(0xf155cbac);
       }
     } else {
       Effect* e = 0;
-      int idx = 0;
-      bool valid = true;
       switch (type) {
         case 0:
-          e = GetEffMgr()->Spawn(3, *sp->GetPosition());
-          ((CivStrategy_s00be_88d0*)CivModeStrategy())->DoNextCivTutorial(0xe9b77b0b, 1);
-          idx = 0;
+          e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(3, *sp->GetPosition());
+          ((Strat*)CivModeStrategy())->DoNext((int)0xe9b77b0b, 1);
+          SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504), 0);
           break;
         case 1:
-          e = GetEffMgr()->Spawn(4, *sp->GetPosition());
-          ((CivStrategy_s00be_88d0*)CivModeStrategy())->DoNextCivTutorial(0x9a2cac7f, 1);
-          idx = 1;
+          e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(4, *sp->GetPosition());
+          ((Strat*)CivModeStrategy())->DoNext((int)0x9a2cac7f, 1);
+          SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504), 1);
           break;
         case 2:
-          e = GetEffMgr()->Spawn(5, *sp->GetPosition());
-          ((CivStrategy_s00be_88d0*)CivModeStrategy())->DoNextCivTutorial(0x92a23f21, 1);
-          idx = 2;
-          break;
-        default:
-          valid = false;
+          e = ((EffMgr_s00be_88d0* (*)())FUN_00b26930)()->Spawn(5, *sp->GetPosition());
+          ((Strat*)CivModeStrategy())->DoNext((int)0x92a23f21, 1);
+          SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504), 2);
           break;
       }
-      if (valid) {
-        SP::Pollinator_0067cb30()->UpdateAssetVariant(0xcd416e62, (const EA::ResourceMan::Key*)((char*)oldCiv->GetProfile() + 0x504), (uint32_t)idx);
-        if (e) {
-          e->F_7eb820(10);
-          e->inner->f24 = vehSpec;
-        }
+      if (e) {
+        e->F_7eb820(10);
+        e->inner->f24 = vehSpec;
       }
       ((CivStrategy_s00be_88d0*)CivModeStrategy())->F_cf9ba0();
-      if (wasPlayer) {
-        KillAudio(0x96379456);
-        VecPtr* v = oldCiv->GetVec();
-        if (v->begin == v->end) KillAudio(0xf155cbac);
-      }
+    }
+    if (wasPlayer) {
+      KillAudio(0x96379456);
+      VecPtr* v = oldCiv->GetVec();
+      if (v->begin == v->end) KillAudio(0xf155cbac);
     }
     if (!bNew) KillAudio(0xcc8b5a12);
     if (arg3) ((City*)this)->F73d0(type, 0);
@@ -17354,7 +17392,7 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
     cultureInfo[i * 0x80 + 0x20] = 1;
     targetsBegin[i]->Notify(newId);
   }
-  VecPtr* all = NounManager_s00be_88d0()->GetAll();
+  VecPtr* all = ((VecPtr* (__thiscall*)(void*))::FUN_00b25ca0)(SP::NounManager());
   int na = (int)((all->end - all->begin) >> 2);
   for (int i = 0; i < na; i++) {
     Civ_s00be_88d0* o = ((Civ_s00be_88d0**)all->begin)[i];
@@ -17366,15 +17404,15 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
     if (pm) pm->F_b7e4b0();
   }
   b2e4 = 0;
-  GetUiCtl()->F_ac8cd0(this, 1);
+  ((cCastingManager*)SP::CastingManager())->FUN_00ac8cd0((int)this, 1);
   if (b2e3) ((cCity*)this)->TriggerSomething((IObj*)newCiv);
   if (b2e1) {
     if (!arg2) {
-      if (!wasPlayer || bNew || oldCiv->F_bf01e0() > 0) {
+      if (!wasPlayer || bNew == true || oldCiv->F_bf01e0() > 0) {
         b2e1 = 0;
         if (type >= 0 && type < 3) {
           UiSt* us = GetUiSt();
-          if (us->f2c == 1 || us->f2c == 2 || GetUiCtl()->F_ac8d60(this)) {
+          if (us->f2c == 1 || us->f2c == 2 || ((cCastingManager*)SP::CastingManager())->FUN_00ac8d60((int)this)) {
             b6c0 = 0;
             timer6c8.Restart();
             b2a0 = 1;
@@ -17397,27 +17435,50 @@ void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
   m.w[4] = newCiv->sub3c.B6f310();
   ((MsgServer2*)EA::Messaging::GetServer())->Post(m.w[12], &m, 0);
   if (GetCurrentGameMode() != 0x1654c05 && bIsPlayer && b762) b762 = 0;
-  PlanetModel_s00be_88d0()->F_b841a0(PlanetModel_s00be_88d0()->F_b7ea80(sp->GetPosition()), newId, this);
+  ((ColorPanel_841a0*)SP::PlanetModel())->SetColor(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->FUN_ea80((const ::Vec3*)spatial.GetPosition()), (uint32_t)newId, (int)this);
   if (GetCurrentGameMode() == 0x1654c04 && !arg2) {
-    ResKey ka, kb, kc;
     if (bNew) {
       switch (type) {
-        case 0: PostCivEvent(0x83cc488e, oldCiv, kc); break;
-        case 1: PostCivEvent(0xfc3a94cc, oldCiv, kb); break;
-        case 2: PostCivEvent(0x38612d40, oldCiv, ka); break;
+        case 0:
+          FUN_00e3c7c0(0x83cc488e, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
+        case 1:
+          FUN_00e3c7c0(0xfc3a94cc, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
+        case 2:
+          FUN_00e3c7c0(0x38612d40, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
       }
-      if (oldCiv->F_bf01e0() == 0 && bRel) PostCivEvent(0x9810ca0b, oldCiv, kc);
+      if (oldCiv->F_bf01e0() == 0 && bRel)
+        FUN_00e3c7c0(0x9810ca0b, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+          (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+          AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
     } else if (wasPlayer) {
       switch (type) {
-        case 0: PostCivEvent(0x4a408125, oldCiv, kb); break;
-        case 1: PostCivEvent(0xdd884571, oldCiv, kc); break;
+        case 0:
+          FUN_00e3c7c0(0x4a408125, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
+        case 1:
+          FUN_00e3c7c0(0xdd884571, (Vector3*)((char*)((SP::cCivilization_s00be_eb70*)SP::NounManager()->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+            (Vector3*)((char*)SpeciesOf(oldCiv)->GetSpeciesProfile() + 0x504),
+            AsVector(ResKey()), CivKeyOf(SP::NounManager()->GetPlayerCivilization()), CivKeyOf(oldCiv), 0);
+          break;
       }
     }
   }
   m.w[0] = (uint32_t)vtbl_SlotMessage;
   {
+    int i = 0;
     uint32_t bit = 1;
-    for (int i = 0; i < 32; i++) {
+    for (; i < 32; i++) {
       if ((m.w[14] & bit) != 0) {
         Civ_s00be_88d0* p = (Civ_s00be_88d0*)(*(&m.w[2] + i * 2));
         if (p) p->Release();

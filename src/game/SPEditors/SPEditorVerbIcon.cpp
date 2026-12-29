@@ -66,7 +66,6 @@ __declspec(noalias) unsigned int ColorRGBAToU32(float const *);
 using EA::AutoRefCount;
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float g_1471064;   // 0x01471064 kHalf
 namespace SP {
 struct cVerbIconInterpolationValue_s005e_16c0 {
     float mTarget;      // +0x00
@@ -112,6 +111,7 @@ struct Key_s005e_2470 {
   uint32_t instanceID;
   uint32_t typeID;
   uint32_t groupID;
+  Key_s005e_2470() : instanceID(0), typeID(0), groupID(0) {}
 };  // namespace ResourceMan
 }
 }
@@ -167,6 +167,8 @@ template <typename T>
 class AutoRefCount_s005e_2470 {
  public:
   T* mpObject;
+  AutoRefCount_s005e_2470() : mpObject(0) {}
+  AutoRefCount_s005e_2470(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
   AutoRefCount_s005e_2470& operator=(T* pObject) {
     if (pObject != mpObject) {
       T* const pTemp = mpObject;
@@ -186,6 +188,7 @@ namespace EA {
 template <typename T>
 class RefCountVTemplate_s005e_2470 {
  public:
+  RefCountVTemplate_s005e_2470() : mRefCount(0) {}
   virtual int AddRef() = 0;
   virtual int Release() = 0;
   T mRefCount;
@@ -274,6 +277,7 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
     float mElapsedTime;
     float mInitialValue;
     float mDuration;
+    cVerbIconLinearInterpolationValue() : mTargetValue(1.0f), mCurrentValue(1.0f), mElapsedTime(0.0f), mInitialValue(1.0f), mDuration(0.0f) {}
     void Reset(float value) {
       mInitialValue = value;
       mCurrentValue = value;
@@ -310,6 +314,8 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
     float mDuration;
     float mOverShoot;
     float mDampenPercent;
+    cVerbIconInterpolationValue() : mTargetValue(1.0f), mCurrentValue(1.0f), mElapsedTime(0.0f), mInitialValue(1.0f), mDuration(0.0f), mOverShoot(0.0f),
+          mDampenPercent(0.0f) {}
     void Reset(float value) {
       mInitialValue = value;
       mCurrentValue = value;
@@ -340,6 +346,8 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
     float mMiddleStart;
     float mMiddleEnd;
     float mDuration;
+    cVerbIconMiddleInterpolationValue() : mEndValue(1.0f), mMiddleValue(1.0f), mCurrentValue(1.0f), mElapsedTime(0.0f), mInitialValue(1.0f), mMiddleStart(0.5f),
+          mMiddleEnd(0.5f), mDuration(0.0f) {}
     void Start(float from, float middle, float to, float middleStart, float middleEnd,
                float duration) {
       mInitialValue = from;
@@ -382,6 +390,7 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
     float mDuration;
     float mSpeed;
     uint32_t mColor;
+    cVerbIconOscillatingAlpha() : mInitialValue(0.0f), mEndValue(0.0f), mCurrentValue(0.0f), mElapsedTime(0.0f), mDuration(0.0f), mSpeed(0.0f) {}
     void Reset() {
       mCurrentValue = 0.0f;
       mInitialValue = 0.0f;
@@ -427,18 +436,21 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
   EA::AutoRefCount_s005e_2470<IWindow_s005e_2470> mWinLevelPips[5];                    // +0x30
   uint32_t pad44;
   EA::ResourceMan::Key_s005e_2470 mNormalKey;                               // +0x48
-  uint32_t pad54[3];
+  EA::ResourceMan::Key_s005e_2470 mKey54;
   uint32_t mRolloverLayout;                                      // +0x60
   int mState;                                                    // +0x64
   bool mAnimate;                                                 // +0x68
   bool mIsVisible;                                               // +0x69
-  bool pad6a[3];
+  bool mB6a;
+  bool mB6b;
+  bool mB6c;
   bool mShowingLevel;                                            // +0x6d
   bool mLevelHighlightShown;                                     // +0x6e
   bool mForceEnable;                                             // +0x6f
   bool mIsEnabled;                                               // +0x70
   bool mHasChargeDial;                                           // +0x71
-  bool pad72[2];
+  bool mB72;
+  bool mB73;
   int mDirection;                                                // +0x74
   uint32_t pad78[4];
   Math::Rectangle mArea;                                         // +0x88
@@ -2176,98 +2188,10 @@ void SP::cSPEditorVerbIcon_s005e_16c0::SetFlag(char b)
 // @ 0x005e2000
 namespace SP {
 cSPEditorVerbIcon_s005e_2470::cSPEditorVerbIcon_s005e_2470()
+    : pad44(0), mNormalKey(), mKey54(), mRolloverLayout(0), mState(6), mAnimate(true), mIsVisible(true), mB6a(true), mB6b(false),
+      mB6c(false), mShowingLevel(true), mLevelHighlightShown(true), mForceEnable(false), mIsEnabled(true), mHasChargeDial(false),
+      mB72(false), mB73(false), mRollover(0), mCollectionID(0), mAspectRatio(1.0f)
 {
-  mRefCount = 0;
-  mLayout.mpObject = 0;
-  mWinRoot.mpObject = 0;
-  mWinIcon.mpObject = 0;
-  mWinLevel.mpObject = 0;
-  mWinHighlight.mpObject = 0;
-  mWinShortcutText.mpObject = 0;
-  mWin24.mpObject = 0;
-  mWinFlashingGlow.mpObject = 0;
-  mWinChargeDial.mpObject = 0;
-  const float half = g_1471064;
-  for (int i = 0; i < 5; ++i)
-    mWinLevelPips[i].mpObject = 0;
-  pad44 = 0;
-  mNormalKey.instanceID = 0;
-  mNormalKey.typeID = 0;
-  mNormalKey.groupID = 0;
-  pad54[0] = 0;
-  pad54[1] = 0;
-  pad54[2] = 0;
-  mRolloverLayout = 0;
-  mState = 6;
-  pad6a[1] = 0;
-  pad6a[2] = 0;
-  mForceEnable = 0;
-  mHasChargeDial = 0;
-  pad72[0] = 0;
-  pad72[1] = 0;
-  mAnimate = 1;
-  mIsVisible = 1;
-  pad6a[0] = 1;
-  mShowingLevel = 1;
-  mLevelHighlightShown = 1;
-  mIsEnabled = 1;
-  mCharge.mTargetValue = 1.0f;
-  mCharge.mCurrentValue = 1.0f;
-  mCharge.mElapsedTime = 0.0f;
-  mCharge.mInitialValue = 1.0f;
-  mCharge.mDuration = 0.0f;
-  mScaleX.mTargetValue = 1.0f;
-  mScaleX.mCurrentValue = 1.0f;
-  mScaleX.mElapsedTime = 0.0f;
-  mScaleX.mInitialValue = 1.0f;
-  mScaleX.mDuration = 0.0f;
-  mScaleX.mOverShoot = 0.0f;
-  mScaleX.mDampenPercent = 0.0f;
-  mScaleY.mTargetValue = 1.0f;
-  mScaleY.mCurrentValue = 1.0f;
-  mScaleY.mElapsedTime = 0.0f;
-  mScaleY.mInitialValue = 1.0f;
-  mScaleY.mDuration = 0.0f;
-  mScaleY.mOverShoot = 0.0f;
-  mScaleY.mDampenPercent = 0.0f;
-  mLevel.mTargetValue = 1.0f;
-  mLevel.mCurrentValue = 1.0f;
-  mLevel.mElapsedTime = 0.0f;
-  mLevel.mInitialValue = 1.0f;
-  mLevel.mDuration = 0.0f;
-  mUpgradeScale.mTargetValue = 1.0f;
-  mUpgradeScale.mCurrentValue = 1.0f;
-  mUpgradeScale.mElapsedTime = 0.0f;
-  mUpgradeScale.mInitialValue = 1.0f;
-  mUpgradeScale.mDuration = 0.0f;
-  mUpgradeScale.mOverShoot = 0.0f;
-  mUpgradeScale.mDampenPercent = 0.0f;
-  mUpgradeHighlightFade.mEndValue = 1.0f;
-  mUpgradeHighlightFade.mMiddleValue = 1.0f;
-  mUpgradeHighlightFade.mCurrentValue = 1.0f;
-  mUpgradeHighlightFade.mElapsedTime = 0.0f;
-  mUpgradeHighlightFade.mInitialValue = 1.0f;
-  mUpgradeHighlightFade.mMiddleStart = half;
-  mUpgradeHighlightFade.mMiddleEnd = half;
-  mUpgradeHighlightFade.mDuration = 0.0f;
-  mIconAlpha.mEndValue = 1.0f;
-  mIconAlpha.mMiddleValue = 1.0f;
-  mIconAlpha.mCurrentValue = 1.0f;
-  mIconAlpha.mElapsedTime = 0.0f;
-  mIconAlpha.mInitialValue = 1.0f;
-  mIconAlpha.mMiddleStart = half;
-  mIconAlpha.mMiddleEnd = half;
-  mIconAlpha.mDuration = 0.0f;
-  mFlashAlpha.mInitialValue = 0.0f;
-  mFlashAlpha.mEndValue = 0.0f;
-  mFlashAlpha.mCurrentValue = 0.0f;
-  mFlashAlpha.mElapsedTime = 0.0f;
-  mFlashAlpha.mDuration = 0.0f;
-  mFlashAlpha.mSpeed = 0.0f;
-  mIconData.mpObject = 0;
-  mRollover.mpObject = 0;
-  mCollectionID = 0;
-  mAspectRatio = 1.0f;
 }
 }  // namespace SP
 

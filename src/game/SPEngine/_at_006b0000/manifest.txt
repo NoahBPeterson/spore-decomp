@@ -39,3 +39,4 @@
 ../src/game/SPEngine/_at_006b0000.cpp  _FUN_006bb1c0  006bb1c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b9dc0@@YAXPAXHPADH@Z  006b9dc0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b9510@@YAXPBUXformKernel@@HPAMH@Z  006b9510  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?Build@BasisM@@QAEXPAM@Z  006b9440  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
