@@ -701,6 +701,7 @@ struct RBTree {
     u8      pad20[0x2c - 0x20];
     u32     mAllocator;                 // +0x2c
     void*  AllocNode2(const void* src);         // 0x00a243e0
+    void   DoNukeSubtree(RBNode* node);         // 0x006ae600
     RBNode_s00a2_3360* CloneNode(RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent);   // 0x00a24530
     RBNode_s00a2_3360* RB_AllocNode(const RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent);  // 0x00a245e0 (does not read this)
 };
@@ -14595,19 +14596,218 @@ bool EA::Audio::System::StartupSubmixes()
     return true;
 }
 
+// types for 0x00a30940
+namespace preload {
+typedef EA::Audio::ResourceConfiguration Config;
+typedef EA::ResourceMan::Key Key;
+struct IStreamRecord {                       // EA::ResourceMan record opened for reading
+    virtual int AddRef();
+    virtual int GetUseCount();
+    virtual int Release();
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual EA::IO::IStream* GetStream();    // slot 6
+};
+struct ConfigKeyFilter : EA::ResourceMan::KeyFilter {    // accepts only audio configuration keys (vtable 0x01452a10)
+    virtual ~ConfigKeyFilter() {}
+    virtual bool IsKeyIncluded(const Key& key);
+};
+struct KeyVector {                           // vector that keeps its capacity in front of the block
+    Key* mpBegin; Key* mpEnd; Key* mpCapacity;
+    unsigned mAllocator[2];
+    KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVector() { if (mpBegin && ((unsigned*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct IDatabase {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual unsigned GetType();                                    // slot 3
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void v9(); virtual void v10(); virtual void v11();
+    virtual int GetKeyList(KeyVector& keys, EA::ResourceMan::KeyFilter* filter);    // slot 12
+    virtual bool OpenRecord(const Key& key, IStreamRecord** record, int access, int creation, int share, int flags);   // slot 13
+};
+struct DatabaseNode { DatabaseNode* mpNext; DatabaseNode* mpPrev; IDatabase* mValue; };
+struct IAllocator { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Free(void* p, unsigned size); };
+struct DatabaseList {
+    struct NodeBase { DatabaseNode* mpNext; DatabaseNode* mpPrev; };
+    NodeBase mNode;
+    IAllocator* mpAllocator;
+    unsigned mnSize;
+    DatabaseList(IAllocator* pAllocator) : mNode(), mpAllocator(pAllocator), mnSize(0) { mNode.mpNext = (DatabaseNode*)&mNode; mNode.mpPrev = (DatabaseNode*)&mNode; }
+    DatabaseNode* begin() { return mNode.mpNext; }
+    DatabaseNode* end() { return (DatabaseNode*)&mNode; }
+    ~DatabaseList()
+    {
+        DatabaseNode* p = mNode.mpNext;
+        while (p != (DatabaseNode*)&mNode) {
+            DatabaseNode* const pTemp = p;
+            p = p->mpNext;
+            mpAllocator->Free(pTemp, sizeof(DatabaseNode));
+        }
+    }
+};
+struct IManager {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual int GetDatabaseList(DatabaseList* list, int flags);    // slot 23
+};
+template<class T> struct ConfigRef {
+    T* mpObject;
+    ConfigRef() : mpObject(0) {}
+    ConfigRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ConfigRef(const ConfigRef& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ConfigRef() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    ConfigRef& operator=(const ConfigRef& r)
+    {
+        T* const pObject = r.mpObject;
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+typedef ConfigRef<Config> Ref;
+struct RBNodeBase { RBNodeBase* right; RBNodeBase* left; RBNodeBase* parent; unsigned color; };
+struct Pair {
+    Key first; Ref second;
+    Pair(const Key& key, const Ref& ref) : first(key), second(ref) {}
+    Pair(const Pair& p) : first(p.first), second(p.second) {}
+};
+struct MapNode : RBNodeBase {
+    Pair mValue;                             // +0x10
+};
+struct UniqueTag { bool mValue; UniqueTag(bool value) : mValue(value) {} };
+struct Iterator { MapNode* mpNode; Iterator() {} explicit Iterator(MapNode* p) : mpNode(p) {} Iterator(const Iterator& r) : mpNode(r.mpNode) {} };
+struct MapResult { Iterator first; bool second; MapResult(const Iterator& a, bool b) : first(a), second(b) {} };
+static __forceinline bool KeyLess(const Key& a, const Key& b)
+{
+    if (a.mInstance != b.mInstance) return a.mInstance < b.mInstance;
+    if (a.mGroup != b.mGroup) return a.mGroup < b.mGroup;
+    return a.mType < b.mType;
+}
+// The insert functions have their bodies here: the compiler has to see that they do not keep the address of the pair.
+struct ConfigMap {                           // fixed_map<Key, AutoRefCount<ResourceConfiguration>, 20000>
+    struct Link { Link* mpNext; };
+    int        mCompare;
+    RBNodeBase mAnchor;                      // +0x04
+    unsigned   mnSize;                       // +0x14
+    Link*      mpFree;                       // +0x18
+    void*      mpNext; void* mpCapacity; void* mpEnd;
+    unsigned   mnNodeSize;                   // +0x28
+    char       mBuffer[0x9c450 - 0x2c];
+    ConfigMap();                                                          // 0x00a2df80
+    __forceinline ~ConfigMap() { ((::RBTree*)this)->DoNukeSubtree((RBNode*)mAnchor.parent); }
+    MapNode* begin() { return (MapNode*)mAnchor.left; }
+    MapNode* end() { return (MapNode*)&mAnchor; }
+    __declspec(noinline) MapNode* DoCreateNode(const Pair& value)         // 0x00a27010
+    {
+        MapNode* pNode;
+        if (mpFree) {
+            pNode = (MapNode*)mpFree;
+            mpFree = mpFree->mpNext;
+        } else
+            pNode = (MapNode*)operator new[](mnNodeSize, "EASTL", 0, 0, EASTL_FILE, 0xd1);
+        ::new (&pNode->mValue) Pair(value);
+        return pNode;
+    }
+    __declspec(noinline) Iterator DoInsertValueImpl(MapNode* pParent, const Pair& value, bool bForceToLeft)   // 0x00a27d90
+    {
+        int side;
+        if (bForceToLeft || pParent == end() || KeyLess(value.first, pParent->mValue.first))
+            side = 0;
+        else
+            side = 1;
+        MapNode* const pNode = DoCreateNode(value);
+        RBTreeInsert_009216a0((RBNode*)pNode, (RBNode*)pParent, (RBNode*)&mAnchor, side);
+        ++mnSize;
+        return Iterator(pNode);
+    }
+    __declspec(noinline) MapResult DoInsertValue(const Pair& value, UniqueTag)   // 0x00a2b120
+    {
+        MapNode* pCurrent = (MapNode*)mAnchor.parent;
+        MapNode* pLowerBound = end();
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = KeyLess(value.first, pCurrent->mValue.first);
+            pLowerBound = pCurrent;
+            pCurrent = (MapNode*)(bValueLessThanNode ? pCurrent->left : pCurrent->right);
+        }
+        MapNode* const pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound == begin())
+                return MapResult(DoInsertValueImpl(pLowerBound, value, false), true);
+            pLowerBound = (MapNode*)RBTreeDecrement((RBNode*)pLowerBound);
+        }
+        if (KeyLess(pLowerBound->mValue.first, value.first))
+            return MapResult(DoInsertValueImpl(pParent, value, false), true);
+        return MapResult(Iterator(pLowerBound), false);
+    }
+    MapResult insert(const Pair& value) { return DoInsertValue(value, UniqueTag(false)); }
+};
+struct ConfigTable : TextureMap_s00a2_90b0 { // hash_map<Key, AutoRefCount<ResourceConfiguration> >, same code as the texture maps
+    void insert(const Pair& value) { DoInsertValue((const value_type&)value, (const TextureUniqueTag&)UniqueTag(false)); }
+};
+}
+
 // @ 0x00a30940
 void EA::Audio::System::PreloadConfigurations()
 {
-    // fixed_map<Key,AutoRefCount<ResourceConfiguration>,20000,1,...> local at
-    // the base of the frame; enumerates every ResourceMan record that exposes
-    // the audio resource-configuration interface, reads it and publishes it.
-    // The original allocates a ~640 KiB frame (see _chkstk).  This body keeps
-    // the observable sequence of calls.
-    char localmap[0x1c];
-    memset(localmap, 0, sizeof(localmap));
-    void* obj = 0;  // Eapd::Debug::ObjectError()
-    (void)obj;
-    // enumerator walk + per-record construction/Read/insert omitted (alloca frame)
+    preload::ConfigKeyFilter filter;
+    preload::ConfigMap configs;
+    preload::IManager* const pManager = (preload::IManager*)EA::ResourceMan::GetManager();
+    preload::DatabaseList databases((preload::IAllocator*)EA::Trace::GetDefaultAllocatorX());
+    pManager->GetDatabaseList(&databases, 0);
+
+    for (preload::DatabaseNode* it = databases.begin(); it != databases.end(); it = it->mpNext) {
+        preload::IDatabase* const pDatabase = it->mValue;
+        if (pDatabase->GetType() != 0x34728492) {
+            preload::KeyVector keys;
+            pDatabase->GetKeyList(keys, &filter);
+            const int nCount = keys.size();
+            for (int i = 0; i < nCount; ++i) {
+                EA::ResourceMan::Key key = keys.mpBegin[i];
+                preload::MapNode* found;
+                if (*(preload::MapNode**)((RbTree_00a21dc0*)&configs)->Find((void**)&found, &key) == configs.end()) {
+                    preload::ConfigRef<preload::IStreamRecord> record;
+                    if (pDatabase->OpenRecord(key, &record.mpObject, 1, 3, 1, 0)) {
+                        preload::Ref config(new ("Audio/ResourceConfiguration/Preload", 0, 0, (const char*)0, 0) preload::Config);
+                        config->mKey = key;
+                        if (config->Read(record->GetStream())) {
+                            configs.insert(preload::Pair(key, config));
+                            ((preload::ConfigTable*)((char*)this + 0x1189fc))->insert(preload::Pair(key, preload::Ref(config)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    for (preload::MapNode* it = configs.begin(); it != configs.end(); it = (preload::MapNode*)RBTreeIncrement((RBNode*)it)) {
+        preload::Config* const pConfig = it->mValue.second;
+        EA::ResourceMan::Key parentKey;
+        if (pConfig->GetPropertyAsKey(0x5f6317d5, &parentKey)) {
+            if (parentKey.mGroup == 0 || parentKey.mGroup == 0xffffffff)
+                parentKey.mGroup = 0x21407ee;
+            if (parentKey.mType == 0 || parentKey.mType == 0xffffffff)
+                parentKey.mType = 0x2b9f662;
+            preload::Ref parent;
+            preload::MapNode* found;
+            ((RbTree_00a21dc0*)&configs)->Find((void**)&found, &parentKey);
+            if (found != configs.end()) {
+                parent = found->mValue.second;
+                pConfig->SetParent(parent);
+            }
+        }
+    }
+    for (preload::MapNode* it = configs.begin(); it != configs.end(); it = (preload::MapNode*)RBTreeIncrement((RBNode*)it))
+        it->mValue.second->UpdateAggregatedProperties();
 }
 
 // @ 0x00a30e10 ??0?$FixedHashMap@$0HFDA@$0BE@$0LLJ@U?$HashTable@$0HFDA@$0BE@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
