@@ -472,6 +472,8 @@ struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V
     V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
     friend V3 operator*(float s, const V3& v) { return V3(s * v.x, s * v.y, s * v.z); }
     V3& operator+=(const V3& o) { x += o.x; y += o.y; z += o.z; return *this; } };
+static inline V3 operator-(const V3& a, const V3& b) { return V3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline float Length(const V3& v) { return sqrtf((v.z * v.z + v.y * v.y) + v.x * v.x); }
 struct M33 { float m[9]; };
 extern "C" const V3 kZeroVec_166eae0;                          // 0x0166eae0..e8
 extern "C" const V3 kAVec;                             // 0x0166ebf0..f8
@@ -1743,10 +1745,7 @@ void cListener::Update(cViewer* viewer)
             if (*(const rw::math::fpu::Vector3Template<float, 0>*)&camPos != *(const rw::math::fpu::Vector3Template<float, 0>*)&mAnchorPos) {
                 V3 nrm;
                 V3 dir(boom ? *(V3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nrm, (rw::math::fpu::Vector3Template<float, 0> const*)&mAnchorPos) : vB);
-                float dx = camPos.x - mAnchorPos.x;
-                float dy = camPos.y - mAnchorPos.y;
-                float dz = camPos.z - mAnchorPos.z;
-                float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
+                const float dist = Length(camPos - mAnchorPos);
                 float t = ((EA::Audio::ResponseCurve*)CurveBoom())->GetOutputValue(dist);
                 p += dir * t;
                 float lo, hi;
@@ -1758,52 +1757,60 @@ void cListener::Update(cViewer* viewer)
                     else if (dist > hi) u = kOne;
                     else u = (dist - lo) / (hi - lo);
                     float w = ((EA::Audio::ResponseCurve*)CurveOffset())->GetOutputValue(u);
-                    float o = mListenerOffset.x;
-                    if (o != 0.0f) p += o * vC * w;
-                    o = mListenerOffset.y;
-                    if (o != 0.0f) p += o * vA * w;
-                    o = mListenerOffset.z;
-                    if (o != 0.0f) p += o * vB * w;
+                    if (mListenerOffset.x != 0.0f) {
+                        const float offset = mListenerOffset.x;
+                        p += offset * vC * w;
+                    }
+                    if (mListenerOffset.y != 0.0f) {
+                        const float offset = mListenerOffset.y;
+                        p += offset * vA * w;
+                    }
+                    if (mListenerOffset.z != 0.0f) {
+                        const float offset = mListenerOffset.z;
+                        p += offset * vB * w;
+                    }
                 }
             }
         } else {
-            float o = mListenerOffset.x;
-            if (o != 0.0f) p += o * vC;
-            o = mListenerOffset.y;
-            if (o != 0.0f) p += o * vA;
-            o = mListenerOffset.z;
-            if (o != 0.0f) p += o * vB;
+            if (mListenerOffset.x != 0.0f) {
+                const float offset = mListenerOffset.x;
+                p += offset * vC;
+            }
+            if (mListenerOffset.y != 0.0f) {
+                const float offset = mListenerOffset.y;
+                p += offset * vA;
+            }
+            if (mListenerOffset.z != 0.0f) {
+                const float offset = mListenerOffset.z;
+                p += offset * vB;
+            }
         }
     }
+    if (p.x == 0.0f && p.y == 0.0f && p.z == 0.0f)
+        p.x = kTinyX;
     M33 conv;
-    bool changed = false;
     {
         M33 m;
         m.m[0] = vC.x; m.m[1] = vC.y; m.m[2] = vC.z;
         m.m[3] = vA.x; m.m[4] = vA.y; m.m[5] = vA.z;
         m.m[6] = vB.x; m.m[7] = vB.y; m.m[8] = vB.z;
-        if (p.x == 0.0f && p.y == 0.0f && p.z == 0.0f)
-            p.x = kTinyX;
-        if (p.x != mListenerPosition.x || p.y != mListenerPosition.y || p.z != mListenerPosition.z
-            || NotEqual(&m, &mListenerMatrix)) {
-            mListenerMatrix = m;
-            mListenerPosition = p;
-            Matrix3_Transposed((Mat3Target*)&conv, (Matrix3 const*)&m);
-            changed = true;
-        }
+        if (!(p.x != mListenerPosition.x || p.y != mListenerPosition.y || p.z != mListenerPosition.z
+              || NotEqual(&m, &mListenerMatrix)))
+            return;
+        mListenerMatrix = m;
+        mListenerPosition = p;
+        Matrix3_Transposed((Mat3Target*)&conv, (Matrix3 const*)&m);
     }
-    if (changed) {
-        EA::Messaging::Server* ms = SP::MessageServer();
-        if (ms) {
-            struct { V3 pos; M33 mat; } msg;
-            msg.pos = p;
-            msg.mat = conv;
-            ms->MessageSend(0x20c089c, &msg, 0);
-        }
-        AudioListenerSet* ls = AsAudioSystem(SP::AudioSystem())->GetListenerSet();
-        ls->SetListener(0, &p, &conv);
-        ls->SetListener(1, &camPos, &conv);
+    EA::Messaging::Server* ms = SP::MessageServer();
+    if (ms) {
+        struct { V3 pos; M33 mat; } msg;
+        msg.pos = p;
+        msg.mat = conv;
+        ms->MessageSend(0x20c089c, &msg, 0);
     }
+    AudioListenerSet* ls = AsAudioSystem(SP::AudioSystem())->GetListenerSet();
+    ls->SetListener(0, &p, &conv);
+    ls->SetListener(1, &camPos, &conv);
 }
 
 // @ 0x00a3cac0
