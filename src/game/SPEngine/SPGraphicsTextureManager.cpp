@@ -1790,8 +1790,10 @@ void TextureManagerImpl::StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo)
     mMutex.Unlock();
     job->Wait();
     mMutex.Lock(g_MutexAttribute);
-    if (future.get() == job.get())
+    if (future.get() == job.get()) {
         FinishBackgroundLoad(pInfo);
+        return;
+    }
 }
 
 // @ 0x007ab090

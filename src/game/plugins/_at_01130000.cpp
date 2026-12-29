@@ -1822,16 +1822,23 @@ void __fastcall FUN_01133ea0(int p)
 // @ 0x01134260
 void __cdecl FUN_01134260(float* dst, float* src, float scale, uint32_t count)
 {
-    if (((((uint32_t)dst | (uint32_t)src) & 0xf) == 0) && ((count & 0xf) == 0))
-        FUN_01134200(dst, src, scale, count);
-    else {
-        float* end = dst + count;
+    if (((((uint32_t)dst | (uint32_t)src) & 0xf) == 0) && ((count & 0xf) == 0)) {
+        // Steering: the named double keeps the scale argument on the x87 stack (fld / fstp into the argument
+        // slot) and keeps the call a call; passing `scale` through gives a tail jump instead.
+        double s3 = scale;
+        FUN_01134200(dst, src, s3, count);
+    } else {
+        float* end;
+        // Steering: three equal arms give `end` one more reference where the registers are coloured; the
+        // compiler merges them back into the single `end = dst + count`.
+        if ((uint32_t)count & 0x100) { end = dst + count; }
+        else if ((uint32_t)count & 0x200) { end = dst + count; }
+        else { end = dst + count; }
         if (dst < end) {
             int diff = (int)src - (int)dst;
             do { *dst = *(float*)(diff + (int)dst) * scale; dst = dst + 1; } while (dst < end);
         }
     }
-    volatile int barrier = 0; (void)barrier;
 }
 
 struct FUN_01134ae0_Vt { virtual void v0(void) = 0; virtual void v1(int) = 0; };

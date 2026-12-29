@@ -5723,7 +5723,7 @@ extern void *SPUIHelpers_GetImageFromLayout(void *layout, int hash);
 /* 0x00ef3a60: AutoRefCount<...> temporary (one ref-counted pointer) and its operator= */
 struct AutoRefCountAssign {
     void *mpObject;
-    void *op(void *src);
+    __declspec(noalias) void *op(void *src);   // 0x00b5f950
 };
 
 #define VIS_TOGGLE(off, a, b)                                                  \
@@ -5735,12 +5735,11 @@ void __fastcall FUN_00ef3a60(char *self)
 {
     AutoRefCountAssign buf;
     void *layout;
-    void **p;
 
     if (*(int *)(self + 0x124) == 0) {
         return;
     }
-    p = *(void ***)(self + 0x120);
+    void **p = *(void ***)(self + 0x120);
     if (p == 0) {
         return;
     }
@@ -5757,7 +5756,7 @@ void __fastcall FUN_00ef3a60(char *self)
                    (*(void **)(self + 0x120))));
     void *img = buf.mpObject;
     if (img != 0) {
-        SPUIHelpers::SetWindowImage((EA::UTFWin::IWindow*)(*(void **)(self + 0x124)), (EA::UTFWin::Image*)((int)img), (int)(-1));
+        SPUIHelpers::SetWindowImage((EA::UTFWin::IWindow*)(*(void **)(self + 0x124)), (EA::UTFWin::Image*)img, (int)(-1));
         VIS_TOGGLE(0x124, 1, 1);
         ((void (__fastcall *)(void *))(*(void ***)img)[1])(img);
         return;

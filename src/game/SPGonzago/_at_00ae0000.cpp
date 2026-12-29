@@ -3640,26 +3640,20 @@ void SP::cHavokLocomotiveController::HandleConfirmedContact(hkCollidableConfirme
     hkCollidableNode* nB = ev->m_collidableB;
     while (nB->m_next)
         nB = nB->m_next;
-    char* idB = 0;
-    if (nB->m_hasKey == 1)
-        idB = (char*)nB + nB->m_shapeKey;
+    hkRigidBody_s00ae_f610* rbB = (nB->m_hasKey == 1) ? (hkRigidBody_s00ae_f610*)((char*)nB + nB->m_shapeKey) : 0;
 
     hkCollidableNode* nA = ev->m_collidableA;
     while (nA->m_next)
         nA = nA->m_next;
-    char* idA = 0;
-    if (nA->m_hasKey == 1)
-        idA = (char*)nA + nA->m_shapeKey;
+    hkRigidBody_s00ae_f610* rbA = (nA->m_hasKey == 1) ? (hkRigidBody_s00ae_f610*)((char*)nA + nA->m_shapeKey) : 0;
 
-    hkRigidBody_s00ae_f610* p0 = (hkRigidBody_s00ae_f610*)idB;
-    hkRigidBody_s00ae_f610* p1 = (hkRigidBody_s00ae_f610*)idA;
-    if ((char*)p0 == *(char**)((char*)m_body0 + 0x54)) {
-        hkRigidBody_s00ae_f610* t = p0;
-        p0 = p1;
-        p1 = t;
+    if (rbB == *(hkRigidBody_s00ae_f610**)((char*)m_body0 + 0x54)) {
+        hkRigidBody_s00ae_f610* t = rbB;
+        rbB = rbA;
+        rbA = t;
     }
     hkResponseModifier::setInvMassScalingForContact(
-        ev->m_body, p1, p0, m_field20, 1.0f);
+        ev->m_body, rbA, rbB, m_field20, 1.0f);
 }
 
 // @ 0x00aef690
