@@ -23,6 +23,7 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "SP/cDirectPropertyList.h"
 #include "EA/Variant.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/cRTTCapture.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Mesh.h"
 #include "rw/graphics/IndexBuffer.h"
@@ -1492,7 +1493,7 @@ struct E5 {
     __forceinline void r7c4ba0(float a) { Viewer()->SetNearClip(a); }
     __forceinline void r7c4bc0(float a) { Viewer()->SetFarClip(a); }
     __forceinline void r41cb40(void* a) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)a); }
-    void  r76c210(int);
+    __forceinline void r76c210(int replyMessage) { ((SP::cRTTCapture*)this)->TakeSnapshot(replyMessage); }
     void  r76ba30(int, int, int, int, int, int, int, int, int, int, int, int);
     __forceinline void r7c50b0(int a, int b, int c) { Viewer()->Copy((const SP::cViewer*)a, b != 0, c != 0); }
 };
