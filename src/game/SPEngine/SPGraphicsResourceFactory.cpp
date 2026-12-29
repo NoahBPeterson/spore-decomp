@@ -3702,13 +3702,12 @@ bool AsyncReqRasterChain::Start(JobRef* out)
         return false;
     statefc = 4;
     v4c.Reset();
-    {
-        void** storage = va4.buf;
-        static_cast<void** volatile&>(va4.inl) = storage;
-        static_cast<void** volatile&>(va4.e) = storage;
-        static_cast<void** volatile&>(va4.b) = storage;
-        va4.cap = storage + 16;
-    }
+    volatile FixedPtrBuf& pending = va4;
+    void** const storage = va4.buf;
+    pending.inl = storage;
+    va4.e = storage;
+    pending.b = storage;
+    va4.cap = storage + 16;
     JobLockGuard lock(GetJobManager());
     JobRef a;
     {
