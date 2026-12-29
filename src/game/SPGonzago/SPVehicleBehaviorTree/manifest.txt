@@ -39,6 +39,7 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node6d60@@YAMPAUcVehicle@@HHI@Z  00dc6d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7390@@YA_NPAUcVehicle@@@Z  00dc7390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _PopToNearestValidSpot  00dc7590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?OnTick@cConvertCityOrder_s7eb0@@QAE_NM@Z  00dc7eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Remove@DecalManager@@QAEXPAURemoveArg@@@Z  00dc8c50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc9680@@YAXPAUIRefCounted@@@Z  00dc9680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?HarvestResourceOrder_Tick@VehicleTree@SP@@YA_NPAUcVehicle@port_ab20@@HHHHPAUHarvestResourceOrder_memory_block@4@@Z  00dcab20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

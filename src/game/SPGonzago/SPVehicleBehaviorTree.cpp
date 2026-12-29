@@ -10333,6 +10333,13 @@ template SP::cMovingFormation* eastl::copy_impl::do_copy<SP::cMovingFormation>(S
 
 // ---- remaining functions migrated from slices (nonmatching) ----
 
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {                                        // SPGonzago/SPPlanetModel.cpp
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* position);   // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>* out,
+                                                                          const Vec3* position, const Vec3* direction);   // 0x00b7f250
+};
+
 namespace port_7eb0 {
 #define PV7(n) virtual void pad##n();
 struct Vector3 {
@@ -10348,14 +10355,23 @@ struct Vector3 {
     float Length() const { return (float)sqrt(x * x + y * y + z * z); }
     Vector3 Normalized() const
     {
-        float inv = 1.0f / (float)sqrt(x * x + y * y + z * z + 1e-8f);
+        float squared = x * x;
+        squared += z * z;
+        squared += y * y;
+        const float inv = 1.0f / (float)sqrt(squared + 1e-8f);
         return Vector3(x * inv, y * inv, z * inv);
     }
 };
+__forceinline Vector3 Sub(Vector3 a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline Vector3 Sub2(const Vector3& a, const Vector3& b) { const float x = a.x, y = a.y, z = a.z; return Vector3(x - b.x, y - b.y, z - b.z); }
+__forceinline Vector3 Sub3(const Vector3& a, const Vector3& b) { const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; Vector3 r; r.x = x; r.y = y; r.z = z; return r; }
+__forceinline Vector3 Sub4(const Vector3& a, const Vector3& b) { Vector3 r(a); r.x -= b.x; r.y -= b.y; r.z -= b.z; return r; }
+__forceinline Vector3 Sub5(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return Vector3(r); }
 struct Quaternion_s7eb0 { float x, y, z, w; };
+struct IVisualEffect; struct cEffectPtr { IVisualEffect* p; cEffectPtr(IVisualEffect* q) : p(q) {} IVisualEffect* operator->() const { return p; } };
 typedef Quaternion_s7eb0 Quaternion;
 struct Matrix3 { float m[9]; };
-struct BoundingBox { Vector3 lower; Vector3 upper; };
+struct BoundingBox { Vector3 lower; Vector3 upper; Vector3 GetCenter() const { return (lower + upper) * 0.5f; } };
 struct Transform_s7eb0 {
     uint16_t mFlags;
     uint16_t mnChanges;
@@ -10368,10 +10384,17 @@ struct Transform_s7eb0 {
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mnChanges++; }
 };
 typedef Transform_s7eb0 Transform;
-static __forceinline Vector3 NormalizedSafeOps(const Vector3& v) { Vector3 r; ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&r, (const rw::math::fpu::Vector3Template<float, 0>*)&v); return r; }
-static __forceinline Matrix3 Matrix3FromQuaternionOps(const Quaternion& q) { Matrix3 r; ::SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&r, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q); return r; }
-static __forceinline Vector3 QuatRotateOps(const Quaternion& q, const Vector3& v) { Vector3 r; *(cSPVector3*)&r = ::nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)&q, *(const cSPVector3*)&v); return r; }
 
+__forceinline float DistanceBetween(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    float d = x * x;
+    d += z * z;
+    d += y * y;
+    return (float)sqrt(d);
+}
 struct cSpatialObject {
     PV7(00) PV7(01) PV7(02) PV7(03) PV7(04) PV7(05) PV7(06) PV7(07) PV7(08) PV7(09) PV7(0a)
     virtual const Vector3& GetPosition();
@@ -10402,14 +10425,13 @@ struct cCulturalTarget_s7eb0 {
     virtual cGameDataObj* GetOwner();
     uint32_t pad4[0xfc / 4];
     cSpatialObject mSpatial;
-    __forceinline void FUN_00be3230(uint32_t arg) { ((::cAgentAction*)this)->RemoveID(arg); }
 };
 typedef cCulturalTarget_s7eb0 cCulturalTarget;
 struct cPoliticalSub {
     PV7(00) PV7(01) PV7(02) PV7(03)
     virtual uint32_t GetPoliticalID();
-    __forceinline float FUN_00bfc400() { return ((::SP::cCombatant*)this)->GetWeaponRange(); }
 };
+template <class T> inline T* Ptr(T* p) { return p; }
 struct cVehicle {
     virtual void AddRef();
     virtual void Release();
@@ -10417,12 +10439,10 @@ struct cVehicle {
     cSpatialObject mSpatial;
     uint32_t pad38[(0x508 - 0x38) / 4];
     cPoliticalSub mPolitical;
-    __forceinline cSpatialObject* GetTarget() { return (cSpatialObject*)((::CStub*)this)->GetChaseTarget(); }
 };
 struct cVehicleRef {
     cVehicle* mpObject;
     cVehicleRef& operator=(cVehicle* p);
-    __forceinline void FUN_00dc4c60() { reinterpret_cast< ::KeyLookup*>(this)->Reset(); }
 };
 struct cAnimModel {
     uint32_t pad0[0x18 / 4];
@@ -10439,6 +10459,7 @@ struct cAnimatingCreature_s7eb0 {
     virtual void SetAnimation(uint32_t anim, int a);
     PV7(04) PV7(05)
     virtual void Vf18(uint32_t anim);
+    void SetPosition(const Vector3& v) { mPosition = v; }
     Vector3 mPosition;
     Quaternion mOrientation;
     uint32_t pad20[(0x3c - 0x20) / 4];
@@ -10452,7 +10473,6 @@ struct cAnimatingCreature_s7eb0 {
     cAnimModel* mpModel;
     uint32_t pad180;
     uint32_t mf184;
-    __forceinline void FUN_00a02c30() { ((::S_00a02c30*)this)->f(); }
     void FUN_00a05270();
     float FUN_00a049f0(uint32_t anim);
     void FUN_00a04c80(int n);
@@ -10489,20 +10509,15 @@ struct cEmpire {
     uint32_t pad44[(0x88 - 0x44) / 4];
     uint8_t pad88;
     bool mb89;
-    __forceinline char* FUN_00bef950() { return (char*)((::SP::cCivilization_s00be_eb70*)this)->GetSpeciesProfile(); }
 };
-struct cNounManager {
-    __forceinline cEmpire* GetCivilizationById(uint32_t id) { return (cEmpire*)((::SP::cGameNounManager*)this)->GetCivilizationById(id); }
-};
-__forceinline cNounManager* NounManager() { return (cNounManager*)::SP::NounManager(); }
-struct cPlanetModel {
-    Quaternion BuildSurfaceOrientation(const Vector3& pos, const Vector3& dir);
-    Quaternion BuildSurfaceOrientation(const Vector3& pos);
-};
-__forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }
 extern char g_15a2674;
-static __forceinline const Vector3* IdentityColorOps(uint32_t id) { return (const Vector3*)&::SP::cSPIdentity::GetIDColor(id); }
-static __forceinline void* FindGoalByHandleOps(uint32_t a, uint32_t anim) { return ::FindGoalByHandle((::QueuedBlender*)a, anim); }
+struct cCursor {                                    // walks a list of vehicles
+    cVehicle **mpCurrent, **mpEnd;
+    template <class R> cCursor(const R& range) : mpCurrent(range.mpBegin), mpEnd(range.mpEnd) {}
+    bool IsValid() const { return mpCurrent != mpEnd; }
+    void Next() { ++mpCurrent; }
+    cVehicle* Get() const { return *mpCurrent; }
+};
 struct cVehicleVector {
     cVehicle** mpBegin;
     cVehicle** mpEnd;
@@ -10512,8 +10527,6 @@ struct cVehicleVector {
     cVehicle** begin() { return mpBegin; }
     cVehicle** end() { return mpEnd; }
 };
-static __forceinline bool FUN_00bda6a0(cVehicleVector* v, cVehicleRef* p) { return ::ContainsInt(v, p); }
-__forceinline cVehicle* FUN_00dc7780(cVehicleVector* v, const Vector3* pos) { return static_cast<cVehicle*>(ClosestVehicle(v, (void*)pos)); }
 template <class T> static inline void ResetRef(T*& p)
 {
     T* pTemp = p;
@@ -10528,6 +10541,15 @@ template <class T> static inline void ClearRef(T*& p)
         p = 0;
         pTemp->Release();
     }
+}
+__forceinline float DistanceBetween(cSpatialObject* a, cSpatialObject* b)
+{
+    const Vector3& from = Ptr(b)->GetPosition();
+    const Vector3& to = Ptr(a)->GetPosition();
+    const float x = to.x - from.x;
+    const float y = to.y - from.y;
+    const float z = to.z - from.z;
+    return (float)sqrt(z * z + y * y + x * x);
 }
 }
 struct cConvertCityOrder_s7eb0 {
@@ -10544,31 +10566,29 @@ struct cConvertCityOrder_s7eb0 {
     port_7eb0::IVisualEffect* mpHoloEffect;
     uint32_t mHoloAnim;
     bool mbHoloAnimPending;
-    __forceinline void FUN_00dc6530() { reinterpret_cast<Obj_s00dc6530*>(this)->Cdc6530(); }
-    __forceinline void FUN_00dc65b0() { reinterpret_cast<Obj_s57a0*>(this)->Cdc65b0(); }
     bool OnTick(float deltaTime);
 };
 // @ 0x00dc7eb0
 bool cConvertCityOrder_s7eb0::OnTick(float deltaTime)
 {
     using namespace port_7eb0;
+    typedef port_7eb0::Vector3 Vector;
     if (!mpCulturalTarget || mpCulturalTarget->IsDestroyed())
         return false;
 
-    if (mbHoloAnimPending && mpHologram) {
-        if (mpHologram->FUN_00a049f0(mHoloAnim) >= 1.0f) {
-            FUN_00dc6530();
-            mbHoloAnimPending = false;
-        }
+    if (mbHoloAnimPending && mpHologram && mpHologram->FUN_00a049f0(mHoloAnim) >= 1.0f) {
+        ((::Obj_s00dc6530*)this)->Cdc6530();
+        mbHoloAnimPending = false;
     }
 
-    if (mActiveVehicles.empty()) {
+    port_7eb0::cVehicleVector& vehicles = mActiveVehicles;
+    if (vehicles.empty()) {
         if (mpHologram) {
             if (!mbHoloAnimPending) {
-                FUN_00dc65b0();
-                m64.FUN_00dc4c60();
+                ((::Obj_s57a0*)this)->Cdc65b0();
+                ((::KeyLookup*)&m64)->Reset();
                 if (mpCulturalTarget && !mpCulturalTarget->IsDestroyed())
-                    mpCulturalTarget->FUN_00be3230(m78);
+                    ((::cAgentAction*)mpCulturalTarget)->RemoveID(m78);
                 port_7eb0::ClearRef(mpCulturalTarget);
             }
             return true;
@@ -10577,15 +10597,14 @@ bool cConvertCityOrder_s7eb0::OnTick(float deltaTime)
     }
 
     port_7eb0::cCity* city = 0;
-    port_7eb0::cGameDataObj* owner = mpCulturalTarget->GetOwner();
+    port_7eb0::cGameDataObj* const owner = mpCulturalTarget->GetOwner();
     if (owner)
         city = (port_7eb0::cCity*)owner->Cast(0xee9b2232);
-    uint32_t attackerId = mAttackerId;
-    bool bConverted = attackerId == city->GetPoliticalID();
+    const bool converted = mAttackerId == city->GetPoliticalID();
 
-    if (port_7eb0::NounManager()->GetCivilizationById(attackerId)->mb89) {
-        for (port_7eb0::cVehicle** it = mActiveVehicles.begin(), **itEnd = mActiveVehicles.end(); it != itEnd; ++it) {
-            if ((*it)->mSpatial.Vf50()) {
+    if (((port_7eb0::cEmpire*)((::SP::cGameNounManager*)::SP::NounManager())->GetCivilizationById(mAttackerId))->mb89) {
+        for (port_7eb0::cCursor it(vehicles); it.IsValid(); it.Next()) {
+            if (it.Get()->mSpatial.Vf50()) {
                 city->mFlags |= 0x800;
                 break;
             }
@@ -10593,124 +10612,156 @@ bool cConvertCityOrder_s7eb0::OnTick(float deltaTime)
     }
 
     if (!mpHologram) {
-        float fBestDist = 3.402823466e+38f;
-        port_7eb0::cVehicle* pBest = 0;
-        for (port_7eb0::cVehicle** it = mActiveVehicles.begin(), **itEnd = mActiveVehicles.end(); it != itEnd; ++it) {
-            port_7eb0::cVehicle* pVehicle = *it;
-            port_7eb0::cSpatialObject* pTarget = pVehicle->GetTarget();
-            if (pTarget && pTarget->IsType(0x3d5c477)) {
-                const port_7eb0::Vector3& tp = pVehicle->GetTarget()->GetPosition();
-                float fDist = (pVehicle->mSpatial.GetPosition() - tp).Length();
-                if (fDist < fBestDist) {
-                    fBestDist = fDist;
-                    pBest = pVehicle;
+        port_7eb0::cVehicle* best = 0;
+        float bestDistance = 3.402823466e+38f;
+        for (port_7eb0::cCursor it(vehicles); it.IsValid(); it.Next()) {
+            port_7eb0::cVehicle* const vehicle = it.Get();
+            port_7eb0::cSpatialObject* const target = (port_7eb0::cSpatialObject*)((::CStub*)vehicle)->GetChaseTarget();
+            if (target && target->IsType(0x3d5c477)) {
+                const Vector& from = ((port_7eb0::cSpatialObject*)((::CStub*)vehicle)->GetChaseTarget())->GetPosition();
+                const float distance = port_7eb0::DistanceBetween(vehicle->mSpatial.GetPosition(), from);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = vehicle;
                 }
             }
         }
-        if (pBest && fBestDist < pBest->mPolitical.FUN_00bfc400()) {
-            port_7eb0::cCreatureFactory* factory = GameViewManagerOps7EB0()->GetFactory();
-            port_7eb0::cEmpire* empire = port_7eb0::NounManager()->GetCivilizationById(pBest->mPolitical.GetPoliticalID());
-            port_7eb0::cAnimatingCreature* pHolo = factory->CreateCreature(empire->FUN_00bef950() + 0x504, 1, &port_7eb0::g_15a2674, (char*)&::g_169fa68, 2);
-            port_7eb0::cAnimatingCreature* pOld = mpHologram;
-            if (pHolo != pOld) {
-                if (pHolo)
-                    pHolo->FUN_00a02c30();
-                mpHologram = pHolo;
-                if (pOld)
-                    pOld->FUN_00a05270();
-            }
-            mpHologram->FUN_00a04c80(6);
-            mpHologram->mf170 = 0x52594c50;
-            if (mpHologram) {
-                port_7eb0::Vector3 pos(pBest->mSpatial.GetPosition());
-                pos += pos.Normalized() * 15.0f;
-                mpHologram->mPosition = pos;
-
-                if (pBest->GetTarget()) {
-                    const port_7eb0::Vector3& tp = pBest->GetTarget()->GetPosition();
-                    port_7eb0::cAnimatingCreature* holo = mpHologram;
-                    holo->mOrientation = port_7eb0::PlanetModel()->BuildSurfaceOrientation(pos, port_7eb0::NormalizedSafeOps(pos - tp));
-                } else {
-                    port_7eb0::cAnimatingCreature* holo = mpHologram;
-                    holo->mOrientation = port_7eb0::PlanetModel()->BuildSurfaceOrientation(-holo->mPosition);
+        if (best) {
+            port_7eb0::cPoliticalSub& combatant = best->mPolitical;
+            const float range = ((::SP::cCombatant*)&combatant)->GetWeaponRange();
+            if (bestDistance < range) {
+                port_7eb0::cFactoryOwner* const owners = GameViewManagerOps7EB0();
+                port_7eb0::cCreatureFactory* const factory = owners->GetFactory();
+                port_7eb0::cEmpire* const empire = (port_7eb0::cEmpire*)((::SP::cGameNounManager*)::SP::NounManager())->GetCivilizationById(combatant.GetPoliticalID());
+                port_7eb0::cAnimatingCreature* const created = factory->CreateCreature((char*)((::SP::cCivilization_s00be_eb70*)empire)->GetSpeciesProfile() + 0x504, 2, (char*)&::g_169fa68, &port_7eb0::g_15a2674, 1);
+                port_7eb0::cAnimatingCreature* const old = mpHologram;
+                if (created != old) {
+                    if (created)
+                        ((::S_00a02c30*)created)->f();
+                    mpHologram = created;
+                    if (old)
+                        old->FUN_00a05270();
                 }
+                mpHologram->FUN_00a04c80(6);
+                mpHologram->mf170 = 0x52594c50;
+                if (mpHologram) {
+                    Vector position(best->mSpatial.GetPosition());
+                    const Vector up = position.Normalized();
+                    mpHologram->SetPosition(position += up * 15.0f);
 
-                mpHologram->mf3c = 1.0f;
-                port_7eb0::Vector3 color(*port_7eb0::IdentityColorOps(empire->mf40));
-                mpHologram->mColor[0] = color.x;
-                mpHologram->mColor[1] = color.y;
-                mpHologram->mColor[2] = color.z;
-                mpHologram->mColor[3] = 1.0f;
-                mpHologram->mb84 = false;
-                mHoloAnim = mpHologram->LoadAnimation(0x8bff672a, 0);
-                mpHologram->SetAnimation(mHoloAnim, 1);
-                mpHologram->Vf18(mHoloAnim);
-                mpHologram->PlayAnimation(0x564fb23, 0);
-                mpHoloVehicle = pBest;
+                    if (((::CStub*)best)->GetChaseTarget()) {
+                        const Vector& target = ((port_7eb0::cSpatialObject*)((::CStub*)best)->GetChaseTarget())->GetPosition();
+                        Vector direction;
+                        {
+                            const Vector away(port_7eb0::Sub5(position, target));
+                            ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&direction, (const rw::math::fpu::Vector3Template<float, 0>*)&away);
+                        }
+                        {
+                            port_7eb0::cAnimatingCreature* const hologram = mpHologram;
+                            port_7eb0::Quaternion turned;
+                            hologram->mOrientation = *(const port_7eb0::Quaternion*)((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation2(
+                                (rw::math::fpu::QuaternionTemplate<float, 0>*)&turned, (const Vec3*)&position, (const Vec3*)&direction);
+                        }
+                    } else {
+                        port_7eb0::cAnimatingCreature* const hologram = mpHologram;
+                        const float dx = hologram->mPosition.x, dy = hologram->mPosition.y, dz = hologram->mPosition.z;
+                        const Vector at(hologram->mPosition);
+                        const Vector down(-at);
+                        port_7eb0::Quaternion turned;
+                        hologram->mOrientation = *(const port_7eb0::Quaternion*)((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation(
+                            (rw::math::fpu::QuaternionTemplate<float, 0>*)&turned, (const Vec3*)&down);
+                    }
 
-                port_7eb0::IEffectsManager* em = EffectsManagerOps7EB0();
-                port_7eb0::ClearRef(mpHoloEffect);
-                if (em->CreateVisualEffect(0xc2670644, 0, mpHoloEffect)) {
-                    port_7eb0::Transform xf;
-                    xf.Init();
-                    xf.SetOffset(mpHoloVehicle.mpObject->mSpatial.GetPosition());
-                    mpHoloEffect->SetTransform(xf);
-                    mpHoloEffect->SetParams(5, &color, 3);
-                    mpHoloEffect->Start(0);
+                    mpHologram->mf3c = 1.0f;
+                    const Vector color(*(const Vector*)&::SP::cSPIdentity::GetIDColor(empire->mf40));
+                    mpHologram->mColor[0] = color.x;
+                    mpHologram->mColor[1] = color.y;
+                    mpHologram->mColor[2] = color.z;
+                    mpHologram->mColor[3] = 1.0f;
+                    mpHologram->mb84 = false;
+                    const uint32_t animation = mpHologram->LoadAnimation(0x8bff672a, 0);
+                    mHoloAnim = animation;
+                    mpHologram->SetAnimation(mHoloAnim, 1);
+                    mpHologram->Vf18(mHoloAnim);
+                    mpHologram->PlayAnimation(0x564fb23, 0);
+                    mpHoloVehicle = best;
+
+                    port_7eb0::IEffectsManager* const effects = EffectsManagerOps7EB0();
+                    port_7eb0::ClearRef(mpHoloEffect);
+                    if (effects->CreateVisualEffect(0xc2670644, 0, mpHoloEffect)) {
+                        port_7eb0::Transform transform;
+                        ((::GroundCoverTransform*)&transform)->Init();
+                        transform.SetOffset(mpHoloVehicle.mpObject->mSpatial.GetPosition());
+                        mpHoloEffect->SetTransform(transform);
+                        mpHoloEffect->SetParams(5, &color, 3);
+                        { port_7eb0::cEffectPtr effect(mpHoloEffect); effect->Start(0); }
+                    }
                 }
             }
         }
-    } else if (mpHoloVehicle.mpObject) {
-        if (!port_7eb0::FUN_00bda6a0(&mActiveVehicles, &mpHoloVehicle)) {
-            port_7eb0::ResetRef(mpHoloVehicle.mpObject);
-            if (!mActiveVehicles.empty()) {
-                port_7eb0::Vector3 holoPos(mpHologram->mPosition);
-                mpHoloVehicle = FUN_00dc7780(&mActiveVehicles, &holoPos);
-                const port_7eb0::Vector3& tp = mpCulturalTarget->mSpatial.GetPosition();
-                const port_7eb0::Vector3& vp = mpHoloVehicle.mpObject->mSpatial.GetPosition();
-                float dx = vp.x - tp.x;
-                float dy = vp.y - tp.y;
-                float dz = vp.z - tp.z;
-                float fDist = (float)sqrt(dx * dx + dy * dy + dz * dz);
-                if (fDist > mpHoloVehicle.mpObject->mPolitical.FUN_00bfc400()) {
-                    mpHoloVehicle.FUN_00dc4c60();
-                    FUN_00dc65b0();
+    } else {
+        port_7eb0::cVehicleRef& leader = mpHoloVehicle;
+        if (leader.mpObject) {
+            if (!::ContainsInt(&vehicles, &leader)) {
+                port_7eb0::ResetRef(leader.mpObject);
+                if (!vehicles.empty()) {
+                    const Vector position(mpHologram->mPosition);
+                    leader = (port_7eb0::cVehicle*)ClosestVehicle(&vehicles, (void*)&position);
+                    const float distance = port_7eb0::DistanceBetween(&leader.mpObject->mSpatial, &mpCulturalTarget->mSpatial);
+                    const float reach = ((::SP::cCombatant*)&port_7eb0::Ptr(leader.mpObject)->mPolitical)->GetWeaponRange();
+                    if (distance > reach) {
+                        ((::KeyLookup*)&leader)->Reset();
+                        ((::Obj_s57a0*)this)->Cdc65b0();
+                    }
                 }
             }
-        }
 
-        if (mpHoloVehicle.mpObject) {
-            if (mHoloAnim) {
-                char* anim = (char*)port_7eb0::FindGoalByHandleOps(mpHologram->mf184, mHoloAnim);
-                if (anim && *(uint32_t*)(anim + 0xc0))
-                    mpHologram->mf3c = 20.0f;
-            }
-
-            if (mpHoloEffect && mpHoloVehicle.mpObject) {
-                port_7eb0::Transform xf;
-                xf.Init();
-                const port_7eb0::BoundingBox& bbox = mpHoloVehicle.mpObject->mSpatial.GetBoundingBox();
-                port_7eb0::Vector3 center((bbox.lower + bbox.upper) * 0.5f);
-                xf.SetOffset(center);
-                xf.SetRotation(port_7eb0::Matrix3FromQuaternionOps(mpHologram->mOrientation));
-                mpHoloEffect->SetTransform(xf);
-
-                port_7eb0::Vector3 points[11];
-                points[0] = center;
-                port_7eb0::cAnimModel* model = mpHologram->mpModel;
-                port_7eb0::Vector3 dir = port_7eb0::QuatRotateOps(model->mOrientation, *(port_7eb0::Vector3*)(model->mpRig + 0x10)) + model->mPosition - center;
-                float len = dir.Length();
-                port_7eb0::Vector3 step = dir * (1.0f / len) * (len * 0.1f);
-                for (int i = 1; i < 11; i++) {
-                    points[i].x = step.x + points[i - 1].x;
-                    points[i].y = step.y + points[i - 1].y;
-                    points[i].z = step.z + points[i - 1].z;
+            if (leader.mpObject) {
+                if (mHoloAnim) {
+                    char* const goal = (char*)::FindGoalByHandle((::QueuedBlender*)port_7eb0::Ptr(mpHologram)->mf184, mHoloAnim);
+                    if (goal && *(uint32_t*)(goal + 0xc0))
+                        mpHologram->mf3c = 20.0f;
                 }
-                mpHoloEffect->SetParams(0xd, points, 0x21);
+
+                if (mpHoloEffect && leader.mpObject) {
+                    port_7eb0::Transform transform;
+                    ((::GroundCoverTransform*)&transform)->Init();
+                    const Vector center(leader.mpObject->mSpatial.GetBoundingBox().GetCenter());
+                    const Vector offset = Vector(center);
+                    transform.SetOffset(offset);
+                    {
+                    port_7eb0::Matrix3 rotation;
+                    ::SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&mpHologram->mOrientation);
+                    transform.SetRotation(rotation);
+                    }
+                    mpHoloEffect->SetTransform(transform);
+
+                    Vector points[11];
+                    Vector point(center);
+                    points[0].x = point.x;
+                    points[0].y = point.y;
+                    points[0].z = point.z;
+                    port_7eb0::cAnimModel* const model = mpHologram->mpModel;
+                    const char* const rig = model->mpRig;
+                    const Vector tip((*(const Vector*)&::nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)&model->mOrientation, *(const cSPVector3*)(rig + 0x10)) + model->mPosition));
+                    const Vector beam(tip.x - center.x, tip.y - center.y, tip.z - center.z);
+                    const float length = beam.Length();
+                    const Vector step((beam * (1.0f / length)) * (length * 0.1f));
+                    for (int i = 1; i < 11; ++i) {
+                        const Vector next(step + point);
+                        point.x = next.x;
+                        point.y = next.y;
+                        point.z = next.z;
+                        points[i].x = point.x;
+                        points[i].y = point.y;
+                        points[i].z = point.z;
+                    }
+                    mpHoloEffect->SetParams(0xd, points, 0x21);
+                }
             }
         }
     }
-    return !bConverted;
+    return !converted;
 }
 
 #define CAT2_8F30(a, b) a##b
