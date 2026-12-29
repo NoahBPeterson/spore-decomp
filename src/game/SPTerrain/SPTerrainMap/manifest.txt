@@ -83,3 +83,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?SetTransforms@cDistributeEffectOld@@QAEXPBX0@Z  00f75990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?DownSampleMap@?$cTerrainMap@M@SP@@QAEXABV12@@Z  00f87ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?FUN_00f7ba80@Swarm_s00f7_b520@@QAEXM@Z  00f7ba80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?SampleOffset@TerrainHeightSampler@@QAE_NMHPAV?$Vector3Template@M$0A@@fpu@math@rw@@0PBUXform@@H@Z  00f73760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

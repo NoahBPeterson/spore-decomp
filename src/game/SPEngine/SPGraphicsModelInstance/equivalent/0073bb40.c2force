@@ -1,0 +1,7 @@
+# 0x0073bb40: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelInstance.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?Process@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z t504 ecx
+scratch ?Process@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z t459 edx
+scratch ?Process@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z t434 eax
+order ?Process@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z 16 8 < 10 < 9 < 11
+scratch ?Process@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z t444 ecx
